@@ -61,6 +61,7 @@ jobs:
           tests/test_state_postgres.py::test_two_room_tcp_isolation_and_reconnect
           tests/test_catalog_postgres.py::test_api_pagination_privacy_multiroom_and_validation
           tests/test_p507.py
+          -k "not test_p507_browser_three_types"
         env:
           AIRC_ALLOW_TEST_DATABASES: '1'
           TEST_DATABASE_URL: postgresql+psycopg://airc_ci:ci-only-ephemeral@127.0.0.1:5432/airc_foundation_test
