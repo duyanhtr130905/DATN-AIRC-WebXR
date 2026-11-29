@@ -1,8 +1,12 @@
 name: P507 TV bounds read-only diagnostic
 on:
   pull_request:
-  push:
-    branches: [main]
+    paths:
+      - 'experiments/p507-webxr/**'
+      - 'apps/web/src/p507-e1/**'
+      - 'apps/web/p507-e1-server.ts'
+      - 'apps/web/p507-webxr-e1.html'
+      - '.github/workflows/p507-tv-diagnostic.yml'
   workflow_dispatch:
 permissions:
   contents: read

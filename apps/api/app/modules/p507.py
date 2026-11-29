@@ -1,4 +1,4 @@
-"""Provisional R4 Catalog mapping and synthetic-only ingest."""
+"""Versioned provisional P507 Catalog mappings and synthetic-only ingest."""
 
 import hashlib
 import json
@@ -17,6 +17,8 @@ from app.modules.state.service import StateConflict, change_state, public_state
 
 ROOT = Path(__file__).resolve().parents[4]
 REVISION = "p507-r4-synthetic-v1"
+R5_REVISION = "p507-r5-synthetic-v1"
+REVISIONS = (REVISION, R5_REVISION)
 ROOM_ID = uuid5(NAMESPACE_URL, "airc-webxr/synthetic/room/P507")
 LABEL = "PROVISIONAL / SYNTHETIC"
 UNPLACED = frozenset({"P507-CHAIR-C-09", "P507-CHAIR-C-10"})
@@ -39,10 +41,40 @@ def evidence():
     return lock, ids
 
 
-def validate_mapping(session: Session, *, seed: bool = False):
+def r5_evidence(ids: list[str]):
+    lock = json.loads((ROOT / "experiments/p507-r5/asset-lock.json").read_bytes())
+    fixture = json.loads((ROOT / "apps/web/src/app/p507-r5-mapping.json").read_bytes())
+    ref = f"{R5_REVISION}:sha256:{lock['files']['asset-manifest.json']['sha256']}"
+    additions = fixture["additions"]
+    if (
+        fixture["schema_version"] != 1
+        or fixture["room_id"] != str(ROOM_ID)
+        or fixture["revision"] != R5_REVISION
+        or fixture["base_revision"] != REVISION
+        or fixture["evidence_ref"] != ref
+        or fixture["unplaced"] != sorted(UNPLACED)
+        or len(additions) != 29
+        or set(additions).intersection(set(ids) | UNPLACED)
+        or any(
+            item["id"] != str(object_id(key))
+            or item["type"] not in {"equipment", "exhibit", "furniture"}
+            for key, item in additions.items()
+        )
+    ):
+        raise ValueError("R5 mapping evidence mismatch")
+    return lock, ref, {key: item["type"] for key, item in additions.items()}
+
+
+def validate_mapping(session: Session, *, seed: bool = False, revision: str = REVISION):
+    if revision not in REVISIONS:
+        raise ValueError("Unknown P507 mapping revision")
     lock, ids = evidence()
     mappings = {key: object_id(key) for key in ids}
     ref = f"{REVISION}:sha256:{lock['files']['asset-manifest.json']['sha256']}"
+    _, r5_ref, additions = r5_evidence(ids)
+    known = {**mappings, **{key: object_id(key) for key in additions}}
+    if revision == R5_REVISION:
+        mappings = known
     # Serialize fixture and state writes using the same room row lock as M1.
     session.execute(text("SELECT pg_advisory_xact_lock(817405507)"))
     rooms = session.scalars(
@@ -72,8 +104,8 @@ def validate_mapping(session: Session, *, seed: bool = False):
         .where(
             or_(
                 (Object.room_id == ROOM_ID) & (Object.source_kind == "synthetic"),
-                Object.id.in_(mappings.values()),
-                Object.external_reference.in_(set(ids) | UNPLACED),
+                Object.id.in_(known.values()),
+                Object.external_reference.in_(known.keys() | UNPLACED),
             )
         )
         .order_by(Object.id)
@@ -83,12 +115,13 @@ def validate_mapping(session: Session, *, seed: bool = False):
     for row in rows:
         key = row.external_reference
         if (
-            key not in mappings
+            key not in known
             or key in seen
-            or row.id != mappings[key]
+            or row.id != known[key]
             or row.room_id != ROOM_ID
             or row.source_kind != "synthetic"
-            or row.evidence_ref != ref
+            or row.evidence_ref != (r5_ref if key in additions else ref)
+            or (key in additions and row.type != additions[key])
         ):
             raise ValueError("P507 object mapping conflict")
         seen.add(key)
@@ -100,11 +133,11 @@ def validate_mapping(session: Session, *, seed: bool = False):
             id=mappings[key],
             room_id=ROOM_ID,
             name=key,
-            type="p507_fixture",
+            type=additions.get(key, "p507_fixture"),
             source_kind="synthetic",
             external_reference=key,
-            evidence_ref=ref,
-            metadata_json={"label": key, "description": ref},
+            evidence_ref=r5_ref if key in additions else ref,
+            metadata_json={"label": key, "description": r5_ref if key in additions else ref},
         )
         for key in sorted(missing)
     )
@@ -137,15 +170,27 @@ def parse_observation(raw: bytes) -> Observation:
 
 
 def ingest(session: Session, observation: Observation, *, authorization: str | None):
-    if authorization != REVISION:
+    if authorization not in REVISIONS:
         raise PermissionError("Synthetic fixture authorization required")
     value = validate_value(observation.state_type, observation.value)
     is_room = observation.state_type == "room_schedule"
     if is_room != (observation.logical_id is None):
         raise ValueError("State type/target mismatch")
-    mapping = validate_mapping(session)
+    mapping = validate_mapping(session, revision=authorization)
     if not is_room and observation.logical_id not in mapping:
         raise ValueError("Unknown or unplaced logical ID")
+    if authorization == R5_REVISION and not is_room:
+        _, ids = evidence()
+        _, _, additions = r5_evidence(ids)
+        if (
+            observation.logical_id in additions
+            and {
+                "equipment": "equipment_status",
+                "exhibit": "exhibit_info",
+            }.get(additions[observation.logical_id])
+            != observation.state_type
+        ):
+            raise ValueError("R5 object does not support this state type")
     target = ROOM_ID if is_room else mapping[observation.logical_id]
     column = CurrentState.target_room_id if is_room else CurrentState.object_id
     current = session.scalar(
@@ -184,7 +229,7 @@ def ingest(session: Session, observation: Observation, *, authorization: str | N
 def verify_manifest(raw: bytes, lock: dict, ids: list[str]):
     expected = lock["files"]["asset-manifest.json"]
     if len(raw) != expected["bytes"] or hashlib.sha256(raw).hexdigest() != expected["sha256"]:
-        raise ValueError("Frozen manifest hash/size mismatch")
+        raise ValueError("Locked manifest hash/size mismatch")
     rows = json.loads(raw)["instances"]
     placed = [row["id"] for row in rows if row["status"] != "UNPLACED"]
     unplaced = [row["id"] for row in rows if row["status"] == "UNPLACED"]
@@ -194,4 +239,4 @@ def verify_manifest(raw: bytes, lock: dict, ids: list[str]):
         or len(unplaced) != 2
         or set(unplaced) != UNPLACED
     ):
-        raise ValueError("Frozen manifest placed/unplaced mismatch")
+        raise ValueError("Locked manifest placed/unplaced mismatch")

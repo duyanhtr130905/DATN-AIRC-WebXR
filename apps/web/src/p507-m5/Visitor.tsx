@@ -3,13 +3,12 @@ import { XR } from "@react-three/xr";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ACESFilmicToneMapping, Group, PCFSoftShadowMap, type WebGLRenderer } from "three";
 import { ErrorBoundary } from "../components/ErrorBoundary.tsx";
-import { Navigation, type Point } from "../p507-e1/core.ts";
-import { loadFrozenP507 } from "../p507-e1/load.ts";
-import { reference } from "../p507-e1/scene-contract.ts";
+import { type Point } from "../p507-e1/core.ts";
+import { p507Package, p507Ids } from "../app/p507Package.ts";
 import { ChairRoom, labels, type Action } from "../p507-r5/chairs.ts";
 import { loadR5 } from "../p507-r5/load.ts";
 import { Desktop, type DeskAction } from "./Desktop.tsx";
-import { Immersive, provenance } from "./Immersive.tsx";
+import { Immersive } from "./Immersive.tsx";
 import { disposeRoom } from "./runtime.ts";
 import { modes, useP507Session } from "./session.ts";
 import {
@@ -21,12 +20,11 @@ import {
   useEvidence,
   XR_STATUS_LABELS,
   XR_SUPPORT_LABELS,
-  type LoadedP507Asset,
 } from "./stageShared.tsx";
 import "./visitor.css";
 
-const frozenIds = new Set(reference.records.map(record => record.id));
-const r5Label = "R5 PROPOSAL / PROVISIONAL / SYNTHETIC / VIRTUAL ADAPTATION";
+const packageIds = new Set(p507Ids);
+const r5Label = "R5 COMPACT / PROVISIONAL / SYNTHETIC / VIRTUAL ADAPTATION";
 const controls: [DeskAction, string][] = [
     ["forward", "Tiến"], ["back", "Lùi"], ["left", "Sang trái"], ["right", "Sang phải"],
     ["turn-left", "Xoay trái"], ["turn-right", "Xoay phải"], ["reset", "Về điểm bắt đầu"],
@@ -34,7 +32,7 @@ const controls: [DeskAction, string][] = [
 ];
 const supportLabels = XR_SUPPORT_LABELS;
 const statusLabels = XR_STATUS_LABELS;
-type Asset = LoadedP507Asset;
+type Asset = Awaited<ReturnType<typeof loadR5>>;
 
 function RendererLifecycle({ attach, contextLost, contextRestored }: {
     attach(renderer: WebGLRenderer | undefined): void; contextLost(): void; contextRestored(): void;
@@ -59,8 +57,7 @@ function RendererLifecycle({ attach, contextLost, contextRestored }: {
 }
 
 export default function Visitor() {
-    const isR5 = useMemo(() => new URLSearchParams(location.search).get("revision") === "r5", []);
-    const revision = isR5 ? "R5" : "R4";
+    const revision = p507Package.asset_revision;
     const [asset, setAsset] = useState<Asset>();
     const [error, setError] = useState("");
     const [attempt, retry] = useState(0);
@@ -79,13 +76,13 @@ export default function Visitor() {
         setReady(Boolean(renderer));
     }, [xr.renderer]);
     const record = useEvidence();
-    const chairRoom = useMemo(() => asset?.revision === "R5"
+    const chairRoom = useMemo(() => asset
         ? new ChairRoom(asset.manifest.layout, asset.manifest.starting_pose.feet_survey, () => chairUpdate(n => n + 1))
         : undefined, [asset]);
-    const nav = useMemo(() => chairRoom ?? (asset && new Navigation(asset.manifest)), [asset, chairRoom]);
-    const footprint = useMemo<Point | undefined>(() => asset?.revision === "R5"
+    const nav = chairRoom;
+    const footprint = useMemo<Point | undefined>(() => asset
         ? [asset.manifest.virtual_dimensions.width_x, asset.manifest.virtual_dimensions.length_y] : undefined, [asset]);
-    const ids = asset?.revision === "R5" ? asset.ids : isR5 ? undefined : frozenIds;
+    const ids = asset?.ids ?? packageIds;
     const details = useMemo(() => buildDetailsMap(asset, ids), [asset, ids]);
     const detail = selected ? details.get(selected) : undefined;
 
@@ -95,8 +92,7 @@ export default function Visitor() {
         setError("");
         setAsset(undefined);
         const signal = AbortSignal.any([controller.signal, AbortSignal.timeout(30000)]);
-        const pending = isR5 ? loadR5(signal) : loadFrozenP507(signal).then(loaded => ({ ...loaded, revision: "R4" as const }));
-        pending.then(loaded => {
+        loadR5(signal).then(loaded => {
             room = loaded.gltf.scene;
             if (signal.aborted) {
                 disposeRoom(room);
@@ -110,7 +106,7 @@ export default function Visitor() {
             controller.abort();
             if (room) disposeRoom(room);
         };
-    }, [attempt, isR5]);
+    }, [attempt]);
 
     useEffect(() => {
         if (!chairRoom) return;
@@ -136,18 +132,14 @@ export default function Visitor() {
 
     const disabled = !ready || xr.contextLost || xr.status === "requesting" || Boolean(xr.active);
     const chairState = selected ? chairRoom?.state(selected) : undefined;
-    const dimensions = footprint ? `${footprint[0]} × ${footprint[1]} × 3,50` : "6,90 × 9,315 × 3,50";
     const lost = () => { chairRoom?.reset(); xr.lostContext(); };
     return <main className="p507-visitor">
         <nav aria-label="Ứng dụng">
             <a href="/">Không gian số AIRC</a>
             <a href="/?mode=p507">Digital Twin P507</a>
-            {isR5 ? <a href="/?mode=p507-visit">Trở về R4</a> :
-                <a href="/?mode=p507-visit&revision=r5">Xem đề xuất R5</a>}
         </nav>
         <h1>Tham quan P507</h1>
-        <p className="notice">{isR5 ? r5Label : provenance}.
-            {(!isR5 || footprint) && <> Mô hình ảo {dimensions} m.</>} Dữ liệu tại đây chỉ dùng để xem thử.</p>
+        <p className="notice">{r5Label}. Mô hình ảo 7,26 × 10,76 × 3,50 m.</p>
         <section className="visitor-xr" aria-label="Chế độ WebXR">
             <h2>Trải nghiệm WebXR</h2>
             <p>AR là mô hình thu nhỏ để bàn có mặt cắt, không căn chỉnh 1:1 với phòng thật. VR dùng tuyến và vật cản ảo của {revision}.</p>
@@ -164,15 +156,15 @@ export default function Visitor() {
         <div className="workspace">
             <section className="scene visitor-scene" aria-label="Web 3D P507">
                 {error ? <div className="visitor-asset">
-                    <p role="alert" data-testid="asset-status" data-result={error}>{revision} không khả dụng. {isR5 ? "Có thể mở lại R4 bằng liên kết phía trên." : "Bạn có thể tiếp tục bằng danh sách."}</p>
+                    <p role="alert" data-testid="asset-status" data-result={error}>{revision} không khả dụng. Bạn có thể tiếp tục bằng danh sách.</p>
                     <button onClick={() => retry(step => step + 1)}>Thử tải {revision} lại</button>
                 </div> : asset && nav && ids && xr.store ?
-                    <ErrorBoundary><Canvas shadows={isR5 ? { type: PCFSoftShadowMap } : false}
-                        gl={isR5 ? { alpha: true, antialias: true, toneMapping: ACESFilmicToneMapping, toneMappingExposure: 1.05 } : { alpha: true }}
+                    <ErrorBoundary><Canvas shadows={{ type: PCFSoftShadowMap }}
+                        gl={{ alpha: true, antialias: true, toneMapping: ACESFilmicToneMapping, toneMappingExposure: 1.05 }}
                         dpr={[1, 1.5]} camera={{ fov: 78, near: 0.04, far: 60 }}
                         fallback={<p role="alert">WebGL không khả dụng. Hãy dùng danh sách đối tượng.</p>}>
                         <XR store={xr.store}>
-                            <P507Lighting isR5={isR5} footprint={footprint} chairRoom={chairRoom} />
+                            <P507Lighting isR5={true} footprint={footprint} chairRoom={chairRoom} />
                             <group ref={mount}><primitive object={asset.gltf.scene} /></group>
                             <RendererLifecycle attach={attach} contextLost={lost} contextRestored={xr.restoredContext} />
                             {chairRoom && <ChairFrames model={asset.gltf.scene} room={chairRoom} />}

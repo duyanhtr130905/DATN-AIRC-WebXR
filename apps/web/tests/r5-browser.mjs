@@ -13,12 +13,15 @@ const root = fileURLToPath(new URL("../../..", import.meta.url));
 const web = resolve(root, "apps/web");
 const out = resolve(root, process.env.R5_BROWSER_OUT || ".local/p507-r5/runtime-" + Date.now());
 const missingOnly = process.argv.includes("--missing");
+const scenarioPrefix = process.argv.find(argument => argument.startsWith("--scenario="))?.slice("--scenario=".length);
+const useNativeRenderer = process.argv.includes("--native");
 const onlyVR = process.argv.includes("--only-vr");
 const report = {
     head: execFileSync("git", ["rev-parse", "HEAD"], { cwd: root, encoding: "utf8" }).trim(),
     trackedChanges: Boolean(execFileSync("git", ["status", "--porcelain", "--untracked-files=no"], { cwd: root, encoding: "utf8" }).trim()),
-    scope: missingOnly ? "Missing R5 and DEV middleware negatives" : "Chrome software WebGL and IWER, actual R5 locked GLB",
-    scenarios: [], result: "FAIL",
+    scope: missingOnly ? "Missing R5 and DEV middleware negatives" : "Chrome WebGL and IWER, actual R5 locked GLB",
+    rendererMode: useNativeRenderer ? "Chrome default" : "SwiftShader requested",
+    scenarios: [], result: "FAIL", scenarioPrefix,
 };
 await mkdir(out, { recursive: true });
 const listener = createServer();
@@ -26,8 +29,8 @@ await new Promise(resolve => listener.listen(0, "127.0.0.1", resolve));
 const port = listener.address().port;
 await new Promise(resolve => listener.close(resolve));
 const origin = "http://127.0.0.1:" + port;
-const base = "/?mode=p507-visit&revision=r5&evidence=1";
-const iwer = "/tests/m5-iwer.html?mode=p507-visit&revision=r5&evidence=1";
+const base = "/?mode=p507-visit&evidence=1";
+const iwer = "/tests/m5-iwer.html?mode=p507-visit&evidence=1";
 const vite = spawn(process.execPath, ["node_modules/vite/bin/vite.js", "--port", String(port), "--strictPort"], {
     cwd: web, stdio: "ignore", windowsHide: true,
 });
@@ -35,6 +38,7 @@ let browser;
 const binary = process.env.CHROME_BIN || ["C:/Program Files/Google/Chrome/Application/chrome.exe", "/usr/bin/google-chrome", "/usr/bin/chromium"]
     .find(existsSync);
 const row = async (name, run) => {
+    if (scenarioPrefix && !name.startsWith(scenarioPrefix)) return;
     const result = { name, result: "FAIL" };
     report.scenarios.push(result);
     result.observation = await run();
@@ -85,7 +89,7 @@ try {
     }
     assert.ok(binary, "Chrome not found");
     browser = await chromium.launch({ executablePath: binary, headless: true,
-        args: ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--enable-webgl"] });
+        args: useNativeRenderer ? ["--enable-webgl"] : ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--enable-webgl"] });
     report.chrome = browser.version();
     const context = await browser.newContext({ viewport: { width: 1280, height: 800 } });
     await row("DEV-only allowlist and explicit R5 missing fallback", async () => {
@@ -116,7 +120,8 @@ try {
         await page.getByTestId("asset-status").filter({ hasText: "R5 không khả dụng" }).waitFor();
         assert.equal(await page.getByTestId("asset-status").getAttribute("data-result"), "MISSING");
         await page.getByRole("button", { name: "Thử tải R5 lại" }).click();
-        assert.equal(await page.getByRole("link", { name: "Trở về R4" }).getAttribute("href"), "/?mode=p507-visit");
+        assert.equal(await page.getByRole("link", { name: "Trở về R4" }).count(), 0);
+        await page.getByTestId("asset-status").filter({ hasText: "R5 không khả dụng" }).waitFor();
         await page.close();
         return statuses;
     });
@@ -147,12 +152,13 @@ try {
             await page.waitForFunction(start => window.__P507_M5__?.webPose?.x === start.x &&
                 window.__P507_M5__?.webPose?.z === start.z, start);
             await page.screenshot({ path: resolve(out, "r5-web.png") });
+            const pageRenderer = await page.evaluate(() => window.__P507_M5__?.renderer);
             await page.close();
-            return { chairs: Object.keys(before.chairs).length, start, moved };
+            return { chairs: Object.keys(before.chairs).length, start, moved, renderer: pageRenderer };
         });
         if (!onlyVR) await row("All 34 actual GLB chairs animate and complete the four-action Web 3D cycle", async () => {
             const page = await context.newPage();
-            await page.goto(origin + "/tests/r5-walk.html?mode=p507-visit&revision=r5&evidence=1");
+            await page.goto(origin + "/tests/r5-walk.html?mode=p507-visit&evidence=1");
             await waitLoaded(page, hash);
             await page.waitForFunction(() => window.__P507_R5_TEST__ && window.__P507_M5__?.webPose);
             const picker = page.getByLabel("Đối tượng P507");
@@ -160,8 +166,16 @@ try {
             const result = [];
             const point = ([x, y]) => [x, -y];
             const place = coordinates => page.evaluate(point => window.__P507_R5_TEST__.place(point, -Math.PI / 2), coordinates);
-            const state = (id, wanted) => page.waitForFunction(({ id, wanted }) =>
-                window.__P507_M5__?.snapshotR5?.().chairs[id]?.state === wanted, { id, wanted });
+            const state = async (id, wanted) => {
+                try {
+                    await page.waitForFunction(({ id, wanted }) =>
+                        window.__P507_M5__?.snapshotR5?.().chairs[id]?.state === wanted, { id, wanted });
+                } catch (error) {
+                    const current = await snapshot(page);
+                    const detail = await chairActions.allTextContents();
+                    throw new Error(`${id} expected ${wanted}; observed ${JSON.stringify(current?.chairs[id])}; ${detail.join(" ")}`, { cause: error });
+                }
+            };
             const pose = () => page.evaluate(() => window.__P507_M5__.webPose);
             for (const chair of manifest.layout.chairs) {
                 await picker.selectOption(chair.id);
@@ -209,102 +223,56 @@ try {
                 "-c", "import json, sys; sys.path.insert(0, 'experiments/p507-r5'); from layout import build_layout; from layout_checks import check_routes; print(json.dumps(check_routes(build_layout())))",
             ], { cwd: root, encoding: "utf8" }));
             const page = await context.newPage();
-            await page.goto(origin + base);
+            await page.goto(origin + "/tests/r5-walk.html?mode=p507-visit&evidence=1");
             await waitLoaded(page, hash);
-            await page.waitForFunction(() => window.__P507_M5__?.webPose);
+            await page.waitForFunction(() => window.__P507_R5_TEST__ && window.__P507_M5__?.webPose);
             const camera = page.locator("canvas").first();
             await camera.focus();
             const point = ([x, y]) => [x, -y];
 
-            // Helper: turn camera toward target (x, z) using real keyboard ArrowLeft/ArrowRight and walk with KeyW.
+            // Real keyboard events drive InputState. Advance only the fixture's input
+            // frames to prevent delayed Playwright key-up from overshooting tight turns.
+            const frame = seconds => page.evaluate(seconds => window.__P507_R5_TEST__.advanceKeyboardFrame(seconds), seconds);
             const walkPath = async rawWaypoints => {
+                const waypoints = rawWaypoints.filter((b, i) => {
+                    if (i === 0 || i === rawWaypoints.length - 1) return true;
+                    const a = rawWaypoints[i - 1], c = rawWaypoints[i + 1];
+                    return Math.abs((b[0] - a[0]) * (c[1] - b[1]) - (b[1] - a[1]) * (c[0] - b[0])) > 1e-6;
+                });
                 await camera.focus();
-                const waypoints = [];
-                for (let i = 0; i < rawWaypoints.length; i++) {
-                    if (i === 0 || i === rawWaypoints.length - 1) {
-                        waypoints.push(rawWaypoints[i]);
-                    } else {
-                        const a = waypoints[waypoints.length - 1], b = rawWaypoints[i], c = rawWaypoints[i + 1];
-                        const turn = Math.abs((b[0] - a[0]) * (c[1] - b[1]) - (b[1] - a[1]) * (c[0] - b[0])) > 1e-4;
-                        const span = Math.hypot(b[0] - a[0], b[1] - a[1]);
-                        if (turn || span >= 0.25) waypoints.push(b);
-                    }
-                }
-                const nextFrame = () => page.evaluate(() => new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done))));
-                const alignTo = async (tx, tz) => {
-                    await nextFrame();
-                    const pose = await page.evaluate(() => window.__P507_M5__.webPose);
-                    const dx = tx - pose.x, dz = tz - pose.z;
-                    const dist = Math.hypot(dx, dz);
-                    if (dist <= 0.01) return { dist, pose };
-                    const targetYaw = Math.atan2(-dx, -dz);
-                    const diff = Math.atan2(Math.sin(targetYaw - pose.yaw), Math.cos(targetYaw - pose.yaw));
-                    if (Math.abs(diff) > 0.05) {
-                        const key = diff > 0 ? "ArrowLeft" : "ArrowRight";
-                        const steps = Math.max(1, Math.min(32, Math.round(Math.abs(diff) / 0.055)));
-                        for (let s = 0; s < steps; s++) await page.keyboard.press(key);
-                        await nextFrame();
-                    }
-                    return { dist, pose };
-                };
-                for (let wi = 0; wi < waypoints.length; wi++) {
-                    const [tx, tz] = waypoints[wi];
-                    const isFinal = wi === waypoints.length - 1;
-                    const stopDist = isFinal ? 0.03 : 0.085;
-                    let { dist } = await alignTo(tx, tz);
-                    if (dist <= stopDist) continue;
-                    let prevDist = dist;
-                    await page.keyboard.down("KeyW");
-                    try {
-                        for (let guard = 0; guard < 450; guard++) {
-                            await new Promise(done => setTimeout(done, 100));
-                            const pose = await page.evaluate(() => window.__P507_M5__.webPose);
-                            const dx = tx - pose.x, dz = tz - pose.z;
-                            dist = Math.hypot(dx, dz);
-                            if (dist <= stopDist || (isFinal && dist <= 0.14) || (!isFinal && dist < 0.16 && dist > prevDist + 0.002)) break;
-                            prevDist = dist;
-                            const targetYaw = Math.atan2(-dx, -dz);
-                            const diff = Math.atan2(Math.sin(targetYaw - pose.yaw), Math.cos(targetYaw - pose.yaw));
-                            if (Math.abs(diff) > 0.06 || (dist < 0.25 && Math.abs(diff) > 0.05)) {
-                                await page.keyboard.up("KeyW");
-                                await alignTo(tx, tz);
-                                prevDist = dist;
-                                await page.keyboard.down("KeyW");
-                            }
+                let pose = await page.evaluate(() => window.__P507_R5_TEST__.useManualKeyboardFrames());
+                for (const [x, z] of waypoints) {
+                    let distance = Math.hypot(x - pose.x, z - pose.z);
+                    for (let attempt = 0; distance > .008; attempt++) {
+                        if (attempt >= 4) {
+                            const blocked = await page.getByTestId("collision").allTextContents();
+                            throw new Error(`Waypoint ${x}, ${z}; pose=${JSON.stringify(pose)} collision=${blocked.join(",")}`);
                         }
-                    } finally {
-                        await page.keyboard.up("KeyW");
-                    }
-                    if (isFinal) {
-                        for (let step = 0; step < 6; step++) {
-                            await camera.focus();
-                            const { dist: d, pose: before } = await alignTo(tx, tz);
-                            if (d <= 0.03) break;
-                            await page.getByRole("button", { name: "Tiến", exact: true }).click();
-                            await nextFrame();
-                            const after = await page.evaluate(() => window.__P507_M5__.webPose);
-                            if (Math.hypot(after.x - before.x, after.z - before.z) < 0.01) {
-                                await camera.focus();
-                                for (let s = 0; s < 12; s++) await page.keyboard.press("ArrowLeft");
-                                await nextFrame();
-                                await page.getByRole("button", { name: "Tiến", exact: true }).click();
-                                await nextFrame();
-                                const retry = await page.evaluate(() => window.__P507_M5__.webPose);
-                                if (Math.hypot(retry.x - before.x, retry.z - before.z) < 0.01) {
-                                    await camera.focus();
-                                    for (let s = 0; s < 24; s++) await page.keyboard.press("ArrowRight");
-                                    await nextFrame();
-                                    await page.getByRole("button", { name: "Tiến", exact: true }).click();
+                        const targetYaw = Math.atan2(pose.x - x, pose.z - z);
+                        const delta = Math.atan2(Math.sin(targetYaw - pose.yaw), Math.cos(targetYaw - pose.yaw));
+                        const keys = Math.round(Math.abs(delta) / .055);
+                        for (let i = 0; i < keys; i++) await page.keyboard.press(delta > 0 ? "ArrowLeft" : "ArrowRight");
+                        await page.keyboard.down("KeyW");
+                        try {
+                            pose = await page.evaluate(distance => {
+                                const step = window.__P507_R5_TEST__.advanceKeyboardFrame;
+                                const speed = 1.2;
+                                let result;
+                                for (let seconds = distance / speed; seconds > 1e-6; seconds -= .025) {
+                                    result = step(Math.min(.025, seconds));
                                 }
-                            }
+                                return result;
+                            }, distance);
+                        } finally {
+                            await page.keyboard.up("KeyW");
                         }
-                        await nextFrame();
-                        await camera.focus();
+                        distance = Math.hypot(x - pose.x, z - pose.z);
                     }
-                    const finalPose = await page.evaluate(() => window.__P507_M5__.webPose);
-                    assert.ok(Math.hypot(tx - finalPose.x, tz - finalPose.z) <= (isFinal ? 0.10 : 0.18),
-                        `Failed to reach waypoint ${JSON.stringify([tx, tz])} from ${JSON.stringify(finalPose)}`);
                 }
+                await page.waitForFunction(({ x, z }) => {
+                    const drawn = window.__P507_M5__?.webPose;
+                    return drawn && Math.hypot(drawn.x - x, drawn.z - z) < .008;
+                }, { x: pose.x, z: pose.z });
             };
 
             const aimAtWorld = async (wx, wy, wz) => {
@@ -355,12 +323,13 @@ try {
                 verified.push(id);
             }
 
-            // Negative wall collision check using real KeyS backward from spawn toward west wall
+            // Real KeyS from spawn must stop at the west boundary.
             await page.getByRole("button", { name: "Về điểm bắt đầu", exact: true }).click();
             await camera.focus();
             await page.keyboard.down("KeyS");
             try {
-                await page.getByTestId("collision").waitFor({ timeout: 30000 });
+                for (let i = 0; i < 50 && !await page.getByTestId("collision").isVisible(); i++) await frame(.05);
+                await page.getByTestId("collision").waitFor();
             } finally {
                 await page.keyboard.up("KeyS");
             }
@@ -372,7 +341,7 @@ try {
             const plan = JSON.parse(execFileSync(process.env.API_PYTHON || "python", ["experiments/p507-r5/layout_checks.py"],
                 { cwd: root, encoding: "utf8" }));
             const page = await context.newPage();
-            await page.goto(origin + "/tests/r5-walk.html?mode=p507-visit&revision=r5&evidence=1");
+            await page.goto(origin + "/tests/r5-walk.html?mode=p507-visit&evidence=1");
             await waitLoaded(page, hash);
             await page.waitForFunction(() => window.__P507_R5_TEST__ && window.__P507_M5__?.webPose);
             await page.evaluate(() => window.__P507_R5_TEST__.occupyAll());
@@ -408,6 +377,98 @@ try {
             }
             await page.close();
             return { fixture: "All 34 synthetic seated envelopes active; place at west aisle entry only; travel via W/S and capsule.", travelled };
+        });
+        if (!onlyVR) await row("Mobile touch selects an actual R5 object and resets", async () => {
+            const mobile = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+            try {
+                const page = await mobile.newPage();
+                await page.goto(origin + base);
+                await waitLoaded(page, hash);
+                await page.waitForFunction(() => window.__P507_M5__?.webPose);
+                const canvas = page.locator("canvas");
+                await canvas.scrollIntoViewIfNeeded();
+                const box = await canvas.boundingBox();
+                const picker = page.getByLabel("Đối tượng P507");
+                for (const y of [.5, .65, .35, .8, .2]) {
+                    await page.touchscreen.tap(box.x + box.width / 2, box.y + box.height * y);
+                    if (await picker.inputValue()) break;
+                }
+                const selected = await picker.inputValue();
+                assert.ok(manifest.instances.some(item => item.id === selected && item.status !== "UNPLACED"));
+                await page.getByRole("button", { name: "Về điểm bắt đầu", exact: true }).tap();
+                assert.equal(await picker.inputValue(), "");
+                return { selected, viewport: [390, 844] };
+            } finally {
+                await mobile.close();
+            }
+        });
+        if (!onlyVR) await row("R5 context loss, restore, and repeated mount cleanup", async () => {
+            const page = await context.newPage();
+            await page.addInitScript(() => {
+                const counts = new WeakMap();
+                const kindCounts = gl => {
+                    if (!counts.has(gl)) {
+                        const resources = { Buffer: new Set(), Texture: new Set(), Program: new Set() };
+                        counts.set(gl, resources);
+                        gl.canvas.addEventListener("webglcontextlost", () =>
+                            Object.values(resources).forEach(set => set.clear()));
+                    }
+                    return counts.get(gl);
+                };
+                for (const kind of ["Buffer", "Texture", "Program"]) {
+                    const prototype = WebGL2RenderingContext.prototype;
+                    const create = prototype["create" + kind];
+                    const remove = prototype["delete" + kind];
+                    prototype["create" + kind] = function (...args) {
+                        const resource = create.apply(this, args);
+                        if (resource) kindCounts(this)[kind].add(resource);
+                        return resource;
+                    };
+                    prototype["delete" + kind] = function (resource) {
+                        kindCounts(this)[kind].delete(resource);
+                        return remove.call(this, resource);
+                    };
+                }
+                window.r5TestResources = gl => Object.fromEntries(
+                    Object.entries(kindCounts(gl)).map(([kind, set]) => [kind, set.size]));
+            });
+            const runs = [];
+            try {
+                for (let cycle = 0; cycle < 3; cycle++) {
+                    await page.goto(origin + "/tests/r5-walk.html?mode=p507-visit&evidence=1");
+                    await waitLoaded(page, hash);
+                    await page.waitForFunction(() => window.__P507_M5__?.webPose);
+                    const status = page.getByTestId("xr-status");
+                    if (cycle === 0) {
+                        await page.evaluate(() => {
+                            const gl = document.querySelector("canvas").getContext("webgl2");
+                            const extension = gl.getExtension("WEBGL_lose_context");
+                            if (!extension) throw new Error("WEBGL_lose_context unavailable");
+                            window.restoreR5Context = () => extension.restoreContext();
+                            extension.loseContext();
+                        });
+                        await status.and(page.locator('[data-status="context-lost"]')).waitFor();
+                        await page.evaluate(() => window.restoreR5Context());
+                        await status.and(page.locator('[data-status="idle"]')).waitFor();
+                        await page.waitForFunction(() => !document.querySelector("canvas").getContext("webgl2").isContextLost());
+                    }
+                    const loadedResources = await page.evaluate(() => {
+                        window.r5TestGL = document.querySelector("canvas").getContext("webgl2");
+                        return window.r5TestResources(window.r5TestGL);
+                    });
+                    assert.ok(loadedResources.Buffer > 0, "actual GL buffers were allocated");
+                    await page.evaluate(() => window.unmountVisitor());
+                    await page.locator("canvas").waitFor({ state: "detached" });
+                    await page.waitForFunction(() => !window.__P507_M5__ && !window.__P507_R5_TEST__);
+                    await page.waitForFunction(() => window.r5TestGL.isContextLost());
+                    const releasedResources = await page.evaluate(() => window.r5TestResources(window.r5TestGL));
+                    assert.deepEqual(releasedResources, { Buffer: 0, Texture: 0, Program: 0 });
+                    runs.push({ cycle, contextRecovered: cycle === 0, loadedResources, releasedResources });
+                }
+                return runs;
+            } finally {
+                await page.close();
+            }
         });
         if (!onlyVR) await row("IWER AR tabletop hit test, actual chair ray and adjustment", async () => {
             const page = await context.newPage();
@@ -452,7 +513,7 @@ try {
         });
         await row("IWER VR controller selects and seats in real R5, preserves tracking, and re-enters", async () => {
             const page = await context.newPage();
-            await page.goto(origin + "/tests/r5-walk.html?mode=p507-visit&revision=r5&evidence=1");
+            await page.goto(origin + "/tests/r5-walk.html?mode=p507-visit&evidence=1");
             await waitLoaded(page, hash);
             await page.getByRole("button", { name: "Vào VR" }).click();
             await event(page, "session:active:immersive-vr");
@@ -531,6 +592,7 @@ try {
             return { room: "R5", runtime: "IWER", boundary: "ROOM_BOUNDARY_OUTSIDE_UNSURVEYED", chair: chair.id, standingBefore, seated, standingAfter, locomotionLocked: true };
         });
     }
+    assert.ok(report.scenarios.length, "No scenarios matched the requested selection");
     report.result = "PASS";
 } catch (error) {
     report.error = error.stack;
@@ -539,5 +601,6 @@ try {
     await browser?.close();
     vite.kill();
     await writeFile(resolve(out, "report.json"), JSON.stringify(report, null, 2) + "\n");
-    console.log(JSON.stringify(report, null, 2));
+    console.log(JSON.stringify({ head: report.head, result: report.result, error: report.error,
+        scenarios: report.scenarios.map(({ name, result }) => ({ name, result })) }, null, 2));
 }

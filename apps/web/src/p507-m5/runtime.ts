@@ -1,4 +1,5 @@
-import { Raycaster, Vector2, Vector3, type Camera, type Object3D, type Texture, type WebGLRenderer } from "three";
+export { disposeRoom } from "../app/roomAsset.ts";
+import { Raycaster, Vector2, Vector3, type Camera, type Object3D, type WebGLRenderer } from "three";
 import { logicalId, type Point } from "../p507-e1/core.ts";
 
 export function visibleRoomHit(ray: Raycaster, room: Object3D) {
@@ -39,21 +40,6 @@ export function pointerRay(ray: Raycaster, camera: Camera, element: HTMLCanvasEl
     camera.updateMatrixWorld();
     ray.setFromCamera(center ? new Vector2() :
         new Vector2(2 * (x - rect.left) / rect.width - 1, 1 - 2 * (y - rect.top) / rect.height), camera);
-}
-
-export function disposeRoom(room: Object3D) {
-    const resources = new Set<{ dispose(): void }>();
-    room.traverse(node => {
-        if (!("isMesh" in node) || !("geometry" in node) || !("material" in node)) return;
-        resources.add(node.geometry as { dispose(): void });
-        for (const material of Array.isArray(node.material) ? node.material : [node.material]) {
-            resources.add(material);
-            for (const value of Object.values(material)) {
-                if (value && (value as Texture).isTexture) resources.add(value as Texture);
-            }
-        }
-    });
-    resources.forEach(resource => resource.dispose());
 }
 
 export function thumbstick(session: XRSession): Point {

@@ -19,7 +19,6 @@ declare global {
 }
 
 type Preview = "waiting" | "surface" | "unavailable" | "placed";
-export const provenance = "R4 · PROVISIONAL / USER_REPORTED · quyền đang chờ";
 export type Detail = { id: string; kind: string; status: string; source: string; position: string };
 
 function makePanel() {
@@ -265,7 +264,7 @@ export function Immersive({ nav, chairRoom, footprint, ids, model, mount, detail
         ctx.fillText(lines[2], 32, 180, 950);
         ctx.fillStyle = "#e5cdf0";
         ctx.font = "28px sans-serif";
-        ctx.fillText(chairRoom ? "R5 PROPOSAL / PROVISIONAL / SYNTHETIC / VIRTUAL ADAPTATION" : provenance, 32, 230, 950);
+        ctx.fillText("R5 COMPACT / PROVISIONAL / SYNTHETIC / VIRTUAL ADAPTATION", 32, 230, 950);
         if (chairState && detail && chairRoom && !chairMoving) {
             chairRoom.actions(detail.id, ar ? "ar" : "vr").forEach((action, index) => {
                 ctx.fillStyle = "#d8ebdf";

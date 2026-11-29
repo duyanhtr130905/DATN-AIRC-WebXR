@@ -10,7 +10,6 @@ on:
       - ".gitignore"
       - "docs/3d-production/P507-G1-G2*"
       - "docs/evidence/p507*"
-      - "docs/PROJECT_STATUS.md"
   workflow_dispatch:
 
 permissions:

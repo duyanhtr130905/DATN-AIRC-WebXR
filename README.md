@@ -1,8 +1,10 @@
 # DATN AIRC WebXR
 
+**29/11/2026 · P507 kỹ thuật.** R5 Compact là baseline phát triển hiện hành. [Demo Windows](docs/closure/WINDOWS-DEMO.md) · [Draft PR #38](https://github.com/duyanhtr130905/DATN-AIRC-WebXR/pull/38) · [Trạng thái](docs/PROJECT_STATUS.md).
+
 Xây dựng bản sao số không gian AIRC trên nền tảng WebXR hỗ trợ tham quan tương tác và lưu vết trải nghiệm.
 
-**CẬP NHẬT 22/11/2026 — ĐỌC ĐẦU TIÊN KHI MỞ CHAT MỚI:** [Hồ sơ bàn giao trạng thái mới nhất](docs/closure/CURRENT-HANDOFF-2026-11-22.md) · [Issue #33 — yêu cầu mới bố trí P507 và tương tác ghế, CHƯA giao Codex](https://github.com/duyanhtr130905/DATN-AIRC-WebXR/issues/33) · [Issue #20 — lối đi/collider đã yêu cầu xem lại](https://github.com/duyanhtr130905/DATN-AIRC-WebXR/issues/20). [PR #32](https://github.com/duyanhtr130905/DATN-AIRC-WebXR/pull/32) vẫn **Draft/chưa merge** tại SHA `f96df72d`; sửa M4 được [review code/CI PASS](https://github.com/duyanhtr130905/DATN-AIRC-WebXR/pull/32#pullrequestreview-5987391250), còn chờ ZIP Windows R4/IWER exact-head để nghiệm thu/merge. Cần chốt 7 câu hỏi bố trí trước khi viết prompt Codex chính thức. Các tường thuật milestone bên dưới là snapshot AS-OF cũ, không thay thế hồ sơ bàn giao hoặc GitHub live.
+**HỒ SƠ LỊCH SỬ 22/11/2026:** [Hồ sơ bàn giao trạng thái mới nhất](docs/closure/CURRENT-HANDOFF-2026-11-22.md) · [Issue #33 — yêu cầu mới bố trí P507 và tương tác ghế, CHƯA giao Codex](https://github.com/duyanhtr130905/DATN-AIRC-WebXR/issues/33) · [Issue #20 — lối đi/collider đã yêu cầu xem lại](https://github.com/duyanhtr130905/DATN-AIRC-WebXR/issues/20). [PR #32](https://github.com/duyanhtr130905/DATN-AIRC-WebXR/pull/32) vẫn **Draft/chưa merge** tại SHA `f96df72d`; sửa M4 được [review code/CI PASS](https://github.com/duyanhtr130905/DATN-AIRC-WebXR/pull/32#pullrequestreview-5987391250), còn chờ ZIP Windows R4/IWER exact-head để nghiệm thu/merge. Cần chốt 7 câu hỏi bố trí trước khi viết prompt Codex chính thức. Các tường thuật milestone bên dưới là snapshot AS-OF cũ, không thay thế hồ sơ bàn giao hoặc GitHub live.
 
 **Nguồn tiếp tục qua các phiên:** [ROADMAP 2.0 — kế hoạch chính thức APPROVED 18/11/2026](docs/ROADMAP.md) và [PROJECT_STATUS — trạng thái hiện hành](docs/PROJECT_STATUS.md). Roadmap chỉ được quản lý tại ROADMAP; README không duy trì một kế hoạch riêng.
 
@@ -41,6 +43,10 @@ Acceptance, research và checkpoint cũ được giữ nguyên; các phát biể
 
 Default live không âm thầm fallback dữ liệu hardcode; DEMO offline chỉ khi chọn riêng. Dữ liệu synthetic, viewport emulation, software WebGL và IWER không chứng minh dữ liệu thật P507, AR/VR vật lý hoặc KPI. Chưa có visitor session/event persistence, public write hoặc deployment sản phẩm. Hướng dẫn chạy chi tiết nằm trong runbook tương ứng.
 
-## P507 desktop demo — M2 functional prototype accepted (R4 provisional)
+## Demo P507 trên Windows
 
-Standalone Chrome demo: [current runbook](experiments/p507-webxr/README.md), [Issue #19 integration report](docs/3d-production/P507-M2-INTEGRATION-19.md). Open `http://127.0.0.1:5173/p507-webxr-e1.html` after preparing the pinned bundle and starting Vite; no M1 backend required. [Issue #20](https://github.com/duyanhtr130905/DATN-AIRC-WebXR/issues/20) retains deferred circulation/size/placement issues. M2 functional prototype DONE qua PR #24; xem ROADMAP/PROJECT_STATUS cho giới hạn và Issue #20/#22 còn mở.
+R5 Compact là baseline phát triển hiện hành. [Runbook Windows](docs/closure/WINDOWS-DEMO.md) có lệnh xác minh asset, dựng PostgreSQL riêng, onboarding 150 ID và mở Digital Twin hoặc Web3D/XR. [Quyết định của chủ dự án](docs/decisions/P507-R5-ACTIVE-BASELINE.md)
+
+### Hồ sơ nghiên cứu R4
+
+M2 functional prototype được nghiệm thu qua PR #24 trong phạm vi pinned R4. [Runbook thí nghiệm E0/E1](experiments/p507-webxr/README.md) · [Hồ sơ bảo toàn R4](docs/3d-production/P507-R4-PRESERVATION.md)

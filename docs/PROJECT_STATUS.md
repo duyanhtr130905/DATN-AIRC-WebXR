@@ -1,10 +1,21 @@
 ## Trạng thái nhánh Product UI Integration (`feat/p507-product-ui-integration`) — 29/11/2026
 
-**IN_REVIEW trên nhánh riêng `feat/p507-product-ui-integration` (Draft PR #35)**, tách từ R5 baseline `ae126f2ca04d0d461c864c6454380fb9e4e1e589` ([Draft PR #34](https://github.com/duyanhtr130905/DATN-AIRC-WebXR/pull/34)) trong worktree cô lập (`D:\Code\DATN-UI-WORKTREE`). Đã xử lý toàn bộ findings kỹ thuật từ review PR #35: tái cấu trúc shared runtime (`stageShared.tsx`), cố định callback/hook ổn định cho `/visit/p507`, thêm `mappingAdapter.ts` có version phân biệt R4 mapped / R5 extension / unmapped / archived mà không sinh UUID, tách bạch ranh giới Private/Public Admin→Viewer kèm negative test (cả contract lẫn PostgreSQL + FastAPI thật), giữ khóa trung thực P507 Session & `VisitorFeedback` (`BLOCKED` chờ backend/chính sách), và đạt 0 vi phạm `axe-core` mọi mức trên 5 màn hình / 4 viewports. Đã chạy **thật** FastAPI + Alembic + PostgreSQL disposable (`product-ui-real-e2e.mjs` 5/5 PASS) và runtime R4/R5/IWER (`product-ui-browser.mjs` 9/9 PASS, SwiftShader GPU baseline ~384.5–539.3 ms/frame); phòng #2/#3, contract publish, `/api/v2/visitor` của Codex (`feat/p507-synthetic-product-data` `d08d3ffb`, đối chiếu read-only), và kính XR vật lý giữ `BLOCKED` / `NOT TESTED`. Xem [Quyết định phạm vi UI](decisions/0003-p507-product-ui-integration-scope.md) và [Báo cáo bàn giao & đề xuất mapping](m3/P507-UI-INTEGRATION-HANDOFF.md).
+**IN_REVIEW trên nhánh riêng `feat/p507-product-ui-integration` (Draft PR #35)**, đang hội tụ lên baseline kỹ thuật PR #38 (`1119b211af8b4e035f18a0a665ee32043475ba7d`) trong worktree cô lập (`D:\Code\DATN-UI-WORKTREE`) để chuyển giao diện sản phẩm sang **R5-only** theo quyết định active baseline. Kết quả kiểm chứng sau hội tụ sẽ được cập nhật theo exact HEAD mới. Xem [Quyết định phạm vi UI](decisions/0003-p507-product-ui-integration-scope.md) và [Báo cáo bàn giao UI](m3/P507-UI-INTEGRATION-HANDOFF.md).
 
 ---
 
-# Trạng thái ứng viên R5 Compact & Visual Polish — 28/11/2026
+# Trạng thái ứng viên R5 compact — 29/11/2026
+
+**29/11/2026 · Draft PR #38 · PARTIAL / CORRECTION REQUIRED.** Ứng viên kỹ thuật `d4026628c517957b30ba173aaf172f3ecf586fe2` (HEAD PR #38 `1119b211af8b4e035f18a0a665ee32043475ba7d`) dùng R5 Compact cho Digital Twin, Admin và Web3D/XR. Chrome với R5 thật qua 9/9 ca. PostgreSQL Windows qua 92/92 ca. Application validation exact HEAD có kết quả success. R5 chờ nghiệm thu độc lập và phê duyệt visual. M6 chờ dữ liệu thực địa. [Bằng chứng và giới hạn](closure/P507-CONSOLIDATION.md).
+
+**29/11/2026 · P507 local/synthetic IN_REVIEW.** Main `bd2d0baf4a593e73dfe1c6e8d8a5e74fd45ae3be` đã merge [PR #32](https://github.com/duyanhtr130905/DATN-AIRC-WebXR/pull/32). Các ghi chú #32 Draft bên dưới là lịch sử. Ứng viên P507 dựa trên [PR #37](https://github.com/duyanhtr130905/DATN-AIRC-WebXR/pull/37) tại `dbe9e643aaecc087d13a3c0830731dfefa67d43f`. [Handoff, ma trận và giới hạn](closure/P507-PRODUCT-HANDOFF.md). Chờ nghiệm thu độc lập. Giữ phạm vi milestone và KPI đã duyệt.
+
+**29/11/2026 · M6 readiness IN_REVIEW.** [Room Package, pipeline và evidence](m6/README.md) trên nhánh `feat/m6-multi-room-readiness` dựa trên ứng viên PR #36. Phạm vi là tooling, kiểm thử synthetic và bàn giao. Survey/quyền #1–#3 và thiết bị #4–#5 còn BLOCKED. MT1–MT3 chờ nghiệm thu độc lập.
+
+
+**Cập nhật 29/11 · IN_REVIEW.** GitHub xác nhận Draft PR #34 tại `ae126f2` với 13 job thành công, 2 job vault #22 skipped. Windows PostgreSQL 18.6 đạt 89/89 và Chrome frozen Admin/P507 đạt 2/2. Đo kỹ thuật RTX 3050 cho một phòng ghi nhận 142,78–143,93 FPS ở ba góc và 143,91 FPS khi ghế di chuyển. R5 compact và frozen R4 giữ nguyên. D3 có che khuất poster từ hai góc, D5 còn owner visual, D10 đã khôi phục local và còn thẩm tra độc lập. Archive R5 owner-local đã kiểm hash. D10 còn chờ reviewer tái lập và nguồn backup độc lập. [Ma trận D0–D10 và số đo](3d-production/P507-R5-CLOSURE-2026-11-29.md)
+
+## Snapshot 28/11/2026
 
 **IN_REVIEW trên `feat/p507-r5-fidelity-circulation-chair-interaction` ([Draft PR #34](https://github.com/duyanhtr130905/DATN-AIRC-WebXR/pull/34)).** Base `main` là `bd2d0baf4a593e73dfe1c6e8d8a5e74fd45ae3be` (sau PR #32). Ngày 28/11/2026 chủ dự án bác phương án kích thước R5 cũ (`8,63 × 15,55 × 3,50 m`, snapshot lịch sử `80b5d6f5e4967842dc435d96ee15996a78ad8cb7` được bảo toàn riêng trong `.local/p507-r5/`). Ứng viên R5 compact mới sử dụng kích thước `7,26 × 10,76 × 3,50 m` (tối ưu hành trình ghế `stored = 0,05 m`, `pulled = 0,295 m`, `stand = 0,585 m`, đạt lối đi occupied `A–B = 0,902 m`, `B–C = 0,907 m` với capsule `0,30 × 1,80 m`, giữ đủ 17 bàn / 34 ghế / 150 ID bố trí + 2 UNPLACED), nâng cấp ánh sáng/shadow/PBR/silhouette, mở rộng E2E WASD + raycast `Enter` + IWER, và cung cấp 22 góc ảnh đối chiếu + contact sheet 3 cột + video demo Chrome trung tính (`OWNER_VISUAL_APPROVAL=PENDING`, `PHOTO_REFERENCE_UNAVAILABLE`). Exact-HEAD verification, asset hashes (`P507_R5_PROPOSAL.glb` SHA-256 `0fab4225ea5b965798a4c345b5f78f0ca80e6da70be7bcf6f254119c62663c92`) và kết quả chạy thực tế gắn trong Draft PR #34; **chưa merge PR #34**, bảo toàn nguyên bản R4. Trạng thái milestone M0/M1/M2 (R4 functional prototype) giữ DONE theo phạm vi đã duyệt; M3–M5 giữ gate thực địa/quyền/thiết bị `#1–#5/#20/#22`; M6/M7 PLANNED. Xem [đặc tả và kiểm chứng R5](3d-production/P507-R5-REVISION-PROPOSAL.md).
 
@@ -332,3 +343,7 @@ Hành động tiếp tục, cần đối chiếu live trước mỗi phiên:
 ## P507 R5 · 28/11/2026
 
 Chủ dự án giao thực hiện phương án P507 R5 theo #33/#20 ngày 27/11/2026, sau khi PR #32 được nghiệm thu độc lập và merge vào `main` tại `bd2d0baf4a593e73dfe1c6e8d8a5e74fd45ae3be`. Phạm vi thuộc M2 và M5, gồm mô hình virtual synthetic, bố trí, tương tác ghế và WebXR trên DEV loopback. Nghiệm thu độc lập và duyệt hình của chủ dự án đang chờ. [Đặc tả kỹ thuật và bằng chứng R5](3d-production/P507-R5-REVISION-PROPOSAL.md)
+
+## P507 synthetic product data · IN_REVIEW
+
+Nhánh `feat/p507-synthetic-product-data` từ documentation HEAD `dde2d1d` của PR #34. Catalog R5 bổ sung 29 ID synthetic và giữ 121 UUID R4. CLI có đường public observation explicit. Visitor P507, feedback và HTTP publication tiếp tục BLOCKED theo policy. UI tích hợp trên PR #35 riêng. [Hợp đồng v1](m3/P507-SYNTHETIC-PRODUCT-DATA-V1.md)

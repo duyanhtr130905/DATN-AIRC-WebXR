@@ -1,6 +1,12 @@
 # Roadmap 2.0 — DATN-AIRC-WebXR
 
-**29/11/2026 · Nhánh tích hợp UI sản phẩm (`feat/p507-product-ui-integration`, Draft PR #35) IN_REVIEW.** Nhánh UI tách từ R5 baseline `ae126f2ca04d0d461c864c6454380fb9e4e1e589` trong worktree riêng để hoàn thiện giao diện sản phẩm P507 trên nền M3/M4/M5/R5 (không phải milestone mới hay Roadmap 3.0; không tự mở M6 với phòng giả). Đã xử lý findings review PR #35 (ranh giới Private/Public Admin→Viewer, stage chung `stageShared.tsx`, versioned `mappingAdapter.ts`, capability adapter phiên/feedback giữ khóa `BLOCKED`, UX/a11y/mobile) và kiểm chứng bằng PostgreSQL + FastAPI thật (`5/5` E2E PASS) cùng runtime R4/R5/IWER (`9/9` PASS); CI `app-validation.yml` cần retarget PR #35 về `main` sau PR #34. Chi tiết xem [tài liệu bàn giao UI](m3/P507-UI-INTEGRATION-HANDOFF.md).
+**29/11/2026 · Nhánh tích hợp UI sản phẩm (`feat/p507-product-ui-integration`, Draft PR #35) IN_REVIEW.** Đang hội tụ lên baseline kỹ thuật PR #38 (`1119b211af8b4e035f18a0a665ee32043475ba7d`) trong worktree cô lập (`D:\Code\DATN-UI-WORKTREE`) để hoàn thiện giao diện sản phẩm P507 R5-only trên nền M3/M4/M5/R5 (không phải milestone mới hay Roadmap 3.0; không tự mở M6 với phòng giả). Chi tiết xem [tài liệu bàn giao UI](m3/P507-UI-INTEGRATION-HANDOFF.md).
+
+**29/11/2026 · Draft PR #38 · PARTIAL / CORRECTION REQUIRED.** Ứng viên kỹ thuật `d4026628c517957b30ba173aaf172f3ecf586fe2` (HEAD PR #38 `1119b211af8b4e035f18a0a665ee32043475ba7d`) dùng R5 Compact cho Digital Twin, Admin và Web3D/XR. Chrome với R5 thật qua 9/9 ca. PostgreSQL Windows qua 92/92 ca. Application validation exact HEAD có kết quả success. R5 chờ nghiệm thu độc lập và phê duyệt visual. M6 chờ dữ liệu thực địa. [Bằng chứng và giới hạn](closure/P507-CONSOLIDATION.md).
+
+**29/11/2026 · P507 local/synthetic IN_REVIEW.** Main `bd2d0baf4a593e73dfe1c6e8d8a5e74fd45ae3be` đã merge [PR #32](https://github.com/duyanhtr130905/DATN-AIRC-WebXR/pull/32). Các ghi chú #32 Draft bên dưới là lịch sử. Ứng viên P507 dựa trên [PR #37](https://github.com/duyanhtr130905/DATN-AIRC-WebXR/pull/37) tại `dbe9e643aaecc087d13a3c0830731dfefa67d43f`. [Handoff, ma trận và giới hạn](closure/P507-PRODUCT-HANDOFF.md). Chờ nghiệm thu độc lập. Giữ phạm vi milestone và KPI đã duyệt.
+
+**29/11/2026 · M6 readiness IN_REVIEW.** [Room Package, pipeline và evidence](m6/README.md) trên nhánh `feat/m6-multi-room-readiness` dựa trên ứng viên PR #36. Phạm vi là tooling, kiểm thử synthetic và bàn giao. Survey/quyền #1–#3 và thiết bị #4–#5 còn BLOCKED. MT1–MT3 chờ nghiệm thu độc lập.
 
 **20/11/2026 · Trạng thái nhánh #30 IN_REVIEW.** [Ma trận G0–G12 và bằng chứng](closure/M0-M5-GAP-MATRIX.md) ghi bản sửa kết thúc phiên M4, đồng bộ bài Chrome theo trạng thái, capture frame timing M5, phiếu nguồn/quyền/survey và runbook thiết bị/vault. Phần cập nhật này nằm trên `feat/post-m5-m0-m5-gap-closure`, base `735eebc0925a851e04f9bd1821c94bca46930597`. DoD, KPI và trạng thái milestone đã duyệt giữ theo bảng. Gate tiếp theo là review độc lập exact HEAD, sau đó đánh giá các đầu vào còn thiếu trước M6.
 
@@ -251,3 +257,11 @@ M3 manual-first Admin được chủ dự án duyệt 2026-11-19 trong PR #25. X
 ### 28/11/2026 · P507 R5 (IN_REVIEW — Compact Layout & Visual Polish)
 
 Công việc được chủ dự án giao cho các hạng mục fidelity/circulation M2 và trải nghiệm DEV WebXR M5 theo #33/#20 sau merge PR #32, đang review trên nhánh `feat/p507-r5-fidelity-circulation-chair-interaction` ([Draft PR #34](https://github.com/duyanhtr130905/DATN-AIRC-WebXR/pull/34)). Ngày 28/11/2026 chủ dự án bác kích thước R5 cũ `80b5d6f` (`8,63 × 15,55 × 3,50 m`) vì quá rộng; phương án compact mới thu gọn phòng về `7,26 × 10,76 × 3,50 m` (giữ nguyên 34 ghế, 150 ID bố trí / 2 UNPLACED, capsule `0,30 × 1,80 m`, lối đi occupied `A–B = 0,902 m` / `B–C = 0,907 m` >= `0,90 m`), đồng thời nâng cấp ánh sáng/PBR/silhouette, mở rộng E2E WASD + raycast `Enter` và bổ sung 22 góc ảnh + contact sheet 3 cột + video walkthrough Chrome. Giữ `OWNER_VISUAL_APPROVAL=PENDING`, `PHOTO_REFERENCE_UNAVAILABLE`; chưa merge PR #34, chưa chứng nhận hardware KPI. [Phạm vi và trạng thái ứng viên](3d-production/P507-R5-REVISION-PROPOSAL.md)
+
+### 29/11/2026 · P507 R5 compact (IN_REVIEW)
+
+Draft PR #34 tại `ae126f2`. Lenovo LOQ RTX 3050 ghi nhận 142,78–143,93 FPS ở ba góc Web3D và 143,91 FPS khi ghế đang di chuyển trong phép đo kỹ thuật một phòng. Windows PostgreSQL 18.6 đạt 89/89 và frozen Admin/P507 đạt 2/2. Asset lock, renderer và frozen R4 giữ nguyên. Poster còn che khuất ở hai góc. Owner visual, thẩm tra độc lập nguồn/restore và vault #22 còn mở. Archive R5 owner-local đã kiểm hash. D10 còn chờ reviewer tái lập và nguồn backup độc lập. [Hồ sơ chốt kỹ thuật](3d-production/P507-R5-CLOSURE-2026-11-29.md)
+
+### 29/11/2026 · P507 synthetic product data (M3/M4, chuẩn bị M6)
+
+Nhánh `feat/p507-synthetic-product-data` phụ thuộc Draft PR #34. Scope gồm Catalog R5 versioned, seed synthetic và publication CLI, giữ private Admin. Visitor P507 và feedback chờ duyệt contract và policy. [Quyết định phạm vi](decisions/P507-SYNTHETIC-PRODUCT-DATA-SCOPE.md)
