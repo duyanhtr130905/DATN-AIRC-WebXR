@@ -1,5 +1,5 @@
 import { Box3, Mesh, Vector3, type Object3D } from "three";
-import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
+import { fetchVerifiedRoomAsset, parseVerifiedRoom } from "../app/roomAsset.ts";
 import { check, logicalId, type Manifest } from "../p507-e1/core.ts";
 import { reference } from "../p507-e1/scene-contract.ts";
 import { type ChairRoom, type Layout, type Part, type SurveyCollider, type XYZ } from "./chairs.ts";
@@ -10,7 +10,6 @@ type Lock = { revision: "R5"; schema_version: 1; files: Record<Name, { bytes: nu
 const lockPath = "../../../../experiments/p507-r5/asset-lock.json";
 const locks = import.meta.glob<Lock>("../../../../experiments/p507-r5/asset-lock.json", { eager: true, import: "default" });
 const directory = "/p507-r5-assets/";
-const hex = /^[0-9a-f]{64}$/;
 const historicalUnplaced = ["P507-CHAIR-C-09", "P507-CHAIR-C-10"];
 
 export type R5Manifest = Manifest & {
@@ -72,28 +71,8 @@ function validateManifest(manifest: R5Manifest) {
 
 async function fetchPinned(name: Name, lock: Lock, signal?: AbortSignal) {
     const expected = lock.files[name];
-    check(Number.isSafeInteger(expected?.bytes) && expected.bytes > 0 && expected.bytes <= 50_000_000 &&
-        hex.test(expected.sha256), "Invalid R5 size budget or SHA-256");
-    const response = await fetch(directory + name, { signal, credentials: "omit" });
-    check(response.ok && response.body, "Thiếu asset " + name + " (HTTP " + response.status + ").");
-    const reader = response.body.getReader();
-    const bytes = new Uint8Array(expected.bytes);
-    let offset = 0;
-    try {
-        for (;;) {
-            const { done, value } = await reader.read();
-            if (done) break;
-            check(offset + value.length <= bytes.length, "R5 asset exceeds size budget");
-            bytes.set(value, offset);
-            offset += value.length;
-        }
-    } finally {
-        await reader.cancel().catch(() => {});
-    }
-    const digest = await crypto.subtle.digest("SHA-256", bytes);
-    const hash = Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, "0")).join("");
-    check(offset === bytes.length && hash === expected.sha256, "R5 SHA-256/bytes mismatch: " + name);
-    return bytes.buffer;
+    check(expected && expected.bytes <= 50_000_000, "Invalid R5 size budget");
+    return fetchVerifiedRoomAsset(new URL(directory, location.origin), { file: name, ...expected }, signal);
 }
 
 function validateEmbeddedGlb(bytes: ArrayBuffer) {
@@ -149,7 +128,7 @@ function validateActualScene(root: Object3D, manifest: R5Manifest, ids: Set<stri
 
 export async function loadR5(signal?: AbortSignal) {
     const lock = locks[lockPath];
-    check(lock, "R5 chưa có khóa kiểm chứng (HTTP 404).");
+    check(lock, "R5 chÆ°a cÃ³ khÃ³a kiá»ƒm chá»©ng (HTTP 404).");
     check(lock.revision === "R5" && lock.schema_version === 1, "Invalid R5 asset lock");
     const manifestBytes = await fetchPinned("asset-manifest.json", lock, signal);
     const { ids, manifest } = validateManifest(JSON.parse(new TextDecoder().decode(manifestBytes)));
@@ -157,34 +136,35 @@ export async function loadR5(signal?: AbortSignal) {
     const hash = lock.files["P507_R5_PROPOSAL.glb"].sha256;
     check(manifest.model_sha256 === hash && manifest.model_bytes === bytes.byteLength, "R5 GLB manifest identity mismatch");
     validateEmbeddedGlb(bytes);
-    const gltf = await new GLTFLoader().parseAsync(bytes, directory);
-    gltf.scene.traverse(node => {
-        if (!(node instanceof Mesh)) return;
-        const mats = Array.isArray(node.material) ? node.material : [node.material];
-        const isShadowQuad = mats.some(m => m?.name?.includes("CONTACT_SHADOW"));
-        const isShell = /^P507_ARCH_(FLOOR|WALL_)/.test(node.name);
-        if (isShadowQuad) {
-            node.castShadow = false;
-            node.receiveShadow = false;
-            node.renderOrder = 1;
-            for (const m of mats) {
-                if (m) {
-                    m.depthWrite = false;
-                    m.polygonOffset = true;
-                    m.polygonOffsetFactor = -2;
+    return parseVerifiedRoom(bytes, new URL(directory, location.origin), signal, gltf => {
+        gltf.scene.traverse(node => {
+            if (!(node instanceof Mesh)) return;
+            const mats = Array.isArray(node.material) ? node.material : [node.material];
+            const isShadowQuad = mats.some(m => m?.name?.includes("CONTACT_SHADOW"));
+            const isShell = /^P507_ARCH_(FLOOR|WALL_)/.test(node.name);
+            if (isShadowQuad) {
+                node.castShadow = false;
+                node.receiveShadow = false;
+                node.renderOrder = 1;
+                for (const m of mats) {
+                    if (m) {
+                        m.depthWrite = false;
+                        m.polygonOffset = true;
+                        m.polygonOffsetFactor = -2;
+                    }
                 }
+            } else if (isShell) {
+                node.castShadow = false;
+                node.receiveShadow = true;
+            } else {
+                const isGlass = mats.some(m => m?.transparent || /GLASS|CARAFE|PET|CLOCK_LENS/.test(m?.name ?? ""));
+                node.castShadow = !isGlass;
+                node.receiveShadow = true;
             }
-        } else if (isShell) {
-            node.castShadow = false;
-            node.receiveShadow = true;
-        } else {
-            const isGlass = mats.some(m => m?.transparent || /GLASS|CARAFE|PET|CLOCK_LENS/.test(m?.name ?? ""));
-            node.castShadow = !isGlass;
-            node.receiveShadow = true;
-        }
+        });
+        const geometry = validateActualScene(gltf.scene, manifest, ids);
+        return { revision: "R5" as const, gltf, manifest, geometry, hash, ids };
     });
-    const geometry = validateActualScene(gltf.scene, manifest, ids);
-    return { revision: "R5" as const, gltf, manifest, geometry, hash, ids };
 }
 
 export function bindChairMeshes(root: Object3D, room: ChairRoom) {

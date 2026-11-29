@@ -1,3 +1,6 @@
+import type { Object3D, Texture } from "three"
+import type { GLTF } from "three/examples/jsm/loaders/GLTFLoader.js"
+
 export interface RoomAssetIdentity {
   file: string
   bytes: number
@@ -8,7 +11,7 @@ export interface RoomAssetIdentity {
 export async function fetchVerifiedRoomAsset(
   bundle: URL,
   identity: RoomAssetIdentity,
-  signal: AbortSignal,
+  signal?: AbortSignal,
 ): Promise<ArrayBuffer> {
   if (!/^[A-Za-z0-9][A-Za-z0-9_.-]{0,95}$/.test(identity.file)
       || !/^[0-9a-f]{64}$/.test(identity.sha256)
@@ -16,13 +19,62 @@ export async function fetchVerifiedRoomAsset(
       || bundle.origin !== globalThis.location.origin || !bundle.pathname.endsWith('/')) {
     throw new Error('Invalid room asset descriptor')
   }
-  const response = await fetch(new URL(identity.file, bundle), { signal, redirect: 'error' })
-  if (!response.ok) throw new Error('Room asset unavailable')
-  const bytes = await response.arrayBuffer()
-  if (bytes.byteLength !== identity.bytes) throw new Error('Room asset size mismatch')
+  signal?.throwIfAborted()
+  const response = await fetch(new URL(identity.file, bundle), { signal, redirect: 'error', credentials: 'omit' })
+  if (!response.ok || !response.body) throw new Error('Room asset unavailable (HTTP ' + response.status + ')')
+  const reader = response.body.getReader()
+  const bytes = new Uint8Array(identity.bytes)
+  let offset = 0
+  try {
+    for (;;) {
+      const { done, value } = await reader.read()
+      if (done) break
+      if (value.length > bytes.length - offset) throw new Error('Room asset size mismatch')
+      bytes.set(value, offset)
+      offset += value.length
+    }
+  } finally {
+    await reader.cancel().catch(() => {})
+    reader.releaseLock()
+  }
+  if (offset !== bytes.length) throw new Error('Room asset size mismatch')
   const digest = await crypto.subtle.digest('SHA-256', bytes)
-  signal.throwIfAborted()
+  signal?.throwIfAborted()
   const hash = Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, '0')).join('')
   if (hash !== identity.sha256) throw new Error('Room asset digest mismatch')
-  return bytes
+  return bytes.buffer
+}
+
+export function disposeRoom(room: Object3D) {
+    const resources = new Set<{ dispose(): void }>();
+    room.traverse(node => {
+        if (!("isMesh" in node) || !("geometry" in node) || !("material" in node)) return;
+        resources.add(node.geometry as { dispose(): void });
+        for (const material of Array.isArray(node.material) ? node.material : [node.material]) {
+            resources.add(material);
+            for (const value of Object.values(material)) {
+                if (value && (value as Texture).isTexture) resources.add(value as Texture);
+            }
+        }
+    });
+    resources.forEach(resource => resource.dispose());
+}
+
+export async function parseVerifiedRoom<T>(
+  bytes: ArrayBuffer,
+  bundle: URL,
+  signal: AbortSignal | undefined,
+  validate: (gltf: GLTF) => T,
+): Promise<T> {
+  signal?.throwIfAborted()
+  const { GLTFLoader } = await import('three/examples/jsm/loaders/GLTFLoader.js')
+  signal?.throwIfAborted()
+  const gltf = await new GLTFLoader().parseAsync(bytes, bundle.href)
+  try {
+    signal?.throwIfAborted()
+    return validate(gltf)
+  } catch (error) {
+    disposeRoom(gltf.scene)
+    throw error
+  }
 }

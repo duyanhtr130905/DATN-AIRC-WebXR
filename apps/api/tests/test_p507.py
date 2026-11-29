@@ -324,3 +324,49 @@ def test_p507_browser_three_types(live_server):
             for row in rows
         ]
     report_path.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
+
+
+@pytest.mark.postgres
+def test_p507_operator_onboards_pinned_r5_without_changing_r4(state_database, tmp_path):
+    directory = os.environ.get("P507_TEST_R5_BUNDLE")
+    if not directory:
+        pytest.skip("P507_TEST_R5_BUNDLE requires the owner-local pinned R5")
+    database, url = state_database
+    name = url.get_secret_value().rsplit("/", 1)[-1]
+
+    def onboard(bundle):
+        return subprocess.run(
+            [
+                sys.executable,
+                "-m",
+                "app.modules.p507_cli",
+                "--confirm-database",
+                name,
+                "--authorize-synthetic",
+                R5_REVISION,
+                "--onboard-bundle",
+                str(bundle),
+            ],
+            env={**os.environ, "DATABASE_URL": url.get_secret_value()},
+            text=True,
+            capture_output=True,
+            timeout=30,
+            check=False,
+        )
+
+    with Session(database.engine) as session, session.begin():
+        r4 = validate_mapping(session, seed=True)
+    assert onboard(tmp_path).returncode != 0
+    with Session(database.engine) as session:
+        assert session.scalar(select(func.count()).select_from(Object)) == 121
+
+    for _ in range(2):
+        result = onboard(directory)
+        assert result.returncode == 0, result.stderr
+        receipt = json.loads(result.stdout)
+        assert receipt["matched"] == 150
+        assert receipt["package_revision"] == R5_REVISION
+        assert receipt["asset_revision"] == "R5"
+    with Session(database.engine) as session, session.begin():
+        assert validate_mapping(session) == r4
+        assert len(validate_mapping(session, revision=R5_REVISION)) == 150

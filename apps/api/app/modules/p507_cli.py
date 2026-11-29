@@ -2,27 +2,62 @@
 
 import argparse
 import json
+import sys
 import time
+from importlib import import_module
 from pathlib import Path
 
-from sqlalchemy import text
 from sqlalchemy.engine import make_url
 from sqlalchemy.orm import Session
 
 from app.core.config import Settings
 from app.database.connection import Database
-from app.database.visitor_guard import disposable_visitor_database
+from app.database.visitor_guard import (
+    database_identity,
+    disposable_visitor_database,
+    verified_local_server,
+)
 from app.modules.p507 import (
     R5_REVISION,
     REVISIONS,
     ROOM_ID,
+    ROOT,
     evidence,
     ingest,
+    object_id,
     parse_observation,
     r5_evidence,
     validate_mapping,
     verify_manifest,
 )
+
+
+def verify_onboarding_bundle(directory: Path):
+    # Only the versioned descriptor approved for this command can select a package.
+    sys.path.insert(0, str(ROOT))
+    registry = import_module("tools.room_packages.registry")
+
+    package = registry.read(ROOT / "docs/m6/p507-r5-room-package.json")
+    _, r4_ids = evidence()
+    lock, _, additions = r5_evidence(r4_ids)
+    ids = [*r4_ids, *additions]
+    if (
+        package["room"]["id"] != str(ROOM_ID)
+        or package["room"]["code"] != "P507"
+        or package["revision"] != R5_REVISION
+        or package["asset_revision"] != "R5"
+        or package["catalog"] != {key: str(object_id(key)) for key in ids}
+        or package["provenance"]["verification"] != "synthetic"
+    ):
+        raise ValueError("Room Package differs from the pinned synthetic Catalog")
+    for descriptor, filename in (
+        (package["manifest"], "asset-manifest.json"),
+        (package["model"], "P507_R5_PROPOSAL.glb"),
+    ):
+        if descriptor != {"file": filename, **lock["files"][filename]}:
+            raise ValueError("Room Package differs from the pinned asset lock")
+    registry.Registry().register(package, directory)
+    return package
 
 
 def main():
@@ -31,8 +66,11 @@ def main():
     mode = parser.add_mutually_exclusive_group(required=True)
     mode.add_argument("--seed-manifest", type=Path)
     mode.add_argument("--observation", type=Path)
+    mode.add_argument("--onboard-bundle", type=Path, metavar="APPROVED_R5_DIRECTORY")
     parser.add_argument("--authorize-synthetic", choices=REVISIONS, required=True)
     args = parser.parse_args()
+    if args.onboard_bundle is not None and args.authorize_synthetic != R5_REVISION:
+        parser.error("Room Package onboarding currently supports the pinned P507 R5 only")
     settings = Settings()
     if settings.database_url is None:
         parser.error("DATABASE_URL required")
@@ -53,7 +91,9 @@ def main():
         parser.error(
             "Use a confirmed project database for seed or a disposable database for observations"
         )
-    if args.seed_manifest:
+    if args.onboard_bundle is not None:
+        package = verify_onboarding_bundle(args.onboard_bundle)
+    elif args.seed_manifest:
         lock, ids = evidence()
         if args.authorize_synthetic == R5_REVISION:
             lock, _, additions = r5_evidence(ids)
@@ -68,9 +108,10 @@ def main():
     try:
         started = time.time_ns()
         with Session(database.engine) as session, session.begin():
-            if session.scalar(text("SELECT current_database()")) != name:
+            actual_name, host = database_identity(session)
+            if actual_name != name or not verified_local_server(url, actual_name, host):
                 raise RuntimeError("Database identity mismatch")
-            if args.seed_manifest:
+            if args.seed_manifest or args.onboard_bundle is not None:
                 mapping = validate_mapping(session, seed=True, revision=args.authorize_synthetic)
                 result = {
                     "room_id": str(ROOM_ID),
@@ -78,6 +119,13 @@ def main():
                     "unmatched": 0,
                     "duplicates": 0,
                 }
+                if args.onboard_bundle is not None:
+                    result["package_revision"] = package["revision"]
+                    result["asset_revision"] = package["asset_revision"]
+                    result["model_sha256"] = package["model"]["sha256"]
+                    result["manifest_sha256"] = package["manifest"]["sha256"]
+                    if package["catalog"] != {key: str(value) for key, value in mapping.items()}:
+                        raise ValueError("Database mapping differs from the approved Room Package")
             else:
                 result = ingest(session, observation, authorization=args.authorize_synthetic)
         print(

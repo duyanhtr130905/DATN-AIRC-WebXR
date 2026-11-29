@@ -12,6 +12,7 @@ import type { Replica } from "../features/realtime/reducer.ts";
 import { logicalId } from "../p507-e1/core.ts";
 import { loadFrozenP507 } from "../p507-e1/load.ts";
 import { reference } from "../p507-e1/scene-contract.ts";
+import { disposeRoom } from "./roomAsset.ts";
 import mapping from "./p507-mapping.json";
 import r5Mapping from "./p507-r5-mapping.json";
 
@@ -156,12 +157,21 @@ export function P507Scene({ pick }: { pick(id: string): void }) {
     }, [pick]);
     useEffect(() => {
         const controller = new AbortController();
+        let ownedScene: Object3D | undefined;
         loadFrozenP507(controller.signal).then(({ gltf }) => {
-            if (!controller.signal.aborted) setScene(gltf.scene);
+            if (controller.signal.aborted) {
+                disposeRoom(gltf.scene);
+                return;
+            }
+            ownedScene = gltf.scene;
+            setScene(ownedScene);
         }).catch(() => {
             if (!controller.signal.aborted) setAssetError("UNAVAILABLE — không tải được asset R4 đã kiểm hash.");
         });
-        return () => controller.abort();
+        return () => {
+            controller.abort();
+            if (ownedScene) disposeRoom(ownedScene);
+        };
     }, []);
     return <section className="scene" aria-label="Cảnh P507">
                 {assetError ? <p role="alert">{assetError}</p> : scene ?

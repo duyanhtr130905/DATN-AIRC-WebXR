@@ -1,5 +1,7 @@
 # Roadmap 2.0 — DATN-AIRC-WebXR
 
+**29/11/2026 · P507 local/synthetic IN_REVIEW.** Main `bd2d0baf4a593e73dfe1c6e8d8a5e74fd45ae3be` đã merge [PR #32](https://github.com/duyanhtr130905/DATN-AIRC-WebXR/pull/32). Các ghi chú #32 Draft bên dưới là lịch sử. Ứng viên P507 dựa trên [PR #37](https://github.com/duyanhtr130905/DATN-AIRC-WebXR/pull/37) tại `dbe9e643aaecc087d13a3c0830731dfefa67d43f`. [Handoff, ma trận và giới hạn](closure/P507-PRODUCT-HANDOFF.md). Chờ nghiệm thu độc lập. Giữ phạm vi milestone và KPI đã duyệt.
+
 **29/11/2026 · M6 readiness IN_REVIEW.** [Room Package, pipeline và evidence](m6/README.md) trên nhánh `feat/m6-multi-room-readiness` dựa trên ứng viên PR #36. Phạm vi là tooling, kiểm thử synthetic và bàn giao. Survey/quyền #1–#3 và thiết bị #4–#5 còn BLOCKED. MT1–MT3 chờ nghiệm thu độc lập.
 
 

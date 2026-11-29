@@ -15,6 +15,7 @@ test('room asset checks origin, bytes and digest and honors cancellation', async
   const fetchMock = t.mock.method(globalThis, 'fetch', async (url: RequestInfo | URL, options?: RequestInit) => {
     assert.equal(String(url), new URL(asset.file, bundle).href)
     assert.equal(options?.redirect, 'error')
+    assert.equal(options?.credentials, 'omit')
     assert.equal(options?.signal, controller.signal)
     return new Response(data)
   })
@@ -24,7 +25,9 @@ test('room asset checks origin, bytes and digest and honors cancellation', async
   await assert.rejects(load({ ...asset, sha256: '0'.repeat(64) }), /digest mismatch/)
   await assert.rejects(load({ ...asset, file: '../room.glb' }), /descriptor/)
   await assert.rejects(load(asset, new URL('https://other.test/')), /descriptor/)
-  assert.equal(fetchMock.mock.callCount(), 3)
+  await assert.rejects(load({ ...asset, bytes: 2 }), /size mismatch/)
+  assert.equal(fetchMock.mock.callCount(), 4)
   controller.abort()
   await assert.rejects(load(), { name: 'AbortError' })
+  assert.equal(fetchMock.mock.callCount(), 4)
 })
