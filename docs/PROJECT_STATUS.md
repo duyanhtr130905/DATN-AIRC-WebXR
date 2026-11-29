@@ -330,3 +330,7 @@ Hành động tiếp tục, cần đối chiếu live trước mỗi phiên:
 ## P507 R5 · 28/11/2026
 
 Chủ dự án giao thực hiện phương án P507 R5 theo #33/#20 ngày 27/11/2026, sau khi PR #32 được nghiệm thu độc lập và merge vào `main` tại `bd2d0baf4a593e73dfe1c6e8d8a5e74fd45ae3be`. Phạm vi thuộc M2 và M5, gồm mô hình virtual synthetic, bố trí, tương tác ghế và WebXR trên DEV loopback. Nghiệm thu độc lập và duyệt hình của chủ dự án đang chờ. [Đặc tả kỹ thuật và bằng chứng R5](3d-production/P507-R5-REVISION-PROPOSAL.md)
+
+## P507 synthetic product data · IN_REVIEW
+
+Nhánh `feat/p507-synthetic-product-data` từ documentation HEAD `dde2d1d` của PR #34. Catalog R5 bổ sung 29 ID synthetic và giữ 121 UUID R4. CLI có đường public observation explicit. Visitor P507, feedback và HTTP publication tiếp tục BLOCKED theo policy. UI tích hợp trên PR #35 riêng. [Hợp đồng v1](m3/P507-SYNTHETIC-PRODUCT-DATA-V1.md)

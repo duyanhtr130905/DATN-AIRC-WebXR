@@ -253,3 +253,7 @@ Công việc được chủ dự án giao cho các hạng mục fidelity/circula
 ### 29/11/2026 · P507 R5 compact (IN_REVIEW)
 
 Draft PR #34 tại `ae126f2`. Lenovo LOQ RTX 3050 ghi nhận 142,78–143,93 FPS ở ba góc Web3D và 143,91 FPS khi ghế đang di chuyển trong phép đo kỹ thuật một phòng. Windows PostgreSQL 18.6 đạt 89/89 và frozen Admin/P507 đạt 2/2. Asset lock, renderer và frozen R4 giữ nguyên. Poster còn che khuất ở hai góc. Owner visual, thẩm tra độc lập nguồn/restore và vault #22 còn mở. Archive R5 owner-local đã kiểm hash. D10 còn chờ reviewer tái lập và nguồn backup độc lập. [Hồ sơ chốt kỹ thuật](3d-production/P507-R5-CLOSURE-2026-11-29.md)
+
+### 29/11/2026 · P507 synthetic product data (M3/M4, chuẩn bị M6)
+
+Nhánh `feat/p507-synthetic-product-data` phụ thuộc Draft PR #34. Scope gồm Catalog R5 versioned, seed synthetic và publication CLI, giữ private Admin. Visitor P507 và feedback chờ duyệt contract và policy. [Quyết định phạm vi](decisions/P507-SYNTHETIC-PRODUCT-DATA-SCOPE.md)

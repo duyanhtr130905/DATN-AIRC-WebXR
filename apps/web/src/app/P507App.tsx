@@ -13,6 +13,7 @@ import { logicalId } from "../p507-e1/core.ts";
 import { loadFrozenP507 } from "../p507-e1/load.ts";
 import { reference } from "../p507-e1/scene-contract.ts";
 import mapping from "./p507-mapping.json";
+import r5Mapping from "./p507-r5-mapping.json";
 
 const ids = reference.records.map(row => row.id);
 const known = new Set(ids);
@@ -20,16 +21,24 @@ const roomId = mapping.room_id;
 
 export function bindCatalog(rows: CatalogObject[]) {
     const objects = new Map<string, CatalogObject>();
-    const expected = new Map(Object.entries(mapping.objects).map(([logical, uuid]) => [uuid, logical]));
-    for (const object of rows) {
-        const logical = expected.get(object.id);
-        if (!logical || !known.has(logical) || objects.has(logical) ||
-            object.room_id !== roomId ||
-            object.source_kind !== "synthetic" || object.metadata.description !== mapping.evidence_ref)
-            throw new Error("P507 Catalog mapping conflict");
-        objects.set(logical, object);
+    const expected = new Map<string, { logical: string; evidence: string; type?: string }>(
+        Object.entries(mapping.objects).map(([logical, uuid]) => [
+            uuid, { logical, evidence: mapping.evidence_ref },
+        ]),
+    );
+    for (const [logical, row] of Object.entries(r5Mapping.additions)) {
+        expected.set(row.id, { logical, evidence: r5Mapping.evidence_ref, type: row.type });
     }
-    if (objects.size !== ids.length || ids.length !== 121)
+    for (const object of rows) {
+        const match = expected.get(object.id);
+        if (!match || objects.has(match.logical) || object.room_id !== roomId ||
+            object.source_kind !== "synthetic" || object.metadata.description !== match.evidence ||
+            (match.type !== undefined && object.type !== match.type))
+            throw new Error("P507 Catalog mapping conflict");
+        objects.set(match.logical, object);
+    }
+    if (ids.length !== 121 || ids.some(id => !objects.has(id)) ||
+        (objects.size !== ids.length && objects.size !== expected.size))
         throw new Error("P507 Catalog mapping incomplete");
     return objects;
 }

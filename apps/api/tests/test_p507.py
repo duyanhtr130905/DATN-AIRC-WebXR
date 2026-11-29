@@ -3,16 +3,23 @@ import os
 import subprocess
 import sys
 from concurrent.futures import ThreadPoolExecutor
+from datetime import UTC, datetime
 
 import pytest
+from fastapi.testclient import TestClient
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 from test_catalog_postgres import isolated_catalog_database
 from test_state_postgres import live_server as live_server
+from test_state_postgres import receive_type
+from websockets.sync.client import connect
 
+from app.core.config import Settings
 from app.database.models import Object, Room
 from app.database.state_models import CurrentState, Outbox, StateHistory
+from app.main import create_app
 from app.modules.p507 import (
+    R5_REVISION,
     REVISION,
     ROOM_ID,
     ROOT,
@@ -20,9 +27,10 @@ from app.modules.p507 import (
     ingest,
     object_id,
     parse_observation,
+    r5_evidence,
     validate_mapping,
 )
-from app.modules.state.service import StateConflict
+from app.modules.state.service import StateConflict, change_state
 
 
 @pytest.fixture
@@ -151,6 +159,112 @@ def test_committed_browser_mapping_is_exact():
         "evidence_ref": f"{REVISION}:sha256:{lock['files']['asset-manifest.json']['sha256']}",
         "objects": {key: str(object_id(key)) for key in ids},
     }
+
+
+@pytest.mark.postgres
+def test_r5_seed_preserves_r4_and_publishes_only_explicit_observations(live_server):
+    database, url, _, _, port = live_server
+    _, ids = evidence()
+    _, _, additions = r5_evidence(ids)
+    equipment = "P507-COMPUTER-01"
+    art = "P507-POSTER-01"
+    with Session(database.engine) as session, session.begin():
+        r4 = validate_mapping(session, seed=True)
+        with pytest.raises(ValueError, match="incomplete"):
+            validate_mapping(session, revision=R5_REVISION)
+
+    def seed_r5():
+        with Session(database.engine) as session, session.begin():
+            return validate_mapping(session, seed=True, revision=R5_REVISION)
+
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        first, second = pool.submit(seed_r5), pool.submit(seed_r5)
+        mapping = first.result(timeout=15)
+        assert second.result(timeout=15) == mapping
+    assert len(mapping) == 150
+    assert {key: mapping[key] for key in r4} == r4
+
+    with Session(database.engine) as session, session.begin():
+        assert validate_mapping(session) == r4
+        assert session.scalar(select(func.count()).select_from(Object)) == 150
+        private = Object(room_id=ROOM_ID, name="PRIVATE R5", type="private", source_kind="unknown")
+        session.add(private)
+        session.flush()
+        private_id = private.id
+        change_state(
+            session,
+            room_id=ROOM_ID,
+            target_kind="object",
+            target_id=mapping[equipment],
+            state_type="equipment_status",
+            value={"status": "maintenance"},
+            expected_version=0,
+            source_observed_at=datetime(2026, 11, 29, 10, tzinfo=UTC),
+            audience="admin",
+            source_note="PRIVATE SOURCE NOTE",
+        )
+
+    values = [
+        (equipment, "equipment_status", {"status": "available"}),
+        (art, "exhibit_info", {"title": "Synthetic exhibit", "text": "Approved fixture"}),
+        (None, "room_schedule", {"activity": "Synthetic", "status": "free"}),
+    ]
+
+    def observation(logical, state_type, value, time="2026-11-29T10:01:00Z"):
+        return parse_observation(
+            json.dumps(
+                {
+                    "logical_id": logical,
+                    "state_type": state_type,
+                    "value": value,
+                    "expected_version": 0,
+                    "observed_at": time,
+                }
+            ).encode()
+        )
+
+    with TestClient(create_app(Settings(_env_file=None, database_url=url))) as client:
+        assert client.get(f"/api/v1/objects/{private_id}").status_code == 404
+        assert client.get(f"/api/v1/objects/{mapping[equipment]}/states").json()["data"] == []
+        assert (
+            client.get(f"/api/v1/objects/{mapping[equipment]}").json()["data"]["type"]
+            == "equipment"
+        )
+        uri = f"ws://127.0.0.1:{port}/ws/v1/state?room_id={ROOM_ID}"
+        with connect(uri, origin="http://localhost:5173", open_timeout=5, close_timeout=2) as ws:
+            assert receive_type(ws, "snapshot")["states"] == []
+            for logical, state_type, value in values:
+                row = observation(logical, state_type, value)
+                with Session(database.engine) as session, session.begin():
+                    result = ingest(session, row, authorization=R5_REVISION)
+                delta = receive_type(ws, "state.updated")
+                assert delta["sequence"] == result["sequence"]
+                assert (
+                    delta["state"]["value"] == value and delta["state"]["state_type"] == state_type
+                )
+                assert "PRIVATE" not in json.dumps(delta)
+                with Session(database.engine) as session, session.begin():
+                    assert ingest(session, row, authorization=R5_REVISION)["replayed"]
+                    with pytest.raises(StateConflict):
+                        ingest(
+                            session,
+                            observation(logical, state_type, value, "2026-11-29T10:02:00Z"),
+                            authorization=R5_REVISION,
+                        )
+        public = client.get(f"/api/v1/rooms/{ROOM_ID}/states").json()["data"]
+        assert {state["state_type"] for state in public} == {row[1] for row in values}
+
+    with Session(database.engine) as session, session.begin():
+        for logical in ("P507-TEA-SET-01", art, "P507-CHAIR-C-09"):
+            with pytest.raises(ValueError):
+                ingest(session, observation(logical, *values[0][1:]), authorization=R5_REVISION)
+        assert set(additions.values()) == {"equipment", "exhibit", "furniture"}
+        assert (
+            session.scalar(
+                select(func.count()).select_from(Outbox).where(Outbox.audience == "public")
+            )
+            == 3
+        )
 
 
 @pytest.mark.parametrize(
