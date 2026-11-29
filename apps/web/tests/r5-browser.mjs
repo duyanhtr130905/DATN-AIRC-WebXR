@@ -223,63 +223,56 @@ try {
                 "-c", "import json, sys; sys.path.insert(0, 'experiments/p507-r5'); from layout import build_layout; from layout_checks import check_routes; print(json.dumps(check_routes(build_layout())))",
             ], { cwd: root, encoding: "utf8" }));
             const page = await context.newPage();
-            await page.goto(origin + base);
+            await page.goto(origin + "/tests/r5-walk.html?mode=p507-visit&evidence=1");
             await waitLoaded(page, hash);
-            await page.waitForFunction(() => window.__P507_M5__?.webPose);
+            await page.waitForFunction(() => window.__P507_R5_TEST__ && window.__P507_M5__?.webPose);
             const camera = page.locator("canvas").first();
             await camera.focus();
             const point = ([x, y]) => [x, -y];
 
-            // Follow the validator's route with real keyboard input. Keep turn anchors,
-            // because a diagonal shortcut across a turn can intersect the chair sweep.
+            // Real keyboard events drive InputState. Advance only the fixture's input
+            // frames to prevent delayed Playwright key-up from overshooting tight turns.
+            const frame = seconds => page.evaluate(seconds => window.__P507_R5_TEST__.advanceKeyboardFrame(seconds), seconds);
             const walkPath = async rawWaypoints => {
                 const waypoints = rawWaypoints.filter((b, i) => {
                     if (i === 0 || i === rawWaypoints.length - 1) return true;
                     const a = rawWaypoints[i - 1], c = rawWaypoints[i + 1];
                     return Math.abs((b[0] - a[0]) * (c[1] - b[1]) - (b[1] - a[1]) * (c[0] - b[0])) > 1e-6;
                 });
-                const readPose = () => page.evaluate(() => window.__P507_M5__.webPose);
-                const readAfterFrame = () => page.evaluate(() => new Promise(done =>
-                    requestAnimationFrame(() => requestAnimationFrame(() => done(window.__P507_M5__.webPose)))));
                 await camera.focus();
+                let pose = await page.evaluate(() => window.__P507_R5_TEST__.useManualKeyboardFrames());
                 for (const [x, z] of waypoints) {
-                    let pose = await readPose();
                     let distance = Math.hypot(x - pose.x, z - pose.z);
-                    let attempts = 0;
-                    let lastProgress = Date.now();
-                    let closest = distance;
-                    while (distance > .025) {
-                        const targetYaw = Math.atan2(pose.x - x, pose.z - z);
-                        const delta = Math.atan2(Math.sin(targetYaw - pose.yaw), Math.cos(targetYaw - pose.yaw));
-                        const steps = Math.round(Math.abs(delta) / .055);
-                        for (let i = 0; i < steps; i++) await page.keyboard.press(delta > 0 ? "ArrowLeft" : "ArrowRight");
-                        await page.keyboard.down("KeyW");
-                        try {
-                            if (distance > .22) {
-                                await page.waitForFunction(({ x, z, distance }) => {
-                                    const current = window.__P507_M5__.webPose;
-                                    return Math.hypot(current.x - x, current.z - z) <= Math.max(.10, distance - .20);
-                                }, { x, z, distance }, { timeout: 2400 }).catch(error => {
-                                    if (error.name !== "TimeoutError") throw error;
-                                });
-                            } else {
-                                await page.waitForTimeout(20);
-                            }
-                        } finally {
-                            await page.keyboard.up("KeyW");
-                        }
-                        pose = await readAfterFrame();
-                        distance = Math.hypot(pose.x - x, pose.z - z);
-                        if (distance < closest - .005) {
-                            closest = distance;
-                            lastProgress = Date.now();
-                        }
-                        if (++attempts > 35 || Date.now() - lastProgress > 7000) {
+                    for (let attempt = 0; distance > .008; attempt++) {
+                        if (attempt >= 4) {
                             const blocked = await page.getByTestId("collision").allTextContents();
                             throw new Error(`Waypoint ${x}, ${z}; pose=${JSON.stringify(pose)} collision=${blocked.join(",")}`);
                         }
+                        const targetYaw = Math.atan2(pose.x - x, pose.z - z);
+                        const delta = Math.atan2(Math.sin(targetYaw - pose.yaw), Math.cos(targetYaw - pose.yaw));
+                        const keys = Math.round(Math.abs(delta) / .055);
+                        for (let i = 0; i < keys; i++) await page.keyboard.press(delta > 0 ? "ArrowLeft" : "ArrowRight");
+                        await page.keyboard.down("KeyW");
+                        try {
+                            pose = await page.evaluate(distance => {
+                                const step = window.__P507_R5_TEST__.advanceKeyboardFrame;
+                                const speed = 1.2;
+                                let result;
+                                for (let seconds = distance / speed; seconds > 1e-6; seconds -= .025) {
+                                    result = step(Math.min(.025, seconds));
+                                }
+                                return result;
+                            }, distance);
+                        } finally {
+                            await page.keyboard.up("KeyW");
+                        }
+                        distance = Math.hypot(x - pose.x, z - pose.z);
                     }
                 }
+                await page.waitForFunction(({ x, z }) => {
+                    const drawn = window.__P507_M5__?.webPose;
+                    return drawn && Math.hypot(drawn.x - x, drawn.z - z) < .008;
+                }, { x: pose.x, z: pose.z });
             };
 
             const aimAtWorld = async (wx, wy, wz) => {
@@ -330,12 +323,13 @@ try {
                 verified.push(id);
             }
 
-            // Negative wall collision check using real KeyS backward from spawn toward west wall
+            // Real KeyS from spawn must stop at the west boundary.
             await page.getByRole("button", { name: "Về điểm bắt đầu", exact: true }).click();
             await camera.focus();
             await page.keyboard.down("KeyS");
             try {
-                await page.getByTestId("collision").waitFor({ timeout: 30000 });
+                for (let i = 0; i < 50 && !await page.getByTestId("collision").isVisible(); i++) await frame(.05);
+                await page.getByTestId("collision").waitFor();
             } finally {
                 await page.keyboard.up("KeyS");
             }

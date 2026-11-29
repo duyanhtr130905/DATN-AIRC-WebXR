@@ -10,6 +10,8 @@ declare global {
         __P507_R5_TEST__?: {
             place(point: Point, yaw: number): void;
             occupyAll(): void;
+            useManualKeyboardFrames(): { x: number; z: number; yaw: number };
+            advanceKeyboardFrame(seconds: number): { x: number; z: number; yaw: number };
             blocked(a: Point, b: Point): string | null;
         };
     }
@@ -106,7 +108,8 @@ export function Desktop({ room, ids, nav, chairRoom, enabled, pick, blocked, con
             }
             return null;
         };
-        step.current = dt => {
+        let manualKeyboardFrames = false;
+        const stepInput = (dt: number) => {
             if (chairRoom && !chairRoom.seat && eye !== PLAYER.eye) {
                 position = [...spawn];
                 eye = PLAYER.eye;
@@ -116,6 +119,9 @@ export function Desktop({ room, ids, nav, chairRoom, enabled, pick, blocked, con
             }
             const [forward, strafe] = input.axes();
             move(displacement(forward, strafe, yaw, dt));
+        };
+        step.current = dt => {
+            if (!manualKeyboardFrames) stepInput(dt);
         };
         const down = (event: KeyboardEvent) => {
             if (document.activeElement !== canvas && document.pointerLockElement !== canvas) return;
@@ -173,6 +179,17 @@ export function Desktop({ room, ids, nav, chairRoom, enabled, pick, blocked, con
                     yaw = view;
                     pitch = 0;
                     sync();
+                },
+                useManualKeyboardFrames() {
+                    manualKeyboardFrames = true;
+                    return { x: position[0], z: position[1], yaw };
+                },
+                advanceKeyboardFrame(seconds) {
+                    if (!manualKeyboardFrames || !Number.isFinite(seconds) || seconds < 0 || seconds > PLAYER.maxDelta) {
+                        throw new Error("Invalid keyboard fixture frame");
+                    }
+                    stepInput(seconds);
+                    return { x: position[0], z: position[1], yaw };
                 },
                 occupyAll() {
                     chairRoom.reset();
