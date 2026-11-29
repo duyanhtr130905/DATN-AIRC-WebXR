@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import VisitorReports from "./VisitorReports.tsx";
 import { P507Scene } from "./P507App.tsx";
-import mapping from "./p507-mapping.json";
+import { p507Package } from "./p507Package.ts";
 import { observationAge } from "../features/live/observationAge.ts";
 
 type Login = { username: string; csrf: string };
@@ -222,7 +222,7 @@ function AdminWorkspace({ account, signedOut }: { account: Login; signedOut(): v
             </section>
             <section data-testid="admin-schedule">
                 <h2>Lịch phòng</h2>
-                <StateEditor type="room_schedule" target={mapping.room_id} states={snapshot.states} write={write} />
+                <StateEditor type="room_schedule" target={p507Package.room.id} states={snapshot.states} write={write} />
             </section>
             {selected && !selected.archived && <section key={selected.id}>
                 <h2>Quan sát đối tượng</h2>

@@ -39,7 +39,7 @@ jobs:
       - name: P507 R5 layout and contract units (asset-free)
         run: python -m unittest discover -s experiments/p507-r5 -p 'test_*.py' -v
       - run: npm run test:browser --prefix apps/web
-      - name: M5 browser fallback (secretless, no R4 or XR claim)
+      - name: P507 R5 missing-asset and XR capability smoke
         run: node apps/web/tests/m5-browser.mjs
       - name: Browser report and real screenshots only
         if: always()

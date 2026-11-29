@@ -1,7 +1,7 @@
 import { Box3, Mesh, Vector3, type Object3D } from "three";
 import { fetchVerifiedRoomAsset, parseVerifiedRoom } from "../app/roomAsset.ts";
 import { check, logicalId, type Manifest } from "../p507-e1/core.ts";
-import { reference } from "../p507-e1/scene-contract.ts";
+import { p507Ids, p507Package } from "../app/p507Package.ts";
 import { type ChairRoom, type Layout, type Part, type SurveyCollider, type XYZ } from "./chairs.ts";
 
 const names = ["P507_R5_PROPOSAL.glb", "asset-manifest.json"] as const;
@@ -46,8 +46,8 @@ function validateManifest(manifest: R5Manifest) {
     const ids = new Set(placed.map(row => row.id));
     const all = new Set(manifest.instances.map(row => row.id));
     check(ids.size === placed.length && all.size === manifest.instances.length, "R5 duplicate logical identity");
-    check(reference.records.every(row => ids.has(row.id)) && manifest.instances.length - placed.length === 2 &&
-        historicalUnplaced.every(id => all.has(id) && !ids.has(id)), "R5 lost frozen R4 identities");
+    check(ids.size === p507Ids.length && p507Ids.every(id => ids.has(id)) && manifest.instances.length - placed.length === 2 &&
+        historicalUnplaced.every(id => all.has(id) && !ids.has(id)), "R5 Room Package logical identity mismatch");
     const { layout } = manifest;
     check(finite(layout.walkable_rect, 4) && finite(manifest.starting_pose.feet_survey, 3) &&
         layout.walkable_rect[2] > layout.walkable_rect[0] && layout.walkable_rect[3] > layout.walkable_rect[1],
@@ -128,8 +128,13 @@ function validateActualScene(root: Object3D, manifest: R5Manifest, ids: Set<stri
 
 export async function loadR5(signal?: AbortSignal) {
     const lock = locks[lockPath];
-    check(lock, "R5 chÆ°a cÃ³ khÃ³a kiá»ƒm chá»©ng (HTTP 404).");
+    check(lock, "R5 asset lock unavailable (HTTP 404).");
     check(lock.revision === "R5" && lock.schema_version === 1, "Invalid R5 asset lock");
+    for (const expected of [p507Package.model, p507Package.manifest]) {
+        const pinned = lock.files[expected.file as Name];
+        check(pinned?.bytes === expected.bytes && pinned.sha256 === expected.sha256,
+            "R5 asset lock differs from the Room Package");
+    }
     const manifestBytes = await fetchPinned("asset-manifest.json", lock, signal);
     const { ids, manifest } = validateManifest(JSON.parse(new TextDecoder().decode(manifestBytes)));
     const bytes = await fetchPinned("P507_R5_PROPOSAL.glb", lock, signal);

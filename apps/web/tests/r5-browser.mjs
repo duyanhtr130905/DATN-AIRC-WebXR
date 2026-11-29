@@ -13,12 +13,13 @@ const root = fileURLToPath(new URL("../../..", import.meta.url));
 const web = resolve(root, "apps/web");
 const out = resolve(root, process.env.R5_BROWSER_OUT || ".local/p507-r5/runtime-" + Date.now());
 const missingOnly = process.argv.includes("--missing");
+const scenarioPrefix = process.argv.find(argument => argument.startsWith("--scenario="))?.slice("--scenario=".length);
 const onlyVR = process.argv.includes("--only-vr");
 const report = {
     head: execFileSync("git", ["rev-parse", "HEAD"], { cwd: root, encoding: "utf8" }).trim(),
     trackedChanges: Boolean(execFileSync("git", ["status", "--porcelain", "--untracked-files=no"], { cwd: root, encoding: "utf8" }).trim()),
     scope: missingOnly ? "Missing R5 and DEV middleware negatives" : "Chrome software WebGL and IWER, actual R5 locked GLB",
-    scenarios: [], result: "FAIL",
+    scenarios: [], result: "FAIL", scenarioPrefix,
 };
 await mkdir(out, { recursive: true });
 const listener = createServer();
@@ -26,8 +27,8 @@ await new Promise(resolve => listener.listen(0, "127.0.0.1", resolve));
 const port = listener.address().port;
 await new Promise(resolve => listener.close(resolve));
 const origin = "http://127.0.0.1:" + port;
-const base = "/?mode=p507-visit&revision=r5&evidence=1";
-const iwer = "/tests/m5-iwer.html?mode=p507-visit&revision=r5&evidence=1";
+const base = "/?mode=p507-visit&evidence=1";
+const iwer = "/tests/m5-iwer.html?mode=p507-visit&evidence=1";
 const vite = spawn(process.execPath, ["node_modules/vite/bin/vite.js", "--port", String(port), "--strictPort"], {
     cwd: web, stdio: "ignore", windowsHide: true,
 });
@@ -35,6 +36,7 @@ let browser;
 const binary = process.env.CHROME_BIN || ["C:/Program Files/Google/Chrome/Application/chrome.exe", "/usr/bin/google-chrome", "/usr/bin/chromium"]
     .find(existsSync);
 const row = async (name, run) => {
+    if (scenarioPrefix && !name.startsWith(scenarioPrefix)) return;
     const result = { name, result: "FAIL" };
     report.scenarios.push(result);
     result.observation = await run();
@@ -116,7 +118,8 @@ try {
         await page.getByTestId("asset-status").filter({ hasText: "R5 không khả dụng" }).waitFor();
         assert.equal(await page.getByTestId("asset-status").getAttribute("data-result"), "MISSING");
         await page.getByRole("button", { name: "Thử tải R5 lại" }).click();
-        assert.equal(await page.getByRole("link", { name: "Trở về R4" }).getAttribute("href"), "/?mode=p507-visit");
+        assert.equal(await page.getByRole("link", { name: "Trở về R4" }).count(), 0);
+        await page.getByTestId("asset-status").filter({ hasText: "R5 không khả dụng" }).waitFor();
         await page.close();
         return statuses;
     });
@@ -152,7 +155,7 @@ try {
         });
         if (!onlyVR) await row("All 34 actual GLB chairs animate and complete the four-action Web 3D cycle", async () => {
             const page = await context.newPage();
-            await page.goto(origin + "/tests/r5-walk.html?mode=p507-visit&revision=r5&evidence=1");
+            await page.goto(origin + "/tests/r5-walk.html?mode=p507-visit&evidence=1");
             await waitLoaded(page, hash);
             await page.waitForFunction(() => window.__P507_R5_TEST__ && window.__P507_M5__?.webPose);
             const picker = page.getByLabel("Đối tượng P507");
@@ -160,8 +163,16 @@ try {
             const result = [];
             const point = ([x, y]) => [x, -y];
             const place = coordinates => page.evaluate(point => window.__P507_R5_TEST__.place(point, -Math.PI / 2), coordinates);
-            const state = (id, wanted) => page.waitForFunction(({ id, wanted }) =>
-                window.__P507_M5__?.snapshotR5?.().chairs[id]?.state === wanted, { id, wanted });
+            const state = async (id, wanted) => {
+                try {
+                    await page.waitForFunction(({ id, wanted }) =>
+                        window.__P507_M5__?.snapshotR5?.().chairs[id]?.state === wanted, { id, wanted });
+                } catch (error) {
+                    const current = await snapshot(page);
+                    const detail = await chairActions.allTextContents();
+                    throw new Error(`${id} expected ${wanted}; observed ${JSON.stringify(current?.chairs[id])}; ${detail.join(" ")}`, { cause: error });
+                }
+            };
             const pose = () => page.evaluate(() => window.__P507_M5__.webPose);
             for (const chair of manifest.layout.chairs) {
                 await picker.selectOption(chair.id);
@@ -254,6 +265,8 @@ try {
                     let { dist } = await alignTo(tx, tz);
                     if (dist <= stopDist) continue;
                     let prevDist = dist;
+                    let bestDist = dist;
+                    let lastProgress = Date.now();
                     await page.keyboard.down("KeyW");
                     try {
                         for (let guard = 0; guard < 450; guard++) {
@@ -262,6 +275,14 @@ try {
                             const dx = tx - pose.x, dz = tz - pose.z;
                             dist = Math.hypot(dx, dz);
                             if (dist <= stopDist || (isFinal && dist <= 0.14) || (!isFinal && dist < 0.16 && dist > prevDist + 0.002)) break;
+                            if (dist < bestDist - 0.015) {
+                                bestDist = dist;
+                                lastProgress = Date.now();
+                            }
+                            if (Date.now() - lastProgress > 7000) {
+                                const blocked = await page.getByTestId("collision").allTextContents();
+                                throw new Error(`No progress toward waypoint ${tx}, ${tz}; pose=${JSON.stringify(pose)} collision=${blocked.join(",")}`);
+                            }
                             prevDist = dist;
                             const targetYaw = Math.atan2(-dx, -dz);
                             const diff = Math.atan2(Math.sin(targetYaw - pose.yaw), Math.cos(targetYaw - pose.yaw));
@@ -372,7 +393,7 @@ try {
             const plan = JSON.parse(execFileSync(process.env.API_PYTHON || "python", ["experiments/p507-r5/layout_checks.py"],
                 { cwd: root, encoding: "utf8" }));
             const page = await context.newPage();
-            await page.goto(origin + "/tests/r5-walk.html?mode=p507-visit&revision=r5&evidence=1");
+            await page.goto(origin + "/tests/r5-walk.html?mode=p507-visit&evidence=1");
             await waitLoaded(page, hash);
             await page.waitForFunction(() => window.__P507_R5_TEST__ && window.__P507_M5__?.webPose);
             await page.evaluate(() => window.__P507_R5_TEST__.occupyAll());
@@ -452,7 +473,7 @@ try {
         });
         await row("IWER VR controller selects and seats in real R5, preserves tracking, and re-enters", async () => {
             const page = await context.newPage();
-            await page.goto(origin + "/tests/r5-walk.html?mode=p507-visit&revision=r5&evidence=1");
+            await page.goto(origin + "/tests/r5-walk.html?mode=p507-visit&evidence=1");
             await waitLoaded(page, hash);
             await page.getByRole("button", { name: "Vào VR" }).click();
             await event(page, "session:active:immersive-vr");
@@ -531,6 +552,7 @@ try {
             return { room: "R5", runtime: "IWER", boundary: "ROOM_BOUNDARY_OUTSIDE_UNSURVEYED", chair: chair.id, standingBefore, seated, standingAfter, locomotionLocked: true };
         });
     }
+    assert.ok(report.scenarios.length, "No scenarios matched the requested selection");
     report.result = "PASS";
 } catch (error) {
     report.error = error.stack;

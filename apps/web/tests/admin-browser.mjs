@@ -7,7 +7,7 @@ import { fileURLToPath } from "node:url";
 import { chromium } from "playwright";
 
 const root = fileURLToPath(new URL("../../..", import.meta.url));
-const out = resolve(root, ".local/m3-admin-browser");
+const out = resolve(root, process.env.P507_ADMIN_BROWSER_OUT || ".local/m3-admin-browser");
 const mapping = JSON.parse(await readFile(resolve(root, "apps/web/src/app/p507-mapping.json")));
 const origin = "http://127.0.0.1:5173";
 const fixture = process.env.M3_TEST_LOGIN;
@@ -17,7 +17,7 @@ const frontend = spawn(process.execPath, [
     resolve(root, "apps/web/node_modules/vite/bin/vite.js"), "--port", "5173", "--strictPort",
 ], { cwd: resolve(root, "apps/web"), windowsHide: true, stdio: "ignore",
     env: { ...frontendEnv, API_PROXY_TARGET: `http://127.0.0.1:${process.env.API_PORT}` } });
-const report = { status: "FAIL", samples: [], frozen: process.env.M3_REQUIRE_FROZEN === "1",
+const report = { status: "FAIL", samples: [], frozen: process.env.P507_REQUIRE_R5 === "1",
     build: spawnSync("git", ["rev-parse", "HEAD"], { cwd: root, encoding: "utf8", windowsHide: true }).stdout.trim() };
 await mkdir(out, { recursive: true });
 let browser;
@@ -69,7 +69,7 @@ try {
         };
     });
     if (!report.frozen) {
-        await context.route("**/p507-e1-assets/asset-manifest.json", route => route.fulfill({ status: 404 }));
+        await context.route("**/p507-r5-assets/asset-manifest.json", route => route.fulfill({ status: 404 }));
     }
     await page.goto(origin + "/?mode=admin", { waitUntil: "domcontentloaded" });
     await page.getByLabel("Tên đăng nhập").fill("qa_operator");
@@ -109,13 +109,13 @@ try {
             report.ray.before = await page.evaluate(() => window.p507AdminRayProbe.events());
             await picker.selectOption("");
         }
-        // React inserts the default-size canvas before R3F lays out and draws the frozen scene.
+        // React inserts the default-size canvas before R3F lays out and draws the R5 scene.
         // Wait for a real WebGL draw, then measure the settled canvas and click its center.
         await page.waitForFunction(() => window.p507AdminRayProbe.hasDrawn(), null, { timeout: 40000 });
         report.mesh = await shoot([0.5]);
         report.ray.after = await page.evaluate(() => window.p507AdminRayProbe.events());
-        assert.equal(report.mesh, mapping.objects["P507-CHAIR-C-08"]);
-    } else await page.getByRole("alert").filter({ hasText: "asset R4" }).waitFor();
+        assert.equal(report.mesh, mapping.objects["P507-DESK-C05"]);
+    } else await page.getByRole("alert").filter({ hasText: "asset R5" }).waitFor();
     second.setDefaultTimeout(20000);
     await second.route('**/*.glb', route => route.abort());
     await second.goto(origin + "/?mode=admin");

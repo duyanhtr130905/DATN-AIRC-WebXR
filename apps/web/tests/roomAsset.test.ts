@@ -1,7 +1,9 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
-import { fetchVerifiedRoomAsset } from '../src/app/roomAsset.ts'
+import { BoxGeometry, Group, Mesh, MeshBasicMaterial, Texture } from 'three'
+
+import { disposeRoom, fetchVerifiedRoomAsset, parseVerifiedRoom } from '../src/app/roomAsset.ts'
 
 test('room asset checks origin, bytes and digest and honors cancellation', async (t) => {
   const origin = 'https://airc.test'
@@ -26,8 +28,57 @@ test('room asset checks origin, bytes and digest and honors cancellation', async
   await assert.rejects(load({ ...asset, file: '../room.glb' }), /descriptor/)
   await assert.rejects(load(asset, new URL('https://other.test/')), /descriptor/)
   await assert.rejects(load({ ...asset, bytes: 2 }), /size mismatch/)
+  await assert.rejects(load({ ...asset, bytes: 50_000_001 }), /size budget/)
   assert.equal(fetchMock.mock.callCount(), 4)
   controller.abort()
   await assert.rejects(load(), { name: 'AbortError' })
   assert.equal(fetchMock.mock.callCount(), 4)
+})
+
+test('aborting an active asset stream cancels its reader', async (t) => {
+  Object.defineProperty(globalThis, 'location', { configurable: true, value: new URL('https://airc.test') })
+  t.after(() => Reflect.deleteProperty(globalThis, 'location'))
+  const controller = new AbortController()
+  let cancelled = false
+  let started!: () => void
+  const reading = new Promise<void>(resolve => { started = resolve })
+  t.mock.method(globalThis, 'fetch', async () => new Response(new ReadableStream({
+    pull() { started() },
+    cancel() { cancelled = true },
+  })))
+  const pending = fetchVerifiedRoomAsset(new URL('https://airc.test/'), {
+    file: 'room.glb', bytes: 3, sha256: '0'.repeat(64),
+  }, controller.signal)
+  await reading
+  controller.abort()
+  await assert.rejects(pending, { name: 'AbortError' })
+  assert.equal(cancelled, true)
+})
+
+test('one room disposes shared mesh resources once even if cleanup is requested twice', () => {
+  const model = new Group()
+  const texture = new Texture()
+  const material = new MeshBasicMaterial({ map: texture })
+  const geometry = new BoxGeometry()
+  model.add(new Mesh(geometry, material), new Mesh(geometry, material))
+  const counts = [0, 0, 0]
+  ;[geometry, material, texture].forEach((resource, index) => {
+    resource.addEventListener('dispose', () => { counts[index]++ })
+  })
+  disposeRoom(model)
+  disposeRoom(model)
+  assert.deepEqual(counts, [1, 1, 1])
+})
+
+test('room parsing rejects aborted and invalid input and propagates validation failure', async () => {
+  const bundle = new URL('https://airc.test/')
+  const content = new TextEncoder().encode(JSON.stringify({ asset: { version: '2.0' }, scenes: [{}] }))
+  const controller = new AbortController()
+  controller.abort()
+  const unexpected = () => assert.fail('validation must not run')
+  await assert.rejects(parseVerifiedRoom(content.buffer, bundle, controller.signal, unexpected), { name: 'AbortError' })
+  await assert.rejects(parseVerifiedRoom(new ArrayBuffer(0), bundle, undefined, unexpected))
+  await assert.rejects(parseVerifiedRoom(content.buffer, bundle, undefined, () => {
+    throw new Error('package validation rejected the scene')
+  }), /package validation rejected the scene/)
 })

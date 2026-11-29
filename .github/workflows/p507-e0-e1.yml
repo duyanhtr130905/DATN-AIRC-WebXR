@@ -1,8 +1,12 @@
 name: P507 E0 E1 isolated experiment
 on:
   pull_request:
-  push:
-    branches: [main]
+    paths:
+      - 'experiments/p507-webxr/**'
+      - 'apps/web/src/p507-e1/**'
+      - 'apps/web/p507-e1-server.ts'
+      - 'apps/web/p507-webxr-e1.html'
+      - '.github/workflows/p507-e0-e1.yml'
   workflow_dispatch:
 permissions:
   contents: read

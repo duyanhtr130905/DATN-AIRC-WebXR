@@ -1,5 +1,7 @@
 # Quy tắc làm việc — DATN AIRC WebXR
 
+**29/11/2026 · Baseline P507 đang phát triển: R5 Compact.** Dùng [quyết định chủ dự án](docs/decisions/P507-R5-ACTIVE-BASELINE.md) và [runbook Windows](docs/closure/WINDOWS-DEMO.md). R4 dùng cho nghiên cứu lịch sử và khôi phục. Các mô tả nghiệm thu R4 bên dưới giữ phạm vi lúc nghiệm thu.
+
 ## Phạm vi và an toàn
 
 - Root duy nhất: `D:\Code\DATN`. Remote duy nhất được phép ghi: `https://github.com/duyanhtr130905/DATN-AIRC-WebXR.git`.

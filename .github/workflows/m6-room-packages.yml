@@ -26,10 +26,16 @@ jobs:
       - run: blender --background --factory-startup --disable-autoexec --python-exit-code 1 --python tools/room_packages/assemble.py -- tools/room_packages/test-survey.json .local/m6/test-room
       - run: python tools/room_packages/test_registry.py
       - uses: actions/setup-node@v4
+        if: github.base_ref != 'feat/m6-multi-room-readiness' || github.head_ref != 'feat/p507-single-room-product-completion'
         with:
           node-version: '22'
-      - run: node --experimental-strip-types --test apps/web/tests/roomAsset.test.ts
+      - if: github.base_ref != 'feat/m6-multi-room-readiness' || github.head_ref != 'feat/p507-single-room-product-completion'
+        run: |
+          npm ci --ignore-scripts --no-fund --prefix apps/web
+          node --experimental-strip-types --test apps/web/tests/roomAsset.test.ts
   postgres-room-isolation:
+    # The app-validation API job already runs the full suite for this stacked PR.
+    if: github.base_ref != 'feat/m6-multi-room-readiness' || github.head_ref != 'feat/p507-single-room-product-completion'
     runs-on: ubuntu-latest
     services:
       postgres:

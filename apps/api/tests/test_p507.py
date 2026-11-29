@@ -1,9 +1,11 @@
 import json
 import os
+import shutil
 import subprocess
 import sys
 from concurrent.futures import ThreadPoolExecutor
 from datetime import UTC, datetime
+from pathlib import Path
 
 import pytest
 from fastapi.testclient import TestClient
@@ -18,6 +20,7 @@ from app.core.config import Settings
 from app.database.models import Object, Room
 from app.database.state_models import CurrentState, Outbox, StateHistory
 from app.main import create_app
+from app.modules import p507_cli
 from app.modules.p507 import (
     R5_REVISION,
     REVISION,
@@ -293,7 +296,7 @@ def test_observation_rejects_invalid_or_self_declared_provenance(fields):
 def test_p507_browser_three_types(live_server):
     database, url, _, _, port = live_server
     with Session(database.engine) as session, session.begin():
-        validate_mapping(session, seed=True)
+        validate_mapping(session, seed=True, revision=R5_REVISION)
     process = subprocess.run(
         ["node", str(ROOT / "apps/web/tests/p507-integration.mjs")],
         cwd=ROOT,
@@ -309,7 +312,8 @@ def test_p507_browser_three_types(live_server):
         check=False,
     )
     assert process.returncode == 0, process.stdout[-3000:] + process.stderr[-3000:]
-    report_path = ROOT / ".local/m3-browser/report.json"
+    output = ROOT / os.environ.get("P507_TWIN_BROWSER_OUT", ".local/m3-browser")
+    report_path = output / "report.json"
     report = json.loads(report_path.read_bytes())
     assert report["status"] == "PASS"
     with Session(database.engine) as session:
@@ -327,23 +331,23 @@ def test_p507_browser_three_types(live_server):
 
 
 @pytest.mark.postgres
-def test_p507_operator_onboards_pinned_r5_without_changing_r4(state_database, tmp_path):
+def test_p507_operator_upgrades_to_pinned_r5(state_database, tmp_path, monkeypatch):
     directory = os.environ.get("P507_TEST_R5_BUNDLE")
     if not directory:
         pytest.skip("P507_TEST_R5_BUNDLE requires the owner-local pinned R5")
     database, url = state_database
     name = url.get_secret_value().rsplit("/", 1)[-1]
 
-    def onboard(bundle):
+    def onboard(bundle, confirm=name, revision=R5_REVISION):
         return subprocess.run(
             [
                 sys.executable,
                 "-m",
                 "app.modules.p507_cli",
                 "--confirm-database",
-                name,
+                confirm,
                 "--authorize-synthetic",
-                R5_REVISION,
+                revision,
                 "--onboard-bundle",
                 str(bundle),
             ],
@@ -357,11 +361,40 @@ def test_p507_operator_onboards_pinned_r5_without_changing_r4(state_database, tm
     with Session(database.engine) as session, session.begin():
         r4 = validate_mapping(session, seed=True)
     assert onboard(tmp_path).returncode != 0
+    assert onboard(directory, confirm="different_database").returncode != 0
+    assert onboard(directory, revision=REVISION).returncode != 0
+
+    for filename in ("asset-manifest.json", "P507_R5_PROPOSAL.glb"):
+        shutil.copyfile(Path(directory) / filename, tmp_path / filename)
+    with (tmp_path / "P507_R5_PROPOSAL.glb").open("r+b") as model:
+        original_byte = model.read(1)
+        model.seek(0)
+        model.write(bytes([original_byte[0] ^ 1]))
+    assert onboard(tmp_path).returncode != 0
+
+    # Force a mapping mismatch after the guarded transaction has inserted the missing objects.
+    original = p507_cli.validate_mapping
+    with monkeypatch.context() as patch:
+        def seed_with_bad_receipt(session, **kwargs):
+            result = original(session, **kwargs)
+            result.pop(next(iter(result)))
+            return result
+
+        patch.setenv("DATABASE_URL", url.get_secret_value())
+        patch.setattr(p507_cli, "validate_mapping", seed_with_bad_receipt)
+        patch.setattr(sys, "argv", [
+            "p507_cli", "--confirm-database", name, "--authorize-synthetic", R5_REVISION,
+            "--onboard-bundle", directory,
+        ])
+        with pytest.raises(ValueError, match="Database mapping differs"):
+            p507_cli.main()
+
     with Session(database.engine) as session:
         assert session.scalar(select(func.count()).select_from(Object)) == 121
 
-    for _ in range(2):
-        result = onboard(directory)
+    with ThreadPoolExecutor(max_workers=2) as executor:
+        results = list(executor.map(onboard, (directory, directory)))
+    for result in [*results, onboard(directory)]:
         assert result.returncode == 0, result.stderr
         receipt = json.loads(result.stdout)
         assert receipt["matched"] == 150

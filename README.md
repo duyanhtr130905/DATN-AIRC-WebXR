@@ -41,6 +41,10 @@ Acceptance, research và checkpoint cũ được giữ nguyên; các phát biể
 
 Default live không âm thầm fallback dữ liệu hardcode; DEMO offline chỉ khi chọn riêng. Dữ liệu synthetic, viewport emulation, software WebGL và IWER không chứng minh dữ liệu thật P507, AR/VR vật lý hoặc KPI. Chưa có visitor session/event persistence, public write hoặc deployment sản phẩm. Hướng dẫn chạy chi tiết nằm trong runbook tương ứng.
 
-## P507 desktop demo — M2 functional prototype accepted (R4 provisional)
+## Demo P507 trên Windows
 
-Standalone Chrome demo: [current runbook](experiments/p507-webxr/README.md), [Issue #19 integration report](docs/3d-production/P507-M2-INTEGRATION-19.md). Open `http://127.0.0.1:5173/p507-webxr-e1.html` after preparing the pinned bundle and starting Vite; no M1 backend required. [Issue #20](https://github.com/duyanhtr130905/DATN-AIRC-WebXR/issues/20) retains deferred circulation/size/placement issues. M2 functional prototype DONE qua PR #24; xem ROADMAP/PROJECT_STATUS cho giới hạn và Issue #20/#22 còn mở.
+R5 Compact là baseline phát triển hiện hành. [Runbook Windows](docs/closure/WINDOWS-DEMO.md) có lệnh xác minh asset, dựng PostgreSQL riêng, onboarding 150 ID và mở Digital Twin hoặc Web3D/XR. [Quyết định của chủ dự án](docs/decisions/P507-R5-ACTIVE-BASELINE.md)
+
+### Hồ sơ nghiên cứu R4
+
+M2 functional prototype được nghiệm thu qua PR #24 trong phạm vi pinned R4. [Runbook thí nghiệm E0/E1](experiments/p507-webxr/README.md) · [Hồ sơ bảo toàn R4](docs/3d-production/P507-R4-PRESERVATION.md)

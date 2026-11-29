@@ -302,7 +302,8 @@ def test_admin_real_chrome(live_server):
         check=False,
     )
     assert process.returncode == 0, process.stdout[-1600:] + process.stderr[-2300:]
-    report_path = ROOT / ".local/m3-admin-browser/report.json"
+    output = ROOT / os.environ.get("P507_ADMIN_BROWSER_OUT", ".local/m3-admin-browser")
+    report_path = output / "report.json"
     report = json.loads(report_path.read_bytes())
     assert report["status"] == "PASS"
     with Session(database.engine) as db:

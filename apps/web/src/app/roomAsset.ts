@@ -1,6 +1,8 @@
 import type { Object3D, Texture } from "three"
 import type { GLTF } from "three/examples/jsm/loaders/GLTFLoader.js"
 
+const maxRoomAssetBytes = 50_000_000
+
 export interface RoomAssetIdentity {
   file: string
   bytes: number
@@ -19,21 +21,27 @@ export async function fetchVerifiedRoomAsset(
       || bundle.origin !== globalThis.location.origin || !bundle.pathname.endsWith('/')) {
     throw new Error('Invalid room asset descriptor')
   }
+  if (identity.bytes > maxRoomAssetBytes) throw new Error('Room asset exceeds size budget')
   signal?.throwIfAborted()
   const response = await fetch(new URL(identity.file, bundle), { signal, redirect: 'error', credentials: 'omit' })
   if (!response.ok || !response.body) throw new Error('Room asset unavailable (HTTP ' + response.status + ')')
   const reader = response.body.getReader()
+  const cancel = () => { void reader.cancel(signal?.reason).catch(() => {}) }
+  signal?.addEventListener('abort', cancel, { once: true })
   const bytes = new Uint8Array(identity.bytes)
   let offset = 0
   try {
+    signal?.throwIfAborted()
     for (;;) {
       const { done, value } = await reader.read()
+      signal?.throwIfAborted()
       if (done) break
       if (value.length > bytes.length - offset) throw new Error('Room asset SHA-256/size mismatch')
       bytes.set(value, offset)
       offset += value.length
     }
   } finally {
+    signal?.removeEventListener('abort', cancel)
     await reader.cancel().catch(() => {})
     reader.releaseLock()
   }
@@ -45,7 +53,12 @@ export async function fetchVerifiedRoomAsset(
   return bytes.buffer
 }
 
+const disposedRooms = new WeakSet<Object3D>()
+
+// Each loaded GLTF owns its resources. Meshes within that GLTF can share them.
 export function disposeRoom(room: Object3D) {
+    if (disposedRooms.has(room)) return;
+    disposedRooms.add(room);
     const resources = new Set<{ dispose(): void }>();
     room.traverse(node => {
         if (!("isMesh" in node) || !("geometry" in node) || !("material" in node)) return;

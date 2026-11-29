@@ -9,46 +9,41 @@ import type { CatalogObject, TwinState } from "../features/live/contracts.ts";
 import { diagnostic } from "../features/live/diagnostics.ts";
 import { subscribe } from "../features/realtime/client.ts";
 import type { Replica } from "../features/realtime/reducer.ts";
-import { logicalId } from "../p507-e1/core.ts";
-import { loadFrozenP507 } from "../p507-e1/load.ts";
-import { reference } from "../p507-e1/scene-contract.ts";
+import { logicalId, PLAYER } from "../p507-e1/core.ts";
+import { loadR5, type R5Manifest } from "../p507-r5/load.ts";
+import { p507Ids as ids, p507Package } from "./p507Package.ts";
 import { disposeRoom } from "./roomAsset.ts";
 import mapping from "./p507-mapping.json";
 import r5Mapping from "./p507-r5-mapping.json";
 
-const ids = reference.records.map(row => row.id);
 const known = new Set(ids);
-const roomId = mapping.room_id;
+const roomId = p507Package.room.id;
 
 export function bindCatalog(rows: CatalogObject[]) {
     const objects = new Map<string, CatalogObject>();
-    const expected = new Map<string, { logical: string; evidence: string; type?: string }>(
-        Object.entries(mapping.objects).map(([logical, uuid]) => [
-            uuid, { logical, evidence: mapping.evidence_ref },
-        ]),
-    );
-    for (const [logical, row] of Object.entries(r5Mapping.additions)) {
-        expected.set(row.id, { logical, evidence: r5Mapping.evidence_ref, type: row.type });
-    }
+    const additions: Record<string, { type: string }> = r5Mapping.additions;
+    const expected = new Map(Object.entries(p507Package.catalog).map(([logical, uuid]) => [
+        uuid, { logical, type: additions[logical]?.type },
+    ]));
     for (const object of rows) {
         const match = expected.get(object.id);
         if (!match || objects.has(match.logical) || object.room_id !== roomId ||
-            object.source_kind !== "synthetic" || object.metadata.description !== match.evidence ||
+            object.source_kind !== "synthetic" || object.metadata.description !== (match.type ? r5Mapping.evidence_ref : mapping.evidence_ref) ||
             (match.type !== undefined && object.type !== match.type))
             throw new Error("P507 Catalog mapping conflict");
         objects.set(match.logical, object);
     }
-    if (ids.length !== 121 || ids.some(id => !objects.has(id)) ||
-        (objects.size !== ids.length && objects.size !== expected.size))
+    if (objects.size !== expected.size)
         throw new Error("P507 Catalog mapping incomplete");
     return objects;
 }
 
-function Controls() {
+function Controls({ manifest }: { manifest: R5Manifest }) {
     const { camera, gl, invalidate } = useThree();
     useEffect(() => {
         const controls = new OrbitControls(camera, gl.domElement);
-        controls.target.set(3.45, 1.2, -4.65);
+        const { width_x, length_y } = manifest.virtual_dimensions;
+        controls.target.set(width_x / 2, 1.2, -length_y / 2);
         controls.minDistance = 1;
         controls.maxDistance = 14;
         const requestFrame = () => invalidate();
@@ -59,7 +54,7 @@ function Controls() {
             controls.removeEventListener("change", requestFrame);
             controls.dispose();
         };
-    }, [camera, gl, invalidate]);
+    }, [camera, gl, invalidate, manifest]);
     return null;
 }
 
@@ -74,7 +69,7 @@ function StateCard({ state, stale }: { state: TwinState; stale: boolean }) {
         <strong>{state.state_type}</strong>
         <p>{Object.entries(state.value).map(([key, value]) => `${key}: ${value}`).join(" · ")}</p>
         <dl>
-            <dt>Nguồn</dt><dd>{state.source_kind} · fixture {mapping.revision}</dd>
+            <dt>Nguồn</dt><dd>{state.source_kind} · fixture {p507Package.revision}</dd>
             <dt>Phiên bản</dt><dd>{state.version}</dd>
             <dt>Thời điểm quan sát</dt><dd>{observed ?? "UNKNOWN"}</dd>
             <dt>Tuổi theo đồng hồ trình duyệt</dt><dd>{observationAge(observed, now, state.committed_at)} · cadence chưa xác minh</dd>
@@ -117,7 +112,7 @@ export default function P507App() {
     const stale = scoped?.status !== "connected";
     return <main>
         <h1>Digital Twin P507</h1><a href="/?mode=p507-visit">Mở chế độ tham quan Web 3D / XR</a>
-        <p className="notice">PROVISIONAL / SYNTHETIC · R4 · Quyền dữ liệu AIRC chưa xác nhận</p>
+        <p className="notice">PROVISIONAL / SYNTHETIC · R5 · Quyền dữ liệu AIRC chưa xác nhận</p>
         <p role="status" data-testid="realtime" data-status={scoped?.status ?? (backendError ? "error" : "connecting")}>
             {backendError ? "UNAVAILABLE — backend hoặc mapping không khả dụng" : scoped?.status ?? "Đang kết nối"}
             {scoped && stale && " · STALE"}
@@ -132,7 +127,7 @@ export default function P507App() {
                 </select></label>
                 <section className="details" aria-live="polite" data-testid="object-panel">
                     <h2>{selected || "Thông tin đối tượng"}</h2>
-                    {object && <p>Catalog UUID {object.id} · {mapping.revision}</p>}
+                    {object && <p>Catalog UUID {object.id} · {p507Package.revision} · {object.type}</p>}
                     {objectStates.length === 0 && <p>UNKNOWN — chưa có trạng thái đối tượng</p>}
                     {objectStates.map(state => <StateCard key={state.id} state={state} stale={stale} />)}
                 </section>
@@ -146,42 +141,42 @@ export default function P507App() {
 }
 
 export function P507Scene({ pick }: { pick(id: string): void }) {
-    const [scene, setScene] = useState<Object3D>();
+    const [asset, setAsset] = useState<Awaited<ReturnType<typeof loadR5>>>();
     const [assetError, setAssetError] = useState("");
     const pickMesh = useCallback((event: { object: Object3D; stopPropagation(): void }) => {
+        event.stopPropagation();
         const id = logicalId(event.object, known);
-        if (id) {
-            event.stopPropagation();
-            pick(id);
-        }
+        if (id) pick(id);
     }, [pick]);
     useEffect(() => {
         const controller = new AbortController();
         let ownedScene: Object3D | undefined;
-        loadFrozenP507(controller.signal).then(({ gltf }) => {
+        loadR5(AbortSignal.any([controller.signal, AbortSignal.timeout(30000)])).then(loaded => {
+            const { gltf } = loaded;
             if (controller.signal.aborted) {
                 disposeRoom(gltf.scene);
                 return;
             }
             ownedScene = gltf.scene;
-            setScene(ownedScene);
+            setAsset(loaded);
         }).catch(() => {
-            if (!controller.signal.aborted) setAssetError("UNAVAILABLE — không tải được asset R4 đã kiểm hash.");
+            if (!controller.signal.aborted) setAssetError("UNAVAILABLE — không tải được asset R5 đã kiểm hash.");
         });
         return () => {
             controller.abort();
             if (ownedScene) disposeRoom(ownedScene);
         };
     }, []);
+    const feet = asset?.manifest.starting_pose.feet_survey;
     return <section className="scene" aria-label="Cảnh P507">
-                {assetError ? <p role="alert">{assetError}</p> : scene ?
+                {assetError ? <p role="alert">{assetError}</p> : asset && feet ?
                     <ErrorBoundary>
-                        <Canvas frameloop="demand" camera={{ position: [1.25, 1.65, -7.415], fov: 48 }} fallback={<p role="alert">WebGL không khả dụng</p>}>
+                        <Canvas frameloop="demand" camera={{ position: [feet[0], feet[2] + PLAYER.eye, -feet[1]], fov: 48 }} fallback={<p role="alert">WebGL không khả dụng</p>}>
                             <ambientLight intensity={0.75} />
                             <directionalLight position={[2, 8, -2]} intensity={2} />
-                            <Controls />
-                            <primitive object={scene} onClick={pickMesh} />
+                            <Controls manifest={asset.manifest} />
+                            <primitive object={asset.gltf.scene} onClick={pickMesh} />
                         </Canvas>
-                    </ErrorBoundary> : <p role="status">Đang kiểm tra asset R4…</p>}
+                    </ErrorBoundary> : <p role="status">Đang kiểm tra asset R5…</p>}
             </section>;
 }

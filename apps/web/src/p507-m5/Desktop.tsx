@@ -89,7 +89,7 @@ export function Desktop({ room, ids, nav, chairRoom, enabled, pick, blocked, con
             }
         };
         chairCommand.current = (id, action) => {
-            if (!chairRoom) return "R4 không có thao tác ghế";
+            if (!chairRoom) return "Thao tác ghế chưa khả dụng";
             const chair = chairRoom.entries.get(id)?.chair;
             const failure = chairRoom.action(id, action, { mode: "web", position });
             if (failure || !chair) return failure;

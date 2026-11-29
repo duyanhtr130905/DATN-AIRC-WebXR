@@ -4,21 +4,7 @@
 
 ## Chạy local trên Windows
 
-Dùng [runbook Windows](WINDOWS-DEMO.md) để chuẩn bị Node, Python, PostgreSQL, migrate, Admin bootstrap nếu cần, khởi động hai dịch vụ loopback, kiểm `/api/ready` và dừng an toàn. Tạo cluster riêng trên cổng trống và database mới `airc_test_catalog_<32 hex>`. Dùng quyền truy cập asset hiện có. Giữ nguyên bundle R4 trong `.local/p507-e0-e1/served` và compact R5 trong `.local/p507-r5/served`.
-
-Từ `D:CodeDATN` xác minh R4 theo runbook và chạy registry R5 trước demo.
-
-```powershell
-$py = (Resolve-Path .local/api-venv/Scripts/python.exe).Path
-& $py tools/room_packages/registry.py --room docs/m6/p507-r5-room-package.json .local/p507-r5/served
-if ($LASTEXITCODE) { throw 'R5 package verification failed' }
-$r5Bundle = (Resolve-Path .local/p507-r5/served).Path
-Set-Location apps/api
-& $py -m app.modules.p507_cli --confirm-database $demoDb --authorize-synthetic p507-r5-synthetic-v1 --onboard-bundle $r5Bundle
-if ($LASTEXITCODE) { throw 'R5 Catalog onboarding failed' }
-```
-
-Chạy lệnh onboarding sau Alembic theo runbook. Receipt ghi package revision, asset revision, SHA manifest/GLB và 150 ánh xạ. Seed có thể chạy lại. Nếu hash, package hoặc mapping sai, kiểm vị trí bundle và database trước khi thử lại. Dùng `--observation` theo [contract synthetic](../m3/P507-SYNTHETIC-PRODUCT-DATA-V1.md) và xem REST/WS tại `/?mode=p507`. Dùng ID thuộc R4 cho thao tác chọn vật ở màn Digital Twin hiện hành. Dùng `/?mode=p507-visit&revision=r5` để chạy R5 Web3D/XR trong DEV. Màn M4 synthetic và report dùng demo foundation theo [runbook M4](../m4/VISITOR-SESSIONS.md).
+Dùng [runbook Windows](WINDOWS-DEMO.md) cho bước kiểm bundle, onboarding 150 ID và demo. Digital Twin `/?mode=p507` và Web3D/XR `/?mode=p507-visit` cùng dùng R5 Compact. Tham số query `revision` không còn chọn asset. Asset thiếu/sai dẫn đến trạng thái unavailable.
 
 ## Contract hiện hành
 
@@ -26,16 +12,22 @@ Chạy lệnh onboarding sau Alembic theo runbook. Receipt ghi package revision,
 | --- | --- |
 | Identity | Room UUID `01b1cf20-3833-5fd1-aa23-c0bbb7052e65`, Catalog code `DEMO-P507`, asset/package code `P507`. UUID là khóa nối. R4 có 121 placed. R5 giữ tập đó và thêm 29 UUID. Hai ghế lịch sử UNPLACED chỉ ở manifest. |
 | Package | [Sidecar R5](../m6/p507-r5-room-package.json) do operator chọn qua CLI tường minh. Registry v1 kiểm GLB, manifest, navigation, collision và capability. R4 dùng verifier frozen chuyên biệt. Revision là cấu hình versioned, chưa lưu trong DB. |
-| Catalog | GET `/api/v1/rooms`, `/api/v1/rooms/{room_id}/objects`. Duyệt `meta.next_cursor` qua `limit=100&cursor=...`. So room UUID, object UUID, source và evidence. Khi DB có 150 hàng, lọc theo tập placed của asset đang nạp. |
-| Asset/runtime | `roomAsset.ts` kiểm URL same-origin, bỏ credentials, từ chối redirect, giới hạn stream theo kích thước pin và kiểm SHA-256. `parseVerifiedRoom` dispose scene bỏ do abort hoặc validation. Caller sở hữu scene trả về và phải dispose khi unmount/đổi room. Adapter R4/R5 còn giữ validation hình học riêng. Chair adapter R5 chỉ dùng trên target được khai báo. |
+| Catalog | GET `/api/v1/rooms`, `/api/v1/rooms/{room_id}/objects`. Duyệt `meta.next_cursor` qua `limit=100&cursor=...`. So room UUID, object UUID, source và evidence. Digital Twin yêu cầu đủ 150 ánh xạ của sidecar; DB demo 121 cần onboarding R5. |
+| Asset/runtime | `roomAsset.ts` kiểm URL same-origin, bỏ credentials, từ chối redirect, giới hạn stream theo kích thước pin và kiểm SHA-256. `parseVerifiedRoom` dispose scene bỏ do abort hoặc validation. Caller sở hữu scene trả về và phải dispose khi unmount/đổi room. `loadR5` đối chiếu manifest/GLB và tập placed với sidecar. `loadFrozenP507` còn phục vụ các trang thí nghiệm lịch sử. Chair adapter R5 chỉ dùng trên target được khai báo. |
 | State | GET `/api/v1/rooms/{room_id}/states` và `/api/v1/objects/{id}/states`. `/ws/v1/state?room_id=...&protocol=2` cấp snapshot phân trang và delta theo sequence. Xóa subscription cũ khi đổi room. Lấy snapshot lại khi gap/reconnect, giữ chỉ báo stale khi mất đồng bộ. Source timestamp khác DB commit và thời điểm React cập nhật. |
 | Admin | `ADMIN_ENABLED` cùng origin loopback, auth và CSRF. Private state/version/history qua Admin REST/WS, public synthetic qua CLI có xác nhận database disposable. Lỗi thường gặp 401 proof, 403 origin/CSRF, 404 target, 409 CAS, 422 body, 503 DB. Replay publication hiện đối chiếu với phiên bản public hiện tại. |
 | Visitor/report | `VISITOR_SYNTHETIC_ENABLED` mở visitor v1 cho demo foundation theo gate server. Proof, recovery, offline queue và slot terminal riêng tại trần 500 theo M4. Export CSV/JSON và báo cáo qua Admin đã xác thực. Visitor/feedback P507 v2 chờ policy, schema, retention, quyền export và consent. |
 | API | GET `/openapi.json` trên server ứng viên với cờ đã chọn. WS được mô tả riêng trong [API contracts](../14-api-contracts.md). |
 
-Shared code cần review khi ghép UI: `apps/web/src/app/roomAsset.ts`, `apps/web/src/app/P507App.tsx` (ownership của scene legacy), `p507-e1/load.ts`, `p507-r5/load.ts`, `p507-m5/runtime.ts`. UI cần kiểm đủ hai trang Catalog, mapping theo revision, thành công/thất bại của decode, abort khi đổi cảnh, cleanup renderer/XR/WS, kiểm private mutation so với public CLI, snapshot recovery và stale state, và giữ CTA P507 tracking tắt.
+Shared code cần review khi ghép UI: `apps/web/src/app/roomAsset.ts`, `apps/web/src/app/P507App.tsx` (`P507Scene` dùng R5), `p507-e1/load.ts`, `p507-r5/load.ts`, `p507-m5/runtime.ts`. UI cần kiểm đủ hai trang Catalog, mapping đủ 150 UUID, thành công/thất bại của decode, abort khi đổi cảnh, cleanup renderer/XR/WS, kiểm private mutation so với public CLI, snapshot recovery và stale state, và giữ CTA P507 tracking tắt.
 
-## D1–D10
+## Hội tụ với PR #35
+
+PR #35 đưa vào router, AppShell, ViewerPage, P507Stage, hook Digital Twin và Admin UI trên nhánh riêng. Base chung với PR #38 là `ae126f2ca04d0d461c864c6454380fb9e4e1e589`. Kiểm lại imports vào `p507-m5/runtime.ts`, chỗ tạo scene và cấu hình revision của Viewer khi tích hợp. Dùng `p507Package` từ `apps/web/src/app/p507Package.ts` để nối package, room UUID và Catalog. `loadR5(signal)` trả scene đã kiểm, manifest, hash và tập ID. Caller giữ quyền sở hữu scene cho đến khi dispose. Đọc [runbook](WINDOWS-DEMO.md) để khởi động cùng origin rồi lấy `/openapi.json` từ server local đang chạy.
+
+Kiểm ghép UI với route cũ có query `revision`, raycast trên asset thật, đăng xuất Admin, lỗi mapping/asset, mất kết nối, gap recovery và SSR/build nếu các nhánh triển khai yêu cầu. Hai nhánh cùng chỉnh ROADMAP/PROJECT_STATUS nên có thể cần ghép ghi chú. Chính sách Visitor/Feedback tiếp tục chờ quyết định, giữ tracking P507 tắt.
+
+## D1–D10 tại checkpoint 541fe0e (lịch sử)
 
 | Mục | Gap baseline | Ứng viên và phần còn lại |
 | --- | --- | --- |
