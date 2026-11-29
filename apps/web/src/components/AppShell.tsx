@@ -156,8 +156,9 @@ export function AppShell({ pathname, onNavigate, children, hideFooter = false }:
                 AIRC WebXR Digital Twin — Phiên bản tích hợp giao diện (DEV / Loopback)
               </strong>
               <p style={{ marginTop: "4px", maxWidth: "66ch" }}>
-                Phòng P507 sử dụng dữ liệu synthetic / R4 provisional / R5 proposal chờ xác nhận khảo
-                sát thực địa và quyền dữ liệu từ AIRC. Chưa công bố sản phẩm hoặc bật thu thập khách thật.
+                Phòng P507 sử dụng baseline R5 Compact (7,26 × 10,76 × 3,50 m) với dữ liệu
+                synthetic / provisional chờ xác nhận khảo sát thực địa và quyền dữ liệu từ AIRC.
+                Chưa công bố sản phẩm hoặc bật thu thập khách thật.
               </p>
             </div>
             <div style={{ textAlign: "left" }}>

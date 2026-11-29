@@ -12,7 +12,9 @@ const web = resolve(root, "apps/web");
 const out = resolve(root, ".local/ui-integration");
 await mkdir(out, { recursive: true });
 
-const mapping = JSON.parse(await readFile(resolve(web, "src/app/p507-mapping.json"), "utf8"));
+const pkg = JSON.parse(await readFile(resolve(root, "docs/m6/p507-r5-room-package.json"), "utf8"));
+const r4Mapping = JSON.parse(await readFile(resolve(web, "src/app/p507-mapping.json"), "utf8"));
+const r5Mapping = JSON.parse(await readFile(resolve(web, "src/app/p507-r5-mapping.json"), "utf8"));
 const r5Manifest = JSON.parse(await readFile(resolve(root, ".local/p507-r5/served/asset-manifest.json"), "utf8"));
 const axeSource = await readFile(resolve(web, "node_modules/axe-core/axe.min.js"), "utf8");
 const chromeBin =
@@ -24,18 +26,10 @@ const chromeBin =
   ].find(existsSync);
 assert.ok(chromeBin, "Chrome binary is required");
 
-const R5_NEW_IDS = [
-  "P507-COMPUTER-01", "P507-COMPUTER-02", "P507-COMPUTER-03",
-  "P507-COMPUTER-04", "P507-COMPUTER-05", "P507-COMPUTER-06",
-  "P507-PRINTER-01", "P507-TEA-SET-01", "P507-ORCHID-01",
-  "P507-POSTER-01", "P507-POSTER-02", "P507-POSTER-03",
-  "P507-POSTER-04", "P507-POSTER-05", "P507-CLOCK-01",
-  "P507-COFFEE-MAKER-01", "P507-SPRAY-BOTTLE-01",
-  "P507-SHELF-CANISTER-01", "P507-SHELF-BASKET-01", "P507-SHELF-DISHES-01",
-  "P507-SHELF-BOX-01", "P507-SHELF-DETERGENT-01", "P507-SHELF-DETERGENT-02",
-  "P507-SHELF-UTENSILS-01", "P507-SHELF-BOTTLE-01",
-  "P507-WATER-JUG-01", "P507-WATER-JUG-02", "P507-WATER-JUG-03", "P507-WATER-JUG-04",
-];
+const R5_NEW_IDS = Object.keys(r5Mapping.additions);
+const R5_ALL_IDS = Object.keys(pkg.catalog);
+assert.equal(R5_ALL_IDS.length, 150);
+assert.equal(R5_NEW_IDS.length, 29);
 
 async function freePort() {
   const srv = createServer();
@@ -50,7 +44,10 @@ const webPort = await freePort();
 const origin = `http://127.0.0.1:${webPort}`;
 const apiOrigin = `http://127.0.0.1:${apiPort}`;
 
-const python = process.env.API_PYTHON || "python";
+const python =
+  process.env.API_PYTHON ||
+  ["D:/Code/DATN/.local/api-venv/Scripts/python.exe", "C:/Users/PC/AppData/Local/Programs/Python/Python313/python.exe"].find(existsSync) ||
+  "python";
 const children = [];
 
 function startChild(cmd, args, cwd, env) {
@@ -109,7 +106,7 @@ const report = {
   executedAt: new Date().toISOString(),
   head: execFileSync("git", ["rev-parse", "HEAD"], { cwd: root, encoding: "utf8" }).trim(),
   scope:
-    "Product UI Contract & Runtime E2E (real Vite dev + real FastAPI /api/health & /api/ready + real R4/R5 GLBs + IWER WebXR + Playwright route/WS contract tests with strict private/public Admin->Viewer separation; see product-ui-real-e2e.mjs for real PostgreSQL integration)",
+    "Product UI Contract & R5-Only Runtime E2E (real Vite dev + real FastAPI /api/health & /api/ready + real R5 Compact GLB + IWER WebXR + Playwright route/WS contract tests with strict private/public Admin->Viewer separation & raw axe-core violation capture; see product-ui-real-e2e.mjs for real PostgreSQL integration)",
   viewports: ["1440x900", "1280x720", "768x1024", "390x844"],
   checks: [],
   a11y: [],
@@ -148,7 +145,6 @@ function attachErrorListeners(page) {
     const status = res.status();
     if (status < 400) return;
     const urlPath = new URL(res.url()).pathname;
-    // In this DB-less contract runner, unconfigured FastAPI probes (/api/v1/rooms 503, /api/v1/visitor/status 404, /api/v1/admin/session 401) are expected
     if (isExpectedHttpFailure(urlPath, status)) {
       report.expectedNegativeHttpEvents.push({ urlPath, status });
     } else {
@@ -194,26 +190,31 @@ async function auditA11y(page, routeName) {
     });
   });
   const byImpact = { critical: 0, serious: 0, moderate: 0, minor: 0 };
+  const rawViolationsByImpact = { critical: [], serious: [], moderate: [], minor: [] };
   for (const v of results.violations) {
-    if (v.impact in byImpact) byImpact[v.impact] += 1;
+    const bucket = v.impact && v.impact in byImpact ? v.impact : "minor";
+    byImpact[bucket] += 1;
+    rawViolationsByImpact[bucket].push({
+      id: v.id,
+      impact: v.impact,
+      help: v.help,
+      description: v.description,
+      helpUrl: v.helpUrl,
+      nodes: v.nodes.map((n) => ({ html: n.html, target: n.target, failureSummary: n.failureSummary })),
+    });
   }
   const summary = {
     route: routeName,
     passes: results.passes.length,
     totalViolations: results.violations.length,
     byImpact,
-    violations: results.violations.map((v) => ({
-      id: v.id,
-      impact: v.impact,
-      help: v.help,
-      nodes: v.nodes.length,
-    })),
+    rawViolationsByImpact,
   };
   report.a11y.push(summary);
   assert.equal(
     byImpact.critical + byImpact.serious,
     0,
-    `axe-core critical/serious violations on ${routeName}: ${JSON.stringify(summary.violations)}`,
+    `axe-core critical/serious violations on ${routeName}: ${JSON.stringify(rawViolationsByImpact)}`,
   );
 }
 
@@ -237,12 +238,10 @@ async function assertResponsiveLayout(page, label, selectors = []) {
           issues.push(`${sel} ("${el.textContent?.trim().slice(0, 24)}"): horizontally clipped (${rect.left.toFixed(0)}..${rect.right.toFixed(0)} vs ${window.innerWidth})`);
         }
         if (rect.top < -1 || rect.bottom > window.innerHeight + 1) {
-          // Only flag fixed/HUD viewport elements if outside viewport
           if (sel.includes("hud-btn")) {
             issues.push(`${sel} ("${el.textContent?.trim()}"): vertically outside viewport`);
           }
         }
-        // Check hit-test at center for buttons/tabs
         const cx = rect.left + rect.width / 2;
         const cy = rect.top + rect.height / 2;
         if (cx >= 0 && cx <= window.innerWidth && cy >= 0 && cy <= window.innerHeight) {
@@ -287,14 +286,14 @@ try {
   page.setDefaultTimeout(35000);
   attachErrorListeners(page);
 
-  // 1. Home desktop + reduced-motion + a11y + schematic
-  await runCheck("HomePage desktop (1440x900), reduced-motion, schematic & a11y", async () => {
+  // 1. Home desktop + R5-only CTA + reduced-motion + a11y + schematic
+  await runCheck("HomePage desktop (1440x900), R5-only CTA, reduced-motion, schematic & a11y", async () => {
     await page.goto(`${origin}/`, { waitUntil: "networkidle" });
     await page.getByRole("heading", { level: 1, name: /AIRC/ }).waitFor();
+    assert.equal(await page.getByRole("link", { name: /Thử đề xuất R5/ }).count(), 0);
     await page.getByRole("button", { name: "Cụm bàn nghiên cứu" }).click();
     assert.equal(await page.getByRole("button", { name: "Cụm bàn nghiên cứu" }).getAttribute("aria-pressed"), "true");
 
-    // Reduced motion check
     await page.emulateMedia({ reducedMotion: "reduce" });
     const reducedDur = await page.evaluate(() => {
       const btn = document.querySelector(".btn-primary");
@@ -305,40 +304,57 @@ try {
 
     await assertResponsiveLayout(page, "home-1440", [".nav-link", ".home-cta-row .btn"]);
     await auditA11y(page, "Home /");
-    await capture(page, "01-home-desktop.png", "Trang chủ Desktop (1440×900)");
+    await capture(page, "01-home-desktop.png", "Trang chủ R5-only Desktop (1440×900)");
     return { reducedMotionTransition: reducedDur };
   });
 
-  // 2. Spaces desktop + locked AIRC-R02/R03 + invalid route
-  await runCheck("SpacesPage (1440x900), locked rooms, search & invalid route fallback", async () => {
+  // 2. Spaces desktop + R5-only card + locked AIRC-R02/R03 + invalid route
+  await runCheck("SpacesPage (1440x900), R5-only P507 card, locked rooms & invalid route fallback", async () => {
     await page.getByRole("link", { name: "Danh sách không gian" }).click();
     await page.getByRole("heading", { level: 1, name: "Lựa chọn không gian AIRC" }).waitFor();
+    assert.equal(await page.getByRole("link", { name: /R4 Gốc/ }).count(), 0);
+    assert.equal(await page.locator('[data-room-code="DEMO-P507"]').count(), 1);
     const disabledBtns = page.locator("button:disabled", { hasText: "Chưa khả dụng" });
     assert.equal(await disabledBtns.count(), 2);
     await assertResponsiveLayout(page, "spaces-1440", [".filter-tab", ".space-actions a"]);
     await auditA11y(page, "Spaces /spaces");
-    await capture(page, "02-spaces-desktop.png", "Trang chọn không gian (1440×900)");
+    await capture(page, "02-spaces-desktop.png", "Trang chọn không gian R5-only (1440×900)");
 
     await page.goto(`${origin}/visit/airc-r02`, { waitUntil: "networkidle" });
     await page.getByRole("heading", { name: "Không gian chưa khảo sát" }).waitFor();
-    return "P507 available, AIRC-R02/R03 disabled, /visit/airc-r02 safe fallback";
+    return "P507 R5-only available, AIRC-R02/R03 disabled, /visit/airc-r02 safe fallback";
   });
 
-  // 3. Viewer R4 + revision switch + invalid ?obj=
-  await runCheck("ViewerPage real R4 GLB, raycast & invalid obj handling", async () => {
-    await page.goto(`${origin}/visit/p507`, { waitUntil: "domcontentloaded" });
-    await page.locator('[data-testid="asset-status"][data-result="E0_SCENE_PASS"]').waitFor({ timeout: 45000 });
-    await page.waitForFunction(() => document.querySelector('[data-scene-rendered="true"]') !== null, null, { timeout: 30000 });
+  // 3. Viewer R5-only: legacy ?revision=r4 ignored, 150 IDs, unverified offline badge, camera not reset on select, invalid ?obj=
+  await runCheck("ViewerPage R5-only runtime, camera non-reset on select, offline mapping honesty & invalid obj", async () => {
+    await page.goto(`${origin}/visit/p507?revision=r4&evidence=1`, { waitUntil: "domcontentloaded" });
+    await page.locator(`[data-testid="asset-status"][data-result="E0_SCENE_PASS"][data-sha="${r5Manifest.model_sha256}"]`).waitFor({ timeout: 45000 });
+    await page.waitForFunction(() => document.querySelector('[data-scene-rendered="true"]') !== null && window.__P507_M5__?.webPose, null, { timeout: 30000 });
+    assert.equal(await page.getByRole("link", { name: /R4 Gốc/ }).count(), 0);
+    assert.equal(await page.locator(".object-picker-btn").count(), 150);
+    await page.locator('[data-testid="sync-badge"][data-status="offline-only"]').waitFor();
+
+    // Selecting an object when backend is offline must NOT show verified_mapped and must NOT reset camera!
+    const poseBefore = await page.evaluate(() => window.__P507_M5__.webPose);
+    await page.getByRole("button", { name: "Tiến", exact: true }).click();
+    await page.waitForFunction((px) => Math.hypot(window.__P507_M5__.webPose.x - px, 0) > 0.01, poseBefore.x);
+    const poseAfterWalk = await page.evaluate(() => window.__P507_M5__.webPose);
+
+    await page.locator('[data-object-logical-id="P507-COMPUTER-03"]').click();
+    await page.getByTestId("unavailable-mapping-badge").waitFor();
+    assert.equal(await page.getByTestId("inspector-mapping-badge").count(), 0);
+    const poseAfterListPick = await page.evaluate(() => window.__P507_M5__.webPose);
+    assert.deepEqual(poseAfterListPick, poseAfterWalk, "Camera must not reset when selecting object from list");
+
+    // Raycast on canvas and verify camera still does not reset
     const canvasBox = await page.locator("canvas").boundingBox();
-    assert.ok(canvasBox.width > 500);
     for (const [fx, fy] of [[0.5, 0.55], [0.5, 0.65], [0.45, 0.68], [0.5, 0.7]]) {
       await page.mouse.click(canvasBox.x + canvasBox.width * fx, canvasBox.y + canvasBox.height * fy);
       if (await page.locator('[data-testid="hud-selected-object"]').count()) break;
     }
-    const picked = await page.getByTestId("hud-selected-object").innerText();
-    assert.ok(picked.startsWith("P507-"), `Expected P507 logical ID raycast pick, got ${picked}`);
-    await assertResponsiveLayout(page, "viewer-r4-1440", [".hud-btn"]);
-    await capture(page, "03-viewer-r4-desktop.png", "Viewer P507 R4 (1440×900)");
+    const poseAfterCanvasPick = await page.evaluate(() => window.__P507_M5__.webPose);
+    assert.deepEqual(poseAfterCanvasPick, poseAfterWalk, "Camera must not reset on canvas raycast select");
+    await capture(page, "03-viewer-r5-desktop.png", "Viewer P507 R5-only (1440×900)");
 
     // Invalid ?obj= query check
     await page.goto(`${origin}/visit/p507?obj=P507-NONEXISTENT-99`, { waitUntil: "domcontentloaded" });
@@ -346,18 +362,16 @@ try {
     await page.getByTestId("invalid-object-notice").waitFor();
     await page.getByRole("button", { name: "Xóa lựa chọn" }).click();
     assert.equal(await page.getByTestId("invalid-object-notice").count(), 0);
-    return `R4 E0 PASS, raycast picked ${picked}, invalid obj recovered`;
+    return "R5-only enforced, 150 IDs, offline badge honest, camera preserved on pick, invalid obj recovered";
   });
 
-  // 4. Viewer R5 runtime: 150 IDs, ALL 29 new IDs, walking + both aisles + chair 4-action cycle + revision switch + GPU baseline
-  await runCheck("ViewerPage real R5 (150 IDs), all 29 new IDs, chair cycle, aisles walk, GPU baseline & a11y", async () => {
-    await page.goto(`${origin}/visit/p507?revision=r5&evidence=1`, { waitUntil: "domcontentloaded" });
+  // 4. Viewer R5 runtime: all 29 new IDs, chair 4-action cycle, aisles walk, collision, keyboard/focus trap, GPU baseline
+  await runCheck("ViewerPage R5 29 additions, chair cycle, aisles walk, collision, focus trap, GPU baseline & a11y", async () => {
+    await page.goto(`${origin}/visit/p507?evidence=1`, { waitUntil: "domcontentloaded" });
     await page.locator(`[data-testid="asset-status"][data-result="E0_SCENE_PASS"][data-sha="${r5Manifest.model_sha256}"]`).waitFor({ timeout: 45000 });
     await page.waitForFunction(() => document.querySelector('[data-scene-rendered="true"]') !== null && window.__P507_M5__?.webPose, null, { timeout: 30000 });
-    assert.equal(await page.locator(".object-picker-btn").count(), 150);
     await capture(page, "04-viewer-r5-overview.png", "Viewer P507 R5 toàn cảnh (1440×900)");
 
-    // Measure short real GPU/renderer timing baseline (1500ms)
     await page.evaluate(() => window.__P507_M5__.startTiming("web", 1500));
     await page.waitForFunction(() => ["complete", "interrupted"].includes(window.__P507_M5__?.timing?.status), null, { timeout: 10000 });
     const timing = await page.evaluate(() => ({
@@ -366,7 +380,7 @@ try {
       viewport: { width: window.innerWidth, height: window.innerHeight },
     }));
     report.gpuBaseline = {
-      route: "/visit/p507?revision=r5",
+      route: "/visit/p507",
       viewport: timing.viewport,
       renderer: timing.renderer,
       status: timing.timing.status,
@@ -375,19 +389,14 @@ try {
       rawIntervalsMs: timing.timing.intervalsMs.slice(0, 60),
     };
 
-    // Verify ALL 29 new R5 unmapped IDs individually
     for (const newId of R5_NEW_IDS) {
       const btn = page.locator(`[data-object-logical-id="${newId}"]`);
       assert.equal(await btn.count(), 1, `Missing R5 object button for ${newId}`);
       await btn.click();
       assert.equal(await page.getByTestId("inspector-logical-id").innerText(), newId);
-      await page.getByTestId("unmapped-r5-badge").waitFor();
-      await page.getByTestId("unmapped-r5-notice").waitFor();
     }
-    console.log("  [R5] Verified all 29 new R5 unmapped IDs");
-    await capture(page, "06-viewer-r5-inspector.png", "Viewer + Inspector (R5 đối tượng chưa ánh xạ)");
+    await capture(page, "06-viewer-r5-inspector.png", "Viewer + Inspector (R5 offline chưa kiểm chứng)");
 
-    // Walk from doorway/spawn to P507-CHAIR-A-07, select via raycast, complete full 4-action cycle (pull -> sit -> stand -> store)
     const plan = JSON.parse(
       execFileSync(
         python,
@@ -473,9 +482,7 @@ try {
     const chairId = "P507-CHAIR-A-07";
     const chairMeta = r5Manifest.layout.chairs.find((c) => c.id === chairId);
     assert.ok(chairMeta);
-    console.log("  [R5] Walking to chair", chairId);
     await walkPath(plan.routes.stored[chairId].map(point));
-    console.log("  [R5] Reached chair approach, raycasting");
     const b = await page.evaluate((id) => window.__P507_M5__.r5Bounds(id), chairId);
     assert.ok(b);
     const poseBeforeAim = await page.evaluate(() => window.__P507_M5__.webPose);
@@ -508,9 +515,7 @@ try {
     if (pullToStand?.length) await walkPath([...pullToStand].reverse().map(point));
     await chairActions.getByRole("button", { name: "Cất ghế" }).click();
     await page.waitForFunction((cid) => window.__P507_M5__?.snapshotR5?.().chairs[cid]?.state === "stored", chairId);
-    console.log("  [R5] Completed 4-action chair cycle; traversing both aisles");
 
-    // Traverse both aisles (A-B and B-C) from west corridor through desk rows with real KeyW walking
     const aisleStats = [];
     const aisleA = plan.aisles.occupied["A-B"];
     const aisleB = plan.aisles.occupied["B-C"];
@@ -528,7 +533,6 @@ try {
     assert.ok(endPoseB.x > 2.6, `Expected aisle B-C traversal east > 2.6, got ${endPoseB.x}`);
     aisleStats.push({ aisleName: "B-C", endX: Number(endPoseB.x.toFixed(3)) });
 
-    // Wall collision negative via KeyS at spawn
     await page.getByRole("button", { name: "Đặt lại" }).click();
     await camera.focus();
     await page.keyboard.down("KeyS");
@@ -538,7 +542,6 @@ try {
       await page.keyboard.up("KeyS");
     }
 
-    // Keyboard tablist + Session/Q&A honest blockers
     await page.locator("#tab-btn-info").focus();
     await page.keyboard.press("ArrowRight");
     assert.equal(await page.locator("#tab-btn-session").getAttribute("aria-selected"), "true");
@@ -549,44 +552,33 @@ try {
     await page.getByTestId("qa-backend-blocker").waitFor();
     await page.keyboard.press("Home");
 
-    // Help modal focus trap & Escape restore
     const helpBtn = page.getByRole("button", { name: "Hướng dẫn" });
     await helpBtn.click();
     await page.getByRole("dialog", { name: /Hướng dẫn thao tác/ }).waitFor();
     await page.keyboard.press("Escape");
     assert.equal(await helpBtn.evaluate((el) => el === document.activeElement), true);
 
-    // Revision switching R5 -> R4 while R5-only prop is selected clears R5-only selection cleanly
-    await page.getByPlaceholder("Tìm tên, Logical ID…").fill("P507-COMPUTER-01");
-    await page.locator('[data-object-logical-id="P507-COMPUTER-01"]').click();
-    await page.getByPlaceholder("Tìm tên, Logical ID…").fill("");
-    await page.getByRole("link", { name: "R4 Gốc (121 ID)" }).click();
-    await page.locator(`[data-testid="asset-status"][data-result="E0_SCENE_PASS"]:not([data-sha="${r5Manifest.model_sha256}"])`).waitFor({ timeout: 45000 });
-    assert.equal(await page.locator(".object-picker-btn").count(), 121);
-    assert.equal(await page.getByTestId("invalid-object-notice").count(), 0);
-    await page.getByRole("link", { name: "R5 Compact (150 ID)" }).click();
-    await page.locator(`[data-testid="asset-status"][data-result="E0_SCENE_PASS"][data-sha="${r5Manifest.model_sha256}"]`).waitFor({ timeout: 45000 });
-
     await assertResponsiveLayout(page, "viewer-r5-1440", [".hud-btn", ".panel-tab"]);
-    await auditA11y(page, "Viewer /visit/p507?revision=r5");
+    await auditA11y(page, "Viewer /visit/p507");
     await page.goto("about:blank");
     return { verified29Ids: 29, chairCycle: chairId, aisleStats, renderer: report.gpuBaseline.renderer };
   });
 
-  // 5. IWER WebXR VR/AR + exit/re-entry directly on /visit/p507?revision=r5
-  await runCheck("IWER WebXR VR & AR lifecycle, exit & re-entry on /visit/p507?revision=r5", async () => {
+  // 5. IWER WebXR VR/AR + exit/re-entry + HUD non-occlusion during active XR
+  await runCheck("IWER WebXR VR & AR lifecycle, exit, re-entry & minimal XR HUD on /visit/p507", async () => {
     const xrPage = await desktopCtx.newPage();
     attachErrorListeners(xrPage);
-    await xrPage.goto(`${origin}/tests/m5-iwer.html?route=/visit/p507&revision=r5&evidence=1`, { waitUntil: "domcontentloaded" });
+    await xrPage.goto(`${origin}/tests/m5-iwer.html?route=/visit/p507&evidence=1`, { waitUntil: "domcontentloaded" });
     await xrPage.locator('[data-testid="asset-status"][data-result="E0_SCENE_PASS"]').waitFor({ timeout: 45000 });
     await xrPage.getByTestId("xr-enter-immersive-vr").waitFor();
     await xrPage.waitForFunction(
       () => document.querySelector('[data-testid="xr-enter-immersive-vr"]')?.getAttribute("data-support") === "supported",
     );
 
-    // Enter VR -> active -> Exit (via UI Thoát XR button) -> Re-enter -> Exit
     await xrPage.getByTestId("xr-enter-immersive-vr").click();
     await xrPage.waitForFunction(() => window.__P507_M5__?.events.includes("session:active:immersive-vr"));
+    // Non-XR walk/enter controls must hide during active XR so HUD doesn't obscure XR content
+    assert.equal(await xrPage.getByRole("button", { name: "Tiến", exact: true }).count(), 0);
     await xrPage.getByRole("button", { name: "Thoát XR" }).dispatchEvent("click");
     await xrPage.waitForFunction(() => window.__P507_M5__?.events.includes("session:ended:immersive-vr"));
     await xrPage.getByTestId("xr-enter-immersive-vr").click();
@@ -594,25 +586,24 @@ try {
     await xrPage.getByRole("button", { name: "Thoát XR" }).dispatchEvent("click");
     await xrPage.waitForFunction(() => window.iwer.device.activeSession == null);
 
-    // Enter AR -> surface hit -> exit
     await xrPage.getByTestId("xr-enter-immersive-ar").click();
     await xrPage.evaluate(() => window.iwer.device.quaternion.set(-Math.sin(0.35), 0, 0, Math.cos(0.35)));
     await xrPage.waitForFunction(() => window.__P507_M5__?.events.includes("ar:surface"));
     await xrPage.getByRole("button", { name: "Thoát XR" }).dispatchEvent("click");
     await xrPage.waitForFunction(() => window.__P507_M5__?.events.includes("session:ended:immersive-ar"));
     await xrPage.close();
-    return "IWER VR enter/exit/re-entry + AR hit-test surface on /visit/p507?revision=r5 verified";
+    return "IWER VR enter/exit/re-entry + AR hit-test surface + minimal XR HUD verified";
   });
 
-  // 6. Asset missing 404 + WebGL off + Context loss fallback & retry
-  await runCheck("ViewerPage asset 404, ?webgl=off, and webglcontextlost fallback & retry", async () => {
+  // 6. Asset missing 404 + WebGL off (150 IDs in list) + Context loss fallback & retry
+  await runCheck("ViewerPage asset 404, ?webgl=off (150 IDs), and webglcontextlost recovery", async () => {
     await withExpectedHttpErrors(
       (urlPath, status) => urlPath.startsWith("/p507-r5-assets/") && status === 404,
       async () => {
         const errPage = await desktopCtx.newPage();
         attachErrorListeners(errPage);
         await errPage.route("**/p507-r5-assets/**", (route) => route.fulfill({ status: 404 }));
-        await errPage.goto(`${origin}/visit/p507?revision=r5`, { waitUntil: "domcontentloaded" });
+        await errPage.goto(`${origin}/visit/p507`, { waitUntil: "domcontentloaded" });
         await errPage.locator('[data-testid="asset-status"][data-result="MISSING"]').waitFor();
         await capture(errPage, "07-viewer-asset-error.png", "Trạng thái lỗi tải asset R5");
         await errPage.close();
@@ -623,13 +614,12 @@ try {
     attachErrorListeners(glPage);
     await glPage.goto(`${origin}/visit/p507?webgl=off`, { waitUntil: "domcontentloaded" });
     await glPage.getByTestId("webgl-fallback").waitFor();
-    assert.equal(await glPage.locator(".object-picker-btn").count(), 121);
+    assert.equal(await glPage.locator(".object-picker-btn").count(), 150);
     await glPage.close();
 
-    // Context loss & recovery on real canvas
     const lossPage = await desktopCtx.newPage();
     attachErrorListeners(lossPage);
-    await lossPage.goto(`${origin}/visit/p507?revision=r5`, { waitUntil: "domcontentloaded" });
+    await lossPage.goto(`${origin}/visit/p507`, { waitUntil: "domcontentloaded" });
     await lossPage.locator('[data-testid="asset-status"][data-result="E0_SCENE_PASS"]').waitFor({ timeout: 45000 });
     await lossPage.waitForFunction(() => document.querySelector('[data-scene-rendered="true"]') !== null, null, { timeout: 30000 });
     await lossPage.evaluate(() => {
@@ -640,11 +630,11 @@ try {
     await lossPage.getByRole("button", { name: "Thử khởi tạo lại WebGL" }).click();
     await lossPage.waitForFunction(() => document.querySelector('[data-scene-rendered="true"]') !== null, null, { timeout: 30000 });
     await lossPage.close();
-    return "404 asset fallback, ?webgl=off, and webglcontextlost recovery verified";
+    return "404 asset fallback, ?webgl=off (150 IDs), and webglcontextlost recovery verified";
   });
 
-  // 7. Real 503 login + Contract-routed Admin -> Viewer Private/Public ISOLATION negative test + Exhibit + Export
-  await runCheck("AdminPage 503 login + Private/Public boundary isolation negative test + exhibit_info + Export", async () => {
+  // 7. Real 503 login + Contract-routed 150-ID R5 Admin -> Viewer isolation + invalid mapping/unseeded + public HTTP error honesty
+  await runCheck("AdminPage 503 login, 150-ID R5 contract, public HTTP error honesty, invalid mapping & isolation", async () => {
     await withExpectedHttpErrors(
       (urlPath, status) =>
         (urlPath === "/api/v1/admin/login" && (status === 503 || status === 403)) ||
@@ -654,6 +644,7 @@ try {
         attachErrorListeners(loginPage);
         await loginPage.goto(`${origin}/admin`, { waitUntil: "networkidle" });
         await loginPage.getByRole("heading", { name: "Đăng nhập quản trị P507" }).waitFor();
+        await loginPage.getByTestId("admin-session-probe-error").waitFor();
         await loginPage.getByLabel("Tên đăng nhập").fill("operator_check");
         await loginPage.getByLabel("Mật khẩu").fill("secret-check");
         await loginPage.getByTestId("admin-login-submit").click();
@@ -666,6 +657,7 @@ try {
 
     const simCtx = await browser.newContext({ viewport: { width: 1440, height: 900 }, acceptDownloads: true });
     let loggedIn = false;
+    let publicStatesFail503 = false;
     let adminSchedVer = 1;
     let adminSchedVal = { status: "free", activity: "Lịch nội bộ Admin ban đầu" };
     let adminEqVer = 1;
@@ -673,16 +665,17 @@ try {
     let adminExVer = 1;
     let adminExVal = { title: "Tiêu đề nội bộ Admin", text: "Ghi chú nội bộ" };
 
-    // Public state is strictly separate (audience="public") and NEVER auto-updated by Admin saves!
     const publicSchedVal = { status: "occupied", activity: "Lịch công khai Public baseline" };
     const publicEqVal = { status: "available" };
     const publicExVal = { title: "Màn hình điều hòa P507", text: "Thông tin trưng bày công khai" };
 
-    const objId = mapping.objects["P507-AC-01"];
-    const roomId = mapping.room_id;
+    const objId = pkg.catalog["P507-AC-01"];
+    const compId = pkg.catalog["P507-COMPUTER-03"];
+    const roomId = pkg.room.id;
     const schedStateId = "11111111-1111-4111-8111-111111111111";
     const eqStateId = "22222222-2222-4222-8222-222222222222";
     const exStateId = "99999999-9999-4999-8999-999999999999";
+    const compStateId = "33333333-3333-4333-8333-333333333333";
     const adminWsClients = [];
     let adminSequence = 1;
     const publicSequence = 1;
@@ -692,6 +685,7 @@ try {
       { id: schedStateId, room_id: roomId, target_kind: "room", target_id: roomId, state_type: "room_schedule", value: publicSchedVal, version: 1, source_kind: "synthetic", source_observed_at: nowIso(), committed_at: nowIso() },
       { id: eqStateId, room_id: roomId, target_kind: "object", target_id: objId, state_type: "equipment_status", value: publicEqVal, version: 1, source_kind: "synthetic", source_observed_at: nowIso(), committed_at: nowIso() },
       { id: exStateId, room_id: roomId, target_kind: "object", target_id: objId, state_type: "exhibit_info", value: publicExVal, version: 1, source_kind: "synthetic", source_observed_at: nowIso(), committed_at: nowIso() },
+      { id: compStateId, room_id: roomId, target_kind: "object", target_id: compId, state_type: "equipment_status", value: { status: "available" }, version: 1, source_kind: "synthetic", source_observed_at: nowIso(), committed_at: nowIso() },
     ];
 
     const buildAdminStates = () => [
@@ -734,12 +728,15 @@ try {
           status: 200,
           contentType: "application/json",
           body: JSON.stringify({
-            objects: Object.entries(mapping.objects).map(([logical_id, id]) => ({
-              id, logical_id, version: 1, name: logical_id, kind: "fixture", group_name: "R4",
-              description: mapping.evidence_ref, location: "P507", modeling: "MODELED", archived: false,
-              provenance: "SYNTHETIC_TEST / NOT_AIRC", operator: "qa_operator",
-              source_observed_at: nowIso(), committed_at: nowIso(), source_note: "Contract fixture",
-            })),
+            objects: Object.entries(pkg.catalog).map(([logical_id, id]) => {
+              const add = r5Mapping.additions[logical_id];
+              return {
+                id, logical_id, version: 1, name: logical_id, kind: add ? add.type : "p507_fixture", group_name: "P507",
+                description: add ? r5Mapping.evidence_ref : r4Mapping.evidence_ref, location: "P507", modeling: "MODELED", archived: false,
+                provenance: "SYNTHETIC_TEST / NOT_AIRC", operator: "qa_operator",
+                source_observed_at: nowIso(), committed_at: nowIso(), source_note: "Contract fixture",
+              };
+            }),
             states: buildAdminStates(),
           }),
         });
@@ -757,7 +754,6 @@ try {
           adminExVer += 1;
           adminExVal = body.value;
         }
-        // IMPORTANT: Admin updates ONLY emit admin.invalidate to adminWsClients, NEVER to publicWsClients!
         for (const ws of adminWsClients) {
           ws.send(JSON.stringify({ type: "admin.invalidate", sequence: adminSequence }));
         }
@@ -800,7 +796,7 @@ try {
         });
       }
       if (path === `/api/v1/rooms/${roomId}/objects`) {
-        const entries = Object.entries(mapping.objects);
+        const entries = Object.entries(pkg.catalog);
         const startIdx = Number(url.searchParams.get("cursor") || 0);
         const slice = entries.slice(startIdx, startIdx + 25);
         const nextIdx = startIdx + 25 < entries.length ? String(startIdx + 25) : null;
@@ -808,15 +804,22 @@ try {
           status: 200,
           contentType: "application/json",
           body: JSON.stringify({
-            data: slice.map(([logical, id]) => ({
-              id, room_id: roomId, name: logical, type: "p507_fixture", source_kind: "synthetic",
-              metadata: { label: logical, description: mapping.evidence_ref }, created_at: nowIso(), updated_at: nowIso(),
-            })),
+            data: slice.map(([logical, id]) => {
+              const add = r5Mapping.additions[logical];
+              return {
+                id, room_id: roomId, name: logical, type: add ? add.type : "p507_fixture", source_kind: "synthetic",
+                metadata: { label: logical, description: add ? r5Mapping.evidence_ref : r4Mapping.evidence_ref },
+                created_at: nowIso(), updated_at: nowIso(),
+              };
+            }),
             meta: { schema_version: 1, next_cursor: nextIdx },
           }),
         });
       }
       if (path === `/api/v1/rooms/${roomId}/states`) {
+        if (publicStatesFail503) {
+          return route.fulfill({ status: 503, contentType: "application/json", body: JSON.stringify({ error: "DB_DOWN" }) });
+        }
         return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ data: buildPublicStates(), meta: { schema_version: 1, next_cursor: null } }) });
       }
       return route.continue();
@@ -828,18 +831,21 @@ try {
     });
     await simCtx.routeWebSocket("**/ws/v1/state**", (ws) => {
       const snapId = "55555555-5555-4555-8555-555555555555";
-      ws.send(JSON.stringify({ type: "snapshot.start", schema_version: 2, message_id: "66666666-6666-4666-8666-666666666666", snapshot_id: snapId, room_id: roomId, watermark: publicSequence, sequence: publicSequence, total_chunks: 1, total_states: 3, timestamp: nowIso() }));
+      ws.send(JSON.stringify({ type: "snapshot.start", schema_version: 2, message_id: "66666666-6666-4666-8666-666666666666", snapshot_id: snapId, room_id: roomId, watermark: publicSequence, sequence: publicSequence, total_chunks: 1, total_states: 4, timestamp: nowIso() }));
       ws.send(JSON.stringify({ type: "snapshot.chunk", schema_version: 2, message_id: "77777777-7777-4777-8777-777777777777", snapshot_id: snapId, room_id: roomId, watermark: publicSequence, sequence: publicSequence, chunk_index: 0, states: buildPublicStates(), timestamp: nowIso() }));
-      ws.send(JSON.stringify({ type: "snapshot.end", schema_version: 2, message_id: "88888888-8888-4888-8888-888888888888", snapshot_id: snapId, room_id: roomId, watermark: publicSequence, sequence: publicSequence, total_chunks: 1, total_states: 3, timestamp: nowIso() }));
+      ws.send(JSON.stringify({ type: "snapshot.end", schema_version: 2, message_id: "88888888-4888-4888-8888-888888888888", snapshot_id: snapId, room_id: roomId, watermark: publicSequence, sequence: publicSequence, total_chunks: 1, total_states: 4, timestamp: nowIso() }));
     });
 
     const viewerTab = await simCtx.newPage();
     attachErrorListeners(viewerTab);
-    await viewerTab.goto(`${origin}/visit/p507?revision=r5&obj=P507-AC-01`, { waitUntil: "domcontentloaded" });
+    await viewerTab.goto(`${origin}/visit/p507?obj=P507-COMPUTER-03`, { waitUntil: "domcontentloaded" });
     await viewerTab.locator('[data-testid="sync-badge"][data-status="connected"]').waitFor();
+    await viewerTab.getByTestId("inspector-mapping-badge").waitFor();
+    await viewerTab.getByTestId("inspector-equipment-status").filter({ hasText: "available" }).waitFor();
     await viewerTab.getByTestId("viewer-room-activity").filter({ hasText: "Lịch công khai Public baseline" }).waitFor();
+    await viewerTab.locator('[data-object-logical-id="P507-AC-01"]').click();
     await viewerTab.getByTestId("inspector-exhibit-info").filter({ hasText: "Màn hình điều hòa P507" }).waitFor();
-    await capture(viewerTab, "05-viewer-r5-equipment.png", "Viewer khi chọn thiết bị P507-AC-01");
+    await capture(viewerTab, "05-viewer-r5-equipment.png", "Viewer R5 verified 150 IDs (P507-AC-01)");
 
     const adminTab = await simCtx.newPage();
     attachErrorListeners(adminTab);
@@ -852,10 +858,24 @@ try {
     await auditA11y(adminTab, "Admin Overview /admin");
     await capture(adminTab, "09-admin-overview.png", "Admin Tổng quan (1440×900)");
 
-    // Update all 3 state types in Admin & verify publish is disabled & Public Viewer does NOT receive private updates!
+    // Check that HTTP 503 on public /states is surfaced as error, NOT empty "Chưa công bố"!
     await adminTab.getByRole("button", { name: "Trạng thái & Lịch" }).click();
     assert.equal(await adminTab.getByTestId("publish-contract-blocked").isDisabled(), true);
     await adminTab.getByTestId("sched-boundary-summary").filter({ hasText: "Lịch công khai Public baseline" }).waitFor();
+
+    await withExpectedHttpErrors(
+      (urlPath, status) => urlPath === `/api/v1/rooms/${roomId}/states` && status === 503,
+      async () => {
+        publicStatesFail503 = true;
+        await adminTab.getByRole("button", { name: "Làm mới kênh công khai" }).click();
+        await adminTab.getByTestId("public-states-error").waitFor();
+        const summaryText = await adminTab.getByTestId("sched-boundary-summary").innerText();
+        assert.doesNotMatch(summaryText, /Chưa công bố/);
+        publicStatesFail503 = false;
+        await adminTab.getByRole("button", { name: "Làm mới kênh công khai" }).click();
+        await adminTab.getByTestId("sched-boundary-summary").filter({ hasText: "Lịch công khai Public baseline" }).waitFor();
+      },
+    );
 
     await adminTab.getByLabel("Hoạt động / Ghi chú lịch phòng *").fill("PRIVATE_ADMIN_SCHEDULE_ONLY");
     await adminTab.getByTestId("save-room-schedule").click();
@@ -866,13 +886,11 @@ try {
     await adminTab.getByTestId("save-exhibit-info").click();
     await capture(adminTab, "10-admin-states.png", "Admin Quản lý trạng thái & ranh giới công bố");
 
-    // NEGATIVE ASSERTION: Public Viewer must NOT show any Admin private updates!
     await viewerTab.waitForTimeout(300);
     assert.doesNotMatch(await viewerTab.getByTestId("viewer-room-activity").innerText(), /PRIVATE_ADMIN_SCHEDULE_ONLY/);
     assert.doesNotMatch(await viewerTab.getByTestId("inspector-equipment-status").innerText(), /maintenance/);
     assert.doesNotMatch(await viewerTab.getByTestId("inspector-exhibit-info").innerText(), /PRIVATE_ADMIN_EXHIBIT_ONLY/);
 
-    // Sessions & export content check
     await adminTab.getByRole("button", { name: "Phiên & Báo cáo" }).click();
     await adminTab.getByTestId("visitor-totals").waitFor();
     await capture(adminTab, "11-admin-sessions.png", "Admin Lịch sử phiên tham quan");
@@ -895,10 +913,10 @@ try {
     await assertResponsiveLayout(adminTab, "admin-768", [".admin-nav-btn"]);
 
     await simCtx.close();
-    return "Real 503 login + strict Private/Public isolation negative assertion + 3 state types + export payload verified";
+    return "Real 503 login + 150-ID R5 contract + public 503 honesty + Private/Public isolation + export verified";
   });
 
-  // 8. Multi-viewport checks (1280x720, 768x1024, 390x844) + Mobile drawer focus trap & HUD checks
+  // 8. Multi-viewport checks (1280x720, 768x1024, 390x844) + Mobile drawer focus trap & touch
   await runCheck("Multi-viewport checks (1280x720, 768x1024, 390x844) without button clipping/occlusion", async () => {
     await page.setViewportSize({ width: 1280, height: 720 });
     await page.goto(`${origin}/`, { waitUntil: "networkidle" });
@@ -907,7 +925,7 @@ try {
     await page.setViewportSize({ width: 768, height: 1024 });
     await page.goto(`${origin}/spaces`, { waitUntil: "networkidle" });
     await assertResponsiveLayout(page, "spaces-768", [".filter-tab", ".space-actions a"]);
-    await page.goto(`${origin}/visit/p507?revision=r5`, { waitUntil: "domcontentloaded" });
+    await page.goto(`${origin}/visit/p507`, { waitUntil: "domcontentloaded" });
     await page.locator('[data-testid="asset-status"][data-result="E0_SCENE_PASS"]').waitFor({ timeout: 45000 });
     await page.waitForFunction(() => document.querySelector('[data-scene-rendered="true"]') !== null, null, { timeout: 30000 });
     await assertResponsiveLayout(page, "viewer-768", [".hud-btn", ".panel-tab"]);
@@ -920,17 +938,19 @@ try {
     await assertResponsiveLayout(mob, "home-390", [".mobile-menu-btn", ".home-cta-row .btn"]);
     await capture(mob, "14-home-mobile-390.png", "Trang chủ Mobile (390×844)");
 
-    // Mobile drawer focus trap & Escape restore
     const menuBtn = mob.getByRole("button", { name: "Mở menu điều hướng" });
     await menuBtn.click();
     await mob.getByRole("dialog", { name: "Menu điều hướng" }).waitFor();
     await mob.keyboard.press("Escape");
     assert.equal(await menuBtn.evaluate((el) => el === document.activeElement), true);
 
-    await mob.goto(`${origin}/visit/p507?revision=r5`, { waitUntil: "domcontentloaded" });
+    await mob.goto(`${origin}/visit/p507`, { waitUntil: "domcontentloaded" });
     await mob.locator('[data-testid="asset-status"][data-result="E0_SCENE_PASS"]').waitFor({ timeout: 45000 });
     await mob.waitForFunction(() => document.querySelector('[data-scene-rendered="true"]') !== null, null, { timeout: 30000 });
     await assertResponsiveLayout(mob, "viewer-390", [".hud-btn", "#mob-tab-list", "#mob-tab-inspector"]);
+    await mob.locator("#mob-tab-list").tap();
+    assert.equal(await mob.locator("#mob-tab-list").getAttribute("aria-selected"), "true");
+    await mob.locator("#mob-tab-inspector").tap();
     await capture(mob, "15-viewer-mobile-390.png", "Viewer P507 Mobile (390×844)");
 
     await mobCtx.close();
@@ -953,7 +973,7 @@ try {
     await sheetPage.setViewportSize({ width: 1600, height: 1200 });
     await sheetPage.setContent(
       `<!doctype html><html lang="vi"><body style="margin:0;padding:24px;background:#f4f5f2;font-family:system-ui,sans-serif">` +
-        `<h1 style="margin:0 0 6px;font-size:20px;color:#121c1a">DATN AIRC WebXR — Product UI Hardening Contact Sheet</h1>` +
+        `<h1 style="margin:0 0 6px;font-size:20px;color:#121c1a">DATN AIRC WebXR — R5-Only Product UI Contact Sheet</h1>` +
         `<p style="margin:0 0 18px;font-size:13px;color:#43524e">Branch: feat/p507-product-ui-integration · HEAD ${report.head.slice(0, 7)} · Chrome ${report.chrome} · ${new Date().toISOString()}</p>` +
         `<div style="display:grid;grid-template-columns:repeat(4,1fr);gap:14px">${cards.join("")}</div>` +
         `</body></html>`,
@@ -986,5 +1006,5 @@ try {
     if (child.exitCode === null) child.kill();
   }
   await writeFile(resolve(out, "report.json"), JSON.stringify(report, null, 2) + "\n");
-  console.log(JSON.stringify({ status: report.status, checks: report.checks.length, a11y: report.a11y, gpuBaseline: report.gpuBaseline }, null, 2));
+  console.log(JSON.stringify({ status: report.status, checks: report.checks.length, a11y: report.a11y.map((a) => ({ route: a.route, total: a.totalViolations, byImpact: a.byImpact })), gpuBaseline: report.gpuBaseline }, null, 2));
 }

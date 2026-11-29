@@ -14,7 +14,7 @@ export function RoomAvailabilityBadge({ available }: { available: boolean }) {
     return (
       <span className="badge badge-ok">
         <CheckCircle2 size={13} aria-hidden="true" />
-        Khả dụng (Prototype)
+        Khả dụng (Prototype R5)
       </span>
     );
   }
@@ -87,14 +87,18 @@ export function RoomScheduleBadge({ status }: { status?: string }) {
   return <span className="badge badge-neutral">Chưa có lịch phòng</span>;
 }
 
-export type LiveConnectionState = Connection | "unseeded" | "offline-only";
+export type LiveConnectionState =
+  | Connection
+  | "unseeded"
+  | "invalid-mapping"
+  | "offline-only";
 
 export function SyncStatusBadge({ status }: { status: LiveConnectionState }) {
   if (status === "connected") {
     return (
       <span className="badge badge-ok" data-testid="sync-badge" data-status="connected">
         <Wifi size={13} aria-hidden="true" />
-        Realtime WS · Đã kết nối (synthetic)
+        Realtime WS · Đã kết nối (synthetic R5)
       </span>
     );
   }
@@ -118,7 +122,15 @@ export function SyncStatusBadge({ status }: { status: LiveConnectionState }) {
     return (
       <span className="badge badge-neutral" data-testid="sync-badge" data-status="unseeded">
         <Info size={13} aria-hidden="true" />
-        Chỉ 3D cục bộ · Catalog chưa seed
+        Chưa seed Catalog P507
+      </span>
+    );
+  }
+  if (status === "invalid-mapping") {
+    return (
+      <span className="badge badge-danger" data-testid="sync-badge" data-status="invalid-mapping">
+        <AlertTriangle size={13} aria-hidden="true" />
+        Mapping Catalog R5 không hợp lệ
       </span>
     );
   }
@@ -126,7 +138,7 @@ export function SyncStatusBadge({ status }: { status: LiveConnectionState }) {
     return (
       <span className="badge badge-neutral" data-testid="sync-badge" data-status="offline-only">
         <WifiOff size={13} aria-hidden="true" />
-        Chỉ 3D cục bộ · Backend chưa bật
+        Chỉ 3D cục bộ · Backend không khả dụng
       </span>
     );
   }

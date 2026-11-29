@@ -38,10 +38,10 @@ import { VisitorSessionPanel } from "../components/VisitorSessionPanel.tsx";
 import {
   categorizeLogicalId,
   describeLogicalId,
-  isNewR5UnmappedId,
+  P507_PACKAGE_REVISION,
+  P507_PLACED_IDS,
   P507_ROOM_CODE,
-  R4_LOGICAL_TO_UUID,
-  UNPLACED_R4_IDS,
+  P507_UNPLACED_IDS,
   type ObjectCategory,
 } from "../features/p507/catalogMetadata.ts";
 import type { MappingResolution } from "../features/p507/mappingAdapter.ts";
@@ -58,7 +58,6 @@ import { useVisitor } from "../features/visitor/useVisitor.ts";
 import { useFocusTrap } from "../hooks/useFocusTrap.ts";
 import { navigateTo } from "../hooks/useRouter.ts";
 import {
-  frozenR4Ids,
   isWebGL2Supported,
   P507Canvas,
   useP507Runtime,
@@ -87,25 +86,24 @@ interface ViewerObjectEntry {
   category: ObjectCategory;
   mapping: MappingResolution;
   catalogUuid: string | null;
-  mappedInCatalog: boolean;
-  isNewR5: boolean;
 }
 
 const MAPPING_BADGE_INFO: Record<
   MappingResolution["status"],
-  { label: string; className: string; testId?: string }
+  { label: string; className: string; testId: string }
 > = {
-  verified_mapped: { label: "Đã ánh xạ Catalog", className: "badge-ok" },
-  provisional_extension: { label: "Ánh xạ dự kiến", className: "badge-info" },
-  r5_unmapped: { label: "Chưa ánh xạ Catalog", className: "badge-warn", testId: "unmapped-r5-badge" },
-  archived: { label: "Đã lưu trữ", className: "badge-neutral" },
-  unmapped: { label: "Chưa ánh xạ", className: "badge-neutral" },
+  verified_mapped: { label: "Đã ánh xạ Catalog", className: "badge-ok", testId: "inspector-mapping-badge" },
+  pending_verification: { label: "Chờ kiểm chứng Catalog", className: "badge-info", testId: "pending-mapping-badge" },
+  unavailable: { label: "Catalog không khả dụng", className: "badge-neutral", testId: "unavailable-mapping-badge" },
+  unseeded: { label: "Catalog chưa seed", className: "badge-warn", testId: "unseeded-mapping-badge" },
+  invalid_mapping: { label: "Mapping không hợp lệ", className: "badge-danger", testId: "invalid-mapping-badge" },
+  unplaced: { label: "Chưa bố trí (UNPLACED)", className: "badge-neutral", testId: "unplaced-mapping-badge" },
+  unmapped: { label: "Chưa ánh xạ", className: "badge-neutral", testId: "unmapped-mapping-badge" },
 };
 
 export function ViewerPage({ search, onNavigate }: ViewerPageProps) {
   const { pushToast } = useToast();
   const params = useMemo(() => new URLSearchParams(search), [search]);
-  const isR5 = params.get("revision") === "r5";
   const webglParam = params.get("webgl");
 
   const [selectedId, setSelectedId] = useState<string | null>(() => params.get("obj") || null);
@@ -118,7 +116,6 @@ export function ViewerPage({ search, onNavigate }: ViewerPageProps) {
   const [objQuery, setObjQuery] = useState("");
   const [catFilter, setCatFilter] = useState<"all" | ObjectCategory>("all");
   const [statusFilter, setStatusFilter] = useState<"all" | "available" | "maintenance" | "offline">("all");
-  const [mappingFilter, setMappingFilter] = useState<"all" | "mapped" | "unmapped">("all");
 
   const [showLeftPane, setShowLeftPane] = useState(true);
   const [showRightPane, setShowRightPane] = useState(true);
@@ -148,7 +145,7 @@ export function ViewerPage({ search, onNavigate }: ViewerPageProps) {
     setSelectedId(null);
   }, []);
 
-  const runtime = useP507Runtime({ isR5, onClearSelection: clearSelection });
+  const runtime = useP507Runtime({ onClearSelection: clearSelection });
   const twin = useP507DigitalTwin();
   const visitor = useVisitor();
 
@@ -164,14 +161,6 @@ export function ViewerPage({ search, onNavigate }: ViewerPageProps) {
     const t = window.setInterval(() => setNowMs(Date.now()), 10_000);
     return () => window.clearInterval(t);
   }, []);
-
-  useEffect(() => {
-    setRenderCalls(0);
-    setBlockedReason(null);
-    setChairMessage("");
-    setRendererReady(false);
-    setMappingFilter("all");
-  }, [isR5]);
 
   useEffect(() => {
     setChairMessage("");
@@ -195,11 +184,18 @@ export function ViewerPage({ search, onNavigate }: ViewerPageProps) {
     return () => document.removeEventListener("fullscreenchange", onFsChange);
   }, []);
 
+  useEffect(() => {
+    if (!xrInfoOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setXrInfoOpen(false);
+    };
+    document.addEventListener("keydown", onKeyDown);
+    return () => document.removeEventListener("keydown", onKeyDown);
+  }, [xrInfoOpen]);
+
   const { resolveMapping, objectsByLogicalId } = twin;
   const allEntries = useMemo<ViewerObjectEntry[]>(() => {
-    const idSource = runtime.ids
-      ? Array.from(runtime.ids)
-      : Object.keys(R4_LOGICAL_TO_UUID);
+    const idSource = runtime.ids.size > 0 ? Array.from(runtime.ids) : Array.from(P507_PLACED_IDS);
     return idSource.sort().map((logicalId) => {
       const mapping = resolveMapping(logicalId);
       const apiObj = mapping.catalogObject ?? objectsByLogicalId.get(logicalId);
@@ -209,8 +205,6 @@ export function ViewerPage({ search, onNavigate }: ViewerPageProps) {
         category: categorizeLogicalId(logicalId),
         mapping,
         catalogUuid: mapping.catalogUuid,
-        mappedInCatalog: mapping.catalogUuid !== null && mapping.status !== "archived",
-        isNewR5: isNewR5UnmappedId(logicalId),
       };
     });
   }, [runtime.ids, resolveMapping, objectsByLogicalId]);
@@ -219,8 +213,6 @@ export function ViewerPage({ search, onNavigate }: ViewerPageProps) {
     const q = objQuery.trim().toLowerCase();
     return allEntries.filter((entry) => {
       if (catFilter !== "all" && entry.category !== catFilter) return false;
-      if (mappingFilter === "mapped" && !entry.mappedInCatalog) return false;
-      if (mappingFilter === "unmapped" && entry.mappedInCatalog) return false;
       if (statusFilter !== "all") {
         const states = twin.statesByLogicalId.get(entry.logicalId) ?? [];
         const eq = states.find((s) => s.state_type === "equipment_status");
@@ -232,7 +224,7 @@ export function ViewerPage({ search, onNavigate }: ViewerPageProps) {
         entry.label.toLowerCase().includes(q)
       );
     });
-  }, [allEntries, objQuery, catFilter, mappingFilter, statusFilter, twin.statesByLogicalId]);
+  }, [allEntries, objQuery, catFilter, statusFilter, twin.statesByLogicalId]);
 
   const selectLogicalId = useCallback(
     (id: string | null, fromScene = false) => {
@@ -289,9 +281,9 @@ export function ViewerPage({ search, onNavigate }: ViewerPageProps) {
     | undefined;
 
   const wsStale =
-    twin.connectionStatus !== "connected" &&
-    twin.connectionStatus !== "offline-only" &&
-    twin.connectionStatus !== "unseeded";
+    twin.connectionStatus === "stale" ||
+    twin.connectionStatus === "reconnecting" ||
+    twin.connectionStatus === "resync_required";
 
   const xrDisabled =
     !rendererReady ||
@@ -300,21 +292,6 @@ export function ViewerPage({ search, onNavigate }: ViewerPageProps) {
     Boolean(runtime.xr.active);
 
   const chairState = selectedId ? runtime.chairRoom?.state(selectedId) : undefined;
-
-  const buildRevisionHref = (rev: "r4" | "r5") => {
-    const next = new URLSearchParams(search);
-    if (rev === "r5") {
-      next.set("revision", "r5");
-    } else {
-      next.delete("revision");
-      const currentObj = next.get("obj");
-      if (currentObj && !frozenR4Ids.has(currentObj)) {
-        next.delete("obj");
-      }
-    }
-    const q = next.toString();
-    return `/visit/p507${q ? `?${q}` : ""}`;
-  };
 
   async function toggleFullscreen() {
     if (!stageRef.current) return;
@@ -352,7 +329,7 @@ export function ViewerPage({ search, onNavigate }: ViewerPageProps) {
   const showWebglFallback = !webglAvailable || webglParam === "off" || runtime.xr.contextLost;
 
   return (
-    <main className="viewer-shell">
+    <main className="viewer-shell" data-twin-phase={twin.phase} data-twin-status={twin.connectionStatus}>
       <div className="viewer-topbar">
         <div className="viewer-topbar-group">
           <a
@@ -363,40 +340,9 @@ export function ViewerPage({ search, onNavigate }: ViewerPageProps) {
             ← Không gian
           </a>
 
-          <div className="filter-tabs" role="group" aria-label="Phiên bản mô hình P507">
-            <a
-              href={buildRevisionHref("r4")}
-              className="filter-tab"
-              aria-current={!isR5 ? "page" : undefined}
-              style={{
-                display: "inline-flex",
-                alignItems: "center",
-                textDecoration: "none",
-                background: !isR5 ? "var(--bg-surface)" : "transparent",
-                color: !isR5 ? "var(--ink-primary)" : "var(--ink-secondary)",
-                boxShadow: !isR5 ? "var(--shadow-sm)" : "none",
-              }}
-              onClick={(e) => onNavigate(e, buildRevisionHref("r4"))}
-            >
-              R4 Gốc (121 ID)
-            </a>
-            <a
-              href={buildRevisionHref("r5")}
-              className="filter-tab"
-              aria-current={isR5 ? "page" : undefined}
-              style={{
-                display: "inline-flex",
-                alignItems: "center",
-                textDecoration: "none",
-                background: isR5 ? "var(--bg-surface)" : "transparent",
-                color: isR5 ? "var(--ink-primary)" : "var(--ink-secondary)",
-                boxShadow: isR5 ? "var(--shadow-sm)" : "none",
-              }}
-              onClick={(e) => onNavigate(e, buildRevisionHref("r5"))}
-            >
-              R5 Compact (150 ID)
-            </a>
-          </div>
+          <span className="badge badge-info" data-testid="viewer-baseline-badge">
+            P507 · R5 Compact (150 ID)
+          </span>
 
           <SyncStatusBadge status={twin.connectionStatus} />
         </div>
@@ -433,14 +379,16 @@ export function ViewerPage({ search, onNavigate }: ViewerPageProps) {
         </div>
       </div>
 
-      {(twin.connectionStatus === "stale" ||
-        twin.connectionStatus === "reconnecting" ||
-        twin.connectionStatus === "resync_required" ||
-        twin.connectionStatus === "error") && (
+      {(wsStale ||
+        twin.connectionStatus === "error" ||
+        twin.phase === "invalid_mapping" ||
+        twin.phase === "unseeded") && (
         <div
-          className={`notice-bar ${twin.connectionStatus === "error" ? "danger" : ""}`}
-          role="status"
-          data-testid="ws-stale-banner"
+          className={`notice-bar ${
+            twin.connectionStatus === "error" || twin.phase === "invalid_mapping" ? "danger" : ""
+          }`}
+          role={twin.phase === "invalid_mapping" ? "alert" : "status"}
+          data-testid={wsStale || twin.connectionStatus === "error" ? "ws-stale-banner" : "twin-status-banner"}
           style={{
             borderRadius: 0,
             borderLeft: "none",
@@ -453,7 +401,13 @@ export function ViewerPage({ search, onNavigate }: ViewerPageProps) {
           <div style={{ display: "flex", alignItems: "flex-start", gap: "10px", flex: "1 1 280px" }}>
             <WifiOff size={16} aria-hidden="true" style={{ flexShrink: 0, marginTop: 2 }} />
             <div>
-              <strong>Trạng thái đồng bộ Digital Twin: {twin.connectionStatus.toUpperCase()}</strong>
+              <strong>
+                {twin.phase === "invalid_mapping"
+                  ? "MAPPING CATALOG R5 KHÔNG HỢP LỆ"
+                  : twin.phase === "unseeded"
+                    ? "CATALOG P507 CHƯA SEED"
+                    : `Trạng thái đồng bộ Digital Twin: ${twin.connectionStatus.toUpperCase()}`}
+              </strong>
               {twin.replica ? (
                 <span> — Đang giữ snapshot sequence #{twin.replica.sequence}; dữ liệu có thể chưa cập nhật.</span>
               ) : (
@@ -536,20 +490,6 @@ export function ViewerPage({ search, onNavigate }: ViewerPageProps) {
                   <option value="offline">Ngoại tuyến</option>
                 </select>
               </div>
-
-              {isR5 && (
-                <select
-                  aria-label="Lọc theo ánh xạ Catalog"
-                  className="select"
-                  style={{ minHeight: "36px", padding: "4px 8px", fontSize: "0.82rem" }}
-                  value={mappingFilter}
-                  onChange={(e) => setMappingFilter(e.target.value as "all" | "mapped" | "unmapped")}
-                >
-                  <option value="all">Tất cả ID (121 đã ánh xạ + 29 mới R5)</option>
-                  <option value="mapped">Đã ánh xạ Catalog (121)</option>
-                  <option value="unmapped">R5 chưa ánh xạ Catalog (29)</option>
-                </select>
-              )}
             </div>
 
             <div className="pane-scroll">
@@ -564,7 +504,6 @@ export function ViewerPage({ search, onNavigate }: ViewerPageProps) {
                       setObjQuery("");
                       setCatFilter("all");
                       setStatusFilter("all");
-                      setMappingFilter("all");
                     }}
                   >
                     Xóa bộ lọc
@@ -592,15 +531,7 @@ export function ViewerPage({ search, onNavigate }: ViewerPageProps) {
                           <span style={{ fontSize: "0.86rem", fontWeight: 600, color: "var(--ink-primary)", lineHeight: 1.3 }}>
                             {entry.label}
                           </span>
-                          {entry.mapping.status === "r5_unmapped" ? (
-                            <span className="badge badge-warn" style={{ fontSize: "0.66rem", padding: "1px 6px", flexShrink: 0 }}>
-                              R5 mới
-                            </span>
-                          ) : entry.mapping.status === "archived" ? (
-                            <span className="badge badge-neutral" style={{ fontSize: "0.66rem", padding: "1px 6px", flexShrink: 0 }}>
-                              Lưu trữ
-                            </span>
-                          ) : eq ? (
+                          {eq ? (
                             <span
                               className={`badge ${
                                 eq.value.status === "available"
@@ -698,15 +629,6 @@ export function ViewerPage({ search, onNavigate }: ViewerPageProps) {
                     <RefreshCw size={14} aria-hidden="true" />
                     <span>Thử tải {runtime.revision} lại</span>
                   </button>
-                  {isR5 && (
-                    <a
-                      href={buildRevisionHref("r4")}
-                      className="btn btn-secondary btn-sm"
-                      onClick={(e) => onNavigate(e, buildRevisionHref("r4"))}
-                    >
-                      Chuyển sang R4 Gốc
-                    </a>
-                  )}
                 </div>
               </div>
             </div>
@@ -780,63 +702,67 @@ export function ViewerPage({ search, onNavigate }: ViewerPageProps) {
           )}
 
           <div className="stage-hud-bottom" role="toolbar" aria-label="Điều khiển góc nhìn và WebXR">
-            {(
-              [
-                ["forward", "Tiến"],
-                ["back", "Lùi"],
-                ["turn-left", "Xoay trái"],
-                ["turn-right", "Xoay phải"],
-              ] as const
-            ).map(([action, label]) => (
-              <button
-                key={action}
-                type="button"
-                className="hud-btn"
-                disabled={xrDisabled}
-                onClick={() => runtime.controlsRef.current?.(action)}
-              >
-                {label}
-              </button>
-            ))}
+            {!runtime.xr.active && (
+              <>
+                {(
+                  [
+                    ["forward", "Tiến"],
+                    ["back", "Lùi"],
+                    ["turn-left", "Xoay trái"],
+                    ["turn-right", "Xoay phải"],
+                  ] as const
+                ).map(([action, label]) => (
+                  <button
+                    key={action}
+                    type="button"
+                    className="hud-btn"
+                    disabled={xrDisabled}
+                    onClick={() => runtime.controlsRef.current?.(action)}
+                  >
+                    {label}
+                  </button>
+                ))}
 
-            <button
-              type="button"
-              className="hud-btn"
-              disabled={xrDisabled}
-              onClick={() => runtime.controlsRef.current?.("reset")}
-            >
-              <RotateCcw size={14} aria-hidden="true" />
-              <span>Đặt lại</span>
-            </button>
-
-            <button type="button" className="hud-btn" onClick={toggleFullscreen}>
-              {isFullscreen ? <Minimize size={14} aria-hidden="true" /> : <Expand size={14} aria-hidden="true" />}
-              <span>{isFullscreen ? "Thoát rộng" : "Toàn màn hình"}</span>
-            </button>
-
-            {xrModes.map((mode, idx) => {
-              const support = runtime.xr.support[idx];
-              const isVr = mode === "immersive-vr";
-              return (
                 <button
-                  key={mode}
                   type="button"
                   className="hud-btn"
-                  data-testid={`xr-enter-${mode}`}
-                  data-support={support}
-                  disabled={
-                    xrDisabled ||
-                    Boolean(runtime.chairRoom?.seat || runtime.chairRoom?.moving) ||
-                    support !== "supported"
-                  }
-                  title={XR_SUPPORT_LABELS[support]}
-                  onClick={() => runtime.xr.enter(mode)}
+                  disabled={xrDisabled}
+                  onClick={() => runtime.controlsRef.current?.("reset")}
                 >
-                  {isVr ? <Glasses size={14} aria-hidden="true" /> : <Smartphone size={14} aria-hidden="true" />}
-                  <span>{isVr ? "Vào VR" : "Vào AR"}</span>
+                  <RotateCcw size={14} aria-hidden="true" />
+                  <span>Đặt lại</span>
                 </button>
-              );
-            })}
+
+                <button type="button" className="hud-btn" onClick={toggleFullscreen}>
+                  {isFullscreen ? <Minimize size={14} aria-hidden="true" /> : <Expand size={14} aria-hidden="true" />}
+                  <span>{isFullscreen ? "Thoát rộng" : "Toàn màn hình"}</span>
+                </button>
+
+                {xrModes.map((mode, idx) => {
+                  const support = runtime.xr.support[idx];
+                  const isVr = mode === "immersive-vr";
+                  return (
+                    <button
+                      key={mode}
+                      type="button"
+                      className="hud-btn"
+                      data-testid={`xr-enter-${mode}`}
+                      data-support={support}
+                      disabled={
+                        xrDisabled ||
+                        Boolean(runtime.chairRoom?.seat || runtime.chairRoom?.moving) ||
+                        support !== "supported"
+                      }
+                      title={XR_SUPPORT_LABELS[support]}
+                      onClick={() => runtime.xr.enter(mode)}
+                    >
+                      {isVr ? <Glasses size={14} aria-hidden="true" /> : <Smartphone size={14} aria-hidden="true" />}
+                      <span>{isVr ? "Vào VR" : "Vào AR"}</span>
+                    </button>
+                  );
+                })}
+              </>
+            )}
 
             {runtime.xr.active && (
               <button type="button" className="hud-btn" onClick={runtime.xr.exit}>
@@ -996,9 +922,11 @@ export function ViewerPage({ search, onNavigate }: ViewerPageProps) {
                       {scheduleVal?.activity ??
                         (twin.phase === "ready"
                           ? "Chưa có bản ghi lịch phòng công khai từ API (dữ liệu nội bộ Admin không tự công bố)."
-                          : twin.phase === "unseeded"
-                            ? "Backend đang chạy nhưng chưa seed dữ liệu P507."
-                            : "Chưa kết nối Catalog/State API (chế độ xem 3D cục bộ).")}
+                          : twin.phase === "invalid_mapping"
+                            ? twin.errorMessage
+                            : twin.phase === "unseeded"
+                              ? "Backend đang chạy nhưng chưa seed dữ liệu P507."
+                              : "Chưa kết nối Catalog/State API (chế độ xem 3D R5 cục bộ).")}
                     </p>
                     {twin.roomSchedule && (
                       <div style={{ fontSize: "0.74rem", color: "var(--ink-muted)", marginTop: "6px" }}>
@@ -1017,7 +945,7 @@ export function ViewerPage({ search, onNavigate }: ViewerPageProps) {
                     <div className="notice-bar" role="status" data-testid="invalid-object-notice" style={{ flexDirection: "column", gap: "8px" }}>
                       <div>
                         <strong>Không tìm thấy đối tượng <code>{invalidSelectionId}</code></strong>{" "}
-                        trong phiên bản mô hình {runtime.revision}. Có thể ID không hợp lệ hoặc chỉ tồn tại ở phiên bản khác.
+                        trong gói mô hình {runtime.revision}.
                       </div>
                       <button
                         type="button"
@@ -1035,7 +963,7 @@ export function ViewerPage({ search, onNavigate }: ViewerPageProps) {
                         hoặc chọn từ danh sách để xem thông tin Digital Twin.
                       </p>
                       <p style={{ marginTop: "8px", fontSize: "0.78rem", color: "var(--ink-muted)" }}>
-                        Hồ sơ chưa bố trí trong R4/R5: {UNPLACED_R4_IDS.join(", ")} (UNPLACED).
+                        Hồ sơ chưa bố trí trong R5: {P507_UNPLACED_IDS.join(", ")} (UNPLACED).
                       </p>
                     </div>
                   ) : (
@@ -1044,12 +972,13 @@ export function ViewerPage({ search, onNavigate }: ViewerPageProps) {
                         <div style={{ display: "flex", alignItems: "center", gap: "6px", flexWrap: "wrap", marginBottom: "6px" }}>
                           <span
                             className={`badge ${MAPPING_BADGE_INFO[selectedEntry.mapping.status].className}`}
-                            data-testid={MAPPING_BADGE_INFO[selectedEntry.mapping.status].testId ?? "inspector-mapping-badge"}
+                            data-testid={MAPPING_BADGE_INFO[selectedEntry.mapping.status].testId}
+                            data-mapping-status={selectedEntry.mapping.status}
                           >
                             {MAPPING_BADGE_INFO[selectedEntry.mapping.status].label}
                           </span>
                           <span className="badge badge-info">
-                            {selectedEntry.isNewR5 ? "R5 Proposal" : "Provisional · Synthetic"}
+                            R5 Compact · Synthetic
                           </span>
                           {wsStale && <span className="badge badge-warn">STALE</span>}
                         </div>
@@ -1062,32 +991,31 @@ export function ViewerPage({ search, onNavigate }: ViewerPageProps) {
                         </p>
                       </div>
 
-                      {selectedEntry.mapping.status === "r5_unmapped" && (
-                        <div className="notice-bar" role="status" data-testid="unmapped-r5-notice">
+                      {selectedEntry.mapping.status !== "verified_mapped" && (
+                        <div
+                          className={`notice-bar ${selectedEntry.mapping.status === "invalid_mapping" ? "danger" : ""}`}
+                          role={selectedEntry.mapping.status === "invalid_mapping" ? "alert" : "status"}
+                          data-testid="unverified-mapping-notice"
+                        >
                           <Layers size={16} aria-hidden="true" style={{ flexShrink: 0, marginTop: 2 }} />
                           <div style={{ fontSize: "0.82rem" }}>
-                            <strong>Đối tượng mới của đề xuất R5 (chưa ánh xạ Catalog):</strong>{" "}
-                            ID <code>{selectedEntry.logicalId}</code> chưa có UUID trong mapping{" "}
-                            <code>{twin.reconciledCatalog?.revision ?? selectedEntry.mapping.revision}</code> và
-                            chưa có trạng thái máy chủ.
-                          </div>
-                        </div>
-                      )}
-
-                      {selectedEntry.mapping.status === "provisional_extension" && (
-                        <div className="notice-bar info" role="status" data-testid="provisional-mapping-notice">
-                          <Layers size={16} aria-hidden="true" style={{ flexShrink: 0, marginTop: 2 }} />
-                          <div style={{ fontSize: "0.82rem" }}>
-                            <strong>Mapping dự kiến ({selectedEntry.mapping.revision}):</strong>{" "}
-                            Đã nhận diện UUID mở rộng từ Catalog công khai, đang chờ hợp đồng R5 chính thức.
-                          </div>
-                        </div>
-                      )}
-
-                      {selectedEntry.mapping.status === "archived" && (
-                        <div className="notice-bar" role="status" data-testid="archived-mapping-notice">
-                          <div style={{ fontSize: "0.82rem" }}>
-                            <strong>Đối tượng đã lưu trữ:</strong> Hồ sơ được giữ lại để đối chiếu lịch sử và không còn trạng thái hoạt động mới.
+                            {selectedEntry.mapping.status === "invalid_mapping" ? (
+                              <>
+                                <strong>Mapping Catalog không hợp lệ:</strong> {twin.errorMessage}
+                              </>
+                            ) : selectedEntry.mapping.status === "unseeded" ? (
+                              <>
+                                <strong>Catalog P507 chưa seed:</strong> {twin.errorMessage}
+                              </>
+                            ) : selectedEntry.mapping.status === "pending_verification" ? (
+                              <>
+                                <strong>Đang kiểm chứng Catalog:</strong> Chưa xác nhận ánh xạ 150 ID với máy chủ.
+                              </>
+                            ) : (
+                              <>
+                                <strong>Catalog không khả dụng:</strong> Không thể đối chiếu UUID máy chủ khi backend ngoại tuyến; chỉ hiển thị thông tin hình học cục bộ.
+                              </>
+                            )}
                           </div>
                         </div>
                       )}
@@ -1136,9 +1064,9 @@ export function ViewerPage({ search, onNavigate }: ViewerPageProps) {
                         <div style={{ fontSize: "0.76rem", fontWeight: 600, color: "var(--ink-muted)", marginBottom: "6px" }}>
                           Tình trạng thiết bị (Công khai)
                         </div>
-                        {selectedEntry.mapping.status === "r5_unmapped" || selectedEntry.mapping.status === "unmapped" ? (
+                        {selectedEntry.mapping.status !== "verified_mapped" ? (
                           <span style={{ fontSize: "0.83rem", color: "var(--ink-muted)" }}>
-                            Chưa khả dụng (chưa ánh xạ Catalog UUID).
+                            Chưa khả dụng ({MAPPING_BADGE_INFO[selectedEntry.mapping.status].label}).
                           </span>
                         ) : selectedEquipState ? (
                           <>
@@ -1178,8 +1106,8 @@ export function ViewerPage({ search, onNavigate }: ViewerPageProps) {
                           </>
                         ) : (
                           <span style={{ fontSize: "0.84rem", color: "var(--ink-muted)" }}>
-                            {selectedEntry.mapping.status === "r5_unmapped" || selectedEntry.mapping.status === "unmapped"
-                              ? "Chưa khả dụng (chưa ánh xạ Catalog UUID)."
+                            {selectedEntry.mapping.status !== "verified_mapped"
+                              ? `Chưa khả dụng (${MAPPING_BADGE_INFO[selectedEntry.mapping.status].label}).`
                               : "Chưa có bản ghi thông tin trưng bày công khai."}
                           </span>
                         )}
@@ -1193,19 +1121,19 @@ export function ViewerPage({ search, onNavigate }: ViewerPageProps) {
                           <div className="kv-item">
                             <dt>Mã phòng &amp; phiên bản mapping</dt>
                             <dd className="mono" style={{ fontSize: "0.76rem" }}>
-                              {P507_ROOM_CODE} · {selectedEntry.mapping.revision}
+                              {P507_ROOM_CODE} · {P507_PACKAGE_REVISION}
                             </dd>
                           </div>
                           <div className="kv-item">
                             <dt>Catalog UUID</dt>
                             <dd className="mono" style={{ fontSize: "0.76rem" }}>
-                              {selectedEntry.catalogUuid ?? "Chưa ánh xạ (R5 proposal)"}
+                              {selectedEntry.catalogUuid ?? "Chưa xác minh với Catalog"}
                             </dd>
                           </div>
                           <div className="kv-item">
                             <dt>Phiên bản hình học &amp; E0</dt>
                             <dd>
-                              {runtime.revision} · {frozenR4Ids.has(selectedEntry.logicalId) ? "Thuộc tập 121 ID R4" : "Mới bổ sung ở R5"}
+                              {runtime.revision} Compact (150 ID bố trí)
                               {runtime.asset && (
                                 <span className="mono" style={{ display: "block", fontSize: "0.72rem", color: "var(--ink-muted)" }}>
                                   E0 PASS ({runtime.asset.geometry.placedIDs} IDs) · SHA {runtime.asset.hash.slice(0, 12)}…
@@ -1292,7 +1220,7 @@ export function ViewerPage({ search, onNavigate }: ViewerPageProps) {
               <li><strong>Nhìn quanh:</strong> Giữ chuột trái (hoặc chạm) kéo trên khung 3D; dùng phím ← → khi canvas đang được chọn.</li>
               <li><strong>Di chuyển:</strong> Nhấp vào khung 3D rồi dùng phím WASD, hoặc dùng các nút Tiến / Lùi / Xoay ở thanh công cụ phía dưới.</li>
               <li><strong>Chọn đối tượng:</strong> Nhấp trực tiếp vào vật thể 3D, nhấn <code>Enter</code> tại tâm ngắm hoặc chọn từ danh mục bên trái.</li>
-              <li><strong>Tương tác ghế (R5):</strong> Chọn ghế <code>P507-CHAIR-*</code> trong phiên bản R5 để kéo ghế, ngồi thử hoặc cất ghế.</li>
+              <li><strong>Tương tác ghế (R5):</strong> Chọn ghế <code>P507-CHAIR-*</code> để kéo ghế, ngồi thử hoặc cất ghế (34 ghế bố trí).</li>
               <li><strong>WebXR VR/AR:</strong> Nút <em>Vào VR</em> / <em>Vào AR</em> chỉ bật khi trình duyệt và thiết bị báo hỗ trợ ngữ cảnh an toàn.</li>
             </ul>
             <div className="modal-actions">

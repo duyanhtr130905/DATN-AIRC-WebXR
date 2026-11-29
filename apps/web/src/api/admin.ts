@@ -1,3 +1,6 @@
+import type { TwinState } from "../features/live/contracts.ts";
+import { CatalogError, readStates } from "./catalog.ts";
+
 export type AdminProvenanceValue = "SYNTHETIC_TEST" | "OWNER_ENTERED";
 
 export interface AdminLoginInfo {
@@ -187,47 +190,58 @@ export const adminFetchStateHistory = (
     signal,
   );
 
-export async function adminCheckVisitorEnabled(signal?: AbortSignal): Promise<boolean> {
+export type VisitorModuleProbe =
+  | { status: "enabled" }
+  | { status: "disabled"; reason: string }
+  | { status: "error"; reason: string };
+
+export async function adminProbeVisitorStatus(signal?: AbortSignal): Promise<VisitorModuleProbe> {
   try {
     const res = await fetch("/api/v1/visitor/status", {
       cache: "no-store",
+      credentials: "same-origin",
       signal: signal ? AbortSignal.any([signal, AbortSignal.timeout(4000)]) : AbortSignal.timeout(4000),
     });
-    return res.ok;
-  } catch {
-    return false;
+    if (res.ok) return { status: "enabled" };
+    if (res.status === 403 || res.status === 404) {
+      return {
+        status: "disabled",
+        reason: `VISITOR_SYNTHETIC_ENABLED=false hoặc không phải database visitor (HTTP ${res.status}).`,
+      };
+    }
+    return {
+      status: "error",
+      reason: `Kiểm tra /api/v1/visitor/status thất bại (HTTP ${res.status}).`,
+    };
+  } catch (error) {
+    if (signal?.aborted) {
+      return { status: "error", reason: "Yêu cầu bị hủy." };
+    }
+    return {
+      status: "error",
+      reason: error instanceof Error ? `Lỗi kết nối khi kiểm tra Visitor API: ${error.message}` : "Lỗi mạng khi kiểm tra Visitor API.",
+    };
   }
 }
 
-export interface PublicTwinState {
-  id: string;
-  room_id: string;
-  target_kind: "room" | "object";
-  target_id: string;
-  state_type: "room_schedule" | "equipment_status" | "exhibit_info";
-  value: Record<string, string>;
-  version: number;
-  source_kind: string;
-  source_observed_at: string | null;
-  committed_at: string;
-}
+export type PublicTwinState = TwinState;
 
 export async function adminFetchPublicStates(
   roomId: string,
   signal?: AbortSignal,
 ): Promise<PublicTwinState[]> {
-  try {
-    const res = await fetch(`/api/v1/rooms/${roomId}/states`, {
-      cache: "no-store",
-      credentials: "same-origin",
-      signal: signal ? AbortSignal.any([signal, AbortSignal.timeout(4000)]) : AbortSignal.timeout(4000),
-    });
-    if (!res.ok) return [];
-    const body = (await res.json()) as { data?: PublicTwinState[] };
-    return Array.isArray(body.data) ? body.data : [];
-  } catch {
-    return [];
+  return readStates("rooms", roomId, signal);
+}
+
+export function describePublicStatesError(error: unknown): string {
+  if (error instanceof CatalogError) {
+    if (error.kind === "unavailable") return "Cơ sở dữ liệu hoặc dịch vụ Public Catalog chưa sẵn sàng (503).";
+    if (error.kind === "not_found") return "Không tìm thấy phòng P507 trên kênh công khai (404).";
+    if (error.kind === "timeout") return "Quá thời gian đọc trạng thái công khai.";
+    if (error.kind === "contract") return "Phản hồi trạng thái công khai không khớp hợp đồng.";
+    return "Lỗi mạng hoặc máy chủ khi đọc trạng thái công khai.";
   }
+  return "Không thể kiểm tra trạng thái Public Viewer.";
 }
 
 export const adminFetchVisitorReports = (

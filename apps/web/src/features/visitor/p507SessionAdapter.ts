@@ -1,3 +1,4 @@
+import { P507_ROOM_CODE, P507_ROOM_ID } from "../p507/catalogMetadata.ts";
 import { PATH } from "./session.ts";
 
 export interface P507SessionCapabilities {
@@ -46,10 +47,15 @@ export interface AdminFeedbackRecord {
 }
 
 export const DEFAULT_SESSION_BLOCKED_REASON =
-  "API M4 (/api/v1/visitor) hiện chỉ nhận phạm vi synthetic demo-room-foundation; hợp đồng phiên P507 và chính sách lưu giữ (VISITOR-POLICY) đang chờ phê duyệt.";
+  "API M4 (/api/v1/visitor) hiện chỉ nhận phạm vi synthetic demo-room-foundation; hợp đồng phiên P507 v2 và chính sách lưu giữ (VISITOR-POLICY) đang chờ phê duyệt.";
 
 export const DEFAULT_FEEDBACK_BLOCKED_REASON =
   "Backend apps/api chưa có bảng dữ liệu và endpoint POST /api/v1/visitor/feedback hoặc GET/PATCH /api/v1/admin/feedback.";
+
+// Explicit frontend handler readiness flags: buttons stay locked until both
+// explicit backend contract AND real frontend handlers exist.
+const P507_SESSION_HANDLER_READY = false;
+const P507_FEEDBACK_HANDLER_READY = false;
 
 export async function probeP507VisitorCapabilities(
   signal?: AbortSignal,
@@ -78,17 +84,21 @@ export async function probeP507VisitorCapabilities(
 
     const body = (await response.json()) as {
       scope?: unknown;
-      objects?: unknown;
-      rooms?: unknown;
-      feedback?: unknown;
+      p507_sessions_enabled?: unknown;
+      room_id?: unknown;
+      room_code?: unknown;
+      feedback_enabled?: unknown;
     };
     const scope = typeof body.scope === "string" ? body.scope : null;
-    const objects = Array.isArray(body.objects) ? body.objects.filter((v): v is string => typeof v === "string") : [];
-    const rooms = Array.isArray(body.rooms) ? body.rooms.filter((v): v is string => typeof v === "string") : [];
 
-    const p507SessionSupported =
-      rooms.includes("DEMO-P507") || objects.some((id) => id.startsWith("P507-"));
-    const feedbackSupported = body.feedback === true;
+    // Capability contract must be explicit — never infer support from object name prefixes.
+    const backendP507Declared =
+      body.p507_sessions_enabled === true &&
+      (body.room_id === P507_ROOM_ID || body.room_code === P507_ROOM_CODE);
+    const backendFeedbackDeclared = body.feedback_enabled === true;
+
+    const p507SessionSupported = backendP507Declared && P507_SESSION_HANDLER_READY;
+    const feedbackSupported = backendFeedbackDeclared && P507_FEEDBACK_HANDLER_READY;
 
     return {
       status: "ready",
@@ -96,8 +106,16 @@ export async function probeP507VisitorCapabilities(
       scope,
       p507SessionSupported,
       feedbackSupported,
-      sessionBlockedReason: p507SessionSupported ? "" : DEFAULT_SESSION_BLOCKED_REASON,
-      feedbackBlockedReason: feedbackSupported ? "" : DEFAULT_FEEDBACK_BLOCKED_REASON,
+      sessionBlockedReason: p507SessionSupported
+        ? ""
+        : backendP507Declared
+          ? "Giao diện chưa bật handler P507 Visitor v2."
+          : DEFAULT_SESSION_BLOCKED_REASON,
+      feedbackBlockedReason: feedbackSupported
+        ? ""
+        : backendFeedbackDeclared
+          ? "Giao diện chưa bật handler gửi phản hồi."
+          : DEFAULT_FEEDBACK_BLOCKED_REASON,
     };
   } catch {
     return {

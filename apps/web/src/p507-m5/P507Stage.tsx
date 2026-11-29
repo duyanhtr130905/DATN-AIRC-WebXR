@@ -2,10 +2,9 @@ import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { XR } from "@react-three/xr";
 import { useCallback, useEffect, useMemo, useRef, useState, type MutableRefObject } from "react";
 import { ACESFilmicToneMapping, Group, PCFSoftShadowMap, type WebGLRenderer } from "three";
+import { p507Ids, p507Package } from "../app/p507Package.ts";
 import { ErrorBoundary } from "../components/ErrorBoundary.tsx";
-import { Navigation, type Point } from "../p507-e1/core.ts";
-import { loadFrozenP507 } from "../p507-e1/load.ts";
-import { reference } from "../p507-e1/scene-contract.ts";
+import { type Point } from "../p507-e1/core.ts";
 import { ChairRoom, type Action } from "../p507-r5/chairs.ts";
 import { loadR5 } from "../p507-r5/load.ts";
 import { Desktop, type DeskAction } from "./Desktop.tsx";
@@ -25,7 +24,6 @@ import {
 } from "./stageShared.tsx";
 
 export { classifyAssetError, XR_STATUS_LABELS, XR_SUPPORT_LABELS, type LoadedP507Asset };
-export const frozenR4Ids = new Set(reference.records.map((record) => record.id));
 
 function RendererLifecycle({
   attach,
@@ -80,14 +78,13 @@ export function isWebGL2Supported(): boolean {
 }
 
 export interface P507RuntimeController {
-  revision: "R4" | "R5";
-  isR5: boolean;
+  revision: "R5";
   asset: LoadedP507Asset | undefined;
   assetError: string;
   retryAsset: () => void;
   ready: boolean;
   setReady: (ready: boolean) => void;
-  ids: Set<string> | undefined;
+  ids: Set<string>;
   details: Map<string, Detail>;
   chairRoom: ChairRoom | undefined;
   footprint: Point | undefined;
@@ -99,14 +96,14 @@ export interface P507RuntimeController {
   recordEvidence: (event: string) => void;
 }
 
+const packageIds = new Set(p507Ids);
+
 export function useP507Runtime({
-  isR5,
   onClearSelection,
 }: {
-  isR5: boolean;
   onClearSelection: () => void;
 }): P507RuntimeController {
-  const revision = isR5 ? "R5" : "R4";
+  const revision = p507Package.asset_revision as "R5";
   const [asset, setAsset] = useState<LoadedP507Asset>();
   const [assetError, setAssetError] = useState("");
   const [attempt, setAttempt] = useState(0);
@@ -130,10 +127,7 @@ export function useP507Runtime({
     setAsset(undefined);
     setReady(false);
     const signal = AbortSignal.any([controller.signal, AbortSignal.timeout(30000)]);
-    const pending = isR5
-      ? loadR5(signal)
-      : loadFrozenP507(signal).then((loaded) => ({ ...loaded, revision: "R4" as const }));
-    pending
+    loadR5(signal)
       .then((loaded) => {
         room = loaded.gltf.scene;
         if (signal.aborted) {
@@ -151,18 +145,16 @@ export function useP507Runtime({
       controller.abort();
       if (room) disposeRoom(room);
     };
-  }, [attempt, isR5]);
-
-  const activeAsset = asset?.revision === revision ? asset : undefined;
+  }, [attempt]);
 
   const chairRoom = useMemo(
     () =>
-      activeAsset?.revision === "R5"
-        ? new ChairRoom(activeAsset.manifest.layout, activeAsset.manifest.starting_pose.feet_survey, () =>
+      asset
+        ? new ChairRoom(asset.manifest.layout, asset.manifest.starting_pose.feet_survey, () =>
             setChairTick((n) => n + 1),
           )
         : undefined,
-    [activeAsset],
+    [asset],
   );
 
   useEffect(() => {
@@ -200,17 +192,17 @@ export function useP507Runtime({
 
   const footprint = useMemo<Point | undefined>(
     () =>
-      activeAsset?.revision === "R5"
-        ? [activeAsset.manifest.virtual_dimensions.width_x, activeAsset.manifest.virtual_dimensions.length_y]
+      asset
+        ? [asset.manifest.virtual_dimensions.width_x, asset.manifest.virtual_dimensions.length_y]
         : undefined,
-    [activeAsset],
+    [asset],
   );
 
-  const ids = activeAsset?.revision === "R5" ? activeAsset.ids : isR5 ? undefined : frozenR4Ids;
+  const ids = asset?.ids ?? packageIds;
 
-  const details = useMemo(() => buildDetailsMap(activeAsset, ids), [activeAsset, ids]);
+  const details = useMemo(() => buildDetailsMap(asset, ids), [asset, ids]);
 
-  const dimensionsLabel = footprint ? `${footprint[0]} × ${footprint[1]} × 3,50` : "6,90 × 9,315 × 3,50";
+  const dimensionsLabel = footprint ? `${footprint[0]} × ${footprint[1]} × 3,50` : "7,26 × 10,76 × 3,50";
 
   const triggerLostContext = useCallback(() => {
     chairRoom?.reset();
@@ -220,8 +212,7 @@ export function useP507Runtime({
   return useMemo(
     () => ({
       revision,
-      isR5,
-      asset: activeAsset,
+      asset,
       assetError,
       retryAsset,
       ready,
@@ -239,8 +230,7 @@ export function useP507Runtime({
     }),
     [
       revision,
-      isR5,
-      activeAsset,
+      asset,
       assetError,
       retryAsset,
       ready,
@@ -272,7 +262,7 @@ export function P507Canvas({
   onAttachRenderer?: (ready: boolean) => void;
 }) {
   const mount = useRef<Group>(null);
-  const { asset, chairRoom, footprint, ids, details, xr, controlsRef, chairCommandRef, isR5, setReady } =
+  const { asset, chairRoom, footprint, ids, details, xr, controlsRef, chairCommandRef, setReady } =
     runtime;
 
   const callbacksRef = useRef({ onSelect, onBlocked, onFirstRender, onAttachRenderer });
@@ -282,10 +272,7 @@ export function P507Canvas({
   const stableBlocked = useCallback((reason: string | null) => callbacksRef.current.onBlocked(reason), []);
   const stableFirstRender = useCallback((calls: number) => callbacksRef.current.onFirstRender?.(calls), []);
 
-  const nav = useMemo(
-    () => chairRoom ?? (asset ? new Navigation(asset.manifest) : undefined),
-    [asset, chairRoom],
-  );
+  const nav = chairRoom;
 
   const attach = useCallback(
     (renderer: WebGLRenderer | undefined) => {
@@ -313,17 +300,13 @@ export function P507Canvas({
       }
     >
       <Canvas
-        shadows={isR5 ? { type: PCFSoftShadowMap } : false}
-        gl={
-          isR5
-            ? {
-                alpha: true,
-                antialias: true,
-                toneMapping: ACESFilmicToneMapping,
-                toneMappingExposure: 1.05,
-              }
-            : { alpha: true }
-        }
+        shadows={{ type: PCFSoftShadowMap }}
+        gl={{
+          alpha: true,
+          antialias: true,
+          toneMapping: ACESFilmicToneMapping,
+          toneMappingExposure: 1.05,
+        }}
         dpr={[1, 1.5]}
         camera={{ fov: 78, near: 0.04, far: 60 }}
         fallback={
@@ -333,7 +316,7 @@ export function P507Canvas({
         }
       >
         <XR store={xr.store}>
-          <P507Lighting isR5={isR5} footprint={footprint} chairRoom={chairRoom} />
+          <P507Lighting footprint={footprint} chairRoom={chairRoom} />
           <group ref={mount}>
             <primitive object={asset.gltf.scene} />
           </group>

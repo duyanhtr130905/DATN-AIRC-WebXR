@@ -2,6 +2,8 @@ import { useMemo, useState, type MouseEvent } from "react";
 import { ArrowRight, Lock, Search } from "lucide-react";
 import { RoomAvailabilityBadge, RoomScheduleBadge } from "../components/StatusBadge.tsx";
 import {
+  P507_PLACED_IDS,
+  P507_R5_DIMENSIONS_LABEL,
   P507_ROOM_CODE,
   P507_ROOM_ID,
   UNSURVEYED_AIRC_SPACES,
@@ -39,24 +41,30 @@ export function SpacesPage({ onNavigate }: SpacesPageProps) {
       | undefined;
 
     const p507Api = summary.p507Room;
+    const p507AvailabilityNote =
+      summary.status === "ready"
+        ? "Đã kiểm chứng Catalog API synthetic (150/150 ID R5)"
+        : summary.status === "invalid_mapping"
+          ? summary.errorMessage
+          : summary.status === "unseeded"
+            ? summary.errorMessage
+            : summary.status === "loading"
+              ? "Đang kiểm tra kết nối Catalog API…"
+              : `Cảnh 3D R5 cục bộ sẵn sàng (${summary.errorMessage})`;
+
     const p507Entry: SpaceEntry = {
       id: p507Api?.id ?? P507_ROOM_ID,
       code: p507Api?.code ?? P507_ROOM_CODE,
-      name: p507Api?.name ?? "Phòng nghiên cứu P507 (Prototype R4 / R5)",
+      name: p507Api?.name ?? "Phòng nghiên cứu P507 (R5 Compact)",
       description:
-        "Không gian prototype tương tác Web3D & WebXR hỗ trợ mô hình R4 provisional (6,90 × 9,315 × 3,50 m) và đề xuất R5 compact (7,26 × 10,76 × 3,50 m).",
-      dimensionsLabel: "R4: 6,90 × 9,315 m · R5: 7,26 × 10,76 m",
+        "Không gian prototype tương tác Web3D & WebXR theo chuẩn R5 Compact (7,26 × 10,76 × 3,50 m), 150 đối tượng bố trí và 34 ghế tương tác.",
+      dimensionsLabel: P507_R5_DIMENSIONS_LABEL,
       available: true,
-      availabilityNote:
-        summary.status === "ready"
-          ? summary.p507Room
-            ? "Đã kết nối Catalog API synthetic"
-            : "Backend hoạt động nhưng chưa seed P507 (xem cảnh 3D cục bộ)"
-          : "Cảnh 3D cục bộ sẵn sàng (Backend Catalog chưa kết nối)",
+      availabilityNote: p507AvailabilityNote,
       objectCountLabel:
-        summary.p507ObjectCount !== null
-          ? `${summary.p507ObjectCount} đối tượng Catalog (121 R4 / 150 ID trong R5)`
-          : "121 ID (R4) · 150 ID (R5 cục bộ)",
+        summary.status === "ready" && summary.p507ObjectCount !== null
+          ? `${summary.p507ObjectCount} đối tượng Catalog đã kiểm chứng (R5)`
+          : `${P507_PLACED_IDS.length} đối tượng bố trí trong gói R5 cục bộ`,
       updatedAtLabel: p507Api?.updated_at ? formatTimestampVi(p507Api.updated_at) : "Chưa đồng bộ API",
       sourceKind: p507Api?.source_kind ?? "synthetic / provisional",
       scheduleStatus: scheduleVal?.status,
@@ -246,23 +254,14 @@ export function SpacesPage({ onNavigate }: SpacesPageProps) {
 
                 <div className="space-actions">
                   {room.available ? (
-                    <>
-                      <a
-                        href="/visit/p507"
-                        className="btn btn-primary btn-lg"
-                        onClick={(e) => onNavigate(e, "/visit/p507")}
-                      >
-                        <span>Mở P507 (R4 Gốc)</span>
-                        <ArrowRight size={17} aria-hidden="true" />
-                      </a>
-                      <a
-                        href="/visit/p507?revision=r5"
-                        className="btn btn-secondary btn-sm"
-                        onClick={(e) => onNavigate(e, "/visit/p507?revision=r5")}
-                      >
-                        <span>Mở đề xuất R5 Compact</span>
-                      </a>
-                    </>
+                    <a
+                      href="/visit/p507"
+                      className="btn btn-primary btn-lg"
+                      onClick={(e) => onNavigate(e, "/visit/p507")}
+                    >
+                      <span>Mở không gian 3D P507</span>
+                      <ArrowRight size={17} aria-hidden="true" />
+                    </a>
                   ) : (
                     <>
                       <button

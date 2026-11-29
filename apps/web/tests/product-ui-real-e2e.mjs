@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { execFileSync, spawn, spawnSync } from "node:child_process";
+import { execFileSync, spawn } from "node:child_process";
 import { randomUUID } from "node:crypto";
 import { existsSync } from "node:fs";
 import { mkdir, readFile, rm, writeFile } from "node:fs/promises";
@@ -12,14 +12,23 @@ const root = resolve(fileURLToPath(new URL("../../..", import.meta.url)));
 const web = resolve(root, "apps/web");
 const apiDir = resolve(root, "apps/api");
 const out = resolve(root, ".local/ui-real-e2e");
-const pgClusterDir = resolve(root, ".local/ui-pg-cluster");
-const pgLogFile = resolve(out, "postgres.log");
+const clusterId = randomUUID().replace(/-/g, "");
+const pgClusterDir = resolve(root, ".local/ui-pg-clusters", `cluster-${clusterId}`);
+const pgOwnerMarker = resolve(pgClusterDir, ".ui-e2e-owner.json");
+const pgLogFile = resolve(out, `postgres-${clusterId.slice(0, 8)}.log`);
 
 await mkdir(out, { recursive: true });
-await rm(pgClusterDir, { recursive: true, force: true });
+await mkdir(resolve(root, ".local/ui-pg-clusters"), { recursive: true });
 
-const mapping = JSON.parse(await readFile(resolve(web, "src/app/p507-mapping.json"), "utf8"));
-const python = process.env.API_PYTHON || "C:/Users/PC/AppData/Local/Programs/Python/Python313/python.exe";
+const pkg = JSON.parse(await readFile(resolve(root, "docs/m6/p507-r5-room-package.json"), "utf8"));
+const r5Mapping = JSON.parse(await readFile(resolve(web, "src/app/p507-r5-mapping.json"), "utf8"));
+const r5Bundle = resolve(root, ".local/p507-r5/served");
+assert.ok(existsSync(resolve(r5Bundle, "P507_R5_PROPOSAL.glb")), `R5 GLB bundle required at ${r5Bundle}`);
+
+const python =
+  process.env.API_PYTHON ||
+  ["D:/Code/DATN/.local/api-venv/Scripts/python.exe", "C:/Users/PC/AppData/Local/Programs/Python/Python313/python.exe"].find(existsSync) ||
+  "python";
 const pgBinDir = process.env.PG_BIN_DIR || "D:/Code/DATN/.local/m3-postgres-embedded/package/native/bin";
 const initdbBin = resolve(pgBinDir, "initdb.exe");
 const pgCtlBin = resolve(pgBinDir, "pg_ctl.exe");
@@ -69,7 +78,14 @@ const baseEnv = {
 const report = {
   executedAt: new Date().toISOString(),
   head: execFileSync("git", ["rev-parse", "HEAD"], { cwd: root, encoding: "utf8" }).trim(),
-  scope: "REAL FastAPI + REAL Disposable PostgreSQL + REAL Alembic + REAL P507 Seed + REAL Chrome Browser E2E",
+  scope: "REAL R5 Compact GLB + REAL FastAPI + REAL Unique Disposable PostgreSQL Cluster + REAL Alembic + REAL 150-ID R5 Onboarding + REAL Chrome Browser E2E",
+  boundaryNotes: {
+    realE2E: "FastAPI, PostgreSQL 18, Alembic, p507_cli 150-ID R5 onboarding, WebSocket v2, R5 Compact GLB, Chrome desktop",
+    emulatorsUsed: "None in this script (SwiftShader software GL only when headless without native GPU)",
+    notTestedHere: "Physical Android AR (Issue #4) and physical VR HMD (Issue #5) remain NOT TESTED",
+  },
+  clusterId,
+  pgClusterDir,
   dbIdentity: dbName,
   pgPort,
   apiPort,
@@ -133,7 +149,7 @@ let viteProc = null;
 let browser = null;
 
 function startApi() {
-  const proc = spawn(
+  return spawn(
     python,
     [
       "-m",
@@ -167,7 +183,6 @@ function startApi() {
       },
     },
   );
-  return proc;
 }
 
 async function waitReady(url, proc) {
@@ -184,12 +199,29 @@ async function waitReady(url, proc) {
 }
 
 try {
-  // 1. Initialize isolated disposable PostgreSQL cluster in .local/ui-pg-cluster
-  console.log("[REAL-E2E] Initializing isolated PostgreSQL cluster on port", pgPort);
+  // 0. Verify R5 package registry before booting cluster
+  execFileSync(
+    python,
+    ["tools/room_packages/registry.py", "--room", "docs/m6/p507-r5-room-package.json", r5Bundle],
+    { cwd: root, env: baseEnv, stdio: "pipe" },
+  );
+
+  // 1. Initialize unique disposable PostgreSQL cluster with explicit ownership marker
+  console.log("[REAL-E2E] Initializing unique PostgreSQL cluster", pgClusterDir, "on port", pgPort);
   execFileSync(
     initdbBin,
     ["-D", pgClusterDir, "-U", pgUser, "-A", "trust", "--encoding=UTF8", "--locale=C"],
     { cwd: root, env: baseEnv, stdio: "ignore" },
+  );
+  await writeFile(
+    pgOwnerMarker,
+    JSON.stringify({
+      owner: "product-ui-real-e2e",
+      clusterId,
+      dbName,
+      pid: process.pid,
+      createdAt: new Date().toISOString(),
+    }),
   );
   execFileSync(
     pgCtlBin,
@@ -197,9 +229,7 @@ try {
     { cwd: root, env: baseEnv, stdio: "ignore" },
   );
   pgStarted = true;
-  console.log("[REAL-E2E] PostgreSQL started; creating DB", dbName);
 
-  // Create disposable database matching guard ^airc_test_catalog_[0-9a-f]{32}$
   execFileSync(
     python,
     [
@@ -209,7 +239,7 @@ try {
     { cwd: root, env: baseEnv, stdio: "pipe" },
   );
 
-  // Run Alembic head migration + seed P507 + seed disposable Admin account
+  // Migrate to Alembic head + create AdminAccount (do NOT onboard R5 yet so we can test unseeded -> invalid_mapping -> ready!)
   const adminPassword = `UiE2e!${randomUUID()}`;
   const adminUser = "ui_e2e_admin";
   execFileSync(
@@ -226,7 +256,6 @@ from app.core.config import Settings
 from app.database.admin_models import AdminAccount
 from app.database.connection import Database
 from app.modules.admin_auth import hash_password
-from app.modules.p507 import validate_mapping
 
 db = Database(Settings(_env_file=None, database_url=${JSON.stringify(targetDbUrl)}))
 with db.engine.begin() as conn:
@@ -234,7 +263,6 @@ with db.engine.begin() as conn:
     cfg.attributes["connection"] = conn
     command.upgrade(cfg, "head")
 with Session(db.engine) as s, s.begin():
-    validate_mapping(s, seed=True)
     s.add(AdminAccount(username=${JSON.stringify(adminUser)}, password_hash=hash_password(${JSON.stringify(adminPassword)})))
 db.close()
       `,
@@ -242,8 +270,6 @@ db.close()
     { cwd: root, env: baseEnv, stdio: "pipe" },
   );
 
-  // Start real FastAPI + Vite dev server
-  console.log("[REAL-E2E] Migrated & seeded; starting FastAPI + Vite");
   apiProc = startApi();
   viteProc = spawn(
     process.execPath,
@@ -259,11 +285,72 @@ db.close()
   });
 
   const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 }, acceptDownloads: true });
+
+  // Check 1: Unseeded -> Invalid R4-only 121-ID Mapping -> Authoritative R5 150-ID Onboarding -> Connected & Verified!
+  await runCheck("Real PG Catalog gates: unseeded -> invalid 121-ID mapping -> verified 150-ID R5 onboarding", async () => {
+    const twinPage = await ctx.newPage();
+    attachListeners(twinPage, "twin-gates");
+    await twinPage.goto(`${origin}/visit/p507?obj=P507-COMPUTER-03`, { waitUntil: "domcontentloaded" });
+    await twinPage.locator('[data-testid="sync-badge"][data-status="unseeded"]').waitFor({ timeout: 25000 });
+    await twinPage.getByTestId("unseeded-mapping-badge").waitFor();
+    assert.equal(await twinPage.getByTestId("inspector-mapping-badge").count(), 0);
+
+    // Seed R4-only 121 IDs -> Viewer MUST reject as invalid_mapping (incomplete 121/150) and NEVER mark verified!
+    execFileSync(
+      python,
+      [
+        "-c",
+        `
+import sys
+sys.path.insert(0, ${JSON.stringify(apiDir)})
+from sqlalchemy.orm import Session
+from app.core.config import Settings
+from app.database.connection import Database
+from app.modules.p507 import REVISION, validate_mapping
+
+db = Database(Settings(_env_file=None, database_url=${JSON.stringify(targetDbUrl)}))
+with Session(db.engine) as s, s.begin():
+    validate_mapping(s, seed=True, revision=REVISION)
+db.close()
+        `,
+      ],
+      { cwd: root, env: baseEnv, stdio: "pipe" },
+    );
+    await twinPage.getByTestId("twin-status-banner").getByRole("button", { name: "Thử đồng bộ lại" }).click();
+    await twinPage.locator('[data-testid="sync-badge"][data-status="invalid-mapping"]').waitFor({ timeout: 25000 });
+    await twinPage.getByTestId("invalid-mapping-badge").waitFor();
+    assert.equal(await twinPage.getByTestId("inspector-mapping-badge").count(), 0);
+
+    // Now onboard full 150-ID R5 bundle via p507_cli -> Viewer verifies 150/150 and connects WS!
+    execFileSync(
+      python,
+      [
+        "-m",
+        "app.modules.p507_cli",
+        "--confirm-database",
+        dbName,
+        "--authorize-synthetic",
+        pkg.revision,
+        "--onboard-bundle",
+        r5Bundle,
+      ],
+      { cwd: apiDir, env: { ...baseEnv, DATABASE_URL: targetDbUrl }, stdio: "pipe" },
+    );
+
+    await twinPage.getByTestId("twin-status-banner").getByRole("button", { name: "Thử đồng bộ lại" }).click();
+    await twinPage.locator('[data-testid="sync-badge"][data-status="connected"]').waitFor({ timeout: 25000 });
+    await twinPage.getByTestId("inspector-mapping-badge").waitFor();
+    await twinPage.locator("summary", { hasText: "Định danh kỹ thuật" }).click();
+    assert.match(await twinPage.locator("main").innerText(), new RegExp(pkg.catalog["P507-COMPUTER-03"]));
+    await twinPage.close();
+    return { unseededVerified: true, invalidR4Rejected: true, onboardedIds: 150 };
+  });
+
   const adminPage = await ctx.newPage();
   adminPage.setDefaultTimeout(30000);
   attachListeners(adminPage, "admin");
 
-  // Check 1: Login fail (401), login success, CSRF/Origin negative (403)
+  // Check 2: Login fail (401), login success, CSRF/Origin negative (403)
   await runCheck("Real PG Auth: login 401 failure, 200 login, and 403 CSRF rejection", async () => {
     await withExpectedHttpErrors(
       (urlPath, status) => urlPath === "/api/v1/admin/login" && status === 401,
@@ -280,7 +367,6 @@ db.close()
     await adminPage.getByTestId("admin-login-submit").click();
     await adminPage.getByTestId("admin-sync").filter({ hasText: "CONNECTED" }).waitFor();
 
-    // Negative CSRF check via browser fetch with same cookies but missing X-Admin-CSRF -> 403
     const csrfStatus = await withExpectedHttpErrors(
       (urlPath, status) =>
         (urlPath === "/api/v1/admin/p507/objects" && status === 403) ||
@@ -309,9 +395,9 @@ db.close()
     return { login: "200", badLogin: "401", missingCsrf: csrfStatus };
   });
 
-  // Check 2: Admin Catalog CRUD + Archive + 409 state rejection on archived object
+  // Check 3: Admin Catalog CRUD + Archive + 404 public hiding
   let createdObjId = null;
-  await runCheck("Real PG Admin Catalog CRUD, edit, archive & state-block on archived", async () => {
+  await runCheck("Real PG Admin Catalog CRUD, edit, archive & 404 public hiding", async () => {
     await adminPage.getByRole("button", { name: "Quản lý đối tượng" }).click();
     await adminPage.getByRole("button", { name: "Thêm đối tượng" }).click();
     await adminPage.getByLabel("Tên đối tượng *").fill("Cảm biến CO2 tường Bắc");
@@ -321,7 +407,6 @@ db.close()
     await adminPage.getByTestId("save-object-btn").click();
     await adminPage.locator("td", { hasText: "Cảm biến CO2 tường Bắc" }).waitFor();
 
-    // Edit & Archive via ConfirmDialog
     await adminPage.getByLabel("Tên đối tượng *").fill("Cảm biến CO2 P507 (v2)");
     await adminPage.getByTestId("save-object-btn").click();
     await adminPage.locator("td", { hasText: "Cảm biến CO2 P507 (v2)" }).waitFor();
@@ -333,7 +418,6 @@ db.close()
     await adminPage.getByLabel("Lọc trạng thái danh mục").selectOption("archived");
     await adminPage.locator("td", { hasText: "Cảm biến CO2 P507 (v2)" }).waitFor();
 
-    // Verify archived object cannot appear in public Catalog /api/v1/rooms/{id}/objects
     const snap = await adminPage.evaluate(async () => (await fetch("/api/v1/admin/p507")).json());
     const archivedRow = snap.objects.find((o) => o.name === "Cảm biến CO2 P507 (v2)");
     assert.ok(archivedRow && archivedRow.archived === true);
@@ -343,13 +427,21 @@ db.close()
     return { createdObjId, archived: true, publicHiddenStatus: pubRes.status };
   });
 
-  // Check 3: Three state types + 409 Conflict + Dirty Drafts + History + Private/Public Separation
-  const acUuid = mapping.objects["P507-AC-01"];
-  await runCheck("Real PG 3 state types, 409 conflict/dirty draft, History & Private/Public isolation", async () => {
+  // Check 4: 3 state types + 409 Conflict + Dirty Drafts + History + Private/Public Isolation + R5 additions CLI->WS->Viewer + Camera preservation
+  const acUuid = pkg.catalog["P507-AC-01"];
+  await runCheck("Real PG 3 state types, 409 conflict/dirty draft, History, Private/Public isolation & R5 additions CLI->WS->Viewer", async () => {
     const viewerPage = await ctx.newPage();
     attachListeners(viewerPage, "viewer");
-    await viewerPage.goto(`${origin}/visit/p507?revision=r5&obj=P507-AC-01`, { waitUntil: "domcontentloaded" });
+    await viewerPage.goto(`${origin}/visit/p507?evidence=1&obj=P507-AC-01`, { waitUntil: "domcontentloaded" });
     await viewerPage.locator('[data-testid="sync-badge"][data-status="connected"]').waitFor({ timeout: 30000 });
+    await viewerPage.locator('[data-testid="asset-status"][data-result="E0_SCENE_PASS"]').waitFor({ timeout: 45000 });
+    await viewerPage.waitForFunction(() => document.querySelector('[data-scene-rendered="true"]') !== null && window.__P507_M5__?.webPose, null, { timeout: 30000 });
+
+    // Walk slightly, select R5 addition P507-COMPUTER-03 and confirm camera doesn't reset
+    const p0 = await viewerPage.evaluate(() => window.__P507_M5__.webPose);
+    await viewerPage.getByRole("button", { name: "Tiến", exact: true }).click();
+    await viewerPage.waitForFunction((px) => Math.abs(window.__P507_M5__.webPose.x - px) > 0.01, p0.x);
+    const pWalked = await viewerPage.evaluate(() => window.__P507_M5__.webPose);
 
     await adminPage.getByRole("button", { name: "Trạng thái & Lịch" }).click();
     await adminPage.getByLabel("Hoạt động / Ghi chú lịch phòng *").fill("REAL_PG_ADMIN_PRIVATE_SCHED");
@@ -363,17 +455,14 @@ db.close()
     await adminPage.getByLabel("Nội dung mô tả").fill("Chỉ lưu trong kênh Admin PostgreSQL");
     await adminPage.getByTestId("save-exhibit-info").click();
 
-    // Verify public /api/v1/rooms/{id}/states and live Viewer tab remain strictly isolated from Admin private edits
-    const pubStates = await (await fetch(`${apiOrigin}/api/v1/rooms/${mapping.room_id}/states`)).json();
-    assert.equal(pubStates.data.length, 0, `Expected 0 public states after Admin private writes, got ${JSON.stringify(pubStates.data)}`);
+    const pubStates = await (await fetch(`${apiOrigin}/api/v1/rooms/${pkg.room.id}/states`)).json();
+    assert.equal(pubStates.data.length, 0);
     assert.doesNotMatch(await viewerPage.getByTestId("viewer-room-activity").innerText(), /REAL_PG_ADMIN_PRIVATE_SCHED/);
     assert.doesNotMatch(await viewerPage.getByTestId("inspector-exhibit-info").innerText(), /REAL_PG_ADMIN_PRIVATE_EXHIBIT/);
 
-    // Verify History tab reads real PostgreSQL audit history
     await adminPage.getByRole("button", { name: "Lịch sử thay đổi" }).click();
     await adminPage.locator("td", { hasText: /REAL_PG_ADMIN_PRIVATE_SCHED|REAL_PG_ADMIN_PRIVATE_EXHIBIT|maintenance/ }).first().waitFor();
 
-    // 409 Conflict + Dirty Draft preservation: make dirty edit on schedule, bump version externally via Admin API, submit -> 409!
     await adminPage.getByRole("button", { name: "Trạng thái & Lịch" }).click();
     await adminPage.getByLabel("Hoạt động / Ghi chú lịch phòng *").fill("DIRTY_UNSAVED_DRAFT");
     const csrfInfo = await adminPage.evaluate(async () => (await fetch("/api/v1/admin/session")).json());
@@ -395,7 +484,7 @@ db.close()
         });
         return res.status;
       },
-      { roomId: mapping.room_id, csrf: csrfInfo.csrf },
+      { roomId: pkg.room.id, csrf: csrfInfo.csrf },
     );
     assert.equal(bumpRes, 200);
 
@@ -410,17 +499,20 @@ db.close()
     await adminPage.getByTestId("sched-remote-update").getByRole("button", { name: "Nạp bản mới" }).click();
     assert.equal(await adminPage.getByLabel("Hoạt động / Ghi chú lịch phòng *").inputValue(), "CONCURRENT_OPERATOR_V2");
 
-    // Now test REAL public synthetic ingest via p507_cli -> REAL /ws/v1/state -> Viewer live update!
+    // Publish synthetic observations via p507_cli for room_schedule, P507-AC-01, and R5 additions P507-COMPUTER-03 & P507-POSTER-01
     const obsFile = resolve(out, "pub_obs.json");
+    const baseT = Date.now();
     for (const [idx, obs] of [
-      { state_type: "room_schedule", logical_id: null, expected_version: 0, observed_at: new Date(Date.now() + 1000).toISOString(), value: { status: "free", activity: "REAL_PG_PUBLIC_SCHEDULE" } },
-      { state_type: "equipment_status", logical_id: "P507-AC-01", expected_version: 0, observed_at: new Date(Date.now() + 2000).toISOString(), value: { status: "offline" } },
-      { state_type: "exhibit_info", logical_id: "P507-AC-01", expected_version: 0, observed_at: new Date(Date.now() + 3000).toISOString(), value: { title: "REAL_PG_PUBLIC_EXHIBIT", text: "Public CLI verified" } },
+      { state_type: "room_schedule", logical_id: null, expected_version: 0, observed_at: new Date(baseT + 1000).toISOString(), value: { status: "free", activity: "REAL_PG_PUBLIC_SCHEDULE" } },
+      { state_type: "equipment_status", logical_id: "P507-AC-01", expected_version: 0, observed_at: new Date(baseT + 2000).toISOString(), value: { status: "offline" } },
+      { state_type: "exhibit_info", logical_id: "P507-AC-01", expected_version: 0, observed_at: new Date(baseT + 3000).toISOString(), value: { title: "REAL_PG_PUBLIC_EXHIBIT", text: "Public CLI verified" } },
+      { state_type: "equipment_status", logical_id: "P507-COMPUTER-03", expected_version: 0, observed_at: new Date(baseT + 4000).toISOString(), value: { status: "maintenance" } },
+      { state_type: "exhibit_info", logical_id: "P507-POSTER-01", expected_version: 0, observed_at: new Date(baseT + 5000).toISOString(), value: { title: "REAL_R5_POSTER_EXHIBIT", text: "Poster R5 verified via WS" } },
     ].entries()) {
       await writeFile(obsFile, JSON.stringify(obs));
       execFileSync(
         python,
-        ["-m", "app.modules.p507_cli", "--confirm-database", dbName, "--authorize-synthetic", mapping.revision, "--observation", obsFile],
+        ["-m", "app.modules.p507_cli", "--confirm-database", dbName, "--authorize-synthetic", pkg.revision, "--observation", obsFile],
         { cwd: apiDir, env: { ...baseEnv, DATABASE_URL: targetDbUrl }, stdio: "pipe" },
       );
       if (idx === 0) await viewerPage.getByTestId("viewer-room-activity").filter({ hasText: "REAL_PG_PUBLIC_SCHEDULE" }).waitFor();
@@ -428,12 +520,29 @@ db.close()
     await viewerPage.getByTestId("inspector-equipment-status").filter({ hasText: "offline" }).waitFor();
     await viewerPage.getByTestId("inspector-exhibit-info").filter({ hasText: "REAL_PG_PUBLIC_EXHIBIT" }).waitFor();
 
+    // Verify new R5 additions (P507-COMPUTER-03 and P507-POSTER-01) live states + camera non-reset
+    await viewerPage.locator('[data-object-logical-id="P507-COMPUTER-03"]').click();
+    await viewerPage.getByTestId("inspector-mapping-badge").waitFor();
+    await viewerPage.getByTestId("inspector-equipment-status").filter({ hasText: "maintenance" }).waitFor();
+    assert.deepEqual(await viewerPage.evaluate(() => window.__P507_M5__.webPose), pWalked);
+
+    await viewerPage.locator('[data-object-logical-id="P507-POSTER-01"]').click();
+    await viewerPage.getByTestId("inspector-exhibit-info").filter({ hasText: "REAL_R5_POSTER_EXHIBIT" }).waitFor();
+
+    // Feature gates: P507 tracking and Q&A/Feedback stay BLOCKED even when VISITOR_SYNTHETIC_ENABLED=1
+    await viewerPage.locator("#tab-btn-session").click();
+    await viewerPage.getByTestId("p507-session-blocker").waitFor();
+    assert.equal(await viewerPage.getByTestId("p507-session-start-btn").isDisabled(), true);
+    await viewerPage.locator("#tab-btn-qa").click();
+    await viewerPage.getByTestId("qa-backend-blocker").waitFor();
+    assert.equal(await viewerPage.getByRole("button", { name: /Gửi câu hỏi/ }).isDisabled(), true);
+
     await viewerPage.close();
-    return "Private/public isolation, history, 409 dirty-draft recovery, and real PG->WS->Viewer live updates verified";
+    return "Private/public isolation, history, 409 recovery, R5 additions CLI->WS->Viewer, and feature gates verified";
   });
 
-  // Check 4: Real Visitor M4 session + Reports & Export payload verification
-  await runCheck("Real PG Visitor M4 session + Admin Reports + CSV/JSON export content oracle", async () => {
+  // Check 5: Real Visitor M4 session + Reports & strict CSV/JSON export assertions
+  await runCheck("Real PG Visitor M4 session + Admin Reports + strict CSV/JSON export oracle", async () => {
     const m4Page = await ctx.newPage();
     attachListeners(m4Page, "m4");
     await m4Page.goto(`${origin}/?mode=offline`, { waitUntil: "networkidle" });
@@ -455,6 +564,7 @@ db.close()
     const jsonData = JSON.parse(await readFile(await jsonFile.path(), "utf8"));
     assert.equal(jsonData.scope, "synthetic_local");
     assert.equal(jsonData.session_count, 1);
+    assert.equal(jsonData.events.length, jsonData.event_count);
     assert.ok(detailText.includes(jsonData.sessions[0].session_id));
     assert.ok(jsonData.events.some((e) => e.event_type === "object_select" && e.object_id === "demo-object-cube"));
     assert.ok(jsonData.events.some((e) => e.event_type === "session_end"));
@@ -464,21 +574,23 @@ db.close()
     const csvFile = await dlCsv;
     const csvText = await readFile(await csvFile.path(), "utf8");
     const lines = csvText.trim().split(/\r?\n/);
-    assert.ok(lines.length >= 4, `Expected CSV header + >=3 event rows, got ${lines.length}`);
-    assert.ok(lines[0].startsWith("session_id,scope,schema_version"));
+    assert.equal(lines.length, jsonData.event_count + 1);
+    assert.equal(
+      lines[0],
+      "session_id,scope,schema_version,started_at,last_seen_at,ended_at,event_count,event_id,event_type,room_id,object_id,ordinal,occurred_at,received_at",
+    );
     assert.ok(csvText.includes(jsonData.sessions[0].session_id));
     assert.ok(csvText.includes("demo-object-cube"));
     return { sessionId: jsonData.sessions[0].session_id, exportedEvents: jsonData.event_count, csvRows: lines.length - 1 };
   });
 
-  // Check 5: Session expiry (DB delete) + Logout + Backend unavailable & recovery
+  // Check 6: DB Session expiry (401) + Logout + Backend outage -> STALE -> Recovery
   await runCheck("Real PG Session expiry (401), Logout, and Backend outage -> STALE -> Recovery", async () => {
     const recoveryPage = await ctx.newPage();
     attachListeners(recoveryPage, "recovery");
-    await recoveryPage.goto(`${origin}/visit/p507?revision=r5&obj=P507-AC-01`, { waitUntil: "domcontentloaded" });
+    await recoveryPage.goto(`${origin}/visit/p507?obj=P507-AC-01`, { waitUntil: "domcontentloaded" });
     await recoveryPage.locator('[data-testid="sync-badge"][data-status="connected"]').waitFor({ timeout: 30000 });
 
-    // Expire admin session directly in PostgreSQL -> verify Admin UI returns to login on next protected action
     execFileSync(
       python,
       [
@@ -492,12 +604,10 @@ db.close()
         (urlPath.startsWith("/api/v1/admin/") && status === 401) ||
         (urlPath === "console" && /401|WebSocket/.test(String(status))),
       async () => {
-        // Real /ws/v1/admin/p507 detects expired session within ~1s (code 1008) -> triggers 401 session check -> returns to Login
         await adminPage.getByRole("heading", { name: "Đăng nhập quản trị P507" }).waitFor({ timeout: 15000 });
       },
     );
 
-    // Re-login & Logout cleanly
     await adminPage.getByLabel("Tên đăng nhập").fill(adminUser);
     await adminPage.getByLabel("Mật khẩu").fill(adminPassword);
     await adminPage.getByTestId("admin-login-submit").click();
@@ -505,7 +615,6 @@ db.close()
     await adminPage.getByRole("button", { name: "Đăng xuất" }).first().click();
     await adminPage.getByRole("heading", { name: "Đăng nhập quản trị P507" }).waitFor();
 
-    // Stop FastAPI -> verify Viewer enters STALE/error banner -> restart FastAPI -> click Đồng bộ lại -> recover!
     await withExpectedHttpErrors(
       (urlPath, status) =>
         (urlPath === "console" && /WebSocket|ERR_CONNECTION_REFUSED|500|502|503|404/.test(String(status))) ||
@@ -542,7 +651,13 @@ db.close()
       // Ignore stop error on cleanup
     }
   }
-  await rm(pgClusterDir, { recursive: true, force: true });
+  // Only delete this run's unique cluster directory after verifying ownership marker
+  if (existsSync(pgOwnerMarker)) {
+    const marker = JSON.parse(await readFile(pgOwnerMarker, "utf8"));
+    if (marker.owner === "product-ui-real-e2e" && marker.clusterId === clusterId && marker.pid === process.pid) {
+      await rm(pgClusterDir, { recursive: true, force: true });
+    }
+  }
   await writeFile(resolve(out, "report.json"), JSON.stringify(report, null, 2) + "\n");
   console.log(JSON.stringify({ status: report.status, checks: report.checks }, null, 2));
 }

@@ -14,13 +14,13 @@ import {
 } from "lucide-react";
 import { P507Scene } from "../app/P507App.tsx";
 import {
-  adminCheckVisitorEnabled,
   adminErrorMessage,
   adminFetchSnapshot,
   adminFetchVisitorReports,
   adminGetSession,
   adminLogin,
   adminLogout,
+  adminProbeVisitorStatus,
   adminSaveCatalogObject,
   AdminRequestError,
   type AdminCatalogObject,
@@ -32,6 +32,7 @@ import { ConfirmDialog } from "../components/ConfirmDialog.tsx";
 import { RoomAvailabilityBadge, RoomScheduleBadge } from "../components/StatusBadge.tsx";
 import { useToast } from "../components/ToastRegion.tsx";
 import {
+  P507_R5_DIMENSIONS_LABEL,
   P507_ROOM_CODE,
   P507_ROOM_ID,
   UNSURVEYED_AIRC_SPACES,
@@ -71,6 +72,7 @@ export function AdminPage({
 }) {
   const [account, setAccount] = useState<AdminLoginInfo | undefined>(undefined);
   const [checkingSession, setCheckingSession] = useState(true);
+  const [sessionCheckError, setSessionCheckError] = useState("");
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const [loginError, setLoginError] = useState("");
@@ -80,9 +82,19 @@ export function AdminPage({
     const controller = new AbortController();
     adminGetSession(controller.signal)
       .then((info) => {
-        if (!controller.signal.aborted) setAccount(info);
+        if (!controller.signal.aborted) {
+          setAccount(info);
+          setSessionCheckError("");
+        }
       })
-      .catch(() => {})
+      .catch((error) => {
+        if (controller.signal.aborted) return;
+        if (error instanceof AdminRequestError && error.status === 401) {
+          setSessionCheckError("");
+        } else {
+          setSessionCheckError(adminErrorMessage(error));
+        }
+      })
       .finally(() => {
         if (!controller.signal.aborted) setCheckingSession(false);
       });
@@ -137,6 +149,12 @@ export function AdminPage({
               <code>admin_bootstrap</code> (scrypt + cookie HttpOnly + CSRF).
             </div>
           </div>
+
+          {sessionCheckError && (
+            <div className="notice-bar" role="status" data-testid="admin-session-probe-error">
+              <span style={{ fontSize: "0.84rem" }}>{sessionCheckError}</span>
+            </div>
+          )}
 
           <form onSubmit={handleLogin} style={{ display: "flex", flexDirection: "column", gap: "12px" }} noValidate>
             <div className="field">
@@ -207,9 +225,17 @@ function AdminWorkspace({
 }) {
   const { pushToast } = useToast();
   const [snapshot, setSnapshot] = useState<AdminSnapshot>({ objects: [], states: [] });
+  const [snapshotStatus, setSnapshotStatus] = useState<"loading" | "ready" | "error">("loading");
+  const [snapshotError, setSnapshotError] = useState("");
+  const [lastSyncedAt, setLastSyncedAt] = useState<string | null>(null);
   const [sync, setSync] = useState<"CONNECTING" | "CONNECTED" | "STALE" | "UNAVAILABLE">("CONNECTING");
   const [refreshKey, setRefreshKey] = useState(0);
-  const [visitorTotals, setVisitorTotals] = useState<{ enabled: boolean; sessions: number; events: number } | null>(null);
+  const [visitorTotals, setVisitorTotals] = useState<{
+    status: "loading" | "enabled" | "disabled" | "error";
+    sessions: number;
+    events: number;
+    note: string;
+  }>({ status: "loading", sessions: 0, events: 0, note: "" });
 
   const params = new URLSearchParams(search);
   const rawTab = params.get("tab") as AdminTab | null;
@@ -234,6 +260,9 @@ function AdminWorkspace({
           .then((rows) => {
             if (active && attempt === latest) {
               setSnapshot(rows);
+              setSnapshotStatus("ready");
+              setSnapshotError("");
+              setLastSyncedAt(new Date().toISOString());
               setSync("CONNECTED");
             }
           })
@@ -242,6 +271,8 @@ function AdminWorkspace({
             if (error instanceof AdminRequestError && error.status === 401) {
               onSignedOut();
             } else {
+              setSnapshotStatus("error");
+              setSnapshotError(adminErrorMessage(error));
               setSync("UNAVAILABLE");
               socket.close();
             }
@@ -270,9 +301,15 @@ function AdminWorkspace({
   // Real visitor totals for Overview KPI
   useEffect(() => {
     const controller = new AbortController();
-    adminCheckVisitorEnabled(controller.signal).then(async (enabled) => {
-      if (!enabled || controller.signal.aborted) {
-        if (!controller.signal.aborted) setVisitorTotals({ enabled: false, sessions: 0, events: 0 });
+    setVisitorTotals({ status: "loading", sessions: 0, events: 0, note: "" });
+    adminProbeVisitorStatus(controller.signal).then(async (probe) => {
+      if (controller.signal.aborted) return;
+      if (probe.status === "disabled") {
+        setVisitorTotals({ status: "disabled", sessions: 0, events: 0, note: probe.reason });
+        return;
+      }
+      if (probe.status === "error") {
+        setVisitorTotals({ status: "error", sessions: 0, events: 0, note: probe.reason });
         return;
       }
       const start = new Date(Date.now() - 30 * 86_400_000).toISOString().slice(0, 10);
@@ -280,10 +317,22 @@ function AdminWorkspace({
       try {
         const rep = await adminFetchVisitorReports(start, until, 1, 1, controller.signal);
         if (!controller.signal.aborted) {
-          setVisitorTotals({ enabled: true, sessions: rep.sessions, events: rep.events });
+          setVisitorTotals({
+            status: "enabled",
+            sessions: rep.sessions,
+            events: rep.events,
+            note: `${rep.events} sự kiện synthetic_local`,
+          });
         }
-      } catch {
-        if (!controller.signal.aborted) setVisitorTotals({ enabled: false, sessions: 0, events: 0 });
+      } catch (error) {
+        if (!controller.signal.aborted) {
+          setVisitorTotals({
+            status: "error",
+            sessions: 0,
+            events: 0,
+            note: adminErrorMessage(error),
+          });
+        }
       }
     });
     return () => controller.abort();
@@ -546,11 +595,12 @@ function AdminWorkspace({
             <h1 style={{ fontSize: "1.5rem" }}>Quản trị Digital Twin P507</h1>
             <p style={{ fontSize: "0.85rem" }}>
               Phiên bảo vệ scrypt/CSRF · Đồng bộ qua WebSocket <code>/ws/v1/admin/p507</code>
+              {lastSyncedAt && ` · Cập nhật ${formatTimestampVi(lastSyncedAt)}`}
             </p>
           </div>
           <div style={{ display: "flex", alignItems: "center", gap: "8px", flexWrap: "wrap" }}>
             <span
-              className={`badge ${sync === "CONNECTED" ? "badge-ok" : sync === "CONNECTING" ? "badge-info" : "badge-warn"}`}
+              className={`badge ${sync === "CONNECTED" ? "badge-ok" : sync === "CONNECTING" ? "badge-info" : sync === "STALE" ? "badge-warn" : "badge-danger"}`}
               data-testid="admin-sync"
             >
               {sync}
@@ -561,6 +611,14 @@ function AdminWorkspace({
             </button>
           </div>
         </div>
+
+        {snapshotStatus === "error" && (
+          <div className="notice-bar danger" role="alert" data-testid="admin-snapshot-error">
+            <span>
+              <strong>Lỗi nạp dữ liệu Admin:</strong> {snapshotError}
+            </span>
+          </div>
+        )}
 
         {activeTab === "overview" && (
           <div style={{ display: "flex", flexDirection: "column", gap: "20px" }}>
@@ -592,12 +650,18 @@ function AdminWorkspace({
               <div className="kpi-box">
                 <span style={{ fontSize: "0.8rem", color: "var(--ink-muted)", fontWeight: 600 }}>Phiên tham quan (30 ngày)</span>
                 <span className="kpi-value">
-                  {visitorTotals === null ? "…" : visitorTotals.enabled ? visitorTotals.sessions : "Tắt"}
+                  {visitorTotals.status === "loading"
+                    ? "…"
+                    : visitorTotals.status === "enabled"
+                      ? visitorTotals.sessions
+                      : visitorTotals.status === "error"
+                        ? "Lỗi"
+                        : "Tắt"}
                 </span>
                 <span style={{ fontSize: "0.8rem" }}>
-                  {visitorTotals?.enabled
-                    ? `${visitorTotals.events} sự kiện synthetic_local`
-                    : "VISITOR_SYNTHETIC_ENABLED=false"}
+                  {visitorTotals.status === "loading"
+                    ? "Đang kiểm tra Visitor API…"
+                    : visitorTotals.note || "VISITOR_SYNTHETIC_ENABLED=false"}
                 </span>
               </div>
             </div>
@@ -676,9 +740,9 @@ function AdminWorkspace({
                 <tbody>
                   <tr>
                     <td className="mono">{P507_ROOM_CODE}</td>
-                    <td><strong>Phòng nghiên cứu P507 (Prototype)</strong></td>
+                    <td><strong>Phòng nghiên cứu P507 (R5 Compact)</strong></td>
                     <td><RoomAvailabilityBadge available={true} /></td>
-                    <td>R4: 6,90 × 9,315 m · R5: 7,26 × 10,76 m</td>
+                    <td>{P507_R5_DIMENSIONS_LABEL}</td>
                     <td className="tabular">{snapshot.objects.length}</td>
                   </tr>
                   {UNSURVEYED_AIRC_SPACES.map((space) => (
@@ -705,7 +769,7 @@ function AdminWorkspace({
                 className="btn btn-secondary btn-sm"
                 onClick={() => setShowScenePreview((v) => !v)}
               >
-                {showScenePreview ? "Ẩn xem trước 3D R4" : "Mở xem trước 3D R4 (chọn raycast)"}
+                {showScenePreview ? "Ẩn xem trước 3D R5" : "Mở xem trước 3D R5 (chọn raycast)"}
               </button>
             </div>
 
@@ -928,7 +992,7 @@ function AdminWorkspace({
                         setObjDirty(true);
                       }}
                     >
-                      {editingObj?.logical_id && <option value="MODELED">MODELED (R4)</option>}
+                      {editingObj?.logical_id && <option value="MODELED">MODELED (R5)</option>}
                       <option value="NOT_MODELED">NOT_MODELED</option>
                       <option value="INFO_ONLY">INFO_ONLY</option>
                     </select>

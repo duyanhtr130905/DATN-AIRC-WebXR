@@ -164,7 +164,7 @@ export default function Visitor() {
                         dpr={[1, 1.5]} camera={{ fov: 78, near: 0.04, far: 60 }}
                         fallback={<p role="alert">WebGL không khả dụng. Hãy dùng danh sách đối tượng.</p>}>
                         <XR store={xr.store}>
-                            <P507Lighting isR5={true} footprint={footprint} chairRoom={chairRoom} />
+                            <P507Lighting footprint={footprint} chairRoom={chairRoom} />
                             <group ref={mount}><primitive object={asset.gltf.scene} /></group>
                             <RendererLifecycle attach={attach} contextLost={lost} contextRestored={xr.restoredContext} />
                             {chairRoom && <ChairFrames model={asset.gltf.scene} room={chairRoom} />}

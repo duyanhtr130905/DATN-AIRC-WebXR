@@ -5,6 +5,7 @@ import {
   adminFetchPublicStates,
   adminSaveState,
   AdminRequestError,
+  describePublicStatesError,
   type AdminCatalogObject,
   type AdminProvenanceValue,
   type AdminTwinState,
@@ -45,15 +46,41 @@ export function AdminStatesTab({
 
   const activeObjects = useMemo(() => objects.filter((o) => !o.archived), [objects]);
   const [selectedObjId, setSelectedObjId] = useState<string>(activeObjects[0]?.id ?? "");
-  const [publicStates, setPublicStates] = useState<PublicTwinState[]>([]);
+  const [publicLoad, setPublicLoad] = useState<{
+    status: "loading" | "ready" | "error";
+    rows: PublicTwinState[];
+    error: string;
+    checkedAt: string | null;
+  }>({ status: "loading", rows: [], error: "", checkedAt: null });
+  const [publicRefreshKey, setPublicRefreshKey] = useState(0);
 
   useEffect(() => {
     const controller = new AbortController();
-    adminFetchPublicStates(P507_ROOM_ID, controller.signal).then((rows) => {
-      if (!controller.signal.aborted) setPublicStates(rows);
-    });
+    setPublicLoad((prev) => ({ ...prev, status: "loading", error: "" }));
+    adminFetchPublicStates(P507_ROOM_ID, controller.signal)
+      .then((rows) => {
+        if (!controller.signal.aborted) {
+          setPublicLoad({
+            status: "ready",
+            rows,
+            error: "",
+            checkedAt: new Date().toISOString(),
+          });
+        }
+      })
+      .catch((error) => {
+        if (controller.signal.aborted) return;
+        setPublicLoad({
+          status: "error",
+          rows: [],
+          error: describePublicStatesError(error),
+          checkedAt: new Date().toISOString(),
+        });
+      });
     return () => controller.abort();
-  }, [states]);
+  }, [states, publicRefreshKey]);
+
+  const publicStates = publicLoad.rows;
 
   const roomSchedule = states.find(
     (s) => s.target_id === P507_ROOM_ID && s.state_type === "room_schedule",
@@ -325,19 +352,43 @@ export function AdminStatesTab({
           <strong>Ranh giới Private Admin → Public Viewer:</strong> Mọi thao tác lưu tại đây ghi vào
           kênh riêng tư (<code>audience=&quot;admin&quot;</code>) và <strong>không tự động công bố</strong>{" "}
           sang Viewer công khai (<code>audience=&quot;public&quot;</code>).
+          {publicLoad.checkedAt && (
+            <span style={{ display: "block", fontSize: "0.78rem", color: "var(--ink-muted)", marginTop: "4px" }}>
+              Kiểm tra kênh công khai lúc {formatTimestampVi(publicLoad.checkedAt)}
+            </span>
+          )}
         </div>
-        <button
-          type="button"
-          className="btn btn-secondary btn-sm"
-          disabled
-          aria-disabled="true"
-          data-testid="publish-contract-blocked"
-          title="Chờ hợp đồng publish chính thức từ backend để duyệt bản Admin sang kênh công khai"
-        >
-          <Lock size={14} aria-hidden="true" />
-          <span>Công bố ra Viewer (Chờ contract)</span>
-        </button>
+        <div style={{ display: "flex", gap: "8px", flexWrap: "wrap" }}>
+          <button
+            type="button"
+            className="btn btn-secondary btn-sm"
+            onClick={() => setPublicRefreshKey((k) => k + 1)}
+          >
+            <RefreshCw size={14} aria-hidden="true" />
+            <span>Làm mới kênh công khai</span>
+          </button>
+          <button
+            type="button"
+            className="btn btn-secondary btn-sm"
+            disabled
+            aria-disabled="true"
+            data-testid="publish-contract-blocked"
+            title="Chờ hợp đồng publish chính thức từ backend để duyệt bản Admin sang kênh công khai"
+          >
+            <Lock size={14} aria-hidden="true" />
+            <span>Công bố ra Viewer (Chờ contract)</span>
+          </button>
+        </div>
       </div>
+
+      {publicLoad.status === "error" && (
+        <div className="notice-bar danger" role="alert" data-testid="public-states-error">
+          <span>
+            <strong>Lỗi đọc kênh công khai Public Viewer:</strong> {publicLoad.error} Không hiển thị
+            trạng thái rỗng giả khi kiểm tra thất bại.
+          </span>
+        </div>
+      )}
 
       {/* 1. Room Schedule */}
       <section className="panel" style={{ padding: "18px" }} aria-label="Cập nhật lịch phòng P507">
@@ -355,7 +406,13 @@ export function AdminStatesTab({
             {schedDirty && <span className="badge badge-warn">Chưa lưu</span>}
             <span className="badge badge-neutral" data-testid="sched-visibility-status">
               <Lock size={12} aria-hidden="true" />
-              {publicRoomSchedule ? "Public: đã có bản synthetic" : "Chưa công bố công khai"}
+              {publicLoad.status === "error"
+                ? "Public: lỗi kiểm tra API"
+                : publicLoad.status === "loading"
+                  ? "Public: đang kiểm tra…"
+                  : publicRoomSchedule
+                    ? "Public: đã có bản synthetic"
+                    : "Chưa công bố công khai"}
             </span>
             <RoomScheduleBadge status={roomSchedule?.value.status} />
           </div>
@@ -375,9 +432,13 @@ export function AdminStatesTab({
           <div style={{ color: "var(--ink-secondary)" }}>
             <Globe size={13} aria-hidden="true" style={{ verticalAlign: "-2px", marginRight: 4 }} />
             <strong>Public Viewer:</strong>{" "}
-            {publicRoomSchedule
-              ? `v${publicRoomSchedule.version} · ${publicRoomSchedule.value.status} · "${publicRoomSchedule.value.activity}" (${publicRoomSchedule.source_kind})`
-              : "Chưa công bố (không tự lấy từ Admin)"}
+            {publicLoad.status === "error"
+              ? `Không kiểm tra được (${publicLoad.error})`
+              : publicLoad.status === "loading"
+                ? "Đang kiểm tra kênh công khai…"
+                : publicRoomSchedule
+                  ? `v${publicRoomSchedule.version} · ${publicRoomSchedule.value.status} · "${publicRoomSchedule.value.activity}" (${publicRoomSchedule.source_kind})`
+                  : "Chưa công bố (không tự lấy từ Admin)"}
           </div>
         </div>
 
@@ -614,9 +675,13 @@ export function AdminStatesTab({
 
               <span className="field-hint tabular">
                 Admin Private: v{eqBaseVersion} · Máy chủ: v{eqState?.version ?? 0} · Public Viewer:{" "}
-                {publicEqState
-                  ? `v${publicEqState.version} (${publicEqState.value.status})`
-                  : "Chưa công bố"}
+                {publicLoad.status === "error"
+                  ? "Lỗi kiểm tra API"
+                  : publicLoad.status === "loading"
+                    ? "Đang kiểm tra…"
+                    : publicEqState
+                      ? `v${publicEqState.version} (${publicEqState.value.status})`
+                      : "Chưa công bố"}
               </span>
 
               {eqError && (
@@ -733,9 +798,13 @@ export function AdminStatesTab({
 
               <span className="field-hint tabular">
                 Admin Private: v{exBaseVersion} · Máy chủ: v{exState?.version ?? 0} · Public Viewer:{" "}
-                {publicExState
-                  ? `v${publicExState.version} ("${publicExState.value.title}")`
-                  : "Chưa công bố"}
+                {publicLoad.status === "error"
+                  ? "Lỗi kiểm tra API"
+                  : publicLoad.status === "loading"
+                    ? "Đang kiểm tra…"
+                    : publicExState
+                      ? `v${publicExState.version} ("${publicExState.value.title}")`
+                      : "Chưa công bố"}
               </span>
 
               {exError && (

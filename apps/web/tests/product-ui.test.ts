@@ -1,151 +1,201 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { adminErrorMessage, AdminRequestError } from "../src/api/admin.ts";
+import {
+  adminErrorMessage,
+  adminProbeVisitorStatus,
+  AdminRequestError,
+  describePublicStatesError,
+} from "../src/api/admin.ts";
+import { CatalogError } from "../src/api/catalog.ts";
 import type { CatalogObject } from "../src/features/live/contracts.ts";
 import {
-  catalogUuidForLogical,
   categorizeLogicalId,
   describeLogicalId,
-  isNewR5UnmappedId,
-  P507_EVIDENCE_REF,
+  expectedCatalogUuidForLogical,
+  P507_CATALOG_UUID_MAP,
+  P507_PLACED_IDS,
   P507_ROOM_ID,
-  R4_LOGICAL_TO_UUID,
-  R5_NEW_LOGICAL_IDS,
-  UNPLACED_R4_IDS,
+  P507_UNPLACED_IDS,
+  R4_EVIDENCE_REF,
+  R5_ADDITION_SPECS,
+  R5_EVIDENCE_REF,
   UNSURVEYED_AIRC_SPACES,
 } from "../src/features/p507/catalogMetadata.ts";
 import {
+  CatalogMappingError,
   reconcileP507CatalogRows,
   resolveLogicalMapping,
 } from "../src/features/p507/mappingAdapter.ts";
 import { formatObservationAgeVi } from "../src/features/p507/timeFormat.ts";
 import { probeP507VisitorCapabilities } from "../src/features/visitor/p507SessionAdapter.ts";
 
-function buildR4CatalogRows(): CatalogObject[] {
+function buildValidR5CatalogRows(): CatalogObject[] {
   const now = "2026-11-29T00:00:00Z";
-  return Object.entries(R4_LOGICAL_TO_UUID).map(([logicalId, id]) => ({
-    id,
-    room_id: P507_ROOM_ID,
-    name: logicalId,
-    type: "p507_fixture",
-    source_kind: "synthetic",
-    metadata: { label: logicalId, description: P507_EVIDENCE_REF },
-    created_at: now,
-    updated_at: now,
-  }));
+  return Object.entries(P507_CATALOG_UUID_MAP).map(([logicalId, id]) => {
+    const addition = R5_ADDITION_SPECS[logicalId];
+    return {
+      id,
+      room_id: P507_ROOM_ID,
+      name: logicalId,
+      type: addition ? addition.type : "p507_fixture",
+      source_kind: "synthetic",
+      metadata: {
+        label: logicalId,
+        description: addition ? R5_EVIDENCE_REF : R4_EVIDENCE_REF,
+      },
+      created_at: now,
+      updated_at: now,
+    };
+  });
 }
 
-test("R4 mapping and R5 unmapped IDs remain disjoint and exact", () => {
-  const r4Keys = Object.keys(R4_LOGICAL_TO_UUID);
-  assert.equal(r4Keys.length, 121);
-  assert.equal(R5_NEW_LOGICAL_IDS.length, 29);
+test("Authoritative R5 package mapping covers exact 150 placed IDs and 2 unplaced IDs", () => {
+  assert.equal(P507_PLACED_IDS.length, 150);
+  assert.equal(Object.keys(P507_CATALOG_UUID_MAP).length, 150);
+  assert.equal(Object.keys(R5_ADDITION_SPECS).length, 29);
+  assert.equal(P507_UNPLACED_IDS.length, 2);
 
-  for (const r5Id of R5_NEW_LOGICAL_IDS) {
-    assert.equal(catalogUuidForLogical(r5Id), null);
-    assert.equal(isNewR5UnmappedId(r5Id), true);
+  for (const unplaced of P507_UNPLACED_IDS) {
+    assert.equal(expectedCatalogUuidForLogical(unplaced), null);
   }
-  for (const unplaced of UNPLACED_R4_IDS) {
-    assert.equal(catalogUuidForLogical(unplaced), null);
-  }
-  assert.equal(catalogUuidForLogical("P507-TV-LARGE"), R4_LOGICAL_TO_UUID["P507-TV-LARGE"]);
+  assert.equal(
+    expectedCatalogUuidForLogical("P507-COMPUTER-01"),
+    R5_ADDITION_SPECS["P507-COMPUTER-01"].id,
+  );
   assert.equal(categorizeLogicalId("P507-COMPUTER-01"), "equipment");
   assert.equal(categorizeLogicalId("P507-POSTER-01"), "exhibit");
   assert.equal(categorizeLogicalId("P507-WINDOW-01"), "architecture");
   assert.equal(categorizeLogicalId("P507-DESK-A01"), "furniture");
-  assert.ok(describeLogicalId("P507-TV-LARGE").length > 0);
+  assert.ok(describeLogicalId("P507-SPRAY-BOTTLE-01").length > 0);
+  assert.ok(describeLogicalId("P507-SHELF-DETERGENT-01").length > 0);
 });
 
-test("versioned mapping adapter handles R4 baseline, R5 Catalog extensions, archived rows and strict bounds", () => {
-  const r4Rows = buildR4CatalogRows();
-  const baseResult = reconcileP507CatalogRows(r4Rows);
-  assert.equal(baseResult.verifiedCount, 121);
-  assert.equal(baseResult.extensionCount, 0);
-  assert.equal(baseResult.unmappedR5Count, 29);
-  assert.equal(resolveLogicalMapping("P507-AC-01", baseResult).status, "verified_mapped");
-  assert.equal(resolveLogicalMapping("P507-COMPUTER-01", baseResult).status, "r5_unmapped");
-  assert.equal(resolveLogicalMapping("P507-CHAIR-C-09", baseResult).status, "unmapped");
+test("reconcileP507CatalogRows accepts valid 150-ID R5 Catalog and rejects mismatches or label inference", () => {
+  const validRows = buildValidR5CatalogRows();
+  const reconciled = reconcileP507CatalogRows(validRows);
+  assert.equal(reconciled.verifiedCount, 150);
+  assert.equal(resolveLogicalMapping("P507-AC-01", reconciled, "ready").status, "verified_mapped");
+  assert.equal(resolveLogicalMapping("P507-COMPUTER-03", reconciled, "ready").status, "verified_mapped");
+  assert.equal(resolveLogicalMapping("P507-CHAIR-C-09", reconciled, "ready").status, "unplaced");
 
-  // Extended Catalog with R5 object + archived marker
-  const extRows: CatalogObject[] = [
-    ...r4Rows,
-    {
-      id: "99999999-9999-4999-8999-999999999999",
-      room_id: P507_ROOM_ID,
-      name: "P507-COMPUTER-01",
-      type: "equipment",
-      source_kind: "synthetic",
-      metadata: { label: "P507-COMPUTER-01", description: "p507-r5-provisional-v1" },
-      created_at: "2026-11-29T00:00:00Z",
-      updated_at: "2026-11-29T00:00:00Z",
-    },
-    {
-      id: "88888888-8888-4888-8888-888888888888",
-      room_id: P507_ROOM_ID,
-      name: "P507-PRINTER-01",
-      type: "equipment",
-      source_kind: "synthetic",
-      metadata: { label: "P507-PRINTER-01", description: "[ARCHIVED] p507-r5-provisional-v1" },
-      created_at: "2026-11-29T00:00:00Z",
-      updated_at: "2026-11-29T00:00:00Z",
-    },
-  ];
-  const extResult = reconcileP507CatalogRows(extRows);
-  assert.equal(extResult.verifiedCount, 121);
-  assert.equal(extResult.extensionCount, 1);
-  assert.equal(extResult.archivedCount, 1);
-  assert.equal(extResult.unmappedR5Count, 27);
-  assert.equal(resolveLogicalMapping("P507-COMPUTER-01", extResult).status, "provisional_extension");
-  assert.equal(
-    resolveLogicalMapping("P507-COMPUTER-01", extResult).catalogUuid,
-    "99999999-9999-4999-8999-999999999999",
-  );
-  assert.equal(resolveLogicalMapping("P507-PRINTER-01", extResult).status, "archived");
+  // Never mark verified when Catalog is not yet verified
+  assert.equal(resolveLogicalMapping("P507-AC-01", null, "loading").status, "pending_verification");
+  assert.equal(resolveLogicalMapping("P507-AC-01", null, "offline").status, "unavailable");
+  assert.equal(resolveLogicalMapping("P507-AC-01", null, "unseeded").status, "unseeded");
+  assert.equal(resolveLogicalMapping("P507-AC-01", null, "invalid_mapping").status, "invalid_mapping");
+  assert.equal(resolveLogicalMapping("P507-AC-01", null, "offline").catalogUuid, null);
 
-  // Reject wrong room or non-synthetic rows
+  // Reject incomplete 121-ID R4-only Catalog
+  const r4OnlyRows = validRows.filter((row) => !(row.name in R5_ADDITION_SPECS));
+  assert.equal(r4OnlyRows.length, 121);
   assert.throws(
-    () =>
-      reconcileP507CatalogRows([
-        ...r4Rows,
-        { ...r4Rows[0], id: "77777777-7777-4777-8777-777777777777", room_id: "00000000-0000-4000-8000-000000000000" },
-      ]),
-    /unexpected room or source_kind/,
+    () => reconcileP507CatalogRows(r4OnlyRows),
+    (err: unknown) => err instanceof CatalogMappingError && err.reason === "incomplete_catalog",
+  );
+
+  // Reject unknown UUID even if name and metadata.label match a valid logical ID (no label/name inference)
+  const wrongUuidRows = validRows.map((row) =>
+    row.name === "P507-COMPUTER-01"
+      ? { ...row, id: "99999999-9999-4999-8999-999999999999" }
+      : row,
+  );
+  assert.throws(
+    () => reconcileP507CatalogRows(wrongUuidRows),
+    (err: unknown) => err instanceof CatalogMappingError && err.reason === "unknown_uuid",
+  );
+
+  // Reject mismatched room_id
+  const wrongRoomRows = validRows.map((row, idx) =>
+    idx === 0 ? { ...row, room_id: "00000000-0000-4000-8000-000000000000" } : row,
+  );
+  assert.throws(
+    () => reconcileP507CatalogRows(wrongRoomRows),
+    (err: unknown) => err instanceof CatalogMappingError && err.reason === "wrong_room",
+  );
+
+  // Reject mismatched provenance (non-synthetic)
+  const wrongProvRows = validRows.map((row, idx) =>
+    idx === 0 ? ({ ...row, source_kind: "real_verified" } as unknown as CatalogObject) : row,
+  );
+  assert.throws(
+    () => reconcileP507CatalogRows(wrongProvRows),
+    (err: unknown) => err instanceof CatalogMappingError && err.reason === "wrong_provenance",
+  );
+
+  // Reject mismatched type
+  const wrongTypeRows = validRows.map((row) =>
+    row.name === "P507-COMPUTER-01" ? { ...row, type: "furniture" } : row,
+  );
+  assert.throws(
+    () => reconcileP507CatalogRows(wrongTypeRows),
+    (err: unknown) => err instanceof CatalogMappingError && err.reason === "wrong_type",
+  );
+
+  // Reject mismatched revision/evidence_ref description
+  const wrongRevisionRows = validRows.map((row) =>
+    row.name === "P507-COMPUTER-01"
+      ? { ...row, metadata: { ...row.metadata, description: R4_EVIDENCE_REF } }
+      : row,
+  );
+  assert.throws(
+    () => reconcileP507CatalogRows(wrongRevisionRows),
+    (err: unknown) => err instanceof CatalogMappingError && err.reason === "wrong_revision",
   );
 });
 
-test("P507 visitor capability probe stays blocked for demo-room-foundation and unlocks only when P507/feedback advertised", async () => {
+test("P507 visitor capability probe never infers from P507- prefix and keeps unimplemented buttons locked", async () => {
   const originalFetch = globalThis.fetch;
   try {
+    // Prefix-only object list must NOT unlock P507 session
     globalThis.fetch = (async () =>
       new Response(
         JSON.stringify({
           scope: "synthetic_local",
-          objects: ["demo-object-cube", "demo-object-column"],
+          objects: ["P507-AC-01", "demo-object-cube"],
         }),
         { status: 200, headers: { "Content-Type": "application/json" } },
       )) as typeof fetch;
 
-    const currentCaps = await probeP507VisitorCapabilities();
-    assert.equal(currentCaps.apiEnabled, true);
-    assert.equal(currentCaps.p507SessionSupported, false);
-    assert.equal(currentCaps.feedbackSupported, false);
+    const prefixAttempt = await probeP507VisitorCapabilities();
+    assert.equal(prefixAttempt.apiEnabled, true);
+    assert.equal(prefixAttempt.p507SessionSupported, false);
+    assert.equal(prefixAttempt.feedbackSupported, false);
 
+    // Even explicit advertisement stays locked until frontend handlers exist
     globalThis.fetch = (async () =>
       new Response(
         JSON.stringify({
           scope: "synthetic_local",
-          rooms: ["DEMO-P507"],
-          objects: ["P507-AC-01"],
-          feedback: true,
+          p507_sessions_enabled: true,
+          room_id: P507_ROOM_ID,
+          feedback_enabled: true,
         }),
         { status: 200, headers: { "Content-Type": "application/json" } },
       )) as typeof fetch;
 
-    const futureCaps = await probeP507VisitorCapabilities();
-    assert.equal(futureCaps.p507SessionSupported, true);
-    assert.equal(futureCaps.feedbackSupported, true);
+    const handlerGated = await probeP507VisitorCapabilities();
+    assert.equal(handlerGated.p507SessionSupported, false);
+    assert.equal(handlerGated.feedbackSupported, false);
   } finally {
     globalThis.fetch = originalFetch;
   }
+});
+
+test("Admin visitor probe distinguishes disabled (404/403) from server/network error (503)", async () => {
+  const originalFetch = globalThis.fetch;
+  try {
+    globalThis.fetch = (async () => new Response(null, { status: 404 })) as typeof fetch;
+    const disabled = await adminProbeVisitorStatus();
+    assert.equal(disabled.status, "disabled");
+
+    globalThis.fetch = (async () => new Response(null, { status: 503 })) as typeof fetch;
+    const errored = await adminProbeVisitorStatus();
+    assert.equal(errored.status, "error");
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+  assert.match(describePublicStatesError(new CatalogError("unavailable")), /503/);
+  assert.match(describePublicStatesError(new CatalogError("network")), /Lỗi mạng/);
 });
 
 test("unsurveyed AIRC spaces remain locked placeholders", () => {

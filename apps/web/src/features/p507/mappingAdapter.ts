@@ -1,20 +1,40 @@
 import type { CatalogObject } from "../live/contracts.ts";
 import {
-  P507_EVIDENCE_REF,
-  P507_MAPPING_REVISION,
+  P507_CATALOG_UUID_MAP,
+  P507_PACKAGE_REVISION,
   P507_ROOM_ID,
-  R4_LOGICAL_TO_UUID,
-  R4_UUID_TO_LOGICAL,
-  R5_NEW_ID_SET,
-  UNPLACED_R4_IDS,
+  P507_UNPLACED_SET,
+  R4_EVIDENCE_REF,
+  R5_ADDITION_SPECS,
+  R5_EVIDENCE_REF,
 } from "./catalogMetadata.ts";
 
 export type MappingResolutionStatus =
   | "verified_mapped"
-  | "provisional_extension"
-  | "r5_unmapped"
-  | "archived"
+  | "pending_verification"
+  | "unavailable"
+  | "unseeded"
+  | "invalid_mapping"
+  | "unplaced"
   | "unmapped";
+
+export type CatalogMappingFailureReason =
+  | "wrong_room"
+  | "wrong_provenance"
+  | "unknown_uuid"
+  | "duplicate_object"
+  | "wrong_type"
+  | "wrong_revision"
+  | "incomplete_catalog";
+
+export class CatalogMappingError extends Error {
+  readonly reason: CatalogMappingFailureReason;
+
+  constructor(reason: CatalogMappingFailureReason, message: string) {
+    super(message);
+    this.reason = reason;
+  }
+}
 
 export interface MappingResolution {
   logicalId: string;
@@ -30,132 +50,102 @@ export interface ReconciledCatalog {
   uuidToLogicalId: Map<string, string>;
   resolutions: Map<string, MappingResolution>;
   verifiedCount: number;
-  extensionCount: number;
-  archivedCount: number;
-  unmappedR5Count: number;
-  unexpectedRows: number;
 }
 
-const UNPLACED_SET = new Set<string>(UNPLACED_R4_IDS);
-
-function inferArchived(obj: CatalogObject): boolean {
-  const desc = obj.metadata.description?.toLowerCase() ?? "";
-  const label = obj.metadata.label?.toLowerCase() ?? "";
-  return desc.includes("[archived]") || label.includes("[archived]");
+interface ExpectedCatalogEntry {
+  logicalId: string;
+  expectedType: string;
+  expectedDescription: string;
 }
 
-function candidateLogicalId(obj: CatalogObject): string | null {
-  const r4Logical = R4_UUID_TO_LOGICAL[obj.id];
-  if (r4Logical) return r4Logical;
-  const fromLabel = obj.metadata.label?.trim();
-  if (fromLabel && R5_NEW_ID_SET.has(fromLabel)) return fromLabel;
-  const fromName = obj.name.trim();
-  if (R5_NEW_ID_SET.has(fromName)) return fromName;
-  return null;
-}
+const EXPECTED_BY_UUID = new Map<string, ExpectedCatalogEntry>(
+  Object.entries(P507_CATALOG_UUID_MAP).map(([logicalId, uuid]) => {
+    const addition = R5_ADDITION_SPECS[logicalId];
+    return [
+      uuid,
+      {
+        logicalId,
+        expectedType: addition?.type ?? "p507_fixture",
+        expectedDescription: addition ? R5_EVIDENCE_REF : R4_EVIDENCE_REF,
+      },
+    ];
+  }),
+);
 
 /**
- * Versioned adapter that reconciles public Catalog rows with pinned R4 mapping
- * and safely accepts future R5 synthetic extensions without fabricating UUIDs.
+ * Authoritative R5-only Catalog reconciliation (150 placed IDs).
+ * Matches strictly by UUID -> expected package entry, rejecting any
+ * mismatched UUID, room, type, revision/evidence_ref, or provenance.
+ * Never infers UUIDs or logical IDs from label or name.
  */
 export function reconcileP507CatalogRows(rows: CatalogObject[]): ReconciledCatalog {
   const objectsByLogicalId = new Map<string, CatalogObject>();
   const uuidToLogicalId = new Map<string, string>();
   const resolutions = new Map<string, MappingResolution>();
 
-  let verifiedCount = 0;
-  let extensionCount = 0;
-  let archivedCount = 0;
-  let unexpectedRows = 0;
-
   for (const obj of rows) {
-    if (obj.room_id !== P507_ROOM_ID || obj.source_kind !== "synthetic") {
-      throw new Error("P507 Catalog contract violation: unexpected room or source_kind");
+    if (obj.room_id !== P507_ROOM_ID) {
+      throw new CatalogMappingError(
+        "wrong_room",
+        `P507 Catalog room mismatch for object ${obj.id} (got ${obj.room_id}).`,
+      );
+    }
+    if (obj.source_kind !== "synthetic") {
+      throw new CatalogMappingError(
+        "wrong_provenance",
+        `P507 Catalog provenance mismatch for object ${obj.id} (got ${obj.source_kind}).`,
+      );
     }
 
-    const r4Logical = R4_UUID_TO_LOGICAL[obj.id];
-    if (r4Logical) {
-      if (objectsByLogicalId.has(r4Logical)) {
-        throw new Error(`P507 Catalog mapping duplicate: ${r4Logical}`);
-      }
-      if (obj.metadata.description && obj.metadata.description !== P507_EVIDENCE_REF) {
-        // Keep accepting recognized R4 UUIDs if revision evidence string is upgraded,
-        // but mark non-pinned descriptions as provisional extension.
-        const isArchived = inferArchived(obj);
-        objectsByLogicalId.set(r4Logical, obj);
-        uuidToLogicalId.set(obj.id, r4Logical);
-        resolutions.set(r4Logical, {
-          logicalId: r4Logical,
-          status: isArchived ? "archived" : "provisional_extension",
-          revision: obj.metadata.description,
-          catalogUuid: obj.id,
-          catalogObject: obj,
-        });
-        if (isArchived) archivedCount += 1;
-        else extensionCount += 1;
-        continue;
-      }
-
-      const isArchived = inferArchived(obj);
-      objectsByLogicalId.set(r4Logical, obj);
-      uuidToLogicalId.set(obj.id, r4Logical);
-      resolutions.set(r4Logical, {
-        logicalId: r4Logical,
-        status: isArchived ? "archived" : "verified_mapped",
-        revision: P507_MAPPING_REVISION,
-        catalogUuid: obj.id,
-        catalogObject: obj,
-      });
-      if (isArchived) archivedCount += 1;
-      else verifiedCount += 1;
-      continue;
+    const match = EXPECTED_BY_UUID.get(obj.id);
+    if (!match) {
+      throw new CatalogMappingError(
+        "unknown_uuid",
+        `Unexpected Catalog UUID ${obj.id} not present in authoritative ${P507_PACKAGE_REVISION} package.`,
+      );
+    }
+    if (objectsByLogicalId.has(match.logicalId)) {
+      throw new CatalogMappingError(
+        "duplicate_object",
+        `Duplicate Catalog mapping for ${match.logicalId} (${obj.id}).`,
+      );
+    }
+    if (obj.type !== match.expectedType) {
+      throw new CatalogMappingError(
+        "wrong_type",
+        `Catalog type mismatch for ${match.logicalId}: expected ${match.expectedType}, got ${obj.type}.`,
+      );
+    }
+    if (obj.metadata.description !== match.expectedDescription) {
+      throw new CatalogMappingError(
+        "wrong_revision",
+        `Catalog revision/evidence mismatch for ${match.logicalId} (${obj.id}).`,
+      );
     }
 
-    const logical = candidateLogicalId(obj);
-    if (logical && !objectsByLogicalId.has(logical)) {
-      const isArchived = inferArchived(obj);
-      objectsByLogicalId.set(logical, obj);
-      uuidToLogicalId.set(obj.id, logical);
-      resolutions.set(logical, {
-        logicalId: logical,
-        status: isArchived ? "archived" : "provisional_extension",
-        revision: obj.metadata.description?.trim() || "r5-catalog-extension",
-        catalogUuid: obj.id,
-        catalogObject: obj,
-      });
-      if (isArchived) archivedCount += 1;
-      else extensionCount += 1;
-    } else {
-      unexpectedRows += 1;
-    }
+    objectsByLogicalId.set(match.logicalId, obj);
+    uuidToLogicalId.set(obj.id, match.logicalId);
+    resolutions.set(match.logicalId, {
+      logicalId: match.logicalId,
+      status: "verified_mapped",
+      revision: P507_PACKAGE_REVISION,
+      catalogUuid: obj.id,
+      catalogObject: obj,
+    });
   }
 
-  const r4Expected = Object.keys(R4_LOGICAL_TO_UUID).length;
-  if (verifiedCount + extensionCount + archivedCount < r4Expected && rows.length > 0) {
-    const presentR4 = Object.keys(R4_LOGICAL_TO_UUID).filter((id) => objectsByLogicalId.has(id)).length;
-    if (presentR4 !== r4Expected) {
-      throw new Error(`P507 Catalog mapping incomplete (${presentR4}/${r4Expected} R4 IDs)`);
-    }
+  if (objectsByLogicalId.size !== EXPECTED_BY_UUID.size) {
+    throw new CatalogMappingError(
+      "incomplete_catalog",
+      `P507 R5 Catalog mapping incomplete (${objectsByLogicalId.size}/${EXPECTED_BY_UUID.size} IDs).`,
+    );
   }
 
-  let unmappedR5Count = 0;
-  for (const r5Id of R5_NEW_ID_SET) {
-    if (!resolutions.has(r5Id)) {
-      unmappedR5Count += 1;
-      resolutions.set(r5Id, {
-        logicalId: r5Id,
-        status: "r5_unmapped",
-        revision: "R5 Proposal",
-        catalogUuid: null,
-      });
-    }
-  }
-
-  for (const unplaced of UNPLACED_SET) {
+  for (const unplaced of P507_UNPLACED_SET) {
     if (!resolutions.has(unplaced)) {
       resolutions.set(unplaced, {
         logicalId: unplaced,
-        status: "unmapped",
+        status: "unplaced",
         revision: "UNPLACED",
         catalogUuid: null,
       });
@@ -163,47 +153,60 @@ export function reconcileP507CatalogRows(rows: CatalogObject[]): ReconciledCatal
   }
 
   return {
-    revision:
-      extensionCount > 0 ? `${P507_MAPPING_REVISION}+ext(${extensionCount})` : P507_MAPPING_REVISION,
+    revision: P507_PACKAGE_REVISION,
     objectsByLogicalId,
     uuidToLogicalId,
     resolutions,
-    verifiedCount,
-    extensionCount,
-    archivedCount,
-    unmappedR5Count,
-    unexpectedRows,
+    verifiedCount: objectsByLogicalId.size,
   };
 }
+
+export type DigitalTwinCatalogPhase =
+  | "loading"
+  | "ready"
+  | "unseeded"
+  | "invalid_mapping"
+  | "offline";
 
 export function resolveLogicalMapping(
   logicalId: string,
   reconciled: ReconciledCatalog | null,
+  phase: DigitalTwinCatalogPhase = reconciled ? "ready" : "offline",
 ): MappingResolution {
-  const fromCatalog = reconciled?.resolutions.get(logicalId);
-  if (fromCatalog) return fromCatalog;
-
-  const pinnedUuid = R4_LOGICAL_TO_UUID[logicalId] ?? null;
-  if (pinnedUuid) {
+  if (P507_UNPLACED_SET.has(logicalId)) {
     return {
       logicalId,
-      status: "verified_mapped",
-      revision: P507_MAPPING_REVISION,
-      catalogUuid: pinnedUuid,
-    };
-  }
-  if (R5_NEW_ID_SET.has(logicalId)) {
-    return {
-      logicalId,
-      status: "r5_unmapped",
-      revision: "R5 Proposal",
+      status: "unplaced",
+      revision: "UNPLACED",
       catalogUuid: null,
     };
   }
+
+  if (reconciled) {
+    const verified = reconciled.resolutions.get(logicalId);
+    if (verified) return verified;
+    return {
+      logicalId,
+      status: "unmapped",
+      revision: P507_PACKAGE_REVISION,
+      catalogUuid: null,
+    };
+  }
+
+  // Never report verified_mapped when Catalog has not been verified.
+  const status: MappingResolutionStatus =
+    phase === "invalid_mapping"
+      ? "invalid_mapping"
+      : phase === "unseeded"
+        ? "unseeded"
+        : phase === "loading"
+          ? "pending_verification"
+          : "unavailable";
+
   return {
     logicalId,
-    status: "unmapped",
-    revision: UNPLACED_SET.has(logicalId) ? "UNPLACED" : "UNKNOWN",
+    status,
+    revision: P507_PACKAGE_REVISION,
     catalogUuid: null,
   };
 }

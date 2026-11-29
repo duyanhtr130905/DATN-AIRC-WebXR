@@ -68,15 +68,8 @@ export function HomePage({ onNavigate }: HomePageProps) {
                 onClick={(e) => onNavigate(e, "/visit/p507")}
               >
                 <Compass size={18} aria-hidden="true" />
-                <span>Bắt đầu tham quan</span>
+                <span>Bắt đầu tham quan P507</span>
                 <ArrowRight size={17} aria-hidden="true" />
-              </a>
-              <a
-                href="/visit/p507?revision=r5"
-                className="btn btn-secondary btn-lg"
-                onClick={(e) => onNavigate(e, "/visit/p507?revision=r5")}
-              >
-                <span>Thử đề xuất R5 Compact</span>
               </a>
               <a
                 href="/spaces"
@@ -98,24 +91,35 @@ export function HomePage({ onNavigate }: HomePageProps) {
             {summary.status === "error" && (
               <div className="notice-bar info" role="status">
                 <span>
-                  Đang dùng chế độ xem 3D cục bộ — máy chủ Catalog chưa kết nối. Bạn vẫn có thể mở
-                  trực tiếp phòng P507 R4 hoặc R5 Compact.
+                  Đang dùng chế độ xem 3D R5 cục bộ — máy chủ Catalog chưa kết nối ({summary.errorMessage}).
                 </span>
+              </div>
+            )}
+            {summary.status === "unseeded" && (
+              <div className="notice-bar" role="status">
+                <span>{summary.errorMessage}</span>
+              </div>
+            )}
+            {summary.status === "invalid_mapping" && (
+              <div className="notice-bar danger" role="alert">
+                <span>{summary.errorMessage}</span>
               </div>
             )}
 
             <div className="home-meta-strip">
               <div className="home-meta-item">
                 <strong className="tabular">
-                  {summary.status === "ready"
-                    ? summary.p507ObjectCount !== null
-                      ? `${summary.p507ObjectCount} đối tượng Catalog`
-                      : "Catalog P507 chưa seed"
-                    : summary.status === "loading"
-                      ? "Đang kiểm tra Catalog…"
-                      : "Catalog API ngoại tuyến"}
+                  {summary.status === "ready" && summary.p507ObjectCount !== null
+                    ? `${summary.p507ObjectCount} đối tượng Catalog đã kiểm chứng`
+                    : summary.status === "unseeded"
+                      ? "Catalog P507 chưa seed"
+                      : summary.status === "invalid_mapping"
+                        ? "Mapping Catalog R5 không hợp lệ"
+                        : summary.status === "loading"
+                          ? "Đang kiểm tra Catalog…"
+                          : "Catalog API ngoại tuyến"}
                 </strong>
-                <span>121 ID ánh xạ R4 · 29 ID mới trong đề xuất R5</span>
+                <span>Baseline R5 Compact · 150 đối tượng bố trí · 7,26 × 10,76 × 3,50 m</span>
               </div>
               <div className="home-meta-item">
                 <strong style={{ display: "flex", alignItems: "center", gap: "8px", flexWrap: "wrap" }}>
@@ -268,7 +272,7 @@ export function HomePage({ onNavigate }: HomePageProps) {
             <div>
               <h2>Chế độ trải nghiệm không gian</h2>
               <p className="prose-measure" style={{ marginTop: "6px" }}>
-                Tích hợp trực tiếp trình dựng Web3D (R4 &amp; R5) cùng vòng đời WebXR thật; tự động
+                Tích hợp trực tiếp trình dựng Web3D R5 Compact cùng vòng đời WebXR thật; tự động
                 fallback sang danh sách đối tượng khi thiếu WebGL hoặc runtime XR.
               </p>
             </div>
@@ -285,7 +289,7 @@ export function HomePage({ onNavigate }: HomePageProps) {
               </div>
               <p style={{ fontSize: "0.9rem" }}>
                 Di chuyển với va chạm thực tế (WASD / phím mũi tên), chọn đối tượng bằng raycast
-                hoặc danh sách, và thử tương tác ghế trong phiên bản R5.
+                hoặc danh sách, và tương tác 34 ghế mô phỏng trong R5 Compact.
               </p>
             </article>
 
@@ -347,11 +351,11 @@ export function HomePage({ onNavigate }: HomePageProps) {
             <div className="twin-pillar">
               <div style={{ display: "flex", alignItems: "center", gap: "8px", color: "var(--accent-primary)" }}>
                 <Compass size={18} aria-hidden="true" />
-                <h3>Ranh giới ánh xạ R4 &amp; R5</h3>
+                <h3>Hợp đồng gói phòng R5 (150 ID)</h3>
               </div>
               <p style={{ fontSize: "0.9rem" }}>
-                121 ID bố trí từ R4 ánh xạ đầy đủ vào Catalog UUID; 29 đối tượng mới của R5 hiển thị
-                trạng thái chưa ánh xạ chờ tích hợp dữ liệu.
+                Đối chiếu toàn bộ 150 đối tượng bố trí qua UUID chuẩn từ Room Package và kiểm chứng
+                khớp phòng, loại, revision và nguồn synthetic trước khi đồng bộ.
               </p>
             </div>
 

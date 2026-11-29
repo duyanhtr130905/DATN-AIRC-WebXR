@@ -1,11 +1,12 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { Download, Eye, Info, X } from "lucide-react";
 import {
-  adminCheckVisitorEnabled,
   adminErrorMessage,
   adminExportVisitorReports,
   adminFetchVisitorReports,
+  adminProbeVisitorStatus,
   AdminRequestError,
+  type VisitorModuleProbe,
   type VisitorReportResponse,
   type VisitorSessionSummary,
 } from "../../api/admin.ts";
@@ -21,7 +22,7 @@ interface AdminSessionsTabProps {
 
 export function AdminSessionsTab({ csrf, onAuthExpired }: AdminSessionsTabProps) {
   const { pushToast } = useToast();
-  const [enabled, setEnabled] = useState<boolean | null>(null);
+  const [probe, setProbe] = useState<VisitorModuleProbe | null>(null);
   const [start, setStart] = useState(() => utcDay(-7));
   const [until, setUntil] = useState(() => utcDay(1));
   const [applied, setApplied] = useState(() => ({ start: utcDay(-7), until: utcDay(1) }));
@@ -33,14 +34,14 @@ export function AdminSessionsTab({ csrf, onAuthExpired }: AdminSessionsTabProps)
 
   useEffect(() => {
     const controller = new AbortController();
-    adminCheckVisitorEnabled(controller.signal).then((ok) => {
-      if (!controller.signal.aborted) setEnabled(ok);
+    adminProbeVisitorStatus(controller.signal).then((result) => {
+      if (!controller.signal.aborted) setProbe(result);
     });
     return () => controller.abort();
   }, []);
 
   useEffect(() => {
-    if (enabled !== true) return;
+    if (probe?.status !== "enabled") return;
     const controller = new AbortController();
     setLoading(true);
     setError("");
@@ -62,7 +63,7 @@ export function AdminSessionsTab({ csrf, onAuthExpired }: AdminSessionsTabProps)
         if (!controller.signal.aborted) setLoading(false);
       });
     return () => controller.abort();
-  }, [enabled, applied, page, onAuthExpired]);
+  }, [probe, applied, page, onAuthExpired]);
 
   function handleFilterSubmit(e: FormEvent) {
     e.preventDefault();
@@ -105,7 +106,7 @@ export function AdminSessionsTab({ csrf, onAuthExpired }: AdminSessionsTabProps)
     }
   }
 
-  if (enabled === null) {
+  if (probe === null) {
     return (
       <div className="panel" style={{ padding: "24px" }} role="status">
         Đang kiểm tra trạng thái mô-đun báo cáo phiên…
@@ -113,14 +114,25 @@ export function AdminSessionsTab({ csrf, onAuthExpired }: AdminSessionsTabProps)
     );
   }
 
-  if (enabled === false) {
+  if (probe.status === "error") {
+    return (
+      <div className="notice-bar danger" role="alert" data-testid="visitor-reports-error">
+        <Info size={16} aria-hidden="true" style={{ flexShrink: 0, marginTop: 2 }} />
+        <div>
+          <strong>Lỗi kiểm tra mô-đun báo cáo phiên:</strong> {probe.reason}
+        </div>
+      </div>
+    );
+  }
+
+  if (probe.status === "disabled") {
     return (
       <div className="notice-bar" role="status" data-testid="visitor-reports-disabled">
         <Info size={16} aria-hidden="true" style={{ flexShrink: 0, marginTop: 2 }} />
         <div>
           <strong>Báo cáo phiên tham quan đang tắt (`VISITOR_SYNTHETIC_ENABLED=false` hoặc database không phải `airc_visitor_local`).</strong>{" "}
-          Bật cờ theo runbook M4 (`docs/m4/VISITOR-SESSIONS.md`) để xem danh sách phiên và xuất
-          CSV/JSON.
+          {probe.reason} Bật cờ theo runbook M4 (`docs/m4/VISITOR-SESSIONS.md`) để xem danh sách
+          phiên và xuất CSV/JSON.
         </div>
       </div>
     );

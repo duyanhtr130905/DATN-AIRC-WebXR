@@ -1,4 +1,8 @@
-import mapping from "../../app/p507-mapping.json" with { type: "json" };
+import p507Package from "../../../../../docs/m6/p507-r5-room-package.json" with { type: "json" };
+import r4Mapping from "../../app/p507-mapping.json" with { type: "json" };
+import r5Mapping from "../../app/p507-r5-mapping.json" with { type: "json" };
+
+const p507Ids = Object.keys(p507Package.catalog);
 
 export type ObjectCategory = "equipment" | "exhibit" | "furniture" | "architecture";
 
@@ -11,49 +15,22 @@ export interface SpacePlaceholder {
   availabilityNote: string;
 }
 
-export const P507_ROOM_ID = mapping.room_id;
+export const P507_ROOM_ID = p507Package.room.id;
 export const P507_ROOM_CODE = "DEMO-P507";
-export const P507_MAPPING_REVISION = mapping.revision;
-export const P507_EVIDENCE_REF = mapping.evidence_ref;
-export const R4_LOGICAL_TO_UUID: Record<string, string> = mapping.objects;
-export const R4_UUID_TO_LOGICAL: Record<string, string> = Object.fromEntries(
-  Object.entries(mapping.objects).map(([logicalId, uuid]) => [uuid, logicalId]),
-);
-export const UNPLACED_R4_IDS = ["P507-CHAIR-C-09", "P507-CHAIR-C-10"] as const;
+export const P507_PACKAGE_CODE = p507Package.room.code;
+export const P507_PACKAGE_REVISION = p507Package.revision;
+export const P507_ASSET_REVISION = p507Package.asset_revision;
+export const P507_R5_DIMENSIONS_LABEL = "7,26 × 10,76 × 3,50 m";
 
-export const R5_NEW_LOGICAL_IDS = [
-  "P507-COMPUTER-01",
-  "P507-COMPUTER-02",
-  "P507-COMPUTER-03",
-  "P507-COMPUTER-04",
-  "P507-COMPUTER-05",
-  "P507-COMPUTER-06",
-  "P507-PRINTER-01",
-  "P507-TEA-SET-01",
-  "P507-ORCHID-01",
-  "P507-POSTER-01",
-  "P507-POSTER-02",
-  "P507-POSTER-03",
-  "P507-POSTER-04",
-  "P507-POSTER-05",
-  "P507-CLOCK-01",
-  "P507-COFFEE-MAKER-01",
-  "P507-SPRAY-BOTTLE-01",
-  "P507-SHELF-CANISTER-01",
-  "P507-SHELF-BASKET-01",
-  "P507-SHELF-DISHES-01",
-  "P507-SHELF-BOX-01",
-  "P507-SHELF-DETERGENT-01",
-  "P507-SHELF-DETERGENT-02",
-  "P507-SHELF-UTENSILS-01",
-  "P507-SHELF-BOTTLE-01",
-  "P507-WATER-JUG-01",
-  "P507-WATER-JUG-02",
-  "P507-WATER-JUG-03",
-  "P507-WATER-JUG-04",
-] as const;
+export const R4_EVIDENCE_REF = r4Mapping.evidence_ref;
+export const R5_EVIDENCE_REF = r5Mapping.evidence_ref;
 
-export const R5_NEW_ID_SET = new Set<string>(R5_NEW_LOGICAL_IDS);
+export const P507_PLACED_IDS: readonly string[] = p507Ids;
+export const P507_PLACED_ID_SET = new Set<string>(p507Ids);
+export const P507_CATALOG_UUID_MAP: Record<string, string> = p507Package.catalog;
+export const P507_UNPLACED_IDS: readonly string[] = r5Mapping.unplaced;
+export const P507_UNPLACED_SET = new Set<string>(r5Mapping.unplaced);
+export const R5_ADDITION_SPECS: Record<string, { id: string; type: string }> = r5Mapping.additions;
 
 export const UNSURVEYED_AIRC_SPACES: SpacePlaceholder[] = [
   {
@@ -115,6 +92,14 @@ export function describeLogicalId(logicalId: string): string {
   if (logicalId === "P507-TEA-SET-01") return "Bộ ấm trà tiếp khách";
   if (logicalId === "P507-CLOCK-01") return "Đồng hồ treo tường";
   if (logicalId === "P507-COFFEE-MAKER-01") return "Máy pha cà phê tầng 1";
+  if (logicalId === "P507-SPRAY-BOTTLE-01") return "Bình xịt vệ sinh trên kệ";
+  if (logicalId === "P507-SHELF-CANISTER-01") return "Hộp đựng trên kệ tiện ích";
+  if (logicalId === "P507-SHELF-BASKET-01") return "Giỏ đựng trên kệ tiện ích";
+  if (logicalId === "P507-SHELF-DISHES-01") return "Khay bát đĩa trên kệ";
+  if (logicalId === "P507-SHELF-BOX-01") return "Hộp vật tư trên kệ";
+  if (logicalId === "P507-SHELF-UTENSILS-01") return "Hộp dụng cụ trên kệ";
+  if (logicalId === "P507-SHELF-BOTTLE-01") return "Chai đựng trên kệ tiện ích";
+  if (logicalId.startsWith("P507-SHELF-DETERGENT-")) return `Chai dung dịch kệ ${logicalId.slice(-2)}`;
   if (logicalId.startsWith("P507-AC-")) return `Điều hòa không khí ${logicalId.slice(-2)}`;
   if (logicalId.startsWith("P507-FAN-")) return `Quạt trần ${logicalId.slice(-2)}`;
   if (logicalId.startsWith("P507-LIGHT-")) return `Đèn trần ${logicalId.slice(-2)}`;
@@ -132,10 +117,6 @@ export function describeLogicalId(logicalId: string): string {
   return logicalId;
 }
 
-export function catalogUuidForLogical(logicalId: string): string | null {
-  return R4_LOGICAL_TO_UUID[logicalId] ?? null;
-}
-
-export function isNewR5UnmappedId(logicalId: string): boolean {
-  return R5_NEW_ID_SET.has(logicalId);
+export function expectedCatalogUuidForLogical(logicalId: string): string | null {
+  return P507_CATALOG_UUID_MAP[logicalId] ?? null;
 }

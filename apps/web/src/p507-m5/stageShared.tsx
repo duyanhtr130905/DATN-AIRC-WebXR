@@ -3,16 +3,13 @@ import { useXR } from "@react-three/xr";
 import { useCallback, useEffect, useMemo, useRef } from "react";
 import { Box3, Group, Vector3 } from "three";
 import { logicalId, type Point } from "../p507-e1/core.ts";
-import { loadFrozenP507 } from "../p507-e1/load.ts";
 import { ChairRoom } from "../p507-r5/chairs.ts";
 import { bindChairMeshes, loadR5 } from "../p507-r5/load.ts";
 import type { Detail } from "./Immersive.tsx";
 import { rendererInfo } from "./runtime.ts";
 import { interruptTiming, sampleTiming, startTiming, type TimingCapture, type TimingMode } from "./timing.ts";
 
-export type LoadedP507Asset =
-  | (Awaited<ReturnType<typeof loadFrozenP507>> & { revision: "R4" })
-  | Awaited<ReturnType<typeof loadR5>>;
+export type LoadedP507Asset = Awaited<ReturnType<typeof loadR5>>;
 
 export type P507Evidence = {
   record(event: string): void;
@@ -229,22 +226,12 @@ export function ChairFrames({ model, room }: { model: Group; room: ChairRoom }) 
 }
 
 export function P507Lighting({
-  isR5,
   footprint,
   chairRoom,
 }: {
-  isR5: boolean;
   footprint?: Point;
   chairRoom?: ChairRoom;
 }) {
-  if (!isR5) {
-    return (
-      <>
-        <ambientLight intensity={0.75} />
-        <directionalLight position={[2, 8, -2]} intensity={2} />
-      </>
-    );
-  }
   return (
     <>
       <hemisphereLight args={[0xf5f8ff, 0xede6da, 1.35]} />
