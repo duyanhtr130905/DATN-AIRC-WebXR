@@ -1,15 +1,91 @@
 import { lazy, Suspense } from "react";
+import { AppShell } from "../components/AppShell.tsx";
 import { ErrorBoundary } from "../components/ErrorBoundary.tsx";
+import { ToastProvider } from "../components/ToastRegion.tsx";
+import { useRouter } from "../hooks/useRouter.ts";
+import { isLoopback } from "../p507-m5/local.ts";
+
 const OfflineDemo = lazy(() => import("./OfflineDemo.tsx"));
 const LiveApp = lazy(() => import("./LiveApp.tsx"));
 const P507App = import.meta.env.DEV ? lazy(() => import("./P507App.tsx")) : null;
 const Visitor = import.meta.env.DEV ? lazy(() => import("../p507-m5/Visitor.tsx")) : null;
 const AdminApp = import.meta.env.DEV ? lazy(() => import("./AdminApp.tsx")) : null;
-import { isLoopback } from "../p507-m5/local.ts";
+
+const HomePage = lazy(() => import("../pages/HomePage.tsx").then((m) => ({ default: m.HomePage })));
+const SpacesPage = lazy(() => import("../pages/SpacesPage.tsx").then((m) => ({ default: m.SpacesPage })));
+const ViewerPage = import.meta.env.DEV
+  ? lazy(() => import("../pages/ViewerPage.tsx").then((m) => ({ default: m.ViewerPage })))
+  : null;
+const AdminPage = import.meta.env.DEV
+  ? lazy(() => import("../pages/AdminPage.tsx").then((m) => ({ default: m.AdminPage })))
+  : null;
+const NotFoundPage = lazy(() => import("../pages/NotFoundPage.tsx").then((m) => ({ default: m.NotFoundPage })));
+
 export default function App() {
-    const visitor = import.meta.env.DEV && isLoopback(location.hostname) && new URLSearchParams(location.search).get("mode") === "p507-visit";
-    const admin = import.meta.env.DEV && new URLSearchParams(window.location.search).get("mode") === "admin";
-    const p507 = import.meta.env.DEV && new URLSearchParams(window.location.search).get("mode") === "p507";
-    const offline = new URLSearchParams(window.location.search).get("mode") === "offline";
-    return <ErrorBoundary><Suspense fallback={<p role="status">Đang tải ứng dụng…</p>}>{visitor && Visitor ? <Visitor /> : admin && AdminApp ? <AdminApp /> : p507 && P507App ? <P507App /> : offline ? <OfflineDemo /> : <LiveApp />}</Suspense></ErrorBoundary>;
+  const { pathname, search, handleLinkClick } = useRouter();
+  const params = new URLSearchParams(search);
+  const mode = params.get("mode");
+  const loopback = isLoopback(location.hostname);
+
+  const visitor = import.meta.env.DEV && loopback && mode === "p507-visit";
+  const admin = import.meta.env.DEV && mode === "admin";
+  const p507 = import.meta.env.DEV && mode === "p507";
+  const offline = mode === "offline";
+  const live = mode === "live" || (!import.meta.env.DEV && !mode && pathname === "/");
+
+  if (visitor || admin || p507 || offline || live) {
+    return (
+      <div className="legacy-shell">
+        <ErrorBoundary>
+          <Suspense fallback={<p role="status">Đang tải ứng dụng…</p>}>
+            {visitor && Visitor ? (
+              <Visitor />
+            ) : admin && AdminApp ? (
+              <AdminApp />
+            ) : p507 && P507App ? (
+              <P507App />
+            ) : offline ? (
+              <OfflineDemo />
+            ) : (
+              <LiveApp />
+            )}
+          </Suspense>
+        </ErrorBoundary>
+      </div>
+    );
+  }
+
+  const normalized = pathname !== "/" ? pathname.replace(/\/+$/, "") : "/";
+  const isHome = normalized === "/";
+  const isSpaces = normalized === "/spaces";
+  const isViewer = import.meta.env.DEV && loopback && normalized === "/visit/p507" && ViewerPage;
+  const isAdmin = import.meta.env.DEV && loopback && normalized === "/admin" && AdminPage;
+
+  return (
+    <ErrorBoundary>
+      <ToastProvider>
+        <AppShell pathname={normalized} onNavigate={handleLinkClick} hideFooter={Boolean(isViewer)}>
+          <Suspense
+            fallback={
+              <div className="container" style={{ paddingBlock: "48px" }} role="status">
+                Đang tải trang…
+              </div>
+            }
+          >
+            {isViewer && ViewerPage ? (
+              <ViewerPage search={search} onNavigate={handleLinkClick} />
+            ) : isAdmin && AdminPage ? (
+              <AdminPage search={search} onNavigate={handleLinkClick} />
+            ) : isSpaces ? (
+              <SpacesPage onNavigate={handleLinkClick} />
+            ) : isHome ? (
+              <HomePage onNavigate={handleLinkClick} />
+            ) : (
+              <NotFoundPage pathname={normalized} onNavigate={handleLinkClick} />
+            )}
+          </Suspense>
+        </AppShell>
+      </ToastProvider>
+    </ErrorBoundary>
+  );
 }

@@ -1,0 +1,1064 @@
+import { useCallback, useEffect, useMemo, useState, type FormEvent, type MouseEvent } from "react";
+import {
+  Activity,
+  Box,
+  Building2,
+  ClipboardList,
+  History,
+  LayoutDashboard,
+  LogOut,
+  MessageSquare,
+  Plus,
+  RefreshCw,
+  ShieldCheck,
+} from "lucide-react";
+import { P507Scene } from "../app/P507App.tsx";
+import {
+  adminCheckVisitorEnabled,
+  adminErrorMessage,
+  adminFetchSnapshot,
+  adminFetchVisitorReports,
+  adminGetSession,
+  adminLogin,
+  adminLogout,
+  adminSaveCatalogObject,
+  AdminRequestError,
+  type AdminCatalogObject,
+  type AdminLoginInfo,
+  type AdminProvenanceValue,
+  type AdminSnapshot,
+} from "../api/admin.ts";
+import { ConfirmDialog } from "../components/ConfirmDialog.tsx";
+import { RoomAvailabilityBadge, RoomScheduleBadge } from "../components/StatusBadge.tsx";
+import { useToast } from "../components/ToastRegion.tsx";
+import {
+  P507_ROOM_CODE,
+  P507_ROOM_ID,
+  UNSURVEYED_AIRC_SPACES,
+} from "../features/p507/catalogMetadata.ts";
+import { formatTimestampVi } from "../features/p507/timeFormat.ts";
+import { navigateTo } from "../hooks/useRouter.ts";
+import { AdminHistoryTab } from "./admin/AdminHistoryTab.tsx";
+import { AdminSessionsTab } from "./admin/AdminSessionsTab.tsx";
+import { AdminStatesTab } from "./admin/AdminStatesTab.tsx";
+
+type AdminTab = "overview" | "rooms" | "objects" | "states" | "history" | "sessions" | "feedback";
+
+const ADMIN_TABS: { id: AdminTab; label: string; icon: typeof LayoutDashboard }[] = [
+  { id: "overview", label: "Tổng quan", icon: LayoutDashboard },
+  { id: "rooms", label: "Danh mục phòng", icon: Building2 },
+  { id: "objects", label: "Quản lý đối tượng", icon: Box },
+  { id: "states", label: "Trạng thái & Lịch", icon: Activity },
+  { id: "history", label: "Lịch sử thay đổi", icon: History },
+  { id: "sessions", label: "Phiên & Báo cáo", icon: ClipboardList },
+  { id: "feedback", label: "Câu hỏi & Phản hồi", icon: MessageSquare },
+];
+
+function toLocalDatetimeInput(iso?: string | null): string {
+  const date = iso ? new Date(iso) : new Date();
+  if (!Number.isFinite(date.getTime())) return toLocalDatetimeInput();
+  const tzOffsetMs = date.getTimezoneOffset() * 60_000;
+  return new Date(date.getTime() - tzOffsetMs).toISOString().slice(0, 19);
+}
+
+export function AdminPage({
+  search,
+  onNavigate,
+}: {
+  search: string;
+  onNavigate: (event: MouseEvent<HTMLAnchorElement>, href: string) => void;
+}) {
+  const [account, setAccount] = useState<AdminLoginInfo | undefined>(undefined);
+  const [checkingSession, setCheckingSession] = useState(true);
+  const [username, setUsername] = useState("");
+  const [password, setPassword] = useState("");
+  const [loginError, setLoginError] = useState("");
+  const [loggingIn, setLoggingIn] = useState(false);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    adminGetSession(controller.signal)
+      .then((info) => {
+        if (!controller.signal.aborted) setAccount(info);
+      })
+      .catch(() => {})
+      .finally(() => {
+        if (!controller.signal.aborted) setCheckingSession(false);
+      });
+    return () => controller.abort();
+  }, []);
+
+  const signedOut = useCallback(() => {
+    setAccount(undefined);
+  }, []);
+
+  async function handleLogin(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    setLoginError("");
+    if (!username.trim() || !password) {
+      setLoginError("Vui lòng nhập đầy đủ tên đăng nhập và mật khẩu.");
+      return;
+    }
+    setLoggingIn(true);
+    try {
+      const res = await adminLogin(username.trim(), password);
+      setAccount(res);
+      setPassword("");
+    } catch (error) {
+      setLoginError(adminErrorMessage(error));
+    } finally {
+      setLoggingIn(false);
+    }
+  }
+
+  if (checkingSession) {
+    return (
+      <main className="admin-login-wrap">
+        <div className="panel" style={{ padding: "24px" }} role="status">
+          Đang kiểm tra phiên quản trị…
+        </div>
+      </main>
+    );
+  }
+
+  if (!account) {
+    return (
+      <main className="admin-login-wrap">
+        <div className="admin-login-card">
+          <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
+            <ShieldCheck size={22} color="var(--accent-primary)" aria-hidden="true" />
+            <h1>Đăng nhập quản trị P507</h1>
+          </div>
+
+          <div className="notice-bar info">
+            <div style={{ fontSize: "0.84rem" }}>
+              Cổng quản trị cục bộ (DEV / Loopback). Xác thực bằng tài khoản đã khởi tạo qua{" "}
+              <code>admin_bootstrap</code> (scrypt + cookie HttpOnly + CSRF).
+            </div>
+          </div>
+
+          <form onSubmit={handleLogin} style={{ display: "flex", flexDirection: "column", gap: "12px" }} noValidate>
+            <div className="field">
+              <label className="field-label" htmlFor="admin-user">Tên đăng nhập</label>
+              <input
+                id="admin-user"
+                name="username"
+                className="input"
+                autoComplete="username"
+                spellCheck={false}
+                maxLength={64}
+                required
+                value={username}
+                onChange={(e) => setUsername(e.target.value)}
+              />
+            </div>
+
+            <div className="field">
+              <label className="field-label" htmlFor="admin-pass">Mật khẩu</label>
+              <input
+                id="admin-pass"
+                name="password"
+                type="password"
+                className="input"
+                autoComplete="current-password"
+                maxLength={256}
+                required
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+              />
+            </div>
+
+            {loginError && (
+              <div className="notice-bar danger" role="alert">
+                <span>{loginError}</span>
+              </div>
+            )}
+
+            <button type="submit" className="btn btn-primary" disabled={loggingIn} data-testid="admin-login-submit">
+              {loggingIn ? "Đang xác thực…" : "Đăng nhập"}
+            </button>
+          </form>
+        </div>
+      </main>
+    );
+  }
+
+  return (
+    <AdminWorkspace
+      account={account}
+      search={search}
+      onNavigate={onNavigate}
+      onSignedOut={signedOut}
+    />
+  );
+}
+
+function AdminWorkspace({
+  account,
+  search,
+  onNavigate,
+  onSignedOut,
+}: {
+  account: AdminLoginInfo;
+  search: string;
+  onNavigate: (event: MouseEvent<HTMLAnchorElement>, href: string) => void;
+  onSignedOut: () => void;
+}) {
+  const { pushToast } = useToast();
+  const [snapshot, setSnapshot] = useState<AdminSnapshot>({ objects: [], states: [] });
+  const [sync, setSync] = useState<"CONNECTING" | "CONNECTED" | "STALE" | "UNAVAILABLE">("CONNECTING");
+  const [refreshKey, setRefreshKey] = useState(0);
+  const [visitorTotals, setVisitorTotals] = useState<{ enabled: boolean; sessions: number; events: number } | null>(null);
+
+  const params = new URLSearchParams(search);
+  const rawTab = params.get("tab") as AdminTab | null;
+  const activeTab: AdminTab =
+    rawTab && ADMIN_TABS.some((t) => t.id === rawTab) ? rawTab : "overview";
+
+  // WebSocket + Snapshot sync (real M3 contract)
+  useEffect(() => {
+    let active = true;
+    let socket: WebSocket;
+    let retry: ReturnType<typeof setTimeout>;
+    const controller = new AbortController();
+    let latest = 0;
+
+    function connect() {
+      const url = new URL("/ws/v1/admin/p507", location.href);
+      url.protocol = location.protocol === "https:" ? "wss:" : "ws:";
+      socket = new WebSocket(url);
+      socket.onmessage = () => {
+        const attempt = ++latest;
+        adminFetchSnapshot(controller.signal)
+          .then((rows) => {
+            if (active && attempt === latest) {
+              setSnapshot(rows);
+              setSync("CONNECTED");
+            }
+          })
+          .catch((error) => {
+            if (!active || attempt !== latest) return;
+            if (error instanceof AdminRequestError && error.status === 401) {
+              onSignedOut();
+            } else {
+              setSync("UNAVAILABLE");
+              socket.close();
+            }
+          });
+      };
+      socket.onclose = () => {
+        if (!active) return;
+        latest++;
+        setSync("STALE");
+        adminGetSession(controller.signal).catch((error) => {
+          if (active && error instanceof AdminRequestError && error.status === 401) onSignedOut();
+        });
+        retry = setTimeout(connect, 1000);
+      };
+    }
+
+    connect();
+    return () => {
+      active = false;
+      controller.abort();
+      clearTimeout(retry);
+      socket.close();
+    };
+  }, [refreshKey, onSignedOut]);
+
+  // Real visitor totals for Overview KPI
+  useEffect(() => {
+    const controller = new AbortController();
+    adminCheckVisitorEnabled(controller.signal).then(async (enabled) => {
+      if (!enabled || controller.signal.aborted) {
+        if (!controller.signal.aborted) setVisitorTotals({ enabled: false, sessions: 0, events: 0 });
+        return;
+      }
+      const start = new Date(Date.now() - 30 * 86_400_000).toISOString().slice(0, 10);
+      const until = new Date(Date.now() + 86_400_000).toISOString().slice(0, 10);
+      try {
+        const rep = await adminFetchVisitorReports(start, until, 1, 1, controller.signal);
+        if (!controller.signal.aborted) {
+          setVisitorTotals({ enabled: true, sessions: rep.sessions, events: rep.events });
+        }
+      } catch {
+        if (!controller.signal.aborted) setVisitorTotals({ enabled: false, sessions: 0, events: 0 });
+      }
+    });
+    return () => controller.abort();
+  }, [refreshKey]);
+
+  // Catalog management state (BUG-05 dirty + baseVersion tracking)
+  const [objSearch, setObjSearch] = useState("");
+  const [objStatusFilter, setObjStatusFilter] = useState<"active" | "archived" | "available" | "maintenance" | "offline">("active");
+  const [showScenePreview, setShowScenePreview] = useState(false);
+  const [editingObjId, setEditingObjId] = useState<string>("new");
+  const editingObj = snapshot.objects.find((o) => o.id === editingObjId) ?? null;
+
+  const [objName, setObjName] = useState("");
+  const [objKind, setObjKind] = useState("fixture");
+  const [objGroup, setObjGroup] = useState("P507");
+  const [objLocation, setObjLocation] = useState("");
+  const [objDesc, setObjDesc] = useState("");
+  const [objModeling, setObjModeling] = useState<"MODELED" | "NOT_MODELED" | "INFO_ONLY">("NOT_MODELED");
+  const [objArchived, setObjArchived] = useState(false);
+  const [objProv, setObjProv] = useState<"" | AdminProvenanceValue>("OWNER_ENTERED");
+  const [objObserved, setObjObserved] = useState(() => toLocalDatetimeInput());
+  const [objSourceNote, setObjSourceNote] = useState("");
+  const [objBaseVersion, setObjBaseVersion] = useState<number>(0);
+  const [objDirty, setObjDirty] = useState(false);
+  const [objSaving, setObjSaving] = useState(false);
+  const [objError, setObjError] = useState("");
+  const [objConflict, setObjConflict] = useState(false);
+  const [confirmArchiveOpen, setConfirmArchiveOpen] = useState(false);
+
+  function selectTab(tab: AdminTab) {
+    navigateTo(`/admin?tab=${tab}`, { replace: false });
+  }
+
+  const loadObjectIntoForm = useCallback(
+    (id: string, sourceList: AdminCatalogObject[] = snapshot.objects) => {
+      setEditingObjId(id);
+      setObjError("");
+      setObjConflict(false);
+      setObjDirty(false);
+      if (id === "new") {
+        setObjName("");
+        setObjKind("fixture");
+        setObjGroup("P507");
+        setObjLocation("");
+        setObjDesc("");
+        setObjModeling("NOT_MODELED");
+        setObjArchived(false);
+        setObjProv("OWNER_ENTERED");
+        setObjObserved(toLocalDatetimeInput());
+        setObjSourceNote("");
+        setObjBaseVersion(0);
+        return;
+      }
+      const found = sourceList.find((o) => o.id === id);
+      if (!found) return;
+      setObjName(found.name);
+      setObjKind(found.kind);
+      setObjGroup(found.group_name);
+      setObjLocation(found.location);
+      setObjDesc(found.description);
+      setObjModeling(found.modeling);
+      setObjArchived(found.archived);
+      setObjProv("");
+      setObjObserved("");
+      setObjSourceNote("");
+      setObjBaseVersion(found.version);
+    },
+    [snapshot.objects],
+  );
+
+  useEffect(() => {
+    if (editingObjId !== "new" && editingObj && !objDirty && editingObj.version !== objBaseVersion) {
+      loadObjectIntoForm(editingObj.id, snapshot.objects);
+    }
+  }, [editingObjId, editingObj, objDirty, objBaseVersion, loadObjectIntoForm, snapshot.objects]);
+
+  const kpis = useMemo(() => {
+    const activeObjs = snapshot.objects.filter((o) => !o.archived);
+    const eqStates = snapshot.states.filter((s) => s.state_type === "equipment_status");
+    const eqCounts = { available: 0, maintenance: 0, offline: 0 };
+    for (const st of eqStates) {
+      const v = st.value.status as keyof typeof eqCounts | undefined;
+      if (v && v in eqCounts) eqCounts[v] += 1;
+    }
+    return {
+      activeObjects: activeObjs.length,
+      archivedObjects: snapshot.objects.length - activeObjs.length,
+      statesTotal: snapshot.states.length,
+      eqCounts,
+    };
+  }, [snapshot]);
+
+  const roomSchedule = snapshot.states.find(
+    (s) => s.target_id === P507_ROOM_ID && s.state_type === "room_schedule",
+  );
+
+  const eqStatusFor = (id: string) =>
+    snapshot.states.find((s) => s.target_id === id && s.state_type === "equipment_status")?.value.status;
+
+  const filteredObjects = useMemo(() => {
+    const q = objSearch.trim().toLowerCase();
+    return snapshot.objects.filter((o) => {
+      if (objStatusFilter === "archived" && !o.archived) return false;
+      if (objStatusFilter !== "archived" && o.archived) return false;
+      if (
+        (objStatusFilter === "available" ||
+          objStatusFilter === "maintenance" ||
+          objStatusFilter === "offline") &&
+        eqStatusFor(o.id) !== objStatusFilter
+      ) {
+        return false;
+      }
+      if (!q) return true;
+      return (
+        o.name.toLowerCase().includes(q) ||
+        (o.logical_id ?? "").toLowerCase().includes(q) ||
+        o.kind.toLowerCase().includes(q) ||
+        o.group_name.toLowerCase().includes(q)
+      );
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [snapshot.objects, snapshot.states, objSearch, objStatusFilter]);
+
+  async function executeSaveObject() {
+    setConfirmArchiveOpen(false);
+    setObjError("");
+    setObjConflict(false);
+    if (!objName.trim() || !objKind.trim() || !objGroup.trim()) {
+      setObjError("Vui lòng nhập đầy đủ Tên, Loại và Nhóm.");
+      return;
+    }
+    if (!editingObj && !objProv) {
+      setObjError("Vui lòng chọn nguồn dữ liệu khi tạo đối tượng mới.");
+      return;
+    }
+    if (!objProv && (objObserved.trim() || objSourceNote.trim())) {
+      setObjError("Chọn nguồn dữ liệu để lưu thời điểm quan sát hoặc ghi chú nguồn mới.");
+      return;
+    }
+    if (objProv === "OWNER_ENTERED" && !objObserved.trim()) {
+      setObjError("Nhập thời điểm quan sát cho dữ liệu do Admin ghi nhận (OWNER_ENTERED).");
+      return;
+    }
+    let observedIso: string | null = null;
+    if (objProv && objObserved.trim()) {
+      const parsed = new Date(objObserved);
+      if (!Number.isFinite(parsed.getTime())) {
+        setObjError("Thời điểm quan sát không hợp lệ.");
+        return;
+      }
+      observedIso = parsed.toISOString();
+    }
+
+    setObjSaving(true);
+    try {
+      const saved = await adminSaveCatalogObject(
+        editingObj ? editingObj.id : null,
+        {
+          name: objName.trim(),
+          kind: objKind.trim(),
+          group_name: objGroup.trim(),
+          description: objDesc.trim(),
+          location: objLocation.trim(),
+          modeling: editingObj?.logical_id ? "MODELED" : objModeling,
+          archived: editingObj ? objArchived : false,
+          expected_version: editingObj ? objBaseVersion : 0,
+          ...(objProv
+            ? {
+                provenance: objProv,
+                observed_at: observedIso,
+                source_note: objSourceNote.trim(),
+              }
+            : {}),
+        },
+        account.csrf,
+      );
+      setEditingObjId(saved.id);
+      setObjBaseVersion(saved.version);
+      setObjDirty(false);
+      setRefreshKey((k) => k + 1);
+      pushToast(`Đã lưu đối tượng ${saved.logical_id ?? saved.name} (v${saved.version}).`, "success");
+    } catch (error) {
+      if (error instanceof AdminRequestError && error.status === 401) {
+        onSignedOut();
+        return;
+      }
+      setObjConflict(error instanceof AdminRequestError && error.status === 409);
+      setObjError(adminErrorMessage(error));
+    } finally {
+      setObjSaving(false);
+    }
+  }
+
+  function handleSaveObjectSubmit(e: FormEvent) {
+    e.preventDefault();
+    if (editingObj && !editingObj.archived && objArchived) {
+      setConfirmArchiveOpen(true);
+      return;
+    }
+    void executeSaveObject();
+  }
+
+  async function handleLogout() {
+    try {
+      await adminLogout(account.csrf);
+    } catch {
+      // Clear client auth state regardless
+    }
+    onSignedOut();
+  }
+
+  const objRemoteAhead = Boolean(editingObj && objDirty && editingObj.version !== objBaseVersion);
+
+  return (
+    <main className="admin-shell">
+      <aside className="admin-nav" aria-label="Menu quản trị">
+        <div className="admin-nav-user">
+          <div>
+            <div style={{ fontSize: "0.76rem", color: "var(--ink-muted)" }}>Người vận hành</div>
+            <strong style={{ fontSize: "0.9rem" }}>{account.username}</strong>
+          </div>
+          <button type="button" className="btn btn-secondary btn-sm admin-mobile-logout" onClick={handleLogout}>
+            <LogOut size={14} aria-hidden="true" />
+            <span>Đăng xuất</span>
+          </button>
+        </div>
+
+        <div className="admin-nav-list">
+          {ADMIN_TABS.map((tab) => {
+            const Icon = tab.icon;
+            return (
+              <button
+                key={tab.id}
+                type="button"
+                className="admin-nav-btn"
+                aria-current={activeTab === tab.id ? "page" : undefined}
+                onClick={() => selectTab(tab.id)}
+              >
+                <Icon size={17} aria-hidden="true" />
+                <span>{tab.label}</span>
+              </button>
+            );
+          })}
+        </div>
+
+        <div className="admin-nav-footer">
+          <a href="/visit/p507" className="btn btn-secondary btn-sm" onClick={(e) => onNavigate(e, "/visit/p507")}>
+            Mở trình xem P507
+          </a>
+          <button type="button" className="btn btn-secondary btn-sm" onClick={handleLogout}>
+            <LogOut size={14} aria-hidden="true" />
+            <span>Đăng xuất</span>
+          </button>
+        </div>
+      </aside>
+
+      <section className="admin-main" aria-label="Nội dung quản trị">
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "12px", flexWrap: "wrap", paddingBottom: "12px", borderBottom: "1px solid var(--border-hairline)" }}>
+          <div>
+            <h1 style={{ fontSize: "1.5rem" }}>Quản trị Digital Twin P507</h1>
+            <p style={{ fontSize: "0.85rem" }}>
+              Phiên bảo vệ scrypt/CSRF · Đồng bộ qua WebSocket <code>/ws/v1/admin/p507</code>
+            </p>
+          </div>
+          <div style={{ display: "flex", alignItems: "center", gap: "8px", flexWrap: "wrap" }}>
+            <span
+              className={`badge ${sync === "CONNECTED" ? "badge-ok" : sync === "CONNECTING" ? "badge-info" : "badge-warn"}`}
+              data-testid="admin-sync"
+            >
+              {sync}
+            </span>
+            <button type="button" className="btn btn-secondary btn-sm" onClick={() => setRefreshKey((k) => k + 1)}>
+              <RefreshCw size={14} aria-hidden="true" />
+              <span>Đồng bộ lại</span>
+            </button>
+          </div>
+        </div>
+
+        {activeTab === "overview" && (
+          <div style={{ display: "flex", flexDirection: "column", gap: "20px" }}>
+            <div className="kpi-strip">
+              <div className="kpi-box">
+                <span style={{ fontSize: "0.8rem", color: "var(--ink-muted)", fontWeight: 600 }}>Không gian AIRC</span>
+                <span className="kpi-value">{1 + UNSURVEYED_AIRC_SPACES.length}</span>
+                <span style={{ fontSize: "0.8rem" }}>1 P507 khả dụng · 2 chưa khảo sát</span>
+              </div>
+              <div className="kpi-box">
+                <span style={{ fontSize: "0.8rem", color: "var(--ink-muted)", fontWeight: 600 }}>Đối tượng P507 (Đang mở)</span>
+                <span className="kpi-value">{kpis.activeObjects}</span>
+                <span style={{ fontSize: "0.8rem" }}>
+                  Sẵn sàng: {kpis.eqCounts.available} · Bảo trì: {kpis.eqCounts.maintenance} · Offline: {kpis.eqCounts.offline}
+                </span>
+              </div>
+              <div className="kpi-box">
+                <span style={{ fontSize: "0.8rem", color: "var(--ink-muted)", fontWeight: 600 }}>Bản ghi trạng thái Admin</span>
+                <span className="kpi-value">{kpis.statesTotal}</span>
+                <span style={{ fontSize: "0.8rem" }}>Đã lưu trữ: {kpis.archivedObjects} đối tượng</span>
+              </div>
+              <div className="kpi-box">
+                <span style={{ fontSize: "0.8rem", color: "var(--ink-muted)", fontWeight: 600 }}>Phiên tham quan (30 ngày)</span>
+                <span className="kpi-value">
+                  {visitorTotals === null ? "…" : visitorTotals.enabled ? visitorTotals.sessions : "Tắt"}
+                </span>
+                <span style={{ fontSize: "0.8rem" }}>
+                  {visitorTotals?.enabled
+                    ? `${visitorTotals.events} sự kiện synthetic_local`
+                    : "VISITOR_SYNTHETIC_ENABLED=false"}
+                </span>
+              </div>
+            </div>
+
+            <div className="admin-split">
+              <div className="panel" style={{ padding: "18px", display: "flex", flexDirection: "column", gap: "12px" }}>
+                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "8px", flexWrap: "wrap" }}>
+                  <h3>Lịch phòng P507 (Admin)</h3>
+                  <RoomScheduleBadge status={roomSchedule?.value.status} />
+                </div>
+                <p style={{ color: "var(--ink-primary)", fontWeight: 500 }}>
+                  {roomSchedule?.value.activity ?? "Chưa có lịch phòng trong kênh Admin"}
+                </p>
+                {roomSchedule && (
+                  <span className="field-hint tabular">
+                    v{roomSchedule.version} · {roomSchedule.provenance} · Ghi nhận{" "}
+                    {formatTimestampVi(roomSchedule.committed_at)}
+                  </span>
+                )}
+                <div style={{ display: "flex", gap: "8px", flexWrap: "wrap" }}>
+                  <button type="button" className="btn btn-primary btn-sm" onClick={() => selectTab("states")}>
+                    Cập nhật trạng thái / Lịch phòng
+                  </button>
+                  <button type="button" className="btn btn-secondary btn-sm" onClick={() => selectTab("sessions")}>
+                    Báo cáo phiên &amp; Xuất CSV/JSON
+                  </button>
+                </div>
+              </div>
+
+              <div className="panel" style={{ padding: "18px", display: "flex", flexDirection: "column", gap: "10px" }}>
+                <h3>Trạng thái ghi nhận gần nhất</h3>
+                {snapshot.states.length === 0 ? (
+                  <p style={{ fontSize: "0.85rem" }}>Chưa có bản ghi trạng thái nào trong Admin.</p>
+                ) : (
+                  snapshot.states.slice(0, 5).map((st) => {
+                    const obj = snapshot.objects.find((o) => o.id === st.target_id);
+                    return (
+                      <div key={st.id} style={{ paddingBottom: "8px", borderBottom: "1px solid var(--border-hairline)", fontSize: "0.82rem" }}>
+                        <div style={{ display: "flex", justifyContent: "space-between", gap: "6px" }}>
+                          <strong className="mono">{obj?.logical_id ?? obj?.name ?? "P507"} · {st.state_type}</strong>
+                          <span className="tabular" style={{ color: "var(--ink-muted)" }}>v{st.version}</span>
+                        </div>
+                        <div style={{ color: "var(--ink-secondary)" }}>
+                          {Object.values(st.value).join(" · ")} ({st.provenance})
+                        </div>
+                      </div>
+                    );
+                  })
+                )}
+              </div>
+            </div>
+          </div>
+        )}
+
+        {activeTab === "rooms" && (
+          <div style={{ display: "flex", flexDirection: "column", gap: "16px" }}>
+            <div className="notice-bar info">
+              <div>
+                <strong>Thông tin phòng chỉ đọc:</strong> API hiện tại (<code>admin_catalog.py</code>)
+                quản lý đối tượng và trạng thái bên trong <code>{P507_ROOM_CODE}</code>, chưa cung
+                cấp endpoint sửa thông tin phòng hoặc thêm phòng khảo sát mới từ giao diện.
+              </div>
+            </div>
+
+            <div className="table-wrap">
+              <table className="data-table">
+                <thead>
+                  <tr>
+                    <th>Mã phòng</th>
+                    <th>Tên không gian</th>
+                    <th>Trạng thái</th>
+                    <th>Kích thước</th>
+                    <th>Đối tượng Admin</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td className="mono">{P507_ROOM_CODE}</td>
+                    <td><strong>Phòng nghiên cứu P507 (Prototype)</strong></td>
+                    <td><RoomAvailabilityBadge available={true} /></td>
+                    <td>R4: 6,90 × 9,315 m · R5: 7,26 × 10,76 m</td>
+                    <td className="tabular">{snapshot.objects.length}</td>
+                  </tr>
+                  {UNSURVEYED_AIRC_SPACES.map((space) => (
+                    <tr key={space.code}>
+                      <td className="mono">{space.code}</td>
+                      <td><strong>{space.name}</strong></td>
+                      <td><RoomAvailabilityBadge available={false} /></td>
+                      <td>{space.dimensionsLabel}</td>
+                      <td className="tabular">0</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        )}
+
+        {activeTab === "objects" && (
+          <div style={{ display: "flex", flexDirection: "column", gap: "16px" }}>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "10px", flexWrap: "wrap" }}>
+              <h2>Danh mục đối tượng P507 ({filteredObjects.length})</h2>
+              <button
+                type="button"
+                className="btn btn-secondary btn-sm"
+                onClick={() => setShowScenePreview((v) => !v)}
+              >
+                {showScenePreview ? "Ẩn xem trước 3D R4" : "Mở xem trước 3D R4 (chọn raycast)"}
+              </button>
+            </div>
+
+            {showScenePreview && (
+              <div className="panel" style={{ padding: "12px", height: "360px", overflow: "hidden" }}>
+                <P507Scene
+                  pick={(logical) => {
+                    const found = snapshot.objects.find((o) => o.logical_id === logical && !o.archived);
+                    if (found) loadObjectIntoForm(found.id);
+                  }}
+                />
+              </div>
+            )}
+
+            <div className="admin-split">
+              <div style={{ display: "flex", flexDirection: "column", gap: "12px", minWidth: 0 }}>
+                <div style={{ display: "flex", gap: "8px", flexWrap: "wrap", alignItems: "center" }}>
+                  <input
+                    type="search"
+                    aria-label="Tìm kiếm đối tượng"
+                    className="input"
+                    style={{ flex: "1 1 200px" }}
+                    placeholder="Tìm tên hoặc Logical ID…"
+                    value={objSearch}
+                    onChange={(e) => setObjSearch(e.target.value)}
+                  />
+                  <select
+                    aria-label="Lọc trạng thái danh mục"
+                    className="select"
+                    style={{ width: "auto" }}
+                    value={objStatusFilter}
+                    onChange={(e) =>
+                      setObjStatusFilter(
+                        e.target.value as "active" | "archived" | "available" | "maintenance" | "offline",
+                      )
+                    }
+                  >
+                    <option value="active">Đang hiển thị</option>
+                    <option value="archived">Đã lưu trữ</option>
+                    <option value="available">Sẵn sàng</option>
+                    <option value="maintenance">Bảo trì</option>
+                    <option value="offline">Ngoại tuyến</option>
+                  </select>
+                  <button
+                    type="button"
+                    className="btn btn-primary btn-sm"
+                    onClick={() => loadObjectIntoForm("new")}
+                  >
+                    <Plus size={15} aria-hidden="true" />
+                    <span>Thêm đối tượng</span>
+                  </button>
+                </div>
+
+                <div className="table-wrap" style={{ maxHeight: "540px", overflowY: "auto" }}>
+                  <table className="data-table">
+                    <thead>
+                      <tr>
+                        <th>ID / Mức mô hình</th>
+                        <th>Tên đối tượng</th>
+                        <th>Nhóm</th>
+                        <th>Phiên bản</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {filteredObjects.length === 0 ? (
+                        <tr>
+                          <td colSpan={4} style={{ textAlign: "center", padding: "24px", color: "var(--ink-muted)" }}>
+                            Không có đối tượng khớp bộ lọc.
+                          </td>
+                        </tr>
+                      ) : (
+                        filteredObjects.map((o) => (
+                          <tr
+                            key={o.id}
+                            data-selected={editingObjId === o.id}
+                            style={{ cursor: "pointer" }}
+                            onClick={() => loadObjectIntoForm(o.id)}
+                          >
+                            <td className="mono" style={{ fontSize: "0.78rem" }}>
+                              {o.logical_id ?? o.modeling}
+                            </td>
+                            <td>
+                              <button
+                                type="button"
+                                className="btn btn-ghost btn-sm"
+                                style={{ padding: 0, minHeight: "auto", textAlign: "left", fontWeight: 600 }}
+                                onClick={() => loadObjectIntoForm(o.id)}
+                              >
+                                {o.name}
+                              </button>
+                            </td>
+                            <td>{o.group_name}</td>
+                            <td className="tabular">v{o.version}</td>
+                          </tr>
+                        ))
+                      )}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+
+              <form
+                className="panel"
+                style={{ padding: "18px", display: "flex", flexDirection: "column", gap: "12px" }}
+                onSubmit={handleSaveObjectSubmit}
+                noValidate
+              >
+                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "8px", flexWrap: "wrap" }}>
+                  <h3>
+                    {editingObj
+                      ? `Sửa: ${editingObj.logical_id ?? editingObj.name}`
+                      : "Thêm đối tượng mới (NOT_MODELED / INFO_ONLY)"}
+                  </h3>
+                  {objDirty && <span className="badge badge-warn">Chưa lưu</span>}
+                </div>
+
+                {objRemoteAhead && editingObj && (
+                  <div className="notice-bar" role="status" data-testid="obj-remote-update">
+                    <span>Phiên bản v{editingObj.version} vừa được cập nhật. Bản nháp vẫn được giữ.</span>
+                    <button
+                      type="button"
+                      className="btn btn-secondary btn-sm"
+                      onClick={() => loadObjectIntoForm(editingObj.id)}
+                    >
+                      Nạp bản mới
+                    </button>
+                  </div>
+                )}
+
+                {editingObj && (
+                  <div style={{ fontSize: "0.78rem", color: "var(--ink-muted)" }} className="mono">
+                    UUID: {editingObj.id} · {editingObj.provenance}
+                  </div>
+                )}
+
+                <div className="field">
+                  <label className="field-label" htmlFor="obj-name">Tên đối tượng *</label>
+                  <input
+                    id="obj-name"
+                    className="input"
+                    maxLength={256}
+                    required
+                    value={objName}
+                    onChange={(e) => {
+                      setObjName(e.target.value);
+                      setObjDirty(true);
+                    }}
+                  />
+                </div>
+
+                <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "10px" }}>
+                  <div className="field">
+                    <label className="field-label" htmlFor="obj-kind">Loại *</label>
+                    <input
+                      id="obj-kind"
+                      className="input"
+                      maxLength={64}
+                      required
+                      value={objKind}
+                      onChange={(e) => {
+                        setObjKind(e.target.value);
+                        setObjDirty(true);
+                      }}
+                    />
+                  </div>
+                  <div className="field">
+                    <label className="field-label" htmlFor="obj-group">Nhóm *</label>
+                    <input
+                      id="obj-group"
+                      className="input"
+                      maxLength={64}
+                      required
+                      value={objGroup}
+                      onChange={(e) => {
+                        setObjGroup(e.target.value);
+                        setObjDirty(true);
+                      }}
+                    />
+                  </div>
+                </div>
+
+                <div className="field">
+                  <label className="field-label" htmlFor="obj-loc">Vị trí mô tả</label>
+                  <input
+                    id="obj-loc"
+                    className="input"
+                    maxLength={256}
+                    value={objLocation}
+                    onChange={(e) => {
+                      setObjLocation(e.target.value);
+                      setObjDirty(true);
+                    }}
+                  />
+                </div>
+
+                <div className="field">
+                  <label className="field-label" htmlFor="obj-desc">Mô tả</label>
+                  <textarea
+                    id="obj-desc"
+                    className="textarea"
+                    maxLength={512}
+                    value={objDesc}
+                    onChange={(e) => {
+                      setObjDesc(e.target.value);
+                      setObjDirty(true);
+                    }}
+                  />
+                </div>
+
+                <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "10px" }}>
+                  <div className="field">
+                    <label className="field-label" htmlFor="obj-modeling">Mức mô hình hóa</label>
+                    <select
+                      id="obj-modeling"
+                      className="select"
+                      disabled={Boolean(editingObj?.logical_id)}
+                      value={objModeling}
+                      onChange={(e) => {
+                        setObjModeling(e.target.value as "MODELED" | "NOT_MODELED" | "INFO_ONLY");
+                        setObjDirty(true);
+                      }}
+                    >
+                      {editingObj?.logical_id && <option value="MODELED">MODELED (R4)</option>}
+                      <option value="NOT_MODELED">NOT_MODELED</option>
+                      <option value="INFO_ONLY">INFO_ONLY</option>
+                    </select>
+                  </div>
+
+                  <div className="field">
+                    <label className="field-label" htmlFor="obj-prov">Nguồn dữ liệu</label>
+                    <select
+                      id="obj-prov"
+                      className="select"
+                      value={objProv}
+                      onChange={(e) => {
+                        setObjProv(e.target.value as "" | AdminProvenanceValue);
+                        setObjDirty(true);
+                      }}
+                    >
+                      {editingObj && <option value="">Giữ nguồn hiện tại</option>}
+                      <option value="OWNER_ENTERED">OWNER_ENTERED / PENDING_VERIFICATION</option>
+                      <option value="SYNTHETIC_TEST">SYNTHETIC_TEST / NOT_AIRC</option>
+                    </select>
+                  </div>
+                </div>
+
+                <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "10px" }}>
+                  <div className="field">
+                    <label className="field-label" htmlFor="obj-observed">Thời điểm quan sát</label>
+                    <input
+                      id="obj-observed"
+                      type="datetime-local"
+                      step="1"
+                      className="input"
+                      value={objObserved}
+                      onChange={(e) => {
+                        setObjObserved(e.target.value);
+                        setObjDirty(true);
+                      }}
+                    />
+                  </div>
+                  <div className="field">
+                    <label className="field-label" htmlFor="obj-note">Ghi chú nguồn</label>
+                    <input
+                      id="obj-note"
+                      className="input"
+                      maxLength={256}
+                      value={objSourceNote}
+                      onChange={(e) => {
+                        setObjSourceNote(e.target.value);
+                        setObjDirty(true);
+                      }}
+                    />
+                  </div>
+                </div>
+
+                {editingObj && (
+                  <label className="checkbox-label">
+                    <input
+                      type="checkbox"
+                      checked={objArchived}
+                      onChange={(e) => {
+                        setObjArchived(e.target.checked);
+                        setObjDirty(true);
+                      }}
+                    />
+                    <span>Lưu trữ đối tượng (ẩn khỏi danh sách hoạt động nhưng giữ lịch sử)</span>
+                  </label>
+                )}
+
+                {objError && (
+                  <div className="notice-bar danger" role="alert" data-testid="obj-error-banner">
+                    <span>{objError}</span>
+                    {objConflict && editingObj && (
+                      <button
+                        type="button"
+                        className="btn btn-secondary btn-sm"
+                        onClick={() => loadObjectIntoForm(editingObj.id)}
+                      >
+                        Nạp v{editingObj.version}
+                      </button>
+                    )}
+                  </div>
+                )}
+
+                <button type="submit" className="btn btn-primary" disabled={objSaving} data-testid="save-object-btn">
+                  {objSaving ? "Đang lưu…" : editingObj ? "Lưu danh mục" : "Tạo đối tượng mới"}
+                </button>
+              </form>
+            </div>
+          </div>
+        )}
+
+        {activeTab === "states" && (
+          <AdminStatesTab
+            objects={snapshot.objects}
+            states={snapshot.states}
+            csrf={account.csrf}
+            onAuthExpired={onSignedOut}
+            onSaved={() => setRefreshKey((k) => k + 1)}
+          />
+        )}
+
+        {activeTab === "history" && (
+          <AdminHistoryTab
+            objects={snapshot.objects}
+            states={snapshot.states}
+            onAuthExpired={onSignedOut}
+          />
+        )}
+
+        {activeTab === "sessions" && (
+          <AdminSessionsTab csrf={account.csrf} onAuthExpired={onSignedOut} />
+        )}
+
+        {activeTab === "feedback" && (
+          <div style={{ display: "flex", flexDirection: "column", gap: "14px" }}>
+            <h2>Câu hỏi &amp; Phản hồi từ người tham quan</h2>
+            <div className="notice-bar" role="status" data-testid="admin-feedback-blocker">
+              <MessageSquare size={16} aria-hidden="true" style={{ flexShrink: 0, marginTop: 2 }} />
+              <div>
+                <strong>Chức năng quản lý Câu hỏi / Phản hồi đang chờ tích hợp backend:</strong>{" "}
+                <code>apps/api</code> hiện chưa có bảng dữ liệu và các route{" "}
+                <code>GET/PATCH /api/v1/admin/feedback</code>. Hợp đồng đề xuất (kèm{" "}
+                <code>session_id: UUID | null</code> và <code>session_context</code>) đã được bàn
+                giao cho lượt phát triển backend tiếp theo.
+              </div>
+            </div>
+          </div>
+        )}
+      </section>
+
+      <ConfirmDialog
+        open={confirmArchiveOpen}
+        title="Lưu trữ đối tượng này?"
+        description="Đối tượng sẽ chuyển sang trạng thái đã lưu trữ và chặn ghi trạng thái mới, trong khi lịch sử vẫn được giữ nguyên."
+        confirmLabel="Xác nhận lưu trữ"
+        tone="danger"
+        onConfirm={() => void executeSaveObject()}
+        onCancel={() => setConfirmArchiveOpen(false)}
+      />
+    </main>
+  );
+}

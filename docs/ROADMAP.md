@@ -1,5 +1,7 @@
 # Roadmap 2.0 — DATN-AIRC-WebXR
 
+**29/11/2026 · Nhánh chuẩn bị tích hợp UI sản phẩm (`feat/p507-product-ui-integration`) IN_REVIEW.** Nhánh UI tách từ R5 baseline `ae126f2ca04d0d461c864c6454380fb9e4e1e589` trong worktree riêng nhằm chuẩn bị giao diện sản phẩm cho P507 trên nền M3/M4/M5/R5 (không phải milestone mới hay Roadmap 3.0; không tự mở M6 với phòng giả). Chi tiết phạm vi và các khoảng trống backend/mapping xem [tài liệu bàn giao UI](m3/P507-UI-INTEGRATION-HANDOFF.md).
+
 **20/11/2026 · Trạng thái nhánh #30 IN_REVIEW.** [Ma trận G0–G12 và bằng chứng](closure/M0-M5-GAP-MATRIX.md) ghi bản sửa kết thúc phiên M4, đồng bộ bài Chrome theo trạng thái, capture frame timing M5, phiếu nguồn/quyền/survey và runbook thiết bị/vault. Phần cập nhật này nằm trên `feat/post-m5-m0-m5-gap-closure`, base `735eebc0925a851e04f9bd1821c94bca46930597`. DoD, KPI và trạng thái milestone đã duyệt giữ theo bảng. Gate tiếp theo là review độc lập exact HEAD, sau đó đánh giá các đầu vào còn thiếu trước M6.
 
 [Review độc lập PR #32](https://github.com/duyanhtr130905/DATN-AIRC-WebXR/pull/32#pullrequestreview-5987037705) kết luận PARTIAL trên a0f123a3ff19d1ea0723561fe059a004c45b4015. Ứng viên mới bổ sung lưu kết thúc cho queue legacy 128, kiểm ACK trước khi cho lượt mới và [runbook demo Windows](closure/WINDOWS-DEMO.md). Draft PR vẫn IN_REVIEW đến khi reviewer đối chiếu lại HEAD và gói R4 sanitized.
