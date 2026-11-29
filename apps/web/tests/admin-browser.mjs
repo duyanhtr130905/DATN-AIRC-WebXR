@@ -5,6 +5,7 @@ import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { chromium } from "playwright";
+import { installP507DrawProbe } from "./p507-draw-probe.mjs";
 
 const root = fileURLToPath(new URL("../../..", import.meta.url));
 const out = resolve(root, process.env.P507_ADMIN_BROWSER_OUT || ".local/m3-admin-browser");
@@ -47,27 +48,7 @@ try {
             });
         });
     });
-    if (report.frozen) await page.addInitScript(() => {
-        const draws = new WeakMap();
-        const events = [];
-        for (const method of ["drawArrays", "drawElements", "drawArraysInstanced", "drawElementsInstanced"]) {
-            const original = WebGL2RenderingContext.prototype[method];
-            WebGL2RenderingContext.prototype[method] = function (...args) {
-                draws.set(this.canvas, (draws.get(this.canvas) ?? 0) + 1);
-                return original.apply(this, args);
-            };
-        }
-        for (const type of ["pointerdown", "pointerup", "click"]) document.addEventListener(type, event => {
-            const canvas = document.querySelector("canvas");
-            if (canvas && events.length < 75) events.push({
-                type, target: event.target.tagName, x: event.clientX, y: event.clientY, draws: draws.get(canvas) ?? 0,
-            });
-        }, true);
-        window.p507AdminRayProbe = {
-            hasDrawn: () => (draws.get(document.querySelector("canvas")) ?? 0) > 0,
-            events: () => events.slice(),
-        };
-    });
+    if (report.frozen) await installP507DrawProbe(page);
     if (!report.frozen) {
         await context.route("**/p507-r5-assets/asset-manifest.json", route => route.fulfill({ status: 404 }));
     }
@@ -106,14 +87,14 @@ try {
         report.ray = {};
         if (process.env.M5_ADMIN_RAY_PROBE === "1") {
             report.ray.early = await shoot([0.5, 0.65, 0.35, 0.8, 0.2]);
-            report.ray.before = await page.evaluate(() => window.p507AdminRayProbe.events());
+            report.ray.before = await page.evaluate(() => window.p507DrawProbe.events());
             await picker.selectOption("");
         }
         // React inserts the default-size canvas before R3F lays out and draws the R5 scene.
         // Wait for a real WebGL draw, then measure the settled canvas and click its center.
-        await page.waitForFunction(() => window.p507AdminRayProbe.hasDrawn(), null, { timeout: 40000 });
+        await page.waitForFunction(() => window.p507DrawProbe.hasDrawn(), null, { timeout: 40000 });
         report.mesh = await shoot([0.5]);
-        report.ray.after = await page.evaluate(() => window.p507AdminRayProbe.events());
+        report.ray.after = await page.evaluate(() => window.p507DrawProbe.events());
         assert.equal(report.mesh, mapping.objects["P507-DESK-C05"]);
     } else await page.getByRole("alert").filter({ hasText: "asset R5" }).waitFor();
     second.setDefaultTimeout(20000);

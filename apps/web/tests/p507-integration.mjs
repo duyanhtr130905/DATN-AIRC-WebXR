@@ -6,6 +6,7 @@ import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { chromium } from "playwright";
 import { PerspectiveCamera, Vector3 } from "three";
+import { installP507DrawProbe } from "./p507-draw-probe.mjs";
 
 const root = fileURLToPath(new URL("../../..", import.meta.url));
 const output = resolve(root, process.env.P507_TWIN_BROWSER_OUT || ".local/m3-browser");
@@ -39,21 +40,29 @@ try {
         "C:/Program Files/Google/Chrome/Application/chrome.exe", "/usr/bin/google-chrome",
     ].find(existsSync);
     assert.ok(executablePath, "Installed Chrome required");
-    browser = await chromium.launch({ executablePath, args: ["--use-angle=swiftshader", "--enable-unsafe-swiftshader"] });
+    const args = assetExpected ? [] : ["--use-angle=swiftshader", "--enable-unsafe-swiftshader"];
+    browser = await chromium.launch({ executablePath, args });
     report.chrome = browser.version();
     const page = await browser.newPage();
     page.setDefaultTimeout(12000);
     const errors = [];
     page.on("pageerror", error => errors.push(error.message));
-    if (!assetExpected) {
+    if (assetExpected) await installP507DrawProbe(page);
+    else {
         await page.route("**/p507-r5-assets/asset-manifest.json", route => route.fulfill({ status: 404 }));
     }
-    await page.goto(origin + "/?mode=p507", { waitUntil: "domcontentloaded" });
+    // The HTTP navigation and the application readiness are separate gates.
+    await page.goto(origin + "/?mode=p507", { waitUntil: "commit" });
+    report.navigation = "committed";
     const realtime = page.getByTestId("realtime");
     const connected = page.locator('[data-testid="realtime"][data-status="connected"]');
     await connected.waitFor();
-    if (assetExpected) await page.locator("canvas").waitFor();
-    else await page.getByRole("alert").filter({ hasText: "asset R5" }).waitFor();
+    report.catalogAndRealtime = "connected";
+    if (assetExpected) {
+        await page.locator("canvas").scrollIntoViewIfNeeded();
+        await page.waitForFunction(() => window.p507DrawProbe.hasDrawn());
+        report.frame = "WebGL draw observed";
+    } else await page.getByRole("alert").filter({ hasText: "asset R5" }).waitFor();
     const picker = page.getByLabel("Đối tượng P507");
     const panel = page.getByTestId("object-panel");
     const schedule = page.getByTestId("schedule-panel");
@@ -179,6 +188,9 @@ try {
 
     report.mapping = { placed: 150, matched: ids.length, unmatched: 0, duplicate: 0, revision: mapping.revision };
     report.status = "PASS";
+} catch (error) {
+    report.error = String(error);
+    throw error;
 } finally {
     await browser?.close();
     frontend.kill();
