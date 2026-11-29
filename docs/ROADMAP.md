@@ -1,5 +1,8 @@
 # Roadmap 2.0 — DATN-AIRC-WebXR
 
+**29/11/2026 · M6 readiness IN_REVIEW.** [Room Package, pipeline và evidence](m6/README.md) trên nhánh `feat/m6-multi-room-readiness` dựa trên ứng viên PR #36. Phạm vi là tooling, kiểm thử synthetic và bàn giao. Survey/quyền #1–#3 và thiết bị #4–#5 còn BLOCKED. MT1–MT3 chờ nghiệm thu độc lập.
+
+
 **20/11/2026 · Trạng thái nhánh #30 IN_REVIEW.** [Ma trận G0–G12 và bằng chứng](closure/M0-M5-GAP-MATRIX.md) ghi bản sửa kết thúc phiên M4, đồng bộ bài Chrome theo trạng thái, capture frame timing M5, phiếu nguồn/quyền/survey và runbook thiết bị/vault. Phần cập nhật này nằm trên `feat/post-m5-m0-m5-gap-closure`, base `735eebc0925a851e04f9bd1821c94bca46930597`. DoD, KPI và trạng thái milestone đã duyệt giữ theo bảng. Gate tiếp theo là review độc lập exact HEAD, sau đó đánh giá các đầu vào còn thiếu trước M6.
 
 [Review độc lập PR #32](https://github.com/duyanhtr130905/DATN-AIRC-WebXR/pull/32#pullrequestreview-5987037705) kết luận PARTIAL trên a0f123a3ff19d1ea0723561fe059a004c45b4015. Ứng viên mới bổ sung lưu kết thúc cho queue legacy 128, kiểm ACK trước khi cho lượt mới và [runbook demo Windows](closure/WINDOWS-DEMO.md). Draft PR vẫn IN_REVIEW đến khi reviewer đối chiếu lại HEAD và gói R4 sanitized.

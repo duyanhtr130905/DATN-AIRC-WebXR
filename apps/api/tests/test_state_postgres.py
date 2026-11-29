@@ -932,3 +932,67 @@ def test_actual_dispatcher_drains_connections_before_dispose(state_database):
         assert client.get("/api/ready").status_code == 200
         assert application.state.database.engine.pool.checkedout() == 0
     assert database.engine.pool.checkedout() == 0
+
+
+def test_two_room_tcp_isolation_and_reconnect(live_server):
+    database, _, _, _, port = live_server
+    room_b, object_b = uuid4(), uuid4()
+    with Session(database.engine) as session, session.begin():
+        session.add(
+            Room(id=room_b, code="ROOM-B-TEST", name="Synthetic B", source_kind="synthetic")
+        )
+        session.flush()
+        session.add(
+            Object(
+                id=object_b,
+                room_id=room_b,
+                name="Synthetic equipment",
+                type="equipment",
+                source_kind="synthetic",
+            )
+        )
+    with pytest.raises(StateUnavailable), Session(database.engine) as session, session.begin():
+        change_state(
+            session,
+            room_id=room_b,
+            target_kind="object",
+            target_id=OBJECT_IDS[0],
+            state_type="equipment_status",
+            value={"status": "available"},
+            expected_version=0,
+        )
+
+    def change_b():
+        with Session(database.engine) as session, session.begin():
+            return change_state(
+                session,
+                room_id=room_b,
+                target_kind="object",
+                target_id=object_b,
+                state_type="equipment_status",
+                value={"status": "maintenance"},
+                expected_version=0,
+            )
+
+    url = f"ws://127.0.0.1:{port}/ws/v1/state?room_id="
+    options = {"origin": "http://localhost:5173", "open_timeout": 5, "close_timeout": 2}
+    change(database, 0)
+    with connect(url + str(ROOM_ID), **options) as a, connect(url + str(room_b), **options) as b:
+        assert receive_type(a, "snapshot")["states"][0]["target_id"] == str(OBJECT_IDS[0])
+        assert receive_type(b, "snapshot")["states"] == []
+        delta_a = change(database, 1, "offline")
+        delta_b = change_b()
+        assert receive_type(a, "state.updated")["message_id"] == delta_a["message_id"]
+        assert receive_type(b, "state.updated")["message_id"] == delta_b["message_id"]
+        with pytest.raises(StateConflict):
+            change_b()
+    for room_id, object_id, current in (
+        (ROOM_ID, OBJECT_IDS[0], delta_a),
+        (room_b, object_b, delta_b),
+    ):
+        with connect(url + str(room_id), **options) as socket:
+            recovered = receive_type(socket, "snapshot")
+            assert recovered["room_id"] == str(room_id)
+            assert recovered["sequence"] == current["sequence"]
+            assert recovered["states"] == [current["state"]]
+            assert recovered["states"][0]["target_id"] == str(object_id)

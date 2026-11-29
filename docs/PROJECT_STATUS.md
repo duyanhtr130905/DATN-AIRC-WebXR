@@ -1,5 +1,8 @@
 # Trạng thái ứng viên R5 compact — 29/11/2026
 
+**29/11/2026 · M6 readiness IN_REVIEW.** [Room Package, pipeline và evidence](m6/README.md) trên nhánh `feat/m6-multi-room-readiness` dựa trên ứng viên PR #36. Phạm vi là tooling, kiểm thử synthetic và bàn giao. Survey/quyền #1–#3 và thiết bị #4–#5 còn BLOCKED. MT1–MT3 chờ nghiệm thu độc lập.
+
+
 **Cập nhật 29/11 · IN_REVIEW.** GitHub xác nhận Draft PR #34 tại `ae126f2` với 13 job thành công, 2 job vault #22 skipped. Windows PostgreSQL 18.6 đạt 89/89 và Chrome frozen Admin/P507 đạt 2/2. Đo kỹ thuật RTX 3050 cho một phòng ghi nhận 142,78–143,93 FPS ở ba góc và 143,91 FPS khi ghế di chuyển. R5 compact và frozen R4 giữ nguyên. D3 có che khuất poster từ hai góc, D5 còn owner visual, D10 đã khôi phục local và còn thẩm tra độc lập. Archive R5 owner-local đã kiểm hash. D10 còn chờ reviewer tái lập và nguồn backup độc lập. [Ma trận D0–D10 và số đo](3d-production/P507-R5-CLOSURE-2026-11-29.md)
 
 ## Snapshot 28/11/2026

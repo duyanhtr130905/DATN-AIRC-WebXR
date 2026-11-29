@@ -1,0 +1,21 @@
+{
+  "survey_input_version": 1,
+  "room_id": null,
+  "room_code": null,
+  "room_name": null,
+  "room_function": null,
+  "field_revision": null,
+  "observed_at_with_offset": null,
+  "observer_role": null,
+  "floor_plan_ref": null,
+  "dimensions_m": {"width_x": null, "length_y": null, "height_z": null, "tolerance_m": null},
+  "coordinate_origin_description": null,
+  "openings": [],
+  "photo_requests": ["each corner toward opposite corner", "entrance and thresholds", "each wall with doors and windows", "ceiling and overhead devices", "approved closeups of interaction candidates"],
+  "approved_photo_refs": [],
+  "inventory": [],
+  "sources": {"room_schedule": null, "equipment_status": null, "exhibit_info": null},
+  "rights": {"local_storage": "PENDING", "modeling": "PENDING", "demo": "PENDING", "thesis": "PENDING", "website": "PENDING", "github": "PENDING", "approval_ref": null},
+  "verification": "PENDING",
+  "pending_conditions": []
+}
