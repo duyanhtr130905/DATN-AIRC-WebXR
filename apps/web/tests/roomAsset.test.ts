@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
 import { BoxGeometry, Group, Mesh, MeshBasicMaterial, Texture } from 'three'
+import type { GLTF } from 'three/examples/jsm/loaders/GLTFLoader.js'
 
 import { disposeRoom, fetchVerifiedRoomAsset, parseVerifiedRoom } from '../src/app/roomAsset.ts'
 
@@ -91,7 +92,7 @@ test('a late decoded scene is disposed after cancellation', async (t) => {
   scene.add(new Mesh(geometry, new MeshBasicMaterial()))
   let disposals = 0
   geometry.addEventListener('dispose', () => { disposals++ })
-  let decoded!: (value: Awaited<ReturnType<GLTFLoader['parseAsync']>>) => void
+  let decoded!: (value: GLTF) => void
   let started!: () => void
   const processing = new Promise<void>(resolve => { started = resolve })
   t.mock.method(GLTFLoader.prototype, 'parseAsync', () => {
@@ -102,7 +103,7 @@ test('a late decoded scene is disposed after cancellation', async (t) => {
     () => assert.fail('cancelled scene must never be validated'))
   await processing
   controller.abort()
-  decoded({ scene } as Awaited<ReturnType<GLTFLoader['parseAsync']>>)
+  decoded({ scene } as GLTF)
   await assert.rejects(pending, { name: 'AbortError' })
   assert.equal(disposals, 1)
 })
