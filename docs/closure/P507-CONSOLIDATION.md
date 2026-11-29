@@ -35,3 +35,13 @@ Xem đề xuất chi tiết tại [Synthetic Product Data](../m3/P507-SYNTHETIC-
 - The old WASD controller accepted a waypoint too far from the intended turn and cut across the collision boundary near P507-CHAIR-A-01. The revised test follows collinear runs and steers back to each turn using real keyboard input. The tight-route scenario advances input frames explicitly in the DEV-only fixture to remove OS scheduling drift, with stagnation diagnostics. The occupied-aisle scenario still uses the live renderer clock. Runtime geometry, caps and collision behavior retain the pinned definitions.
 - On `f26ffe794aea18feff9e539f869971ff361f4ab1`, Windows PostgreSQL passed 92/92 in 323.77 s. The two earlier Windows CLI/Chrome timeouts did not recur in that full run. The previous logs establish timeout symptoms. They lack process timings to attribute either timeout to a single earlier cause. The boundary for the M1 CLI now waits for output streams to close and reports elapsed time and receipt status on failure.
 - The earlier disposable cluster took longer than the pg_ctl initial stop deadline while completing an outstanding checkpoint. A subsequent status check confirmed it was fully shut down. This involved the test cluster created for consolidation.
+
+## Candidate evidence
+
+Technical HEAD `d4026628c517957b30ba173aaf172f3ecf586fe2`. [Application workflow](https://github.com/duyanhtr130905/DATN-AIRC-WebXR/actions/runs/46244862850) result: success. [Historical Blender workflow](https://github.com/duyanhtr130905/DATN-AIRC-WebXR/actions/runs/46244862966) result: success.
+
+The earlier Twin browser test exceeded its deadline during DOMContentLoaded. The current test records separate HTTP navigation, connected Catalog/WS and first WebGL draw gates, keeps the existing deadlines, and uses Chrome's local default renderer in the owner-asset case.
+
+The serial owner-local run exercised Chrome and the pinned R5 GLB with 9/9 passing scenarios. PostgreSQL Windows recorded 92/92 passing tests in 262.17 seconds, with 0 skipped. API non-PostgreSQL recorded 75 tests. The actual Twin mapped and selected `P507-COMPUTER-03` and recorded 8 synthetic observations through React apply. Renderer handle counts, frame intervals, command statuses, SQL/report/export oracle and OpenAPI are in the owner-local evidence directory for the technical HEAD.
+
+Independent review, owner visual sign-off, physical XR, authorized field data and P507 Visitor/Feedback policy remain pending. The representative KPI protocol remains separate from local simulator and preview measurements.

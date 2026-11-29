@@ -1,5 +1,7 @@
 # Cập nhật kiến trúc M1-B
 
+**29/11/2026 · P507 active baseline.** React/Vite product routes use the pinned R5 Room Package v1 for DEV loopback. The package joins the R5 asset and Catalog through 150 stable IDs. FastAPI/PostgreSQL provide public synthetic REST/WS state and private Admin under their existing gates. See the [decision](decisions/P507-R5-ACTIVE-BASELINE.md) and [runtime handoff](closure/P507-PRODUCT-HANDOFF.md).
+
 State service và PostgreSQL current/history/cursor/outbox, dispatcher lease/retry và WebSocket read-only đã triển khai trong một Modular Monolith process. Snapshot REPEATABLE READ + durable tail, không broker mới; không nối scene M1-C. [Model](13-data-model.md), [contract](14-api-contracts.md), [acceptance](17-m1-b-state-realtime-acceptance.md) là trạng thái hiện tại. Phần M0-B2 dưới đây giữ lịch sử; source/rights/auth/retention/production/multi-instance chưa chốt.
 
 ## Kiến trúc lịch sử foundation

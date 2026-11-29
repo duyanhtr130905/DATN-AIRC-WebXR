@@ -1,5 +1,7 @@
 # State REST/WebSocket M1-B — thực tế triển khai
 
+**29/11/2026 · Active local P507.** The synthetic Catalog alias is `DEMO-P507`. Its room UUID and 150 placed object UUIDs are defined by the [R5 sidecar](m6/p507-r5-room-package.json). Catalog clients follow `meta.next_cursor`. Public synthetic state uses the guarded operator CLI. Admin writes remain private. Start the [demo](closure/WINDOWS-DEMO.md) and read `/openapi.json` with the chosen gates for the actual routes.
+
 Cập nhật14/11/2026. Chỉ synthetic, không client/browser writes. Catalog GET M1-A và health/ready giữ tương thích; các session/event/report/auth contracts trong lịch sử vẫn PROPOSED.
 
 ## REST

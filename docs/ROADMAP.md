@@ -1,6 +1,6 @@
 # Roadmap 2.0 — DATN-AIRC-WebXR
 
-**29/11/2026 · P507 · PARTIAL / CORRECTION REQUIRED.** Chủ dự án chọn R5 Compact làm baseline phát triển duy nhất. R4 là baseline lịch sử phục vụ nghiên cứu, đối chứng và khôi phục. Thi công trên Draft PR #38 trước lượt nghiệm thu độc lập kế tiếp. M6 vẫn BLOCKED bởi dữ liệu thực địa. Visual, XR vật lý và chính sách dữ liệu thật chờ phê duyệt. [Quyết định](decisions/P507-R5-ACTIVE-BASELINE.md)
+**29/11/2026 · Draft PR #38 · PARTIAL / CORRECTION REQUIRED.** Ứng viên kỹ thuật `d4026628c517957b30ba173aaf172f3ecf586fe2` dùng R5 Compact cho Digital Twin, Admin và Web3D/XR. Chrome với R5 thật qua 9/9 ca. PostgreSQL Windows qua 92/92 ca. Application validation exact HEAD có kết quả success. R5 chờ nghiệm thu độc lập và phê duyệt visual. M6 chờ dữ liệu thực địa. [Bằng chứng và giới hạn](closure/P507-CONSOLIDATION.md).
 
 **29/11/2026 · P507 local/synthetic IN_REVIEW.** Main `bd2d0baf4a593e73dfe1c6e8d8a5e74fd45ae3be` đã merge [PR #32](https://github.com/duyanhtr130905/DATN-AIRC-WebXR/pull/32). Các ghi chú #32 Draft bên dưới là lịch sử. Ứng viên P507 dựa trên [PR #37](https://github.com/duyanhtr130905/DATN-AIRC-WebXR/pull/37) tại `dbe9e643aaecc087d13a3c0830731dfefa67d43f`. [Handoff, ma trận và giới hạn](closure/P507-PRODUCT-HANDOFF.md). Chờ nghiệm thu độc lập. Giữ phạm vi milestone và KPI đã duyệt.
 

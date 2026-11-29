@@ -1,8 +1,10 @@
 # DATN AIRC WebXR
 
+**29/11/2026 · P507 kỹ thuật.** R5 Compact là baseline phát triển hiện hành. [Demo Windows](docs/closure/WINDOWS-DEMO.md) · [Draft PR #38](https://github.com/duyanhtr130905/DATN-AIRC-WebXR/pull/38) · [Trạng thái](docs/PROJECT_STATUS.md).
+
 Xây dựng bản sao số không gian AIRC trên nền tảng WebXR hỗ trợ tham quan tương tác và lưu vết trải nghiệm.
 
-**CẬP NHẬT 22/11/2026 — ĐỌC ĐẦU TIÊN KHI MỞ CHAT MỚI:** [Hồ sơ bàn giao trạng thái mới nhất](docs/closure/CURRENT-HANDOFF-2026-11-22.md) · [Issue #33 — yêu cầu mới bố trí P507 và tương tác ghế, CHƯA giao Codex](https://github.com/duyanhtr130905/DATN-AIRC-WebXR/issues/33) · [Issue #20 — lối đi/collider đã yêu cầu xem lại](https://github.com/duyanhtr130905/DATN-AIRC-WebXR/issues/20). [PR #32](https://github.com/duyanhtr130905/DATN-AIRC-WebXR/pull/32) vẫn **Draft/chưa merge** tại SHA `f96df72d`; sửa M4 được [review code/CI PASS](https://github.com/duyanhtr130905/DATN-AIRC-WebXR/pull/32#pullrequestreview-5987391250), còn chờ ZIP Windows R4/IWER exact-head để nghiệm thu/merge. Cần chốt 7 câu hỏi bố trí trước khi viết prompt Codex chính thức. Các tường thuật milestone bên dưới là snapshot AS-OF cũ, không thay thế hồ sơ bàn giao hoặc GitHub live.
+**HỒ SƠ LỊCH SỬ 22/11/2026:** [Hồ sơ bàn giao trạng thái mới nhất](docs/closure/CURRENT-HANDOFF-2026-11-22.md) · [Issue #33 — yêu cầu mới bố trí P507 và tương tác ghế, CHƯA giao Codex](https://github.com/duyanhtr130905/DATN-AIRC-WebXR/issues/33) · [Issue #20 — lối đi/collider đã yêu cầu xem lại](https://github.com/duyanhtr130905/DATN-AIRC-WebXR/issues/20). [PR #32](https://github.com/duyanhtr130905/DATN-AIRC-WebXR/pull/32) vẫn **Draft/chưa merge** tại SHA `f96df72d`; sửa M4 được [review code/CI PASS](https://github.com/duyanhtr130905/DATN-AIRC-WebXR/pull/32#pullrequestreview-5987391250), còn chờ ZIP Windows R4/IWER exact-head để nghiệm thu/merge. Cần chốt 7 câu hỏi bố trí trước khi viết prompt Codex chính thức. Các tường thuật milestone bên dưới là snapshot AS-OF cũ, không thay thế hồ sơ bàn giao hoặc GitHub live.
 
 **Nguồn tiếp tục qua các phiên:** [ROADMAP 2.0 — kế hoạch chính thức APPROVED 18/11/2026](docs/ROADMAP.md) và [PROJECT_STATUS — trạng thái hiện hành](docs/PROJECT_STATUS.md). Roadmap chỉ được quản lý tại ROADMAP; README không duy trì một kế hoạch riêng.
 
