@@ -91,7 +91,7 @@ try {
     }, mapping.room_id);
     await page.waitForFunction(() => window.publicFrames.some(frame => frame.type === "snapshot.end"));
     const picker = page.getByLabel("Đối tượng", { exact: true });
-    assert.equal(await picker.locator("option").count(), 122);
+    assert.equal(await picker.locator("option").count(), 151);
     if (report.frozen) {
         const canvas = page.locator("canvas");
         await canvas.waitFor({ timeout: 40000 });

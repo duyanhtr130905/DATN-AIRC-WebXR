@@ -82,3 +82,27 @@ test('room parsing rejects aborted and invalid input and propagates validation f
     throw new Error('package validation rejected the scene')
   }), /package validation rejected the scene/)
 })
+
+test('a late decoded scene is disposed after cancellation', async (t) => {
+  const { GLTFLoader } = await import('three/examples/jsm/loaders/GLTFLoader.js')
+  const controller = new AbortController()
+  const scene = new Group()
+  const geometry = new BoxGeometry()
+  scene.add(new Mesh(geometry, new MeshBasicMaterial()))
+  let disposals = 0
+  geometry.addEventListener('dispose', () => { disposals++ })
+  let decoded!: (value: Awaited<ReturnType<GLTFLoader['parseAsync']>>) => void
+  let started!: () => void
+  const processing = new Promise<void>(resolve => { started = resolve })
+  t.mock.method(GLTFLoader.prototype, 'parseAsync', () => {
+    started()
+    return new Promise(resolve => { decoded = resolve })
+  })
+  const pending = parseVerifiedRoom(new ArrayBuffer(0), new URL('https://airc.test/'), controller.signal,
+    () => assert.fail('cancelled scene must never be validated'))
+  await processing
+  controller.abort()
+  decoded({ scene } as Awaited<ReturnType<GLTFLoader['parseAsync']>>)
+  await assert.rejects(pending, { name: 'AbortError' })
+  assert.equal(disposals, 1)
+})

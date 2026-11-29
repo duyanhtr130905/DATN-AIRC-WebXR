@@ -5,6 +5,7 @@ import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { chromium } from "playwright";
+import { PerspectiveCamera, Vector3 } from "three";
 
 const root = fileURLToPath(new URL("../../..", import.meta.url));
 const output = resolve(root, process.env.P507_TWIN_BROWSER_OUT || ".local/m3-browser");
@@ -68,6 +69,28 @@ try {
         assert.ok(mapping.catalog[picked], "R5 mesh ray must select a known logical ID");
         assert.match(await panel.innerText(), new RegExp(mapping.catalog[picked]));
         report.meshSelection = picked;
+        const manifest = JSON.parse(await readFile(resolve(root, ".local/p507-r5/served/asset-manifest.json")));
+        const { feet_survey: [x, y, z] } = manifest.starting_pose;
+        const { width_x, length_y } = manifest.virtual_dimensions;
+        const added = JSON.parse(await readFile(resolve(root, "apps/web/src/app/p507-r5-mapping.json"))).additions;
+        const camera = new PerspectiveCamera(48, canvas.width / canvas.height, 0.1, 1000);
+        camera.position.set(x, z + 1.65, -y);
+        camera.lookAt(width_x / 2, 1.2, -length_y / 2);
+        camera.updateMatrixWorld();
+        for (const item of manifest.instances) {
+            if (!added[item.id]) continue;
+            const [x0, y0, z0, x1, y1, z1] = item.authored_bounds_survey;
+            const projected = new Vector3((x0 + x1) / 2, (z0 + z1) / 2, -(y0 + y1) / 2).project(camera);
+            if (projected.z < -1 || projected.z > 1 || Math.abs(projected.x) >= 1 || Math.abs(projected.y) >= 1) continue;
+            await picker.selectOption("");
+            await page.mouse.click(canvas.x + canvas.width * (projected.x + 1) / 2,
+                canvas.y + canvas.height * (1 - projected.y) / 2);
+            if (await picker.inputValue() !== item.id) continue;
+            assert.match(await panel.innerText(), new RegExp(mapping.catalog[item.id]));
+            report.addedMeshSelection = item.id;
+            break;
+        }
+        assert.ok(report.addedMeshSelection, "Actual R5 ray must select a newly mapped logical ID");
     }
     for (const id of ids) {
         await picker.selectOption(id);

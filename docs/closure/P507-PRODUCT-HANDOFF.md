@@ -23,7 +23,7 @@ Shared code cần review khi ghép UI: `apps/web/src/app/roomAsset.ts`, `apps/we
 
 ## Hội tụ với PR #35
 
-PR #35 đưa vào router, AppShell, ViewerPage, P507Stage, hook Digital Twin và Admin UI trên nhánh riêng. Base chung với PR #38 là `ae126f2ca04d0d461c864c6454380fb9e4e1e589`. Kiểm lại imports vào `p507-m5/runtime.ts`, chỗ tạo scene và cấu hình revision của Viewer khi tích hợp. Dùng `p507Package` từ `apps/web/src/app/p507Package.ts` để nối package, room UUID và Catalog. `loadR5(signal)` trả scene đã kiểm, manifest, hash và tập ID. Caller giữ quyền sở hữu scene cho đến khi dispose. Đọc [runbook](WINDOWS-DEMO.md) để khởi động cùng origin rồi lấy `/openapi.json` từ server local đang chạy.
+PR #35 đưa vào router, AppShell, ViewerPage, P507Stage, hook Digital Twin và Admin UI trên nhánh riêng. Base chung với PR #38 là `ae126f2ca04d0d461c864c6454380fb9e4e1e589`. Thay nhánh dùng `loadFrozenP507`, `Navigation` và `reference.records` trong `P507Stage.tsx` bằng `loadR5`, `ChairRoom` và tập ID từ package. Dùng `p507-m5/runtime.ts` cho picking và cleanup chung. Bỏ nút đổi revision trong ViewerPage. Dùng `p507Package` từ `apps/web/src/app/p507Package.ts` để nối package, room UUID và Catalog. `loadR5(signal)` trả scene đã kiểm, manifest, hash và tập ID. Caller giữ quyền sở hữu scene cho đến khi dispose. Đọc [runbook](WINDOWS-DEMO.md) để khởi động cùng origin rồi lấy `/openapi.json` từ server local đang chạy.
 
 Kiểm ghép UI với route cũ có query `revision`, raycast trên asset thật, đăng xuất Admin, lỗi mapping/asset, mất kết nối, gap recovery và SSR/build nếu các nhánh triển khai yêu cầu. Hai nhánh cùng chỉnh ROADMAP/PROJECT_STATUS nên có thể cần ghép ghi chú. Chính sách Visitor/Feedback tiếp tục chờ quyết định, giữ tracking P507 tắt.
 

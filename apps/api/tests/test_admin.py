@@ -20,7 +20,15 @@ from app.database.models import Object, Room
 from app.database.state_models import CurrentState, Outbox, StateHistory
 from app.main import create_app
 from app.modules.admin_auth import COOKIE, hash_password
-from app.modules.p507 import ROOM_ID, ROOT, evidence, object_id, validate_mapping
+from app.modules.p507 import (
+    R5_REVISION,
+    REVISION,
+    ROOM_ID,
+    ROOT,
+    evidence,
+    object_id,
+    validate_mapping,
+)
 from app.modules.state.service import StateConflict, change_state
 
 pytestmark = pytest.mark.postgres
@@ -40,10 +48,10 @@ def live_options():
     return {"admin_enabled": True}
 
 
-def seed(database, *, active=True):
+def seed(database, *, active=True, revision=REVISION):
     password = secrets.token_urlsafe(24)
     with Session(database.engine) as db, db.begin():
-        validate_mapping(db, seed=True)
+        validate_mapping(db, seed=True, revision=revision)
         db.add(
             AdminAccount(
                 username="qa_operator", password_hash=hash_password(password), active=active
@@ -291,7 +299,7 @@ def test_inactive_account_and_throttle(state_database):
 
 def test_admin_real_chrome(live_server):
     database, _, _, _, port = live_server
-    password = seed(database)
+    password = seed(database, revision=R5_REVISION)
     process = subprocess.run(
         ["node", str(ROOT / "apps/web/tests/admin-browser.mjs")],
         cwd=ROOT,
