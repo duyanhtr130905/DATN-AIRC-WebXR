@@ -29,7 +29,7 @@ export async function fetchVerifiedRoomAsset(
     for (;;) {
       const { done, value } = await reader.read()
       if (done) break
-      if (value.length > bytes.length - offset) throw new Error('Room asset size mismatch')
+      if (value.length > bytes.length - offset) throw new Error('Room asset SHA-256/size mismatch')
       bytes.set(value, offset)
       offset += value.length
     }
@@ -37,11 +37,11 @@ export async function fetchVerifiedRoomAsset(
     await reader.cancel().catch(() => {})
     reader.releaseLock()
   }
-  if (offset !== bytes.length) throw new Error('Room asset size mismatch')
+  if (offset !== bytes.length) throw new Error('Room asset SHA-256/size mismatch')
   const digest = await crypto.subtle.digest('SHA-256', bytes)
   signal?.throwIfAborted()
   const hash = Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, '0')).join('')
-  if (hash !== identity.sha256) throw new Error('Room asset digest mismatch')
+  if (hash !== identity.sha256) throw new Error('Room asset SHA-256 digest mismatch')
   return bytes.buffer
 }
 
