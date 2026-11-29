@@ -50,8 +50,7 @@ export function HomePage({ onNavigate }: HomePageProps) {
         <div className="container home-hero-grid">
           <div className="home-hero-copy">
             <div style={{ display: "flex", alignItems: "center", gap: "8px", flexWrap: "wrap" }}>
-              <span className="badge badge-info">Nền tảng tham quan AIRC</span>
-              <span className="badge badge-warn">Provisional · Dữ liệu Synthetic</span>
+              <span className="badge badge-info">Nền tảng tham quan AIRC · P507</span>
             </div>
 
             <h1>Khám phá không gian nghiên cứu AIRC trên nền tảng Web3D &amp; WebXR</h1>
@@ -97,10 +96,10 @@ export function HomePage({ onNavigate }: HomePageProps) {
             </div>
 
             {summary.status === "error" && (
-              <div className="notice-bar" role="status">
+              <div className="notice-bar info" role="status">
                 <span>
-                  Backend Catalog chưa sẵn sàng ({summary.errorMessage}). Bạn vẫn có thể mở cảnh 3D
-                  P507 cục bộ từ thư mục asset đã chuẩn bị.
+                  Đang dùng chế độ xem 3D cục bộ — máy chủ Catalog chưa kết nối. Bạn vẫn có thể mở
+                  trực tiếp phòng P507 R4 hoặc R5 Compact.
                 </span>
               </div>
             )}
@@ -138,7 +137,7 @@ export function HomePage({ onNavigate }: HomePageProps) {
               <strong style={{ color: "var(--ink-primary)" }}>
                 Sơ đồ định hướng phòng P507
               </strong>
-              <span className="badge badge-neutral">Minh họa kiến trúc (Synthetic)</span>
+              <span className="badge badge-neutral">4 phân khu tương tác</span>
             </div>
 
             <div className="schematic-zones" role="group" aria-label="Chọn khu vực khám phá nhanh">

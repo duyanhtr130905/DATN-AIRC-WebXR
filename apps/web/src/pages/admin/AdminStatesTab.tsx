@@ -1,12 +1,14 @@
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
-import { RefreshCw } from "lucide-react";
+import { Globe, Lock, RefreshCw } from "lucide-react";
 import {
   adminErrorMessage,
+  adminFetchPublicStates,
   adminSaveState,
   AdminRequestError,
   type AdminCatalogObject,
   type AdminProvenanceValue,
   type AdminTwinState,
+  type PublicTwinState,
 } from "../../api/admin.ts";
 import { EquipmentStatusBadge, RoomScheduleBadge } from "../../components/StatusBadge.tsx";
 import { useToast } from "../../components/ToastRegion.tsx";
@@ -43,14 +45,32 @@ export function AdminStatesTab({
 
   const activeObjects = useMemo(() => objects.filter((o) => !o.archived), [objects]);
   const [selectedObjId, setSelectedObjId] = useState<string>(activeObjects[0]?.id ?? "");
+  const [publicStates, setPublicStates] = useState<PublicTwinState[]>([]);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    adminFetchPublicStates(P507_ROOM_ID, controller.signal).then((rows) => {
+      if (!controller.signal.aborted) setPublicStates(rows);
+    });
+    return () => controller.abort();
+  }, [states]);
 
   const roomSchedule = states.find(
+    (s) => s.target_id === P507_ROOM_ID && s.state_type === "room_schedule",
+  );
+  const publicRoomSchedule = publicStates.find(
     (s) => s.target_id === P507_ROOM_ID && s.state_type === "room_schedule",
   );
   const eqState = states.find(
     (s) => s.target_id === selectedObjId && s.state_type === "equipment_status",
   );
+  const publicEqState = publicStates.find(
+    (s) => s.target_id === selectedObjId && s.state_type === "equipment_status",
+  );
   const exState = states.find(
+    (s) => s.target_id === selectedObjId && s.state_type === "exhibit_info",
+  );
+  const publicExState = publicStates.find(
     (s) => s.target_id === selectedObjId && s.state_type === "exhibit_info",
   );
 
@@ -300,12 +320,23 @@ export function AdminStatesTab({
 
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: "20px" }}>
-      <div className="notice-bar info">
-        <div>
-          <strong>Đồng bộ ghi Private Admin (PostgreSQL + expected_version):</strong> Dữ liệu ghi ở
-          đây thuộc luồng riêng tư Admin (<code>audience=&quot;admin&quot;</code>), có kiểm tra
-          phiên bản lạc quan để phát hiện xung đột <code>409 Conflict</code>.
+      <div className="notice-bar info" style={{ justifyContent: "space-between", alignItems: "center", flexWrap: "wrap" }}>
+        <div style={{ flex: "1 1 320px" }}>
+          <strong>Ranh giới Private Admin → Public Viewer:</strong> Mọi thao tác lưu tại đây ghi vào
+          kênh riêng tư (<code>audience=&quot;admin&quot;</code>) và <strong>không tự động công bố</strong>{" "}
+          sang Viewer công khai (<code>audience=&quot;public&quot;</code>).
         </div>
+        <button
+          type="button"
+          className="btn btn-secondary btn-sm"
+          disabled
+          aria-disabled="true"
+          data-testid="publish-contract-blocked"
+          title="Chờ hợp đồng publish chính thức từ backend để duyệt bản Admin sang kênh công khai"
+        >
+          <Lock size={14} aria-hidden="true" />
+          <span>Công bố ra Viewer (Chờ contract)</span>
+        </button>
       </div>
 
       {/* 1. Room Schedule */}
@@ -322,7 +353,31 @@ export function AdminStatesTab({
           </div>
           <div style={{ display: "flex", alignItems: "center", gap: "8px", flexWrap: "wrap" }}>
             {schedDirty && <span className="badge badge-warn">Chưa lưu</span>}
+            <span className="badge badge-neutral" data-testid="sched-visibility-status">
+              <Lock size={12} aria-hidden="true" />
+              {publicRoomSchedule ? "Public: đã có bản synthetic" : "Chưa công bố công khai"}
+            </span>
             <RoomScheduleBadge status={roomSchedule?.value.status} />
+          </div>
+        </div>
+
+        <div
+          className="panel-subtle"
+          style={{ padding: "10px 12px", marginBottom: "12px", fontSize: "0.8rem", display: "flex", justifyContent: "space-between", gap: "10px", flexWrap: "wrap" }}
+          data-testid="sched-boundary-summary"
+        >
+          <div>
+            <strong>Admin Private:</strong>{" "}
+            {roomSchedule
+              ? `v${roomSchedule.version} · ${roomSchedule.value.status} (${roomSchedule.provenance})`
+              : "Chưa có bản ghi Admin"}
+          </div>
+          <div style={{ color: "var(--ink-secondary)" }}>
+            <Globe size={13} aria-hidden="true" style={{ verticalAlign: "-2px", marginRight: 4 }} />
+            <strong>Public Viewer:</strong>{" "}
+            {publicRoomSchedule
+              ? `v${publicRoomSchedule.version} · ${publicRoomSchedule.value.status} · "${publicRoomSchedule.value.activity}" (${publicRoomSchedule.source_kind})`
+              : "Chưa công bố (không tự lấy từ Admin)"}
           </div>
         </div>
 
@@ -558,7 +613,10 @@ export function AdminStatesTab({
               </div>
 
               <span className="field-hint tabular">
-                Bản gốc: v{eqBaseVersion} · Máy chủ: v{eqState?.version ?? 0}
+                Admin Private: v{eqBaseVersion} · Máy chủ: v{eqState?.version ?? 0} · Public Viewer:{" "}
+                {publicEqState
+                  ? `v${publicEqState.version} (${publicEqState.value.status})`
+                  : "Chưa công bố"}
               </span>
 
               {eqError && (
@@ -674,7 +732,10 @@ export function AdminStatesTab({
               </div>
 
               <span className="field-hint tabular">
-                Bản gốc: v{exBaseVersion} · Máy chủ: v{exState?.version ?? 0}
+                Admin Private: v{exBaseVersion} · Máy chủ: v{exState?.version ?? 0} · Public Viewer:{" "}
+                {publicExState
+                  ? `v${publicExState.version} ("${publicExState.value.title}")`
+                  : "Chưa công bố"}
               </span>
 
               {exError && (

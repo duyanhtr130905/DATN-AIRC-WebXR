@@ -1,10 +1,16 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { CatalogError, readObjects, readRooms, readStates } from "../../api/catalog.ts";
+import type { LiveConnectionState } from "../../components/StatusBadge.tsx";
 import type { CatalogObject, Room, TwinState } from "../live/contracts.ts";
 import { subscribe } from "../realtime/client.ts";
 import type { Replica } from "../realtime/reducer.ts";
-import { P507_EVIDENCE_REF, P507_ROOM_CODE, P507_ROOM_ID, R4_UUID_TO_LOGICAL } from "./catalogMetadata.ts";
-import type { LiveConnectionState } from "../../components/StatusBadge.tsx";
+import { P507_ROOM_CODE, P507_ROOM_ID } from "./catalogMetadata.ts";
+import {
+  reconcileP507CatalogRows,
+  resolveLogicalMapping,
+  type MappingResolution,
+  type ReconciledCatalog,
+} from "./mappingAdapter.ts";
 
 export interface P507DigitalTwinState {
   phase: "loading" | "ready" | "unseeded" | "offline";
@@ -13,6 +19,8 @@ export interface P507DigitalTwinState {
   rooms: Room[];
   p507Room: Room | null;
   objectsByLogicalId: Map<string, CatalogObject>;
+  reconciledCatalog: ReconciledCatalog | null;
+  resolveMapping: (logicalId: string) => MappingResolution;
   replica: Replica | null;
   roomSchedule: TwinState | null;
   statesByLogicalId: Map<string, TwinState[]>;
@@ -21,13 +29,13 @@ export interface P507DigitalTwinState {
 
 function describeCatalogError(error: unknown): string {
   if (error instanceof CatalogError) {
-    if (error.kind === "unavailable") return "Database/backend chưa sẵn sàng (503).";
+    if (error.kind === "unavailable") return "Cơ sở dữ liệu hoặc dịch vụ Catalog chưa sẵn sàng.";
     if (error.kind === "network" || error.kind === "timeout") {
-      return "Backend không khả dụng hoặc quá thời gian chờ.";
+      return "Máy chủ backend chưa kết nối hoặc quá thời gian phản hồi.";
     }
     if (error.kind === "not_found") return "Không tìm thấy phòng P507 trong Catalog công khai.";
   }
-  return "Phản hồi Catalog không hợp lệ; không sử dụng dữ liệu sai hợp đồng.";
+  return "Phản hồi Catalog không khớp hợp đồng; giữ chế độ xem 3D cục bộ.";
 }
 
 export function useP507DigitalTwin(): P507DigitalTwinState {
@@ -36,7 +44,7 @@ export function useP507DigitalTwin(): P507DigitalTwinState {
   const [errorMessage, setErrorMessage] = useState("");
   const [rooms, setRooms] = useState<Room[]>([]);
   const [p507Room, setP507Room] = useState<Room | null>(null);
-  const [objectsByLogicalId, setObjectsByLogicalId] = useState<Map<string, CatalogObject>>(() => new Map());
+  const [reconciledCatalog, setReconciledCatalog] = useState<ReconciledCatalog | null>(null);
   const [replica, setReplica] = useState<Replica | null>(null);
 
   const reload = useCallback(() => {
@@ -49,7 +57,7 @@ export function useP507DigitalTwin(): P507DigitalTwinState {
     setPhase("loading");
     setErrorMessage("");
     setP507Room(null);
-    setObjectsByLogicalId(new Map());
+    setReconciledCatalog(null);
     setReplica(null);
 
     readRooms(controller.signal)
@@ -64,24 +72,12 @@ export function useP507DigitalTwin(): P507DigitalTwinState {
         setP507Room(found);
         const rows = await readObjects(P507_ROOM_ID, controller.signal);
         if (!active) return;
-        const mapped = new Map<string, CatalogObject>();
-        for (const obj of rows) {
-          const logical = R4_UUID_TO_LOGICAL[obj.id];
-          if (
-            !logical ||
-            mapped.has(logical) ||
-            obj.room_id !== P507_ROOM_ID ||
-            obj.source_kind !== "synthetic" ||
-            obj.metadata.description !== P507_EVIDENCE_REF
-          ) {
-            throw new Error("P507 Catalog mapping conflict");
-          }
-          mapped.set(logical, obj);
+        if (rows.length === 0) {
+          setPhase("unseeded");
+          return;
         }
-        if (mapped.size !== Object.keys(R4_UUID_TO_LOGICAL).length) {
-          throw new Error("P507 Catalog mapping incomplete");
-        }
-        setObjectsByLogicalId(mapped);
+        const reconciled = reconcileP507CatalogRows(rows);
+        setReconciledCatalog(reconciled);
         setPhase("ready");
       })
       .catch((error) => {
@@ -95,6 +91,11 @@ export function useP507DigitalTwin(): P507DigitalTwinState {
       controller.abort();
     };
   }, [revision]);
+
+  const objectsByLogicalId = useMemo(
+    () => reconciledCatalog?.objectsByLogicalId ?? new Map<string, CatalogObject>(),
+    [reconciledCatalog],
+  );
 
   useEffect(() => {
     if (phase !== "ready" || objectsByLogicalId.size === 0) return;
@@ -120,7 +121,7 @@ export function useP507DigitalTwin(): P507DigitalTwinState {
       if (s.target_kind === "room" && s.target_id === P507_ROOM_ID && s.state_type === "room_schedule") {
         schedule = s;
       } else if (s.target_kind === "object") {
-        const logical = R4_UUID_TO_LOGICAL[s.target_id];
+        const logical = reconciledCatalog?.uuidToLogicalId.get(s.target_id);
         if (!logical) continue;
         const list = byLogical.get(logical) ?? [];
         list.push(s);
@@ -128,20 +129,43 @@ export function useP507DigitalTwin(): P507DigitalTwinState {
       }
     }
     return { roomSchedule: schedule, statesByLogicalId: byLogical };
-  }, [scopedReplica]);
+  }, [scopedReplica, reconciledCatalog]);
 
-  return {
-    phase,
-    connectionStatus,
-    errorMessage,
-    rooms,
-    p507Room,
-    objectsByLogicalId,
-    replica: scopedReplica,
-    roomSchedule,
-    statesByLogicalId,
-    reload,
-  };
+  const resolveMapping = useCallback(
+    (logicalId: string) => resolveLogicalMapping(logicalId, reconciledCatalog),
+    [reconciledCatalog],
+  );
+
+  return useMemo(
+    () => ({
+      phase,
+      connectionStatus,
+      errorMessage,
+      rooms,
+      p507Room,
+      objectsByLogicalId,
+      reconciledCatalog,
+      resolveMapping,
+      replica: scopedReplica,
+      roomSchedule,
+      statesByLogicalId,
+      reload,
+    }),
+    [
+      phase,
+      connectionStatus,
+      errorMessage,
+      rooms,
+      p507Room,
+      objectsByLogicalId,
+      reconciledCatalog,
+      resolveMapping,
+      scopedReplica,
+      roomSchedule,
+      statesByLogicalId,
+      reload,
+    ],
+  );
 }
 
 export interface SpacesSummaryState {

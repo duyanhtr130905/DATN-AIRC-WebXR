@@ -38,6 +38,7 @@ import {
 } from "../features/p507/catalogMetadata.ts";
 import { formatTimestampVi } from "../features/p507/timeFormat.ts";
 import { navigateTo } from "../hooks/useRouter.ts";
+import { AdminFeedbackTab } from "./admin/AdminFeedbackTab.tsx";
 import { AdminHistoryTab } from "./admin/AdminHistoryTab.tsx";
 import { AdminSessionsTab } from "./admin/AdminSessionsTab.tsx";
 import { AdminStatesTab } from "./admin/AdminStatesTab.tsx";
@@ -563,6 +564,13 @@ function AdminWorkspace({
 
         {activeTab === "overview" && (
           <div style={{ display: "flex", flexDirection: "column", gap: "20px" }}>
+            <div className="notice-bar info" data-testid="admin-private-boundary">
+              <div>
+                <strong>Kênh dữ liệu nội bộ Admin (audience=&quot;admin&quot;):</strong> Thay đổi tại
+                Admin được lưu vào PostgreSQL riêng tư và kiểm tra lịch sử phiên bản. Dữ liệu chỉ
+                xuất hiện trên Viewer công khai khi có hợp đồng công bố hợp lệ.
+              </div>
+            </div>
             <div className="kpi-strip">
               <div className="kpi-box">
                 <span style={{ fontSize: "0.8rem", color: "var(--ink-muted)", fontWeight: 600 }}>Không gian AIRC</span>
@@ -1033,21 +1041,7 @@ function AdminWorkspace({
           <AdminSessionsTab csrf={account.csrf} onAuthExpired={onSignedOut} />
         )}
 
-        {activeTab === "feedback" && (
-          <div style={{ display: "flex", flexDirection: "column", gap: "14px" }}>
-            <h2>Câu hỏi &amp; Phản hồi từ người tham quan</h2>
-            <div className="notice-bar" role="status" data-testid="admin-feedback-blocker">
-              <MessageSquare size={16} aria-hidden="true" style={{ flexShrink: 0, marginTop: 2 }} />
-              <div>
-                <strong>Chức năng quản lý Câu hỏi / Phản hồi đang chờ tích hợp backend:</strong>{" "}
-                <code>apps/api</code> hiện chưa có bảng dữ liệu và các route{" "}
-                <code>GET/PATCH /api/v1/admin/feedback</code>. Hợp đồng đề xuất (kèm{" "}
-                <code>session_id: UUID | null</code> và <code>session_context</code>) đã được bàn
-                giao cho lượt phát triển backend tiếp theo.
-              </div>
-            </div>
-          </div>
-        )}
+        {activeTab === "feedback" && <AdminFeedbackTab />}
       </section>
 
       <ConfirmDialog

@@ -15,8 +15,6 @@ import {
   HelpCircle,
   Info,
   Layers,
-  Lock,
-  MessageSquare,
   Minimize,
   PanelLeftClose,
   PanelLeftOpen,
@@ -35,19 +33,27 @@ import {
   SyncStatusBadge,
 } from "../components/StatusBadge.tsx";
 import { useToast } from "../components/ToastRegion.tsx";
+import { VisitorFeedbackPanel } from "../components/VisitorFeedbackPanel.tsx";
+import { VisitorSessionPanel } from "../components/VisitorSessionPanel.tsx";
 import {
   categorizeLogicalId,
-  catalogUuidForLogical,
   describeLogicalId,
   isNewR5UnmappedId,
-  P507_MAPPING_REVISION,
   P507_ROOM_CODE,
   R4_LOGICAL_TO_UUID,
   UNPLACED_R4_IDS,
   type ObjectCategory,
 } from "../features/p507/catalogMetadata.ts";
+import type { MappingResolution } from "../features/p507/mappingAdapter.ts";
 import { formatObservationAgeVi, formatTimestampVi } from "../features/p507/timeFormat.ts";
 import { useP507DigitalTwin } from "../features/p507/useP507DigitalTwin.ts";
+import {
+  DEFAULT_FEEDBACK_BLOCKED_REASON,
+  DEFAULT_SESSION_BLOCKED_REASON,
+  probeP507VisitorCapabilities,
+  type P507SessionCapabilities,
+  type P507ViewedObjectEntry,
+} from "../features/visitor/p507SessionAdapter.ts";
 import { useVisitor } from "../features/visitor/useVisitor.ts";
 import { useFocusTrap } from "../hooks/useFocusTrap.ts";
 import { navigateTo } from "../hooks/useRouter.ts";
@@ -79,10 +85,22 @@ interface ViewerObjectEntry {
   logicalId: string;
   label: string;
   category: ObjectCategory;
+  mapping: MappingResolution;
   catalogUuid: string | null;
   mappedInCatalog: boolean;
   isNewR5: boolean;
 }
+
+const MAPPING_BADGE_INFO: Record<
+  MappingResolution["status"],
+  { label: string; className: string; testId?: string }
+> = {
+  verified_mapped: { label: "Đã ánh xạ Catalog", className: "badge-ok" },
+  provisional_extension: { label: "Ánh xạ dự kiến", className: "badge-info" },
+  r5_unmapped: { label: "Chưa ánh xạ Catalog", className: "badge-warn", testId: "unmapped-r5-badge" },
+  archived: { label: "Đã lưu trữ", className: "badge-neutral" },
+  unmapped: { label: "Chưa ánh xạ", className: "badge-neutral" },
+};
 
 export function ViewerPage({ search, onNavigate }: ViewerPageProps) {
   const { pushToast } = useToast();
@@ -111,6 +129,16 @@ export function ViewerPage({ search, onNavigate }: ViewerPageProps) {
   const [helpOpen, setHelpOpen] = useState(false);
   const [xrInfoOpen, setXrInfoOpen] = useState(false);
   const [nowMs, setNowMs] = useState(() => Date.now());
+  const [viewedObjects, setViewedObjects] = useState<P507ViewedObjectEntry[]>([]);
+  const [visitorCaps, setVisitorCaps] = useState<P507SessionCapabilities>({
+    status: "checking",
+    apiEnabled: false,
+    scope: null,
+    p507SessionSupported: false,
+    feedbackSupported: false,
+    sessionBlockedReason: DEFAULT_SESSION_BLOCKED_REASON,
+    feedbackBlockedReason: DEFAULT_FEEDBACK_BLOCKED_REASON,
+  });
 
   const stageRef = useRef<HTMLDivElement>(null);
   const helpModalRef = useRef<HTMLDivElement>(null);
@@ -125,19 +153,33 @@ export function ViewerPage({ search, onNavigate }: ViewerPageProps) {
   const visitor = useVisitor();
 
   useEffect(() => {
+    const controller = new AbortController();
+    probeP507VisitorCapabilities(controller.signal).then((caps) => {
+      if (!controller.signal.aborted) setVisitorCaps(caps);
+    });
+    return () => controller.abort();
+  }, []);
+
+  useEffect(() => {
     const t = window.setInterval(() => setNowMs(Date.now()), 10_000);
     return () => window.clearInterval(t);
   }, []);
 
   useEffect(() => {
+    setRenderCalls(0);
+    setBlockedReason(null);
     setChairMessage("");
-  }, [selectedId, isR5]);
+    setRendererReady(false);
+    setMappingFilter("all");
+  }, [isR5]);
+
+  useEffect(() => {
+    setChairMessage("");
+  }, [selectedId]);
 
   useEffect(() => {
     const qObj = params.get("obj");
-    if (qObj) {
-      setSelectedId(qObj);
-    }
+    setSelectedId(qObj || null);
   }, [params]);
 
   useEffect(() => {
@@ -153,23 +195,25 @@ export function ViewerPage({ search, onNavigate }: ViewerPageProps) {
     return () => document.removeEventListener("fullscreenchange", onFsChange);
   }, []);
 
+  const { resolveMapping, objectsByLogicalId } = twin;
   const allEntries = useMemo<ViewerObjectEntry[]>(() => {
     const idSource = runtime.ids
       ? Array.from(runtime.ids)
       : Object.keys(R4_LOGICAL_TO_UUID);
     return idSource.sort().map((logicalId) => {
-      const uuid = catalogUuidForLogical(logicalId);
-      const apiObj = twin.objectsByLogicalId.get(logicalId);
+      const mapping = resolveMapping(logicalId);
+      const apiObj = mapping.catalogObject ?? objectsByLogicalId.get(logicalId);
       return {
         logicalId,
         label: apiObj?.metadata.label?.trim() || describeLogicalId(logicalId),
         category: categorizeLogicalId(logicalId),
-        catalogUuid: apiObj?.id ?? uuid,
-        mappedInCatalog: Boolean(uuid),
+        mapping,
+        catalogUuid: mapping.catalogUuid,
+        mappedInCatalog: mapping.catalogUuid !== null && mapping.status !== "archived",
         isNewR5: isNewR5UnmappedId(logicalId),
       };
     });
-  }, [runtime.ids, twin.objectsByLogicalId]);
+  }, [runtime.ids, resolveMapping, objectsByLogicalId]);
 
   const filteredEntries = useMemo(() => {
     const q = objQuery.trim().toLowerCase();
@@ -206,11 +250,39 @@ export function ViewerPage({ search, onNavigate }: ViewerPageProps) {
   );
 
   const selectedEntry = allEntries.find((e) => e.logicalId === selectedId) ?? null;
+  const invalidSelectionId =
+    selectedId && runtime.ids && !selectedEntry ? selectedId : null;
   const selectedManifestDetail = selectedId ? runtime.details.get(selectedId) : undefined;
   const selectedTwinStates = selectedId ? twin.statesByLogicalId.get(selectedId) ?? [] : [];
   const selectedEquipState = selectedTwinStates.find((s) => s.state_type === "equipment_status");
   const selectedExhibitState = selectedTwinStates.find((s) => s.state_type === "exhibit_info");
   const selectedCatalogObj = selectedId ? twin.objectsByLogicalId.get(selectedId) : undefined;
+
+  const selectedLogical = selectedEntry?.logicalId ?? null;
+  const selectedLabel = selectedEntry?.label ?? null;
+
+  useEffect(() => {
+    if (!selectedLogical || !selectedLabel) return;
+    setViewedObjects((prev) => {
+      const existing = prev.find((item) => item.logicalId === selectedLogical);
+      if (existing) {
+        return prev.map((item) =>
+          item.logicalId === selectedLogical
+            ? { ...item, viewCount: item.viewCount + 1 }
+            : item,
+        );
+      }
+      return [
+        {
+          logicalId: selectedLogical,
+          label: selectedLabel,
+          firstViewedAt: new Date().toISOString(),
+          viewCount: 1,
+        },
+        ...prev,
+      ];
+    });
+  }, [selectedLogical, selectedLabel]);
 
   const scheduleVal = twin.roomSchedule?.value as
     | { status?: string; activity?: string }
@@ -231,8 +303,15 @@ export function ViewerPage({ search, onNavigate }: ViewerPageProps) {
 
   const buildRevisionHref = (rev: "r4" | "r5") => {
     const next = new URLSearchParams(search);
-    if (rev === "r5") next.set("revision", "r5");
-    else next.delete("revision");
+    if (rev === "r5") {
+      next.set("revision", "r5");
+    } else {
+      next.delete("revision");
+      const currentObj = next.get("obj");
+      if (currentObj && !frozenR4Ids.has(currentObj)) {
+        next.delete("obj");
+      }
+    }
     const q = next.toString();
     return `/visit/p507${q ? `?${q}` : ""}`;
   };
@@ -509,13 +588,17 @@ export function ViewerPage({ search, onNavigate }: ViewerPageProps) {
                           if (window.innerWidth <= 900) setMobilePane("inspector");
                         }}
                       >
-                        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "6px" }}>
-                          <span className="mono" style={{ fontSize: "0.73rem", color: "var(--accent-primary)", fontWeight: 700 }}>
-                            {entry.logicalId}
+                        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: "6px" }}>
+                          <span style={{ fontSize: "0.86rem", fontWeight: 600, color: "var(--ink-primary)", lineHeight: 1.3 }}>
+                            {entry.label}
                           </span>
-                          {entry.isNewR5 ? (
-                            <span className="badge badge-warn" style={{ fontSize: "0.66rem", padding: "1px 6px" }}>
-                              R5 chưa ánh xạ
+                          {entry.mapping.status === "r5_unmapped" ? (
+                            <span className="badge badge-warn" style={{ fontSize: "0.66rem", padding: "1px 6px", flexShrink: 0 }}>
+                              R5 mới
+                            </span>
+                          ) : entry.mapping.status === "archived" ? (
+                            <span className="badge badge-neutral" style={{ fontSize: "0.66rem", padding: "1px 6px", flexShrink: 0 }}>
+                              Lưu trữ
                             </span>
                           ) : eq ? (
                             <span
@@ -526,14 +609,14 @@ export function ViewerPage({ search, onNavigate }: ViewerPageProps) {
                                     ? "badge-warn"
                                     : "badge-danger"
                               }`}
-                              style={{ fontSize: "0.68rem", padding: "1px 6px" }}
+                              style={{ fontSize: "0.68rem", padding: "1px 6px", flexShrink: 0 }}
                             >
                               {eq.value.status}
                             </span>
                           ) : null}
                         </div>
-                        <span style={{ fontSize: "0.86rem", fontWeight: 600, color: "var(--ink-primary)" }}>
-                          {entry.label}
+                        <span className="mono" style={{ fontSize: "0.71rem", color: "var(--ink-muted)" }}>
+                          {entry.logicalId}
                         </span>
                       </button>
                     );
@@ -552,24 +635,28 @@ export function ViewerPage({ search, onNavigate }: ViewerPageProps) {
           data-render-calls={renderCalls}
         >
           <div className="stage-hud-top">
-            <div className="stage-pill">
-              <Compass size={14} aria-hidden="true" />
-              <span>
-                {runtime.revision} · {runtime.dimensionsLabel} m · {isR5 ? "PROPOSAL" : "PROVISIONAL"}
-              </span>
-            </div>
+            {runtime.asset ? (
+              <div
+                className="stage-pill"
+                data-testid="asset-status"
+                data-result="E0_SCENE_PASS"
+                data-sha={runtime.asset.hash}
+              >
+                <Compass size={14} aria-hidden="true" />
+                <span>
+                  P507 · {runtime.revision} · {runtime.dimensionsLabel} m
+                </span>
+              </div>
+            ) : (
+              <div className="stage-pill">
+                <Compass size={14} aria-hidden="true" />
+                <span>
+                  P507 · {runtime.revision} · {runtime.dimensionsLabel} m
+                </span>
+              </div>
+            )}
 
             <div style={{ display: "flex", gap: "6px", flexWrap: "wrap" }}>
-              {runtime.asset && (
-                <div
-                  className="stage-pill mono"
-                  data-testid="asset-status"
-                  data-result="E0_SCENE_PASS"
-                  data-sha={runtime.asset.hash}
-                >
-                  E0 PASS · {runtime.asset.geometry.placedIDs} IDs
-                </div>
-              )}
               {selectedId && (
                 <div className="stage-pill mono" data-testid="hud-selected-object">
                   {selectedId}
@@ -901,14 +988,14 @@ export function ViewerPage({ search, onNavigate }: ViewerPageProps) {
                   style={{ display: "flex", flexDirection: "column", gap: "14px" }}
                 >
                   <section className="panel-subtle" style={{ padding: "12px" }} aria-label="Lịch phòng P507">
-                    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "8px", marginBottom: "4px" }}>
-                      <strong style={{ fontSize: "0.84rem" }}>Lịch phòng {P507_ROOM_CODE}</strong>
+                    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "8px", marginBottom: "4px", flexWrap: "wrap" }}>
+                      <strong style={{ fontSize: "0.84rem" }}>Lịch phòng P507</strong>
                       <RoomScheduleBadge status={scheduleVal?.status} />
                     </div>
                     <p style={{ fontSize: "0.84rem", color: "var(--ink-primary)" }} data-testid="viewer-room-activity">
                       {scheduleVal?.activity ??
                         (twin.phase === "ready"
-                          ? "Chưa có bản ghi lịch phòng công khai từ API."
+                          ? "Chưa có bản ghi lịch phòng công khai từ API (dữ liệu nội bộ Admin không tự công bố)."
                           : twin.phase === "unseeded"
                             ? "Backend đang chạy nhưng chưa seed dữ liệu P507."
                             : "Chưa kết nối Catalog/State API (chế độ xem 3D cục bộ).")}
@@ -926,7 +1013,22 @@ export function ViewerPage({ search, onNavigate }: ViewerPageProps) {
                     )}
                   </section>
 
-                  {!selectedEntry ? (
+                  {invalidSelectionId ? (
+                    <div className="notice-bar" role="status" data-testid="invalid-object-notice" style={{ flexDirection: "column", gap: "8px" }}>
+                      <div>
+                        <strong>Không tìm thấy đối tượng <code>{invalidSelectionId}</code></strong>{" "}
+                        trong phiên bản mô hình {runtime.revision}. Có thể ID không hợp lệ hoặc chỉ tồn tại ở phiên bản khác.
+                      </div>
+                      <button
+                        type="button"
+                        className="btn btn-secondary btn-sm"
+                        style={{ alignSelf: "flex-start" }}
+                        onClick={() => selectLogicalId(null)}
+                      >
+                        Xóa lựa chọn
+                      </button>
+                    </div>
+                  ) : !selectedEntry ? (
                     <div className="panel-subtle" style={{ padding: "14px", fontSize: "0.86rem" }}>
                       <p>
                         Chọn một đối tượng trên cảnh 3D (nhấp chuột hoặc nhấn Enter tại tâm ngắm)
@@ -940,35 +1042,52 @@ export function ViewerPage({ search, onNavigate }: ViewerPageProps) {
                     <div style={{ display: "flex", flexDirection: "column", gap: "12px" }}>
                       <div>
                         <div style={{ display: "flex", alignItems: "center", gap: "6px", flexWrap: "wrap", marginBottom: "6px" }}>
-                          <span className="badge badge-info">
-                            {selectedEntry.isNewR5 ? "R5 Proposal" : "Synthetic / Provisional"}
+                          <span
+                            className={`badge ${MAPPING_BADGE_INFO[selectedEntry.mapping.status].className}`}
+                            data-testid={MAPPING_BADGE_INFO[selectedEntry.mapping.status].testId ?? "inspector-mapping-badge"}
+                          >
+                            {MAPPING_BADGE_INFO[selectedEntry.mapping.status].label}
                           </span>
-                          {selectedEntry.mappedInCatalog ? (
-                            <span className="badge badge-ok">Đã ánh xạ Catalog</span>
-                          ) : (
-                            <span className="badge badge-warn" data-testid="unmapped-r5-badge">
-                              Chưa ánh xạ Catalog
-                            </span>
-                          )}
+                          <span className="badge badge-info">
+                            {selectedEntry.isNewR5 ? "R5 Proposal" : "Provisional · Synthetic"}
+                          </span>
                           {wsStale && <span className="badge badge-warn">STALE</span>}
                         </div>
 
                         <h2 style={{ fontSize: "1.12rem" }} data-testid="inspector-object-name">
                           {selectedEntry.label}
                         </h2>
-                        <p className="mono" style={{ fontSize: "0.78rem", color: "var(--ink-muted)", marginTop: "4px" }} data-testid="inspector-logical-id">
+                        <p className="mono" style={{ fontSize: "0.76rem", color: "var(--ink-muted)", marginTop: "4px" }} data-testid="inspector-logical-id">
                           {selectedEntry.logicalId}
                         </p>
                       </div>
 
-                      {selectedEntry.isNewR5 && (
+                      {selectedEntry.mapping.status === "r5_unmapped" && (
                         <div className="notice-bar" role="status" data-testid="unmapped-r5-notice">
                           <Layers size={16} aria-hidden="true" style={{ flexShrink: 0, marginTop: 2 }} />
                           <div style={{ fontSize: "0.82rem" }}>
                             <strong>Đối tượng mới của đề xuất R5 (chưa ánh xạ Catalog):</strong>{" "}
                             ID <code>{selectedEntry.logicalId}</code> chưa có UUID trong mapping{" "}
-                            <code>{P507_MAPPING_REVISION}</code> và chưa có trạng thái trong backend.
-                            Không tự sinh UUID production trên giao diện.
+                            <code>{twin.reconciledCatalog?.revision ?? selectedEntry.mapping.revision}</code> và
+                            chưa có trạng thái máy chủ.
+                          </div>
+                        </div>
+                      )}
+
+                      {selectedEntry.mapping.status === "provisional_extension" && (
+                        <div className="notice-bar info" role="status" data-testid="provisional-mapping-notice">
+                          <Layers size={16} aria-hidden="true" style={{ flexShrink: 0, marginTop: 2 }} />
+                          <div style={{ fontSize: "0.82rem" }}>
+                            <strong>Mapping dự kiến ({selectedEntry.mapping.revision}):</strong>{" "}
+                            Đã nhận diện UUID mở rộng từ Catalog công khai, đang chờ hợp đồng R5 chính thức.
+                          </div>
+                        </div>
+                      )}
+
+                      {selectedEntry.mapping.status === "archived" && (
+                        <div className="notice-bar" role="status" data-testid="archived-mapping-notice">
+                          <div style={{ fontSize: "0.82rem" }}>
+                            <strong>Đối tượng đã lưu trữ:</strong> Hồ sơ được giữ lại để đối chiếu lịch sử và không còn trạng thái hoạt động mới.
                           </div>
                         </div>
                       )}
@@ -1015,32 +1134,34 @@ export function ViewerPage({ search, onNavigate }: ViewerPageProps) {
 
                       <div className="panel-subtle" style={{ padding: "10px 12px" }} data-testid="inspector-equipment-status">
                         <div style={{ fontSize: "0.76rem", fontWeight: 600, color: "var(--ink-muted)", marginBottom: "6px" }}>
-                          Tình trạng thiết bị
+                          Tình trạng thiết bị (Công khai)
                         </div>
-                        {selectedEntry.isNewR5 ? (
+                        {selectedEntry.mapping.status === "r5_unmapped" || selectedEntry.mapping.status === "unmapped" ? (
                           <span style={{ fontSize: "0.83rem", color: "var(--ink-muted)" }}>
                             Chưa khả dụng (chưa ánh xạ Catalog UUID).
                           </span>
-                        ) : (
+                        ) : selectedEquipState ? (
                           <>
-                            <EquipmentStatusBadge status={selectedEquipState?.value.status} />
-                            {selectedEquipState && (
-                              <div style={{ fontSize: "0.76rem", color: "var(--ink-muted)", marginTop: "6px" }}>
-                                v{selectedEquipState.version} · {selectedEquipState.source_kind} ·{" "}
-                                {formatObservationAgeVi(
-                                  selectedEquipState.source_observed_at,
-                                  nowMs,
-                                  selectedEquipState.committed_at,
-                                )}
-                              </div>
-                            )}
+                            <EquipmentStatusBadge status={selectedEquipState.value.status} />
+                            <div style={{ fontSize: "0.76rem", color: "var(--ink-muted)", marginTop: "6px" }}>
+                              v{selectedEquipState.version} · {selectedEquipState.source_kind} ·{" "}
+                              {formatObservationAgeVi(
+                                selectedEquipState.source_observed_at,
+                                nowMs,
+                                selectedEquipState.committed_at,
+                              )}
+                            </div>
                           </>
+                        ) : (
+                          <span style={{ fontSize: "0.83rem", color: "var(--ink-muted)" }}>
+                            Chưa có trạng thái công khai từ máy chủ (kênh nội bộ Admin tách riêng).
+                          </span>
                         )}
                       </div>
 
                       <div className="panel-subtle" style={{ padding: "10px 12px" }} data-testid="inspector-exhibit-info">
                         <div style={{ fontSize: "0.76rem", fontWeight: 600, color: "var(--ink-muted)", marginBottom: "4px" }}>
-                          Thông tin trưng bày
+                          Thông tin trưng bày (Công khai)
                         </div>
                         {selectedExhibitState ? (
                           <>
@@ -1051,12 +1172,13 @@ export function ViewerPage({ search, onNavigate }: ViewerPageProps) {
                               {selectedExhibitState.value.text}
                             </p>
                             <div style={{ fontSize: "0.75rem", color: "var(--ink-muted)", marginTop: "6px" }}>
-                              v{selectedExhibitState.version} · Ghi nhận {formatTimestampVi(selectedExhibitState.committed_at)}
+                              v{selectedExhibitState.version} · {selectedExhibitState.source_kind} · Ghi nhận{" "}
+                              {formatTimestampVi(selectedExhibitState.committed_at)}
                             </div>
                           </>
                         ) : (
                           <span style={{ fontSize: "0.84rem", color: "var(--ink-muted)" }}>
-                            {selectedEntry.isNewR5
+                            {selectedEntry.mapping.status === "r5_unmapped" || selectedEntry.mapping.status === "unmapped"
                               ? "Chưa khả dụng (chưa ánh xạ Catalog UUID)."
                               : "Chưa có bản ghi thông tin trưng bày công khai."}
                           </span>
@@ -1069,21 +1191,32 @@ export function ViewerPage({ search, onNavigate }: ViewerPageProps) {
                         </summary>
                         <dl className="kv-list" style={{ marginTop: "8px" }}>
                           <div className="kv-item">
+                            <dt>Mã phòng &amp; phiên bản mapping</dt>
+                            <dd className="mono" style={{ fontSize: "0.76rem" }}>
+                              {P507_ROOM_CODE} · {selectedEntry.mapping.revision}
+                            </dd>
+                          </div>
+                          <div className="kv-item">
                             <dt>Catalog UUID</dt>
                             <dd className="mono" style={{ fontSize: "0.76rem" }}>
                               {selectedEntry.catalogUuid ?? "Chưa ánh xạ (R5 proposal)"}
                             </dd>
                           </div>
                           <div className="kv-item">
-                            <dt>Phiên bản hình học</dt>
+                            <dt>Phiên bản hình học &amp; E0</dt>
                             <dd>
                               {runtime.revision} · {frozenR4Ids.has(selectedEntry.logicalId) ? "Thuộc tập 121 ID R4" : "Mới bổ sung ở R5"}
+                              {runtime.asset && (
+                                <span className="mono" style={{ display: "block", fontSize: "0.72rem", color: "var(--ink-muted)" }}>
+                                  E0 PASS ({runtime.asset.geometry.placedIDs} IDs) · SHA {runtime.asset.hash.slice(0, 12)}…
+                                </span>
+                              )}
                             </dd>
                           </div>
                           {selectedManifestDetail && (
                             <>
                               <div className="kv-item">
-                                <dt>Loại &amp; trạng thái mô hình</dt>
+                                <dt>Thông tin hình học mô hình (không phải trạng thái thiết bị)</dt>
                                 <dd>{selectedManifestDetail.kind} · {selectedManifestDetail.status}</dd>
                               </div>
                               <div className="kv-item">
@@ -1106,122 +1239,23 @@ export function ViewerPage({ search, onNavigate }: ViewerPageProps) {
               )}
 
               {rightTab === "session" && (
-                <div
-                  id="tabpanel-session"
-                  role="tabpanel"
-                  aria-labelledby="tab-btn-session"
-                  data-testid="visitor-session-tab"
-                  style={{ display: "flex", flexDirection: "column", gap: "14px" }}
-                >
-                  <div className="notice-bar" role="status">
-                    <Lock size={16} aria-hidden="true" style={{ flexShrink: 0, marginTop: 2 }} />
-                    <div style={{ fontSize: "0.82rem" }}>
-                      <strong>Lưu vết phiên trên P507 đang tạm khóa theo phạm vi đã duyệt:</strong>{" "}
-                      Chính sách thu thập người tham quan thật (<code>VISITOR-POLICY.md</code>) chưa
-                      được phê duyệt và API M4 (<code>/api/v1/visitor</code>) hiện chỉ cho phép ghi
-                      trong phạm vi synthetic <code>demo-room-foundation</code>.
-                    </div>
-                  </div>
-
-                  <div className="panel-subtle" style={{ padding: "12px", fontSize: "0.84rem" }}>
-                    <div>
-                      <strong>Trạng thái API Visitor M4:</strong>{" "}
-                      {visitor.available
-                        ? "Đang bật ở chế độ synthetic_local"
-                        : visitor.suspended
-                          ? "Đã tắt hoặc từ chối (VISITOR_SYNTHETIC_ENABLED=false / 403 / 404)"
-                          : "Chưa kết nối backend visitor"}
-                    </div>
-                    {visitor.message && (
-                      <p style={{ marginTop: "6px", color: "var(--status-warn-fg)" }}>{visitor.message}</p>
-                    )}
-                  </div>
-
-                  <div style={{ display: "flex", flexDirection: "column", gap: "10px" }}>
-                    <label className="checkbox-label" style={{ opacity: 0.65 }}>
-                      <input type="checkbox" disabled checked={false} />
-                      <span>
-                        Đồng ý ghi phiên tham quan P507 (chỉ bật khi hợp đồng sự kiện P507 và chính
-                        sách lưu giữ được phê duyệt).
-                      </span>
-                    </label>
-                    <button type="button" className="btn btn-primary" disabled aria-disabled="true">
-                      Bắt đầu ghi phiên P507 (Chưa phê duyệt)
-                    </button>
-                  </div>
-
-                  {visitor.session && (
-                    <div className="panel-subtle" style={{ padding: "12px", fontSize: "0.82rem", display: "flex", flexDirection: "column", gap: "8px" }}>
-                      <strong>Phiên synthetic cục bộ đang lưu trên trình duyệt (`demo-room-foundation`):</strong>
-                      <div className="mono">{visitor.session.view.id}</div>
-                      <div>
-                        Hàng đợi: {visitor.session.queue.length} sự kiện chờ ·{" "}
-                        {visitor.session.view.ended ? "Đã kết thúc" : "Đang mở"}
-                      </div>
-                      <div style={{ display: "flex", gap: "8px", flexWrap: "wrap" }}>
-                        <button
-                          type="button"
-                          className="btn btn-secondary btn-sm"
-                          onClick={() => visitor.actions?.retry()}
-                        >
-                          Thử đồng bộ lại M4
-                        </button>
-                        <a href="/?mode=offline" className="btn btn-secondary btn-sm">
-                          Mở màn hình M4 đầy đủ
-                        </a>
-                      </div>
-                    </div>
-                  )}
-
-                  {!visitor.session && (
-                    <a href="/?mode=offline" className="btn btn-secondary btn-sm">
-                      Mở luồng kiểm thử M4 synthetic (`/?mode=offline`)
-                    </a>
-                  )}
-                </div>
+                <VisitorSessionPanel
+                  capabilities={visitorCaps}
+                  viewedObjects={viewedObjects}
+                  legacySession={visitor.session}
+                  legacyAvailable={visitor.available}
+                  legacySuspended={visitor.suspended}
+                  legacyMessage={visitor.message}
+                  onRetryLegacy={() => visitor.actions?.retry()}
+                />
               )}
 
               {rightTab === "qa" && (
-                <div
-                  id="tabpanel-qa"
-                  role="tabpanel"
-                  aria-labelledby="tab-btn-qa"
-                  data-testid="visitor-qa-tab"
-                  style={{ display: "flex", flexDirection: "column", gap: "14px" }}
-                >
-                  <div className="notice-bar" role="status" data-testid="qa-backend-blocker">
-                    <MessageSquare size={16} aria-hidden="true" style={{ flexShrink: 0, marginTop: 2 }} />
-                    <div style={{ fontSize: "0.82rem" }}>
-                      <strong>Chức năng gửi câu hỏi / phản hồi chưa khả dụng:</strong> Backend{" "}
-                      <code>apps/api</code> hiện chưa có bảng dữ liệu và API{" "}
-                      <code>VisitorFeedback</code>. Giao diện không giả lập lưu cục bộ thay cho
-                      máy chủ.
-                    </div>
-                  </div>
-
-                  <fieldset disabled style={{ border: "none", padding: 0, margin: 0, display: "flex", flexDirection: "column", gap: "12px", opacity: 0.65 }}>
-                    <div className="field">
-                      <label className="field-label" htmlFor="fb-target-context">Ngữ cảnh đính kèm</label>
-                      <input
-                        id="fb-target-context"
-                        className="input"
-                        readOnly
-                        value={selectedEntry ? `${selectedEntry.logicalId} — ${selectedEntry.label}` : "Toàn phòng P507"}
-                      />
-                    </div>
-                    <div className="field">
-                      <label className="field-label" htmlFor="fb-message-disabled">Nội dung câu hỏi / góp ý</label>
-                      <textarea
-                        id="fb-message-disabled"
-                        className="textarea"
-                        placeholder="Chờ backend VisitorFeedback & chính sách lưu trữ dữ liệu…"
-                      />
-                    </div>
-                    <button type="button" className="btn btn-primary" disabled>
-                      Gửi câu hỏi / phản hồi (Chờ backend)
-                    </button>
-                  </fieldset>
-                </div>
+                <VisitorFeedbackPanel
+                  capabilities={visitorCaps}
+                  selectedLogicalId={selectedEntry?.logicalId ?? null}
+                  selectedLabel={selectedEntry?.label ?? null}
+                />
               )}
             </div>
           </aside>

@@ -199,6 +199,37 @@ export async function adminCheckVisitorEnabled(signal?: AbortSignal): Promise<bo
   }
 }
 
+export interface PublicTwinState {
+  id: string;
+  room_id: string;
+  target_kind: "room" | "object";
+  target_id: string;
+  state_type: "room_schedule" | "equipment_status" | "exhibit_info";
+  value: Record<string, string>;
+  version: number;
+  source_kind: string;
+  source_observed_at: string | null;
+  committed_at: string;
+}
+
+export async function adminFetchPublicStates(
+  roomId: string,
+  signal?: AbortSignal,
+): Promise<PublicTwinState[]> {
+  try {
+    const res = await fetch(`/api/v1/rooms/${roomId}/states`, {
+      cache: "no-store",
+      credentials: "same-origin",
+      signal: signal ? AbortSignal.any([signal, AbortSignal.timeout(4000)]) : AbortSignal.timeout(4000),
+    });
+    if (!res.ok) return [];
+    const body = (await res.json()) as { data?: PublicTwinState[] };
+    return Array.isArray(body.data) ? body.data : [];
+  } catch {
+    return [];
+  }
+}
+
 export const adminFetchVisitorReports = (
   start: string,
   until: string,

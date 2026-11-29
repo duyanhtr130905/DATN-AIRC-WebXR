@@ -7,70 +7,25 @@ import { Navigation, type Point } from "../p507-e1/core.ts";
 import { loadFrozenP507 } from "../p507-e1/load.ts";
 import { reference } from "../p507-e1/scene-contract.ts";
 import { ChairRoom, type Action } from "../p507-r5/chairs.ts";
-import { bindChairMeshes, loadR5 } from "../p507-r5/load.ts";
+import { loadR5 } from "../p507-r5/load.ts";
 import { Desktop, type DeskAction } from "./Desktop.tsx";
 import { Immersive, type Detail } from "./Immersive.tsx";
 import { disposeRoom } from "./runtime.ts";
 import { useP507Session, type Mode } from "./session.ts";
+import {
+  buildDetailsMap,
+  ChairFrames,
+  classifyAssetError,
+  FrameEvidence,
+  P507Lighting,
+  useEvidence,
+  XR_STATUS_LABELS,
+  XR_SUPPORT_LABELS,
+  type LoadedP507Asset,
+} from "./stageShared.tsx";
 
+export { classifyAssetError, XR_STATUS_LABELS, XR_SUPPORT_LABELS, type LoadedP507Asset };
 export const frozenR4Ids = new Set(reference.records.map((record) => record.id));
-
-export type LoadedP507Asset =
-  | (Awaited<ReturnType<typeof loadFrozenP507>> & { revision: "R4" })
-  | Awaited<ReturnType<typeof loadR5>>;
-
-export const XR_SUPPORT_LABELS = {
-  checking: "Đang kiểm tra",
-  supported: "Có hỗ trợ",
-  unsupported: "Thiết bị không hỗ trợ",
-  denied: "Bị chặn bởi quyền hoặc chính sách",
-  unavailable: "Không kiểm tra được runtime",
-  insecure: "Cần ngữ cảnh bảo mật (HTTPS / loopback)",
-} as const;
-
-export const XR_STATUS_LABELS = {
-  idle: "Bạn đang ở chế độ Web 3D.",
-  requesting: "Đang yêu cầu phiên XR…",
-  active: "Phiên XR đang hoạt động.",
-  ended: "Đã thoát XR và trở về Web 3D.",
-  denied: "Quyền XR bị từ chối. Bạn vẫn có thể dùng Web 3D.",
-  unsupported: "Runtime không hỗ trợ chế độ này. Bạn vẫn có thể dùng Web 3D.",
-  aborted: "Phiên XR bị hủy. Bạn có thể thử lại hoặc dùng Web 3D.",
-  failed: "Lỗi runtime XR. Bạn có thể thử lại hoặc dùng Web 3D.",
-  "context-lost": "Mất ngữ cảnh WebGL. Bạn vẫn có thể dùng danh sách đối tượng.",
-} as const;
-
-export function classifyAssetError(error: unknown): string {
-  const text = error instanceof Error ? error.message : "";
-  if (text.includes("HTTP 404")) return "MISSING";
-  if (/SHA-256|size budget/.test(text)) return "HASH_MISMATCH";
-  if (error instanceof DOMException && error.name === "TimeoutError") return "TIMEOUT";
-  if (!window.isSecureContext) return "INSECURE_CONTEXT";
-  return "INVALID_ASSET";
-}
-
-function ShadowSync({ chairRoom }: { chairRoom?: ChairRoom }) {
-  const gl = useThree((state) => state.gl);
-  const moving = chairRoom?.moving;
-  const seatId = chairRoom?.seat?.id;
-  useEffect(() => {
-    gl.shadowMap.autoUpdate = false;
-    gl.shadowMap.needsUpdate = true;
-  }, [gl, moving, seatId]);
-  useFrame(() => {
-    if (chairRoom?.moving) gl.shadowMap.needsUpdate = true;
-  });
-  return null;
-}
-
-function ChairFrames({ model, room }: { model: Group; room: ChairRoom }) {
-  const syncMesh = useMemo(() => bindChairMeshes(model, room), [model, room]);
-  useFrame((_, dt) => {
-    room.tick(dt);
-    syncMesh();
-  });
-  return null;
-}
 
 function RendererLifecycle({
   attach,
@@ -131,6 +86,7 @@ export interface P507RuntimeController {
   assetError: string;
   retryAsset: () => void;
   ready: boolean;
+  setReady: (ready: boolean) => void;
   ids: Set<string> | undefined;
   details: Map<string, Detail>;
   chairRoom: ChairRoom | undefined;
@@ -140,6 +96,7 @@ export interface P507RuntimeController {
   controlsRef: MutableRefObject<((action: DeskAction) => void) | null>;
   chairCommandRef: MutableRefObject<((id: string, action: Action) => string | null) | null>;
   triggerLostContext: () => void;
+  recordEvidence: (event: string) => void;
 }
 
 export function useP507Runtime({
@@ -160,6 +117,7 @@ export function useP507Runtime({
   const chairCommandRef = useRef<((id: string, action: Action) => string | null) | null>(null);
 
   const xr = useP507Session(onClearSelection);
+  const recordEvidence = useEvidence();
 
   const retryAsset = useCallback(() => {
     setAttempt((n) => n + 1);
@@ -170,6 +128,7 @@ export function useP507Runtime({
     let room: Group | undefined;
     setAssetError("");
     setAsset(undefined);
+    setReady(false);
     const signal = AbortSignal.any([controller.signal, AbortSignal.timeout(30000)]);
     const pending = isR5
       ? loadR5(signal)
@@ -194,14 +153,16 @@ export function useP507Runtime({
     };
   }, [attempt, isR5]);
 
+  const activeAsset = asset?.revision === revision ? asset : undefined;
+
   const chairRoom = useMemo(
     () =>
-      asset?.revision === "R5"
-        ? new ChairRoom(asset.manifest.layout, asset.manifest.starting_pose.feet_survey, () =>
+      activeAsset?.revision === "R5"
+        ? new ChairRoom(activeAsset.manifest.layout, activeAsset.manifest.starting_pose.feet_survey, () =>
             setChairTick((n) => n + 1),
           )
         : undefined,
-    [asset],
+    [activeAsset],
   );
 
   useEffect(() => {
@@ -212,44 +173,42 @@ export function useP507Runtime({
     const hide = () => chairRoom.reset();
     document.addEventListener("visibilitychange", handleVisibility);
     window.addEventListener("pagehide", hide);
+    const evidence = window.__P507_M5__;
+    if (evidence) {
+      evidence.snapshotR5 = () => ({
+        moving: chairRoom.moving,
+        seated: chairRoom.seat?.id,
+        chairs: Object.fromEntries(
+          [...chairRoom.chairIDs].map((id) => [
+            id,
+            { pose: chairRoom.pose(id), state: chairRoom.state(id) },
+          ]),
+        ),
+      });
+    }
     return () => {
+      chairRoom.reset();
       document.removeEventListener("visibilitychange", handleVisibility);
       window.removeEventListener("pagehide", hide);
+      if (evidence) delete evidence.snapshotR5;
     };
   }, [chairRoom]);
 
+  useEffect(() => {
+    recordEvidence("session:" + xr.status + ":" + (xr.requested ?? "none"));
+  }, [recordEvidence, xr.status, xr.requested]);
+
   const footprint = useMemo<Point | undefined>(
     () =>
-      asset?.revision === "R5"
-        ? [asset.manifest.virtual_dimensions.width_x, asset.manifest.virtual_dimensions.length_y]
+      activeAsset?.revision === "R5"
+        ? [activeAsset.manifest.virtual_dimensions.width_x, activeAsset.manifest.virtual_dimensions.length_y]
         : undefined,
-    [asset],
+    [activeAsset],
   );
 
-  const ids = asset?.revision === "R5" ? asset.ids : isR5 ? undefined : frozenR4Ids;
+  const ids = activeAsset?.revision === "R5" ? activeAsset.ids : isR5 ? undefined : frozenR4Ids;
 
-  const details = useMemo(
-    () =>
-      new Map<string, Detail>(
-        asset?.manifest.instances
-          .filter((row) => ids?.has(row.id))
-          .map((row) => [
-            row.id,
-            {
-              id: row.id,
-              kind:
-                "logical_type" in row && typeof row.logical_type === "string"
-                  ? row.logical_type
-                  : asset.manifest.collision_proxies.find((proxy) => proxy.id === row.id)?.kind ??
-                    "UNKNOWN",
-              status: row.status,
-              source: String(row.survey_transform.source_kind ?? "UNKNOWN"),
-              position: String(row.survey_transform.position_source ?? "UNKNOWN"),
-            },
-          ]),
-      ),
-    [asset, ids],
-  );
+  const details = useMemo(() => buildDetailsMap(activeAsset, ids), [activeAsset, ids]);
 
   const dimensionsLabel = footprint ? `${footprint[0]} × ${footprint[1]} × 3,50` : "6,90 × 9,315 × 3,50";
 
@@ -258,23 +217,43 @@ export function useP507Runtime({
     xr.lostContext();
   }, [chairRoom, xr]);
 
-  return {
-    revision,
-    isR5,
-    asset,
-    assetError,
-    retryAsset,
-    ready,
-    ids,
-    details,
-    chairRoom,
-    footprint,
-    dimensionsLabel,
-    xr,
-    controlsRef,
-    chairCommandRef,
-    triggerLostContext,
-  };
+  return useMemo(
+    () => ({
+      revision,
+      isR5,
+      asset: activeAsset,
+      assetError,
+      retryAsset,
+      ready,
+      setReady,
+      ids,
+      details,
+      chairRoom,
+      footprint,
+      dimensionsLabel,
+      xr,
+      controlsRef,
+      chairCommandRef,
+      triggerLostContext,
+      recordEvidence,
+    }),
+    [
+      revision,
+      isR5,
+      activeAsset,
+      assetError,
+      retryAsset,
+      ready,
+      ids,
+      details,
+      chairRoom,
+      footprint,
+      dimensionsLabel,
+      xr,
+      triggerLostContext,
+      recordEvidence,
+    ],
+  );
 }
 
 export function P507Canvas({
@@ -293,8 +272,15 @@ export function P507Canvas({
   onAttachRenderer?: (ready: boolean) => void;
 }) {
   const mount = useRef<Group>(null);
-  const { asset, chairRoom, footprint, ids, details, xr, controlsRef, chairCommandRef, isR5 } =
+  const { asset, chairRoom, footprint, ids, details, xr, controlsRef, chairCommandRef, isR5, setReady } =
     runtime;
+
+  const callbacksRef = useRef({ onSelect, onBlocked, onFirstRender, onAttachRenderer });
+  callbacksRef.current = { onSelect, onBlocked, onFirstRender, onAttachRenderer };
+
+  const stableSelect = useCallback((id: string | null) => callbacksRef.current.onSelect(id), []);
+  const stableBlocked = useCallback((reason: string | null) => callbacksRef.current.onBlocked(reason), []);
+  const stableFirstRender = useCallback((calls: number) => callbacksRef.current.onFirstRender?.(calls), []);
 
   const nav = useMemo(
     () => chairRoom ?? (asset ? new Navigation(asset.manifest) : undefined),
@@ -304,13 +290,15 @@ export function P507Canvas({
   const attach = useCallback(
     (renderer: WebGLRenderer | undefined) => {
       xr.renderer.current = renderer;
-      onAttachRenderer?.(Boolean(renderer));
+      setReady(Boolean(renderer));
+      callbacksRef.current.onAttachRenderer?.(Boolean(renderer));
     },
-    [xr.renderer, onAttachRenderer],
+    [xr.renderer, setReady],
   );
 
-  const noopRecord = useCallback(() => {}, []);
   const detail = selectedId ? details.get(selectedId) : undefined;
+  const captureEvidence =
+    import.meta.env.DEV && new URLSearchParams(location.search).get("evidence") === "1";
 
   if (!asset || !nav || !ids || !xr.store) {
     return null;
@@ -345,50 +333,7 @@ export function P507Canvas({
         }
       >
         <XR store={xr.store}>
-          {isR5 ? (
-            <>
-              <hemisphereLight args={[0xf5f8ff, 0xede6da, 1.35]} />
-              <directionalLight
-                position={[
-                  (footprint?.[0] ?? 7.26) + 3.0,
-                  5.0,
-                  -(footprint?.[1] ?? 10.76) * 0.48,
-                ]}
-                intensity={1.65}
-                color={0xfff6e8}
-                castShadow
-                shadow-mapSize={[1024, 1024]}
-                shadow-bias={-0.0001}
-                shadow-normalBias={0.03}
-                shadow-camera-left={-8}
-                shadow-camera-right={8}
-                shadow-camera-top={8}
-                shadow-camera-bottom={-8}
-                shadow-camera-near={0.5}
-                shadow-camera-far={24}
-              />
-              <directionalLight
-                position={[-2.5, 1.1, -(footprint?.[1] ?? 10.76) * 0.25]}
-                intensity={0.68}
-                color={0xf3f6ff}
-              />
-              <directionalLight
-                position={[
-                  (footprint?.[0] ?? 7.26) * 0.5,
-                  1.2,
-                  -(footprint?.[1] ?? 10.76) - 2.0,
-                ]}
-                intensity={0.48}
-                color={0xfff9f0}
-              />
-              <ShadowSync chairRoom={chairRoom} />
-            </>
-          ) : (
-            <>
-              <ambientLight intensity={0.75} />
-              <directionalLight position={[2, 8, -2]} intensity={2} />
-            </>
-          )}
+          <P507Lighting isR5={isR5} footprint={footprint} chairRoom={chairRoom} />
           <group ref={mount}>
             <primitive object={asset.gltf.scene} />
           </group>
@@ -396,7 +341,7 @@ export function P507Canvas({
             attach={attach}
             contextLost={runtime.triggerLostContext}
             contextRestored={xr.restoredContext}
-            onFirstRender={onFirstRender}
+            onFirstRender={stableFirstRender}
           />
           {chairRoom && <ChairFrames model={asset.gltf.scene} room={chairRoom} />}
           <Desktop
@@ -406,8 +351,8 @@ export function P507Canvas({
             chairRoom={chairRoom}
             chairCommand={chairCommandRef}
             enabled={!xr.active && !xr.contextLost && xr.status !== "requesting"}
-            pick={onSelect}
-            blocked={onBlocked}
+            pick={stableSelect}
+            blocked={stableBlocked}
             controls={controlsRef}
           />
           <Immersive
@@ -419,10 +364,11 @@ export function P507Canvas({
             mount={mount}
             detail={detail}
             ar={xr.requested === ("immersive-ar" satisfies Mode)}
-            pick={onSelect}
+            pick={stableSelect}
             exit={xr.exit}
-            record={noopRecord}
+            record={runtime.recordEvidence}
           />
+          {captureEvidence && <FrameEvidence />}
         </XR>
       </Canvas>
     </ErrorBoundary>
