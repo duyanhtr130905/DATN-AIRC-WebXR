@@ -68,7 +68,7 @@ export default function P507App() {
     const objectStates = statesByLogicalId.get(selected) ?? [];
     const stale = replica?.status !== "connected";
     return <main>
-        <h1>Digital Twin P507</h1><a href="/?mode=p507-visit">Mở chế độ tham quan Web 3D / XR</a>
+        <h1>Digital Twin P507</h1><a href="/visit/p507">Mở chế độ tham quan Web 3D / XR</a>
         <p className="notice">PROVISIONAL / SYNTHETIC · R5 · Quyền dữ liệu AIRC chưa xác nhận</p>
         <p role="status" data-testid="realtime" data-status={replica?.status ?? (backendError ? "error" : "connecting")}>
             {backendError ? "UNAVAILABLE — backend hoặc mapping không khả dụng" : replica?.status ?? "Đang kết nối"}

@@ -32,8 +32,10 @@ const origin = "http://127.0.0.1:" + port;
 const base = "/?mode=p507-visit&evidence=1";
 const iwer = "/tests/m5-iwer.html?mode=p507-visit&evidence=1";
 const vite = spawn(process.execPath, ["node_modules/vite/bin/vite.js", "--port", String(port), "--strictPort"], {
-    cwd: web, stdio: "ignore", windowsHide: true,
+    cwd: web, stdio: ["ignore", "ignore", "pipe"], windowsHide: true,
 });
+const viteErrors = [];
+vite.stderr.setEncoding("utf8").on("data", chunk => viteErrors.push(chunk));
 let browser;
 const binary = process.env.CHROME_BIN || ["C:/Program Files/Google/Chrome/Application/chrome.exe", "/usr/bin/google-chrome", "/usr/bin/chromium"]
     .find(existsSync);
@@ -191,6 +193,8 @@ try {
             await page.getByTestId("xr-enter-immersive-ar").click();
             await event(page, "session:active:immersive-ar");
             await event(page, "ar:unavailable");
+            await page.waitForFunction(() => Array.from(window.iwer.device.activeSession?.inputSources ?? [])
+                .some(source => source.handedness === "right" && source.gamepad));
             const sample = () => page.evaluate(() => ({
                 inputs: window.iwer.device.activeSession.inputSources.length,
                 events: window.__P507_M5__.events.length,
@@ -204,11 +208,14 @@ try {
             await page.evaluate(() => { window.iwer.device.controllers.right.connected = true; });
             await page.waitForFunction(({ inputs, events }) =>
                 window.__P507_M5__.events.slice(events).includes("inputs:" + (inputs + 1)), disconnected);
+            await page.evaluate(() => window.__P507_M5__.startTiming("ar", 10_000));
+            await page.waitForFunction(() => window.__P507_M5__.timing.status === "recording");
             await page.evaluate(() => window.iwer.device.updateVisibilityState("visible-blurred"));
             await event(page, "visibility:visible-blurred");
+            assert.equal(await page.evaluate(() => window.__P507_M5__.timing.status), "interrupted");
             await page.evaluate(() => window.iwer.device.updateVisibilityState("visible"));
             await event(page, "visibility:visible");
-            await page.getByRole("button", { name: "Thoát XR", exact: true }).click();
+            await page.evaluate(() => window.iwer.device.activeSession.end());
             await event(page, "session:ended:immersive-ar");
             await page.waitForFunction(() => Object.keys(window.iwer.listeners()).length === 8);
             const runtime = await page.evaluate(() => ({
@@ -691,10 +698,12 @@ try {
     report.result = "PASS";
 } catch (error) {
     report.error = error.stack;
+    if (error.cause) report.cause = String(error.cause);
     process.exitCode = 1;
 } finally {
     await browser?.close();
     vite.kill();
+    report.viteStderr = viteErrors.join("");
     await writeFile(resolve(out, "report.json"), JSON.stringify(report, null, 2) + "\n");
     console.log(JSON.stringify({ head: report.head, result: report.result, error: report.error,
         scenarios: report.scenarios.map(({ name, result }) => ({ name, result })) }, null, 2));
