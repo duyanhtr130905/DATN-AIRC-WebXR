@@ -55,6 +55,7 @@ async function freePort() {
 const pgPort = await freePort();
 const apiPort = await freePort();
 const preview = process.argv.includes("--preview");
+const nativeRenderer = process.argv.includes("--native");
 const webPort = preview ? 4173 : await freePort();
 const dbName = `airc_test_catalog_${randomUUID().replace(/-/g, "")}`;
 const pgUser = "ui_e2e_user";
@@ -96,6 +97,7 @@ const report = {
   apiPort,
   webPort,
   frontend: preview ? "vite-preview:p507-local" : "vite-dev",
+  rendererMode: nativeRenderer ? "native-requested" : "swiftshader",
   checks: [],
   unexpectedFailedResponses: [],
   expectedNegativeHttpEvents: [],
@@ -324,7 +326,9 @@ with create_engine(${JSON.stringify(targetDbUrl)}).connect() as connection:
   browser = await chromium.launch({
     executablePath: chromeBin,
     headless: true,
-    args: ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--enable-webgl"],
+    args: nativeRenderer
+      ? ["--enable-webgl"]
+      : ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--enable-webgl"],
   });
 
   const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 }, acceptDownloads: true });
@@ -593,7 +597,7 @@ db.close()
     await viewerPage.getByTestId("inspector-mapping-badge").waitFor();
     await viewerPage.getByTestId("inspector-equipment-status").filter({ hasText: "maintenance" }).waitFor();
     const viewerEvidence = await viewerPage.evaluate(() => ({
-      pose: window.__P507_M5__.webPose, events: window.__P507_M5__.events,
+      pose: window.__P507_M5__.webPose, events: window.__P507_M5__.events, renderer: window.__P507_M5__.renderer,
     }));
     report.viewerNavigation = { initial: p0, walked: pWalked, selected: viewerEvidence };
     assert.deepEqual(viewerEvidence.pose, pWalked);
@@ -697,9 +701,10 @@ db.close()
         apiProc.kill();
         apiProc = null;
         await recoveryPage.getByTestId("ws-stale-banner").waitFor({ timeout: 15000 });
+        // Automatic reconnect can remove the recovery control as soon as the API returns.
+        await recoveryPage.getByRole("button", { name: "Thử đồng bộ lại" }).waitFor();
         apiProc = startApi();
         await waitReady(`${apiOrigin}/api/ready`, apiProc);
-        await recoveryPage.getByRole("button", { name: "Thử đồng bộ lại" }).click();
         await recoveryPage.locator('[data-testid="sync-badge"][data-status="connected"]').waitFor({ timeout: 20000 });
       },
     );
