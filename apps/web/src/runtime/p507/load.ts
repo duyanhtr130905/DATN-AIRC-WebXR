@@ -1,4 +1,5 @@
 import { Box3, Mesh, Vector3, type Object3D } from "three";
+import lock from "../../../../../experiments/p507-r5/asset-lock.json";
 import { fetchVerifiedRoomAsset, parseVerifiedRoom } from "../roomAsset.ts";
 import { check, logicalId, type Manifest } from "./navigation.ts";
 import { p507Ids, p507Package } from "../p507Package.ts";
@@ -6,9 +7,6 @@ import { type ChairRoom, type Layout, type Part, type SurveyCollider, type XYZ }
 
 const names = ["P507_R5_PROPOSAL.glb", "asset-manifest.json"] as const;
 type Name = typeof names[number];
-type Lock = { revision: "R5"; schema_version: 1; files: Record<Name, { bytes: number; sha256: string }> };
-const lockPath = "../../../../../../experiments/p507-r5/asset-lock.json";
-const locks = import.meta.glob<Lock>("../../../../../../experiments/p507-r5/asset-lock.json", { eager: true, import: "default" });
 const directory = "/p507-r5-assets/";
 const historicalUnplaced = ["P507-CHAIR-C-09", "P507-CHAIR-C-10"];
 
@@ -69,7 +67,7 @@ function validateManifest(manifest: R5Manifest) {
     return { manifest, ids };
 }
 
-async function fetchPinned(name: Name, lock: Lock, signal?: AbortSignal) {
+async function fetchPinned(name: Name, signal?: AbortSignal) {
     const expected = lock.files[name];
     check(expected && expected.bytes <= 50_000_000, "Invalid R5 size budget");
     return fetchVerifiedRoomAsset(new URL(directory, location.origin), { file: name, ...expected }, signal);
@@ -127,17 +125,15 @@ function validateActualScene(root: Object3D, manifest: R5Manifest, ids: Set<stri
 }
 
 export async function loadR5(signal?: AbortSignal) {
-    const lock = locks[lockPath];
-    check(lock, "R5 asset lock unavailable (HTTP 404).");
     check(lock.revision === "R5" && lock.schema_version === 1, "Invalid R5 asset lock");
     for (const expected of [p507Package.model, p507Package.manifest]) {
         const pinned = lock.files[expected.file as Name];
         check(pinned?.bytes === expected.bytes && pinned.sha256 === expected.sha256,
             "R5 asset lock differs from the Room Package");
     }
-    const manifestBytes = await fetchPinned("asset-manifest.json", lock, signal);
+    const manifestBytes = await fetchPinned("asset-manifest.json", signal);
     const { ids, manifest } = validateManifest(JSON.parse(new TextDecoder().decode(manifestBytes)));
-    const bytes = await fetchPinned("P507_R5_PROPOSAL.glb", lock, signal);
+    const bytes = await fetchPinned("P507_R5_PROPOSAL.glb", signal);
     const hash = lock.files["P507_R5_PROPOSAL.glb"].sha256;
     check(manifest.model_sha256 === hash && manifest.model_bytes === bytes.byteLength, "R5 GLB manifest identity mismatch");
     validateEmbeddedGlb(bytes);
