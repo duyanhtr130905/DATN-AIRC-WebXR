@@ -9,7 +9,7 @@ import { chromium } from "playwright";
 
 const root = resolve(fileURLToPath(new URL("../../..", import.meta.url)));
 const web = resolve(root, "apps/web");
-const out = resolve(root, ".local/ui-integration");
+const out = resolve(root, process.env.PRODUCT_UI_BROWSER_OUT || ".local/ui-integration");
 await mkdir(out, { recursive: true });
 
 const pkg = JSON.parse(await readFile(resolve(root, "docs/m6/p507-r5-room-package.json"), "utf8"));
@@ -189,26 +189,19 @@ async function auditA11y(page, routeName) {
       runOnly: { type: "tag", values: ["wcag2a", "wcag2aa"] },
     });
   });
-  const byImpact = { critical: 0, serious: 0, moderate: 0, minor: 0 };
-  const rawViolationsByImpact = { critical: [], serious: [], moderate: [], minor: [] };
+  const rawViolationsByImpact = { critical: [], serious: [], moderate: [], minor: [], unknown: [] };
   for (const v of results.violations) {
-    const bucket = v.impact && v.impact in byImpact ? v.impact : "minor";
-    byImpact[bucket] += 1;
-    rawViolationsByImpact[bucket].push({
-      id: v.id,
-      impact: v.impact,
-      help: v.help,
-      description: v.description,
-      helpUrl: v.helpUrl,
-      nodes: v.nodes.map((n) => ({ html: n.html, target: n.target, failureSummary: n.failureSummary })),
-    });
+    const bucket = v.impact && Object.hasOwn(rawViolationsByImpact, v.impact) ? v.impact : "unknown";
+    rawViolationsByImpact[bucket].push(v);
   }
+  const byImpact = Object.fromEntries(Object.entries(rawViolationsByImpact).map(([impact, rows]) => [impact, rows.length]));
   const summary = {
     route: routeName,
     passes: results.passes.length,
     totalViolations: results.violations.length,
     byImpact,
     rawViolationsByImpact,
+    incomplete: results.incomplete,
   };
   report.a11y.push(summary);
   assert.equal(

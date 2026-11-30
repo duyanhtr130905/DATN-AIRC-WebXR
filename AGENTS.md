@@ -1,6 +1,6 @@
 # Quy tắc làm việc — DATN AIRC WebXR
 
-**29/11/2026 · Baseline P507 đang phát triển: R5 Compact.** Dùng [quyết định chủ dự án](docs/decisions/P507-R5-ACTIVE-BASELINE.md) và [runbook Windows](docs/closure/WINDOWS-DEMO.md). R4 dùng cho nghiên cứu lịch sử và khôi phục. Các mô tả nghiệm thu R4 bên dưới giữ phạm vi lúc nghiệm thu.
+**30/11/2026 · Baseline P507 đang phát triển là R5 Compact.** Lượt U1–U8 dựa trên SHA tích hợp `cccbec26131684c707e1741273b2c1686b8f53c4` của Draft PR #35. Xem [phạm vi và ma trận kiểm](docs/closure/P507-UNIFIED-FINALIZATION.md), [quyết định asset](docs/decisions/P507-R5-ACTIVE-BASELINE.md) và [runbook Windows](docs/closure/WINDOWS-DEMO.md). R4 dùng cho nghiên cứu lịch sử và khôi phục. Các mô tả nghiệm thu R4 bên dưới giữ phạm vi lúc nghiệm thu.
 
 ## Phạm vi và an toàn
 

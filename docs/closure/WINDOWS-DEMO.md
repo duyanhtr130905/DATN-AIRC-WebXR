@@ -62,6 +62,18 @@ npm.cmd run dev -- --port 5173 --strictPort
 
 Kiểm `http://127.0.0.1:8000/api/ready` và `http://127.0.0.1:5173/api/ready`. Web3D/XR có thể mở riêng với Vite và asset R5 đã xác minh. Catalog, state, Admin và báo cáo cần backend.
 
+### Build sản phẩm dành cho máy demo
+
+Chuẩn bị gói R5 theo các bước kiểm hash ở trên. Khi khởi động lại FastAPI cho bản build, đặt `ADMIN_ORIGIN` và `CORS_ORIGINS` thành `http://127.0.0.1:4173`. Giữ xác thực Admin và cấu hình quyền của database demo. Chạy từ `D:\Code\DATN`.
+
+```powershell
+npm.cmd run build:p507-local --prefix apps/web
+$env:API_PROXY_TARGET = 'http://127.0.0.1:8000'
+npm.cmd run preview:p507-local --prefix apps/web
+```
+
+Mở `/visit/p507` và `/admin` trên `http://127.0.0.1:4173`. Kiểm `/api/ready` qua cùng origin trước khi thử Admin. Build ghi bundle vào `apps/web/dist-p507-local`. Preview chỉ bind loopback và phục vụ hai tệp R5 theo allowlist từ `.local`. Asset giữ ngoài bundle, còn Viewer kiểm identity theo manifest và SHA-256 đã ghim. Các fixture chẩn đoán M4 dùng Vite dev như bảng bên dưới. Quyền ghi phiên P507, phản hồi và công bố trạng thái vẫn theo contract hiện hành.
+
 ## Trình tự trình diễn
 
 | Màn hình | Thao tác |

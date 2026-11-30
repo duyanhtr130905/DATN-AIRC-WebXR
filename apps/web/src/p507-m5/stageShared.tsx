@@ -1,15 +1,39 @@
 import { useFrame, useThree } from "@react-three/fiber";
 import { useXR } from "@react-three/xr";
-import { useCallback, useEffect, useMemo, useRef } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Box3, Group, Vector3 } from "three";
 import { logicalId, type Point } from "../p507-e1/core.ts";
 import { ChairRoom } from "../p507-r5/chairs.ts";
 import { bindChairMeshes, loadR5 } from "../p507-r5/load.ts";
 import type { Detail } from "./Immersive.tsx";
-import { rendererInfo } from "./runtime.ts";
+import { disposeRoom, rendererInfo } from "./runtime.ts";
 import { interruptTiming, sampleTiming, startTiming, type TimingCapture, type TimingMode } from "./timing.ts";
 
 export type LoadedP507Asset = Awaited<ReturnType<typeof loadR5>>;
+
+export function useP507Asset(attempt: number) {
+  const [result, setResult] = useState<{ attempt: number; asset?: LoadedP507Asset; error?: string }>();
+  useEffect(() => {
+    const controller = new AbortController();
+    const signal = AbortSignal.any([controller.signal, AbortSignal.timeout(30000)]);
+    let ownedScene: Group | undefined;
+    loadR5(signal).then((asset) => {
+      if (signal.aborted) {
+        disposeRoom(asset.gltf.scene);
+        throw signal.reason;
+      }
+      ownedScene = asset.gltf.scene;
+      setResult({ attempt, asset });
+    }).catch((error) => {
+      if (!controller.signal.aborted) setResult({ attempt, error: classifyAssetError(error) });
+    });
+    return () => {
+      controller.abort();
+      if (ownedScene) disposeRoom(ownedScene);
+    };
+  }, [attempt]);
+  return result?.attempt === attempt ? result : undefined;
+}
 
 export type P507Evidence = {
   record(event: string): void;
@@ -86,7 +110,8 @@ export function buildDetailsMap(
 export function useEvidence() {
   const evidence = useRef<P507Evidence>(undefined);
   useEffect(() => {
-    if (!import.meta.env.DEV || new URLSearchParams(location.search).get("evidence") !== "1") return;
+    if ((!import.meta.env.DEV && import.meta.env.MODE !== "p507-local") ||
+        new URLSearchParams(location.search).get("evidence") !== "1") return;
     const events: string[] = [];
     const report: P507Evidence = {
       events,

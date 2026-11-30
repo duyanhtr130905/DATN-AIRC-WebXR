@@ -141,6 +141,7 @@ export function useVisitor() {
             let currentId: string | undefined;
             try {
                 await navigator.locks.request(KEY + ".network", { signal }, () => {
+                    if (!navigator.onLine) return;
                     currentId = read()?.view.id;
                     return synchronize();
                 });

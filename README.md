@@ -1,6 +1,6 @@
 # DATN AIRC WebXR
 
-**29/11/2026 · P507 kỹ thuật.** R5 Compact là baseline phát triển hiện hành. [Demo Windows](docs/closure/WINDOWS-DEMO.md) · [Draft PR #38](https://github.com/duyanhtr130905/DATN-AIRC-WebXR/pull/38) · [Trạng thái](docs/PROJECT_STATUS.md).
+**30/11/2026 · P507 kỹ thuật.** Draft PR #35 là ứng viên hội tụ của UI sản phẩm và baseline R5 Compact. Đánh giá độc lập trước lượt sửa là **PARTIAL / CORRECTION REQUIRED**. [Demo Windows](docs/closure/WINDOWS-DEMO.md) · [Draft PR #35](https://github.com/duyanhtr130905/DATN-AIRC-WebXR/pull/35) · [Trạng thái](docs/PROJECT_STATUS.md).
 
 Xây dựng bản sao số không gian AIRC trên nền tảng WebXR hỗ trợ tham quan tương tác và lưu vết trải nghiệm.
 

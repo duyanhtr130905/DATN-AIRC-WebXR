@@ -360,12 +360,35 @@ def test_p507_operator_upgrades_to_pinned_r5(state_database, tmp_path, monkeypat
 
     with Session(database.engine) as session, session.begin():
         r4 = validate_mapping(session, seed=True)
+        observation = parse_observation(json.dumps({
+            "state_type": "room_schedule",
+            "logical_id": None,
+            "observed_at": "2026-11-19T12:00:00Z",
+            "expected_version": 0,
+            "value": {"status": "free", "activity": "Preserve across onboarding"},
+        }).encode())
+        ingest(session, observation, authorization=REVISION)
+
+    def state_snapshot(session):
+        return [
+            session.execute(select(*model.__table__.columns)).mappings().all()
+            for model in (CurrentState, StateHistory, Outbox)
+        ]
+
+    with Session(database.engine) as session:
+        original_state = state_snapshot(session)
+        assert all(len(rows) == 1 for rows in original_state)
     assert onboard(tmp_path).returncode != 0
     assert onboard(directory, confirm="different_database").returncode != 0
     assert onboard(directory, revision=REVISION).returncode != 0
 
     for filename in ("asset-manifest.json", "P507_R5_PROPOSAL.glb"):
         shutil.copyfile(Path(directory) / filename, tmp_path / filename)
+    manifest = tmp_path / "asset-manifest.json"
+    pinned_manifest = manifest.read_bytes()
+    manifest.write_bytes(pinned_manifest + b"\n")
+    assert onboard(tmp_path).returncode != 0
+    manifest.write_bytes(pinned_manifest)
     with (tmp_path / "P507_R5_PROPOSAL.glb").open("r+b") as model:
         original_byte = model.read(1)
         model.seek(0)
@@ -391,6 +414,7 @@ def test_p507_operator_upgrades_to_pinned_r5(state_database, tmp_path, monkeypat
 
     with Session(database.engine) as session:
         assert session.scalar(select(func.count()).select_from(Object)) == 121
+        assert state_snapshot(session) == original_state
 
     with ThreadPoolExecutor(max_workers=2) as executor:
         results = list(executor.map(onboard, (directory, directory)))
@@ -403,3 +427,4 @@ def test_p507_operator_upgrades_to_pinned_r5(state_database, tmp_path, monkeypat
     with Session(database.engine) as session, session.begin():
         assert validate_mapping(session) == r4
         assert len(validate_mapping(session, revision=R5_REVISION)) == 150
+        assert state_snapshot(session) == original_state

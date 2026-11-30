@@ -13,8 +13,11 @@ import {
 } from "../../api/admin.ts";
 import { EquipmentStatusBadge, RoomScheduleBadge } from "../../components/StatusBadge.tsx";
 import { useToast } from "../../components/ToastRegion.tsx";
-import { P507_ROOM_ID } from "../../features/p507/catalogMetadata.ts";
+import { P507_CATALOG_UUID_MAP, P507_ROOM_ID } from "../../features/p507/catalogMetadata.ts";
 import { formatTimestampVi } from "../../features/p507/timeFormat.ts";
+import { subscribe } from "../../features/realtime/client.ts";
+
+const publicObjectIds = new Set(Object.values(P507_CATALOG_UUID_MAP));
 
 function toLocalDatetimeInput(iso?: string | null): string {
   const date = iso ? new Date(iso) : new Date();
@@ -53,6 +56,12 @@ export function AdminStatesTab({
     checkedAt: string | null;
   }>({ status: "loading", rows: [], error: "", checkedAt: null });
   const [publicRefreshKey, setPublicRefreshKey] = useState(0);
+  const [publicLive, setPublicLive] = useState({ status: "connecting", sequence: 0 });
+
+  useEffect(() => subscribe(P507_ROOM_ID, publicObjectIds, ({ status, sequence }) => {
+    setPublicLive((previous) => previous.status === status && previous.sequence === sequence
+      ? previous : { status, sequence });
+  }), []);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -78,7 +87,7 @@ export function AdminStatesTab({
         });
       });
     return () => controller.abort();
-  }, [states, publicRefreshKey]);
+  }, [publicLive, publicRefreshKey]);
 
   const publicStates = publicLoad.rows;
 
@@ -355,6 +364,7 @@ export function AdminStatesTab({
           {publicLoad.checkedAt && (
             <span style={{ display: "block", fontSize: "0.78rem", color: "var(--ink-muted)", marginTop: "4px" }}>
               Kiểm tra kênh công khai lúc {formatTimestampVi(publicLoad.checkedAt)}
+              {publicLive.status !== "connected" && " · Chưa đồng bộ realtime"}
             </span>
           )}
         </div>

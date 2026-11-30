@@ -397,8 +397,19 @@ try {
     fixture.view.selected_id = "demo-object-cube";
     fixture.view.info_open = true;
     const legacyTab = await legacy.newPage();
+    const initialSyncRelease = Promise.withResolvers();
+    const initialSyncUrl = `**/api/v1/visitor/sessions/${fixture.view.id}`;
+    let initialSyncAvailable = false;
+    await legacyTab.route(initialSyncUrl, async route => {
+        const response = await route.fetch({ maxRetries: 0 });
+        assert.equal(response.status(), 200);
+        initialSyncAvailable = true;
+        await initialSyncRelease.promise;
+        await route.fulfill({ response });
+    }, { times: 1 });
     await legacyTab.goto(path);
     await active(legacyTab).waitFor();
+    await waitFor(() => initialSyncAvailable, "Second tab must reach its initial session GET");
     const cdp = await Promise.all([legacyPage, legacyTab].map(tab => legacy.newCDPSession(tab)));
     const setVisitorOffline = async offline => {
         blockVisitor = offline;
@@ -407,7 +418,13 @@ try {
         })));
     };
     await setVisitorOffline(true);
-    await legacyPage.evaluate(({ key, value }) => localStorage.setItem(key, JSON.stringify(value)), {
+    initialSyncRelease.resolve();
+    // Active UI can come from storage while another tab still owns the
+    // network lock for its initial GET. Drain that sync before replacing
+    // storage with the legacy fixture so its response cannot refresh the fixture.
+    await legacyPage.evaluate(({ key, value }) => navigator.locks.request(key + ".network", () => {
+        localStorage.setItem(key, JSON.stringify(value));
+    }), {
         key: storageKey, value: fixture,
     });
     await legacyPage.reload();

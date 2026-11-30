@@ -6,17 +6,15 @@ import { ErrorBoundary } from "../components/ErrorBoundary.tsx";
 import { type Point } from "../p507-e1/core.ts";
 import { p507Package, p507Ids } from "../app/p507Package.ts";
 import { ChairRoom, labels, type Action } from "../p507-r5/chairs.ts";
-import { loadR5 } from "../p507-r5/load.ts";
 import { Desktop, type DeskAction } from "./Desktop.tsx";
 import { Immersive } from "./Immersive.tsx";
-import { disposeRoom } from "./runtime.ts";
 import { modes, useP507Session } from "./session.ts";
 import {
   buildDetailsMap,
   ChairFrames,
-  classifyAssetError,
   FrameEvidence,
   P507Lighting,
+  useP507Asset,
   useEvidence,
   XR_STATUS_LABELS,
   XR_SUPPORT_LABELS,
@@ -32,7 +30,6 @@ const controls: [DeskAction, string][] = [
 ];
 const supportLabels = XR_SUPPORT_LABELS;
 const statusLabels = XR_STATUS_LABELS;
-type Asset = Awaited<ReturnType<typeof loadR5>>;
 
 function RendererLifecycle({ attach, contextLost, contextRestored }: {
     attach(renderer: WebGLRenderer | undefined): void; contextLost(): void; contextRestored(): void;
@@ -58,9 +55,8 @@ function RendererLifecycle({ attach, contextLost, contextRestored }: {
 
 export default function Visitor() {
     const revision = p507Package.asset_revision;
-    const [asset, setAsset] = useState<Asset>();
-    const [error, setError] = useState("");
     const [attempt, retry] = useState(0);
+    const { asset, error = "" } = useP507Asset(attempt) ?? {};
     const [selected, select] = useState<string | null>(null);
     const [blocked, setBlocked] = useState<string | null>(null);
     const [ready, setReady] = useState(false);
@@ -85,28 +81,6 @@ export default function Visitor() {
     const ids = asset?.ids ?? packageIds;
     const details = useMemo(() => buildDetailsMap(asset, ids), [asset, ids]);
     const detail = selected ? details.get(selected) : undefined;
-
-    useEffect(() => {
-        const controller = new AbortController();
-        let room: Group | undefined;
-        setError("");
-        setAsset(undefined);
-        const signal = AbortSignal.any([controller.signal, AbortSignal.timeout(30000)]);
-        loadR5(signal).then(loaded => {
-            room = loaded.gltf.scene;
-            if (signal.aborted) {
-                disposeRoom(room);
-                room = undefined;
-                if (!controller.signal.aborted) setError(classifyAssetError(signal.reason));
-            } else setAsset(loaded);
-        }).catch(error => {
-            if (!controller.signal.aborted) setError(classifyAssetError(error));
-        });
-        return () => {
-            controller.abort();
-            if (room) disposeRoom(room);
-        };
-    }, [attempt]);
 
     useEffect(() => {
         if (!chairRoom) return;

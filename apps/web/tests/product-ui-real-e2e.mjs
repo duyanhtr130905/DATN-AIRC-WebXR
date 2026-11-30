@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { execFileSync, spawn } from "node:child_process";
 import { randomUUID } from "node:crypto";
 import { existsSync } from "node:fs";
-import { mkdir, readFile, rm, writeFile } from "node:fs/promises";
+import { mkdir, readFile, realpath, rm, writeFile } from "node:fs/promises";
 import { createServer } from "node:net";
 import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -11,7 +11,7 @@ import { chromium } from "playwright";
 const root = resolve(fileURLToPath(new URL("../../..", import.meta.url)));
 const web = resolve(root, "apps/web");
 const apiDir = resolve(root, "apps/api");
-const out = resolve(root, ".local/ui-real-e2e");
+const out = resolve(root, process.env.PRODUCT_UI_REAL_OUT || ".local/ui-real-e2e");
 const clusterId = randomUUID().replace(/-/g, "");
 const pgClusterDir = resolve(root, ".local/ui-pg-clusters", `cluster-${clusterId}`);
 const pgOwnerMarker = resolve(pgClusterDir, ".ui-e2e-owner.json");
@@ -78,6 +78,9 @@ const baseEnv = {
 const report = {
   executedAt: new Date().toISOString(),
   head: execFileSync("git", ["rev-parse", "HEAD"], { cwd: root, encoding: "utf8" }).trim(),
+  trackedChanges: Boolean(execFileSync("git", ["status", "--porcelain", "--untracked-files=no"], {
+    cwd: root, encoding: "utf8",
+  }).trim()),
   scope: "REAL R5 Compact GLB + REAL FastAPI + REAL Unique Disposable PostgreSQL Cluster + REAL Alembic + REAL 150-ID R5 Onboarding + REAL Chrome Browser E2E",
   boundaryNotes: {
     realE2E: "FastAPI, PostgreSQL 18, Alembic, p507_cli 150-ID R5 onboarding, WebSocket v2, R5 Compact GLB, Chrome desktop",
@@ -109,7 +112,7 @@ async function withExpectedHttpErrors(rule, fn) {
 }
 
 function attachListeners(page, label = "page") {
-  const pendingHttpStatuses = new Set();
+  const pendingHttpErrors = [];
   page.on("response", (res) => {
     const status = res.status();
     if (status < 400) return;
@@ -117,7 +120,7 @@ function attachListeners(page, label = "page") {
     const isInitialAdminProbe = urlPath === "/api/v1/admin/session" && status === 401;
     const isExpected = expectedResponseRule && expectedResponseRule(urlPath, status);
     if (isInitialAdminProbe || isExpected) {
-      pendingHttpStatuses.add(status);
+      pendingHttpErrors.push({ url: res.url(), status });
       report.expectedNegativeHttpEvents.push({ urlPath, status });
     } else {
       report.unexpectedFailedResponses.push({ page: label, urlPath, status });
@@ -128,7 +131,14 @@ function attachListeners(page, label = "page") {
     if (msg.type() === "error") {
       const txt = msg.text();
       const m = /Failed to load resource: the server responded with a status of (\d+)/.exec(txt);
-      if (m && pendingHttpStatuses.has(Number(m[1]))) return;
+      if (m) {
+        const index = pendingHttpErrors.findIndex(({ url, status }) =>
+          url === msg.location().url && status === Number(m[1]));
+        if (index !== -1) {
+          pendingHttpErrors.splice(index, 1);
+          return;
+        }
+      }
       if (expectedResponseRule && expectedResponseRule("console", txt)) return;
       report.consoleErrors.push(`${label}: ${txt}`);
     }
@@ -368,9 +378,7 @@ db.close()
     await adminPage.getByTestId("admin-sync").filter({ hasText: "CONNECTED" }).waitFor();
 
     const csrfStatus = await withExpectedHttpErrors(
-      (urlPath, status) =>
-        (urlPath === "/api/v1/admin/p507/objects" && status === 403) ||
-        (urlPath === "console" && /403/.test(String(status))),
+      (urlPath, status) => urlPath === "/api/v1/admin/p507/objects" && status === 403,
       () =>
         adminPage.evaluate(async () => {
           const res = await fetch("/api/v1/admin/p507/objects", {
@@ -515,7 +523,10 @@ db.close()
         ["-m", "app.modules.p507_cli", "--confirm-database", dbName, "--authorize-synthetic", pkg.revision, "--observation", obsFile],
         { cwd: apiDir, env: { ...baseEnv, DATABASE_URL: targetDbUrl }, stdio: "pipe" },
       );
-      if (idx === 0) await viewerPage.getByTestId("viewer-room-activity").filter({ hasText: "REAL_PG_PUBLIC_SCHEDULE" }).waitFor();
+      if (idx === 0) {
+        await viewerPage.getByTestId("viewer-room-activity").filter({ hasText: "REAL_PG_PUBLIC_SCHEDULE" }).waitFor();
+        await adminPage.getByTestId("sched-visibility-status").filter({ hasText: "Public: đã có bản synthetic" }).waitFor();
+      }
     }
     await viewerPage.getByTestId("inspector-equipment-status").filter({ hasText: "offline" }).waitFor();
     await viewerPage.getByTestId("inspector-exhibit-info").filter({ hasText: "REAL_PG_PUBLIC_EXHIBIT" }).waitFor();
@@ -524,7 +535,11 @@ db.close()
     await viewerPage.locator('[data-object-logical-id="P507-COMPUTER-03"]').click();
     await viewerPage.getByTestId("inspector-mapping-badge").waitFor();
     await viewerPage.getByTestId("inspector-equipment-status").filter({ hasText: "maintenance" }).waitFor();
-    assert.deepEqual(await viewerPage.evaluate(() => window.__P507_M5__.webPose), pWalked);
+    const viewerEvidence = await viewerPage.evaluate(() => ({
+      pose: window.__P507_M5__.webPose, events: window.__P507_M5__.events,
+    }));
+    report.viewerNavigation = { initial: p0, walked: pWalked, selected: viewerEvidence };
+    assert.deepEqual(viewerEvidence.pose, pWalked);
 
     await viewerPage.locator('[data-object-logical-id="P507-POSTER-01"]').click();
     await viewerPage.getByTestId("inspector-exhibit-info").filter({ hasText: "REAL_R5_POSTER_EXHIBIT" }).waitFor();
@@ -617,7 +632,7 @@ db.close()
 
     await withExpectedHttpErrors(
       (urlPath, status) =>
-        (urlPath === "console" && /WebSocket|ERR_CONNECTION_REFUSED|500|502|503|404/.test(String(status))) ||
+        (urlPath === "console" && /WebSocket|ERR_CONNECTION_REFUSED/.test(String(status))) ||
         Number(status) >= 500 ||
         (urlPath.startsWith("/api/") && Number(status) >= 400),
       async () => {
@@ -644,18 +659,26 @@ db.close()
   await browser?.close();
   if (viteProc && viteProc.exitCode === null) viteProc.kill();
   if (apiProc && apiProc.exitCode === null) apiProc.kill();
-  if (pgStarted) {
-    try {
-      execFileSync(pgCtlBin, ["-D", pgClusterDir, "-m", "immediate", "stop"], { cwd: root, env: baseEnv, stdio: "pipe" });
-    } catch {
-      // Ignore stop error on cleanup
-    }
-  }
-  // Only delete this run's unique cluster directory after verifying ownership marker
   if (existsSync(pgOwnerMarker)) {
-    const marker = JSON.parse(await readFile(pgOwnerMarker, "utf8"));
-    if (marker.owner === "product-ui-real-e2e" && marker.clusterId === clusterId && marker.pid === process.pid) {
-      await rm(pgClusterDir, { recursive: true, force: true });
+    try {
+      assert.equal(await realpath(pgClusterDir), pgClusterDir);
+      assert.equal(await realpath(pgOwnerMarker), pgOwnerMarker);
+      const marker = JSON.parse(await readFile(pgOwnerMarker, "utf8"));
+      assert.equal(marker.owner, "product-ui-real-e2e");
+      assert.equal(marker.clusterId, clusterId);
+      assert.equal(marker.dbName, dbName);
+      assert.equal(marker.pid, process.pid);
+      assert.ok(pgStarted, "PostgreSQL startup was not confirmed");
+      const options = { cwd: root, env: baseEnv, stdio: "pipe" };
+      execFileSync(pgCtlBin, ["-D", pgClusterDir, "-m", "fast", "-w", "stop"], options);
+      assert.throws(() => execFileSync(pgCtlBin, ["-D", pgClusterDir, "status"], options), { status: 3 });
+      assert.equal(existsSync(resolve(pgClusterDir, "postmaster.pid")), false);
+      await rm(pgClusterDir, { recursive: true });
+      report.clusterCleanup = "removed";
+    } catch (error) {
+      report.status = "FAIL";
+      report.clusterCleanup = { preserved: pgClusterDir, error: error.message };
+      process.exitCode = 1;
     }
   }
   await writeFile(resolve(out, "report.json"), JSON.stringify(report, null, 2) + "\n");

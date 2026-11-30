@@ -13,10 +13,11 @@ const AdminApp = import.meta.env.DEV ? lazy(() => import("./AdminApp.tsx")) : nu
 
 const HomePage = lazy(() => import("../pages/HomePage.tsx").then((m) => ({ default: m.HomePage })));
 const SpacesPage = lazy(() => import("../pages/SpacesPage.tsx").then((m) => ({ default: m.SpacesPage })));
-const ViewerPage = import.meta.env.DEV
+const localProduct = import.meta.env.DEV || import.meta.env.MODE === "p507-local";
+const ViewerPage = localProduct
   ? lazy(() => import("../pages/ViewerPage.tsx").then((m) => ({ default: m.ViewerPage })))
   : null;
-const AdminPage = import.meta.env.DEV
+const AdminPage = localProduct
   ? lazy(() => import("../pages/AdminPage.tsx").then((m) => ({ default: m.AdminPage })))
   : null;
 const NotFoundPage = lazy(() => import("../pages/NotFoundPage.tsx").then((m) => ({ default: m.NotFoundPage })));
@@ -31,7 +32,7 @@ export default function App() {
   const admin = import.meta.env.DEV && mode === "admin";
   const p507 = import.meta.env.DEV && mode === "p507";
   const offline = mode === "offline";
-  const live = mode === "live" || (!import.meta.env.DEV && !mode && pathname === "/");
+  const live = mode === "live" || (!localProduct && !mode && pathname === "/");
 
   if (visitor || admin || p507 || offline || live) {
     return (
@@ -58,8 +59,8 @@ export default function App() {
   const normalized = pathname !== "/" ? pathname.replace(/\/+$/, "") : "/";
   const isHome = normalized === "/";
   const isSpaces = normalized === "/spaces";
-  const isViewer = import.meta.env.DEV && loopback && normalized === "/visit/p507" && ViewerPage;
-  const isAdmin = import.meta.env.DEV && loopback && normalized === "/admin" && AdminPage;
+  const isViewer = localProduct && loopback && normalized === "/visit/p507" && ViewerPage;
+  const isAdmin = localProduct && loopback && normalized === "/admin" && AdminPage;
 
   return (
     <ErrorBoundary>

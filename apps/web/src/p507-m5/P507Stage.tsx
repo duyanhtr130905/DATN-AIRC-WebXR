@@ -6,10 +6,8 @@ import { p507Ids, p507Package } from "../app/p507Package.ts";
 import { ErrorBoundary } from "../components/ErrorBoundary.tsx";
 import { type Point } from "../p507-e1/core.ts";
 import { ChairRoom, type Action } from "../p507-r5/chairs.ts";
-import { loadR5 } from "../p507-r5/load.ts";
 import { Desktop, type DeskAction } from "./Desktop.tsx";
 import { Immersive, type Detail } from "./Immersive.tsx";
-import { disposeRoom } from "./runtime.ts";
 import { useP507Session, type Mode } from "./session.ts";
 import {
   buildDetailsMap,
@@ -17,6 +15,7 @@ import {
   classifyAssetError,
   FrameEvidence,
   P507Lighting,
+  useP507Asset,
   useEvidence,
   XR_STATUS_LABELS,
   XR_SUPPORT_LABELS,
@@ -104,9 +103,8 @@ export function useP507Runtime({
   onClearSelection: () => void;
 }): P507RuntimeController {
   const revision = p507Package.asset_revision as "R5";
-  const [asset, setAsset] = useState<LoadedP507Asset>();
-  const [assetError, setAssetError] = useState("");
   const [attempt, setAttempt] = useState(0);
+  const { asset, error: assetError = "" } = useP507Asset(attempt) ?? {};
   const [ready, setReady] = useState(false);
   const [, setChairTick] = useState(0);
 
@@ -117,35 +115,9 @@ export function useP507Runtime({
   const recordEvidence = useEvidence();
 
   const retryAsset = useCallback(() => {
+    setReady(false);
     setAttempt((n) => n + 1);
   }, []);
-
-  useEffect(() => {
-    const controller = new AbortController();
-    let room: Group | undefined;
-    setAssetError("");
-    setAsset(undefined);
-    setReady(false);
-    const signal = AbortSignal.any([controller.signal, AbortSignal.timeout(30000)]);
-    loadR5(signal)
-      .then((loaded) => {
-        room = loaded.gltf.scene;
-        if (signal.aborted) {
-          disposeRoom(room);
-          room = undefined;
-          if (!controller.signal.aborted) setAssetError(classifyAssetError(signal.reason));
-        } else {
-          setAsset(loaded);
-        }
-      })
-      .catch((error) => {
-        if (!controller.signal.aborted) setAssetError(classifyAssetError(error));
-      });
-    return () => {
-      controller.abort();
-      if (room) disposeRoom(room);
-    };
-  }, [attempt]);
 
   const chairRoom = useMemo(
     () =>
@@ -285,7 +257,8 @@ export function P507Canvas({
 
   const detail = selectedId ? details.get(selectedId) : undefined;
   const captureEvidence =
-    import.meta.env.DEV && new URLSearchParams(location.search).get("evidence") === "1";
+    (import.meta.env.DEV || import.meta.env.MODE === "p507-local") &&
+    new URLSearchParams(location.search).get("evidence") === "1";
 
   if (!asset || !nav || !ids || !xr.store) {
     return null;

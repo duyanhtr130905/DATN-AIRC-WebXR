@@ -129,6 +129,101 @@ try {
         const manifest = JSON.parse(await readFile(resolve(root, ".local/p507-r5/served/asset-manifest.json"), "utf8"));
         const hash = manifest.model_sha256;
         report.modelSha256 = hash;
+        if (!onlyVR) await row("Product Viewer rejects corrupted R5 bytes and recovers on explicit retry", async () => {
+            const page = await context.newPage();
+            const model = "**/p507-r5-assets/P507_R5_PROPOSAL.glb";
+            await page.route(model, async route => {
+                const response = await route.fetch({ maxRetries: 0 });
+                assert.equal(response.status(), 200);
+                const body = await response.body();
+                body[body.length - 1] ^= 1;
+                await route.fulfill({ response, body });
+            });
+            await page.goto(origin + "/visit/p507?evidence=1");
+            await page.locator('[data-testid="asset-status"][data-result="HASH_MISMATCH"]').waitFor();
+            assert.equal(await page.locator("canvas").count(), 0);
+            await page.unroute(model);
+            await page.getByRole("button", { name: "Thử tải R5 lại" }).click();
+            await waitLoaded(page, hash);
+            await page.locator('[data-scene-rendered="true"]').waitFor();
+            await page.close();
+            return { rejected: "HASH_MISMATCH", recoveredHash: hash };
+        });
+        if (!onlyVR) await row("Product Viewer reacts to XR capability changes and denies a trusted request", async () => {
+            const page = await context.newPage();
+            await page.addInitScript(() => {
+                const xr = new EventTarget();
+                window.xrFixture = { supported: false, requests: [] };
+                xr.isSessionSupported = async mode => mode === "immersive-vr" && window.xrFixture.supported;
+                xr.requestSession = async mode => {
+                    window.xrFixture.requests.push({ mode, activated: navigator.userActivation.isActive });
+                    throw new DOMException("Denied by test fixture", "NotAllowedError");
+                };
+                Object.defineProperty(navigator, "xr", { value: xr });
+            });
+            await page.goto(origin + "/visit/p507?evidence=1");
+            await waitLoaded(page, hash);
+            const vr = page.getByTestId("xr-enter-immersive-vr");
+            const unsupported = vr.and(page.locator('[data-support="unsupported"]'));
+            await unsupported.waitFor();
+            assert.equal(await vr.isDisabled(), true);
+            await page.evaluate(() => {
+                window.xrFixture.supported = true;
+                navigator.xr.dispatchEvent(new Event("devicechange"));
+            });
+            await vr.and(page.locator('[data-support="supported"][type="button"]:enabled')).waitFor();
+            await vr.click();
+            await page.getByRole("button", { name: "Xem trạng thái WebXR AR và VR" }).click();
+            await page.getByTestId("xr-status").and(page.locator('[data-status="denied"]')).waitFor();
+            const requests = await page.evaluate(() => window.xrFixture.requests);
+            assert.deepEqual(requests, [{ mode: "immersive-vr", activated: true }]);
+            await page.locator('[data-scene-rendered="true"]').waitFor();
+            await page.close();
+            return { fixture: "WebXR API mock", requests };
+        });
+        if (!onlyVR) await row("Product Viewer IWER handles AR without hit test, visibility, input changes and cleanup", async () => {
+            const page = await context.newPage();
+            await page.addInitScript(() => { window.iwerOptions = { noHitTest: true }; });
+            await page.goto(origin + "/tests/m5-iwer.html?evidence=1&route=%2Fvisit%2Fp507");
+            // The fixture retains its own shell but must select the product route.
+            assert.equal(new URL(page.url()).pathname, "/visit/p507");
+            await waitLoaded(page, hash);
+            await page.getByTestId("xr-enter-immersive-ar").click();
+            await event(page, "session:active:immersive-ar");
+            await event(page, "ar:unavailable");
+            const sample = () => page.evaluate(() => ({
+                inputs: window.iwer.device.activeSession.inputSources.length,
+                events: window.__P507_M5__.events.length,
+            }));
+            const initial = await sample();
+            assert.ok(initial.inputs > 0, "IWER must attach a controller");
+            await page.evaluate(() => { window.iwer.device.controllers.right.connected = false; });
+            await page.waitForFunction(({ inputs, events }) =>
+                window.__P507_M5__.events.slice(events).includes("inputs:" + (inputs - 1)), initial);
+            const disconnected = await sample();
+            await page.evaluate(() => { window.iwer.device.controllers.right.connected = true; });
+            await page.waitForFunction(({ inputs, events }) =>
+                window.__P507_M5__.events.slice(events).includes("inputs:" + (inputs + 1)), disconnected);
+            await page.evaluate(() => window.iwer.device.updateVisibilityState("visible-blurred"));
+            await event(page, "visibility:visible-blurred");
+            await page.evaluate(() => window.iwer.device.updateVisibilityState("visible"));
+            await event(page, "visibility:visible");
+            await page.getByRole("button", { name: "Thoát XR", exact: true }).click();
+            await event(page, "session:ended:immersive-ar");
+            await page.waitForFunction(() => Object.keys(window.iwer.listeners()).length === 8);
+            const runtime = await page.evaluate(() => ({
+                calls: window.iwer.logs, listeners: window.iwer.listeners(),
+                events: window.__P507_M5__.events, hasSession: Boolean(window.iwer.device.activeSession),
+            }));
+            assert.equal(runtime.hasSession, false);
+            assert.equal(runtime.events.includes("ar:placed"), false);
+            for (const type of ["select", "selectend", "visibilitychange", "inputsourceschange"]) {
+                assert.equal(runtime.listeners[`1:${type}:addEventListener`], 1);
+                assert.equal(runtime.listeners[`1:${type}:removeEventListener`], 1);
+            }
+            await page.close();
+            return { fixture: "IWER without hit-test capability", ...runtime };
+        });
         if (!onlyVR) await row("Web 3D uses real R5 scene, stored chair identities, capsule input and fallback", async () => {
             const page = await context.newPage();
             await page.goto(origin + base);

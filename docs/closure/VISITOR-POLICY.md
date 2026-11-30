@@ -22,3 +22,18 @@
 | Report làm lộ dữ liệu | Named Admin và local synthetic gate; giới hạn schema, filter/date/size, CSV chỉ giá trị typed. | Visitor/unauthenticated request bị từ chối, báo cáo không có cookie/proof/PII; xác minh quyền export bằng cả CSV và JSON. |
 
 Sau lỗi ghi, giữ các ID chưa được ACK. Hàng đợi cũ đã vượt số slot còn lại, hoặc bị một writer API ngoài browser lấp chỗ, vẫn chịu 413 nguyên batch và báo rõ chưa đồng bộ. Thao tác xóa là lựa chọn rõ ràng của người giữ proof. Tài liệu này cần chữ ký của chủ dự án, người có thẩm quyền về dữ liệu và người duyệt protocol trước khi triển khai bất kỳ phương án mới nào.
+
+## Contract P507 và phản hồi đề xuất để duyệt
+
+| Bản ghi | Trường tối thiểu và quy tắc |
+| --- | --- |
+| Consent | ID của phiên, phiên bản thông báo, phạm vi đã chọn và thời điểm theo đồng hồ máy chủ. Đồng ý riêng cho ghi phiên và gửi phản hồi. Từ chối vẫn sử dụng được Viewer. |
+| Phiên | UUID ngẫu nhiên do máy chủ cấp, scope, room ID, package revision và manifest digest đã xác minh, consent version, thời điểm mở/kết thúc/hết hạn. Proof ngẫu nhiên trong cookie HttpOnly giới hạn đường dẫn, digest ở máy chủ, có hạn và thu hồi được. Chốt TTL và cơ chế mất proof trước triển khai. |
+| Sự kiện | UUID một lần mỗi thao tác, session UUID, schema version, event type cho phép, logical ID tùy loại sự kiện, occurred-at, received-at và ordinal máy chủ. Resolve ID theo revision được ghim lúc mở phiên bằng mapping có thẩm quyền. Retry dùng nguyên UUID và nội dung. Chỉ bỏ hàng đợi sau ACK đã commit. Cùng ID khác phiên hoặc khác nội dung bị từ chối nguyên lô. |
+| Phản hồi | UUID của lượt gửi, phiên bản câu hỏi, revision của phòng và các lựa chọn có giới hạn. Đề xuất tắt văn bản tự do trong đợt đầu. Liên kết session UUID cần một quyết định riêng và consent cụ thể. Khi được duyệt, máy chủ xác nhận lưu trước khi giao diện báo thành công. |
+
+Các cờ ghi phiên, phản hồi và export mặc định tắt ở máy chủ. Duyệt từng scope và role riêng. Báo cáo mặc định đề xuất dùng tổng hợp. Export chi tiết cần named role, phạm vi, giới hạn thời gian/dung lượng và audit truy cập. Owner cần chốt thời hạn riêng cho phiên, hàng đợi, phản hồi, audit, export và backup. Quy trình xóa cần thu hồi proof, dừng ghi, xóa hoặc xử lý dữ liệu liên quan theo policy đã ký và xác nhận phạm vi đã hoàn thành. Khi restore backup, áp dụng lại các yêu cầu xóa còn hiệu lực trước khi cấp quyền đọc.
+
+Migration đề xuất theo hướng bổ sung sau duyệt, giữ scope synthetic và hợp đồng hiện hành cho phiên cũ. Kiểm upgrade trên snapshot tổng hợp đã có phiên và outbox, giữ package revision cũ để diễn giải lịch sử. Khi rollback, tắt cờ ghi trước, bảo toàn dữ liệu đã commit dưới quyền hạn chế và xác minh bản ứng dụng cũ đọc được scope cũ. Mọi downgrade có nguy cơ mất dữ liệu cần quyết định riêng và kiểm restore trước.
+
+Oracle độc lập giữ fixture phiên bản cố định với expected IDs, thứ tự nhận, package revision, mapping và phản hồi. Đối chiếu theo từng hàng với DB, JSON và CSV, gồm thao tác cấp quyền, consent riêng, rút quyền, retry sau mất ACK, sai revision, hai tab, xóa, retention và upgrade/rollback. Bằng chứng phê duyệt cần ghi rõ trường được phép, người có quyền, mục đích, TTL và quy trình xóa trước khi mở cờ.
