@@ -270,7 +270,9 @@ try {
   browser = await chromium.launch({
     executablePath: chromeBin,
     headless: true,
-    args: ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--enable-webgl"],
+    args: process.argv.includes("--native")
+      ? ["--enable-webgl"]
+      : ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--enable-webgl"],
   });
   report.chrome = browser.version();
 
@@ -922,6 +924,8 @@ try {
     await page.locator('[data-testid="asset-status"][data-result="E0_SCENE_PASS"]').waitFor({ timeout: 45000 });
     await page.waitForFunction(() => document.querySelector('[data-scene-rendered="true"]') !== null, null, { timeout: 30000 });
     await assertResponsiveLayout(page, "viewer-768", [".hud-btn", ".panel-tab"]);
+    // Release the desktop WebGL scene before booting the mobile renderer.
+    await page.close();
 
     const mobCtx = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
     const mob = await mobCtx.newPage();
