@@ -28,7 +28,7 @@
 4. Definition of Done kỹ thuật yêu cầu acceptance criteria, checks đúng HEAD, tài liệu và RTM hiện hành, không có regression chưa giải thích, evidence truy xuất được, giới hạn công bố rõ. Ghi PR ở trạng thái IN_REVIEW.
 5. Independent review trên exact HEAD. Owner quyết định nghiệm thu và merge. Sau mỗi kết luận, đồng bộ Roadmap và PROJECT_STATUS với evidence và blocker. Chỉ định baseline tiếp theo nếu có quyết định.
 
-Chạy `python tools/verify_repository.py` để kiểm link và cấu trúc tài liệu. Kiểm trình bày Mermaid bằng Chrome/renderer và làm theo [hướng dẫn render](design/DIAGRAMS.md#xuất-cho-luận-văn).
+Chạy `python tools/verify_repository.py --test-system-docs` để kiểm link, truy vết và các fixture sai. Kiểm SVG Mermaid và PlantUML bằng bộ công cụ xuất bản và làm theo [hướng dẫn render](design/DIAGRAMS.md#xuất-cho-luận-văn).
 
 
 ## Xuất bản trên Windows

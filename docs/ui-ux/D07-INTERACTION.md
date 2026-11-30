@@ -32,7 +32,7 @@ Các mục con Viewer và Admin dùng cùng route với màn hình chính. Mã m
 | UI-10 Reporting | Operator, tab báo cáo, cả gate active | Lọc UTC, bảng và export. Empty, lỗi, vượt giới hạn và disabled thể hiện riêng. UC-18. |
 | UI-11 Unavailable | Khách/Operator, lỗi route, asset hoặc API | Lối quay về route hợp lệ, retry và list khi canvas lỗi. Tooltip hoặc thông báo đi kèm trạng thái. UC-07/12. |
 
-Ảnh preview R5 đã xác minh nằm tại `exact-head/preview/preview-viewer.png` trong gói evidence tái cấu trúc. Profile local preview, 1440 × 900, Catalog synthetic, review base `429dd87`. Các capture browser tổng hợp có HEAD, viewport và trạng thái trong report tương ứng. Bố cục và trạng thái đề xuất theo Visitor policy.
+Ảnh Viewer dùng local preview, 1440 × 900 và Catalog synthetic ở review base `429dd87`. Bản chụp nằm trong gói bổ sung cùng report. Contact sheet `broad-a3a6e0a/product-browser/contact-sheet.png` trong gói tái cấu trúc ghi màn hình AS-IS ở checkpoint broad; truy viewport và trạng thái từng ảnh qua report browser cùng thư mục. Bố cục và trạng thái đề xuất theo Visitor policy.
 
 ## Design System
 

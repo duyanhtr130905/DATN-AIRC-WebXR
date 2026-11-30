@@ -1,16 +1,18 @@
 import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { resolve } from "node:path";
 import { chromium } from "../apps/web/node_modules/playwright/index.mjs";
 
-const [bundle, outArg] = process.argv.slice(2);
-assert.ok(bundle && outArg, "Usage: node tools/render_system_diagrams.mjs <mermaid.min.js> <output-dir>");
+const [bundle, outArg, plantuml] = process.argv.slice(2);
+assert.ok(bundle && outArg, "Usage: node tools/render_system_diagrams.mjs <mermaid.min.js> <output-dir> [plantuml.jar]");
 const source = (await readFile(new URL("../docs/design/DIAGRAMS.md", import.meta.url), "utf8")).replace(/\r\n/g, "\n");
-const captures = [...source.matchAll(/^## (DIA-\d+) .+\n[\s\S]*?^\x60\x60\x60mermaid\n([\s\S]*?)^\x60\x60\x60$/gm)];
+const captures = [...source.matchAll(/^## (DIA-\d+) .+\n[\s\S]*?^```(mermaid|plantuml)\n([\s\S]*?)^```$/gm)];
 assert.ok(captures.length, "No diagrams found");
-assert.equal(captures.length, [...source.matchAll(/^\x60\x60\x60mermaid$/gm)].length);
+assert.equal(captures.length, [...source.matchAll(/^```(?:mermaid|plantuml)$/gm)].length);
 const out = resolve(outArg);
 await mkdir(out, { recursive: true });
+
 const browser = await chromium.launch({
   ...(process.env.CHROME_BIN ? { executablePath: process.env.CHROME_BIN } : {}),
 });
@@ -19,21 +21,35 @@ try {
   const page = await browser.newPage();
   await page.setContent("<!doctype html><html lang='vi'><meta charset='UTF-8'><body></body></html>");
   await page.addScriptTag({ path: resolve(bundle) });
-  await page.evaluate(() => window.mermaid.initialize({ startOnLoad: false, securityLevel: "strict" }));
-  for (const [, id, diagram] of captures) {
+  await page.evaluate(() => window.mermaid.initialize({
+    startOnLoad: false,
+    securityLevel: "strict",
+    htmlLabels: false,
+    theme: "neutral",
+    fontFamily: "Arial",
+    er: { fontSize: 18, minEntityWidth: 125, entityPadding: 10, nodeSpacing: 28, rankSpacing: 42 },
+    sequence: { diagramMarginX: 12, actorMargin: 20, width: 105, wrap: true },
+  }));
+  for (const [, id, language, diagram] of captures) {
     try {
-      const rendered = await page.evaluate(async ({ id, diagram }) => {
-        await window.mermaid.parse(diagram);
-        const { svg } = await window.mermaid.render(id, diagram);
-        const doc = new DOMParser().parseFromString(svg, "image/svg+xml");
-        const viewBox = doc.documentElement.getAttribute("viewBox");
-        if (doc.documentElement.localName !== "svg" || !viewBox) throw new Error("Rendered SVG has no viewBox");
-        return { svg, viewBox };
-      }, { id, diagram });
-      await writeFile(resolve(out, id + ".svg"), rendered.svg);
-      results.push({ id, status: "PASS", viewBox: rendered.viewBox });
+      let svg;
+      if (language === "plantuml") {
+        assert.ok(plantuml, "Provide a project-local PlantUML JAR");
+        svg = execFileSync("java", ["-jar", resolve(plantuml), "-charset", "UTF-8", "-failfast2", "-tsvg", "-pipe"], {
+          input: diagram, encoding: "utf8",
+        });
+      } else {
+        svg = await page.evaluate(async ({ id, diagram }) => {
+          await window.mermaid.parse(diagram);
+          return (await window.mermaid.render(id, diagram)).svg;
+        }, { id, diagram });
+      }
+      const viewBox = svg.match(/viewBox="([^"]+)"/)?.[1];
+      assert.ok(viewBox && !svg.includes("Syntax Error?"), "Valid SVG required");
+      await writeFile(resolve(out, id + ".svg"), svg);
+      results.push({ id, language, status: "PASS", viewBox });
     } catch (error) {
-      results.push({ id, status: "FAIL", error: error.message });
+      results.push({ id, language, status: "FAIL", error: error.message });
     }
   }
 } finally {

@@ -378,10 +378,11 @@ V -->|Bundle trong profile DEV| B
 
 ## DIA-14 · ERD vật lý
 
-AS-IS · D05 · PostgreSQL 18 introspection, head 0007.
+AS-IS · ERD vật lý · D05 và PostgreSQL 18, Alembic head 0007. Vòng tròn biểu thị tùy chọn, vạch đơn biểu thị một, chân quạ biểu thị nhiều. Mỗi đường ghi cột FK; xem D05 để đọc khóa ghép và hành động khi xóa. Bảng Alembic giữ revision.
 
 ```mermaid
 erDiagram
+direction LR
 rooms ||--o{ objects : room_id
 rooms ||--o| room_state_cursors : room_id
 rooms ||--o{ current_states : room_id
