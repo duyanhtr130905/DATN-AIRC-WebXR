@@ -1,4 +1,8 @@
-# Demo P507 R5 Compact trên Windows
+# D09 — Deployment, User Guide và Maintenance
+
+**Phiên bản 1.0 · 2026-11-30 · Baseline kỹ thuật 67411c9 · IN_REVIEW**
+
+## AS-IS — Demo P507 R5 Compact trên Windows
 
 Dùng checkout `D:\Code\DATN`, Node 22.12–22.x, Python 3.13, Chrome, Vite và PostgreSQL 18. Chuẩn bị môi trường Python theo [runbook API](../../apps/api/README.md). Chạy với bundle R5 owner-local đã được cấp quyền.
 
@@ -87,4 +91,16 @@ Khi API mất kết nối nhưng Vite còn chạy, vẫn có thể reload để 
 
 Kết thúc buổi demo, đăng xuất Admin và Ctrl+C ở cửa sổ Vite/API. Nếu đã tạo cụm riêng, dùng `pg_ctl -D <đúng-thư-mục-cụm-demo> -m fast -w stop`. Đóng cửa sổ PowerShell chứa cấu hình DB. Dùng profile Chrome demo riêng nếu cần dọn dữ liệu site, và chỉ dọn khi đã xác nhận các phiên cần giữ hoặc đã xuất báo cáo. Giữ database dùng riêng để đối chiếu, hoặc xóa thủ công sau khi chủ dự án xác nhận đúng cụm/thư mục và không còn cần dữ liệu.
 
-Chrome/IWER kiểm kỹ thuật qua XR mô phỏng. SwiftShader là render phần mềm. Phép thử Galaxy A17/HMD và KPI Web3D 30 FPS/VR 72 FPS cần thiết bị và protocol riêng. [Hồ sơ thiết bị và vault lịch sử](SECURE-DEVICE-AND-VAULT.md)
+Chrome/IWER kiểm kỹ thuật qua XR mô phỏng. SwiftShader là render phần mềm. Phép thử Galaxy A17/HMD và KPI Web3D 30 FPS/VR 72 FPS cần thiết bị và protocol riêng. [Hồ sơ thiết bị và vault lịch sử](../closure/SECURE-DEVICE-AND-VAULT.md)
+
+## Bảo trì và phục hồi
+
+- Xem topology AS-IS trong [D04](../design/D04-SDD.md). Build foundation dùng npm run build, preview local product dùng npm run preview:p507-local với DB/API/R5 đủ điều kiện. Cổng 4173 dùng origin tương ứng.
+- Operator xem login, Catalog, trạng thái, lịch sử và export. Khi 401 hãy xác thực lại. Khi 409, giữ bản đang chỉnh và nạp bản mới nếu người vận hành đồng ý. Dùng báo cáo synthetic để đối chiếu phiên fixture trong Vite DEV. Panel P507 Visitor/Feedback đang gated.
+- Sau nâng cấp, sao lưu DB cần giữ bằng công cụ PostgreSQL được owner chấp thuận, xác minh quyền truy cập, thử restore sang DB tách riêng, kiểm Alembic revision và registry trước mở demo. Phục hồi tài nguyên R5 theo asset lock và provenance. R4 dùng hồ sơ lịch sử riêng.
+- Tái lập preview E2E bằng npm run build:p507-local --prefix apps/web rồi node apps/web/tests/product-ui-real-e2e.mjs --preview trên máy Windows có Chrome, FastAPI, PostgreSQL binaries và bundle owner-local. Đặt API_PYTHON, PG_BIN_DIR và CHROME_BIN nếu đường dẫn khác. Chạy lần nữa không có --preview để kiểm Vite DEV và fixture M4/report. Các runner tạo và thu hồi DB disposable theo guard riêng.
+- Kiểm thay đổi theo [D08](../testing/D08-TEST-RTM.md), cập nhật [trạng thái](../PROJECT_STATUS.md) và lưu bằng chứng đúng HEAD. Không dùng database thật cho test hoặc demo.
+
+## TO-BE
+
+Production hosting, quyền truy cập ngoài loopback, retention/backup của dữ liệu thật và release khách thật cần quyết định owner/AIRC. Bộ cấu hình hiện hành phục vụ local. [Visitor policy](../closure/VISITOR-POLICY.md)

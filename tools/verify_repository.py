@@ -1,4 +1,4 @@
-"""Read-only M0 link, UTF-8, privacy-pattern and checker resource checks."""
+"""Validate repository resources, local Markdown links and system documentation."""
 from pathlib import Path
 import re
 import sys
@@ -53,6 +53,71 @@ for path in files:
             local = (path.parent / unquote(parsed.path)).resolve()
             if not local.is_relative_to(ROOT) or not local.exists():
                 errors.append(f'Broken/escaping local link: {path.relative_to(ROOT)} -> {target}')
+
+def validate_system_docs():
+    docs = ROOT / "docs"
+    index = (docs / "README.md").read_text(encoding="utf-8-sig")
+    entries = re.findall(r"^\| (D0[1-9]) \| \[[^]]+\]\(([^)]+)\)", index, re.M)
+    if sorted(doc_id for doc_id, _ in entries) != [f"D{i:02d}" for i in range(1, 10)]:
+        errors.append("Docs index must list D01–D09 once each")
+        return
+    sources = {}
+    for doc_id, target in entries:
+        path = (docs / target).resolve()
+        if not path.is_relative_to(docs) or not path.is_file():
+            errors.append(f"Missing official document: {doc_id}")
+            continue
+        sources[doc_id] = path.read_text(encoding="utf-8-sig")
+    if len(sources) != 9:
+        return
+
+    def catalog(content, pattern, name):
+        ids = re.findall(r"^\| (" + pattern + r") \|", content, re.M)
+        if not ids or len(set(ids)) != len(ids):
+            errors.append(f"{name} has missing or duplicate IDs")
+        return set(ids)
+
+    req = r"(?:FR|DR|NFR)-[0-9]{2}"
+    kpi = r"MT[123]-[0-9]{2}"
+    use_case = r"UC-[0-9]{2}"
+    test = r"TC-[0-9]{2}"
+    requirements = catalog(sources["D02"], req, "SRS")
+    kpis = catalog((docs / "02-requirements-kpi.md").read_text(encoding="utf-8-sig"), kpi, "KPI")
+    cases = catalog(sources["D03"], use_case, "Use Case catalog")
+    tests = catalog(sources["D08"], test, "Test Case catalog")
+    traced = catalog(sources["D08"], rf"(?:{req}|{kpi})", "RTM")
+    if traced != requirements | kpis:
+        errors.append(f"RTM requirement mismatch: missing {sorted((requirements | kpis) - traced)}, unknown {sorted(traced - requirements - kpis)}")
+    traced_cases, traced_tests = set(), set()
+    for line in sources["D08"].splitlines():
+        cells = [cell.strip() for cell in line.strip("|").split("|")]
+        if not cells or cells[0] not in traced:
+            continue
+        if len(cells) != 6:
+            errors.append(f"Malformed RTM row: {cells[0]}")
+            continue
+        case_refs = set(re.findall(use_case, cells[1]))
+        test_refs = set(re.findall(test, cells[4]))
+        if not case_refs or not case_refs <= cases or not test_refs or not test_refs <= tests or cells[2] not in sources:
+            errors.append(f"Invalid RTM reference: {cells[0]}")
+        traced_cases.update(case_refs)
+        traced_tests.update(test_refs)
+    if traced_cases != cases or traced_tests != tests:
+        errors.append("A cataloged use case or test case has no RTM reference")
+
+    diagrams = (docs / "design/DIAGRAMS.md").read_text(encoding="utf-8-sig")
+    listed = catalog(diagrams, r"DIA-[0-9]{2}", "Diagram catalog")
+    definitions = re.findall(r"^## (DIA-[0-9]{2}) ", diagrams, re.M)
+    fences = re.findall(r"^```mermaid\n([\s\S]+?)^```$", diagrams, re.M)
+    if set(definitions) != listed or len(definitions) != len(listed) or len(fences) != len(listed):
+        errors.append("Diagram catalog, headings and Mermaid block count differ")
+    if any(not re.match(r"(?:flowchart |sequenceDiagram\n|classDiagram\n|erDiagram\n|stateDiagram-v2\n)", diagram) for diagram in fences):
+        errors.append("A Mermaid block uses an unrecognized diagram type")
+    print(f"Checked D01–D09, {len(requirements)} SRS IDs, {len(kpis)} KPIs, {len(cases)} use cases, {len(tests)} test cases and {len(listed)} Mermaid block declarations.")
+
+
+validate_system_docs()
+
 
 class Resources(HTMLParser):
     def handle_starttag(self, tag, attrs):

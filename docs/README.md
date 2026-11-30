@@ -1,0 +1,44 @@
+# Bản đồ tài liệu DATN AIRC WebXR
+
+Đọc [trạng thái hiện hành](PROJECT_STATUS.md), [D02 SRS](requirements/D02-SRS.md) và [D09](deployment/D09-OPERATIONS.md) để nắm phạm vi, yêu cầu và cách chạy. Agent làm thay đổi hệ thống cần đọc [AGENTS](../AGENTS.md), [Roadmap 2.0](ROADMAP.md), ADR liên quan, phần thiết kế và test theo bảng bên dưới.
+
+| ID | Nguồn chính thức | Dùng khi |
+| --- | --- | --- |
+| D01 | [Khảo sát và hiện trạng](analysis/D01-SURVEY.md) | Xác định dữ liệu, quyền, thiết bị và phạm vi thực địa |
+| D02 | [SRS](requirements/D02-SRS.md) | Lập yêu cầu, actor, acceptance và ràng buộc |
+| D03 | [Nghiệp vụ và Use Case](analysis/D03-USE-CASES.md) | Sửa luồng khách, Admin, realtime, Visitor |
+| D04 | [SDD](design/D04-SDD.md) | Đổi module, runtime, boundaries, architecture |
+| D05 | [Database](design/D05-DATABASE.md) | Đối chiếu schema, transaction và migrations |
+| D06 | [API và luồng](design/D06-INTERFACES.md) | Kiểm REST/OpenAPI, WebSocket và CLI |
+| D07 | [UI/UX](ui-ux/D07-INTERACTION.md) | Đổi route, component, responsive, keyboard và AR/VR |
+| D08 | [Test Plan và RTM](testing/D08-TEST-RTM.md) | Truy từ yêu cầu đến implementation/test/evidence |
+| D09 | [Chạy, sử dụng, bảo trì](deployment/D09-OPERATIONS.md) | Khởi chạy Vite/FastAPI/PostgreSQL, onboarding và demo |
+
+[Chỉ số MT1–MT3 nguyên bản](02-requirements-kpi.md) · [Roadmap 2.0](ROADMAP.md) · [PROJECT_STATUS](PROJECT_STATUS.md) · [ADR](decisions/) · [Biểu đồ](design/DIAGRAMS.md) · [Report tái cấu trúc](evidence/RESTRUCTURE.md).
+
+- **Nguồn thực thi.** Schema là chuỗi Alembic, đối chiếu database disposable trong D05. REST phát OpenAPI theo feature flags. D06 mô tả WS/CLI. Room Package R5 và asset lock giữ identity/hash. [Migrations](../apps/api/alembic/versions) · [Package](m6/p507-r5-room-package.json) · [Asset lock](../experiments/p507-r5/asset-lock.json).
+- **Quyết định đang mở.** Visitor/Feedback là TO-BE, dữ liệu/AIRC/hardware/KPI còn các điều kiện riêng. [Policy draft](closure/VISITOR-POLICY.md) · [Field protocol](closure/FIELD-AND-KPI-PROTOCOL.md) · [Backlog](backlog/README.md).
+- **Lịch sử và khả năng tái lập.** Acceptance report có ngày và exact HEAD trong thư mục milestone, 3d-production hoặc closure giữ phạm vi tại thời điểm ghi. PoC renderer và R4 dùng cho nghiên cứu, khôi phục và so sánh. [PoC](11-renderer-poc-comparison.md) · [Experiment index](../experiments/README.md) · [R4 preservation](3d-production/P507-R4-PRESERVATION.md).
+
+## Quy trình thay đổi
+
+1. Nêu requirement ID hoặc nguồn, phạm vi, acceptance, dependency, thiết kế/interface, test strategy và quyền cần có. Đây là Definition of Ready. Sửa lỗi nhỏ và maintenance dùng mức tài liệu tương xứng.
+2. Phân tích nghiệp vụ và thiết kế trong D03–D07 bị ảnh hưởng. Xin owner phê duyệt đổi phạm vi, dữ liệu, contract hoặc quyết định kiến trúc. Giữ ADR có ngày, rationale và người phê duyệt.
+3. Implement, kiểm các lối vào thực và dựa vào RTM để chọn test, kể cả regression của behavior liền kề. Cập nhật nguồn chính thay vì tạo checkpoint mới. Khi retire file, ghi source commit, coverage và cách phục hồi.
+4. Definition of Done kỹ thuật yêu cầu acceptance criteria, checks đúng HEAD, tài liệu và RTM hiện hành, không có regression chưa giải thích, evidence truy xuất được, giới hạn công bố rõ. Ghi PR ở trạng thái IN_REVIEW.
+5. Independent review trên exact HEAD. Owner quyết định nghiệm thu và merge. Sau mỗi kết luận, đồng bộ Roadmap và PROJECT_STATUS với evidence và blocker. Chỉ định baseline tiếp theo nếu có quyết định.
+
+Chạy `python tools/verify_repository.py` để kiểm link và cấu trúc tài liệu. Kiểm trình bày Mermaid bằng Chrome/renderer và làm theo [hướng dẫn render](design/DIAGRAMS.md#xuất-cho-luận-văn).
+
+
+## Render Mermaid trên Windows
+
+Cài Mermaid ghim phiên bản ngoài dependencies ứng dụng. Sau bước npm ci của D09, chạy:
+
+```powershell
+npm.cmd install --prefix .local/diagram-tools --ignore-scripts --no-audit --no-fund --save-exact mermaid@12.4.0
+$env:CHROME_BIN = 'C:/Program Files/Google/Chrome/Application/chrome.exe'
+node tools/render_system_diagrams.mjs .local/diagram-tools/node_modules/mermaid/dist/mermaid.min.js .local/diagram-svg
+```
+
+Đọc report.json và SVG theo DIA-ID. Chỉ commit nguồn Mermaid. Kiểm text khi dàn trang luận văn.

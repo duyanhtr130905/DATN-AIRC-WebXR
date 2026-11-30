@@ -1,11 +1,5 @@
-# M0-B1 — hai PoC độc lập
+# Pipeline mô hình và thí nghiệm
 
-Chỉ synthetic, không phải phòng 507 hoặc sản phẩm chính thức. [PoC A](https://github.com/duyanhtr130905/DATN-AIRC-WebXR/tree/11d83a71fa2fca5e1bbd2ca252fb0d45bec879ec/experiments/poc-a-r3f-xr/README.md), [PoC B](https://github.com/duyanhtr130905/DATN-AIRC-WebXR/tree/11d83a71fa2fca5e1bbd2ca252fb0d45bec879ec/experiments/poc-b-iwsdk/README.md), [comparison](../docs/11-renderer-poc-comparison.md).
-
-- shared-fixtures/domain.ts: contract, 1 room/5 objects, validation, adapter và domain state.
-- shared-ui/: cùng Shell hai chế độ Guided Tour và Scene + Information Panel; không asset bên ngoài.
-- poc-a-r3f-xr/: package/lockfile, R3F/XR renderer.
-- poc-b-iwsdk/: package/lockfile, IWSDK World/ECS renderer + project manifest.
-- browser-tests/: package/lockfile Playwright, Chrome có sẵn; real mouse/touch/WebGL/IWER tests và screenshot.
-
-Không có nested Git repo, backend, database, auth hoặc admin. Điều kiện secure context/thiết bị thật vẫn chưa được nghiệm thu. Mỗi package build/test độc lập; browser suite so sánh hai preview cùng fixture/camera/material/light/viewport và một lượt emulation.
+- [P507 R5](p507-r5/) chứa pipeline Blender, kiểm layout và khóa SHA-256. Asset phê duyệt phục vụ baseline phát triển R5 Compact. [Decision](../docs/decisions/P507-R5-ACTIVE-BASELINE.md) · [Cách chạy và kiểm asset](../docs/deployment/D09-OPERATIONS.md).
+- [G1/G2](p507-g1-g2/) và [R4 E0/E1](p507-webxr/README.md) lưu thí nghiệm hình học, E0/E1, vault restore và đường tái lập lịch sử. Định danh R4 còn cung cấp provenance cho phần kế thừa 121 ID.
+- PoC R3F/XR và IWSDK đã kết thúc tại M0. Full source, fixture, lockfiles và comparative test runner nằm trong cây Git baseline. [PoC A](https://github.com/duyanhtr130905/DATN-AIRC-WebXR/tree/11d83a71fa2fca5e1bbd2ca252fb0d45bec879ec/experiments/poc-a-r3f-xr) · [PoC B](https://github.com/duyanhtr130905/DATN-AIRC-WebXR/tree/11d83a71fa2fca5e1bbd2ca252fb0d45bec879ec/experiments/poc-b-iwsdk) · [So sánh](../docs/11-renderer-poc-comparison.md).

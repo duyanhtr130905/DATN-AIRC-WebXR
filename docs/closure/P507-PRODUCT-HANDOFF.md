@@ -4,7 +4,7 @@
 
 ## Chạy local trên Windows
 
-Dùng [runbook Windows](WINDOWS-DEMO.md) cho bước kiểm bundle, onboarding 150 ID và demo. Digital Twin `/?mode=p507` và Web3D/XR `/?mode=p507-visit` cùng dùng R5 Compact. Tham số query `revision` không còn chọn asset. Asset thiếu/sai dẫn đến trạng thái unavailable.
+Dùng [runbook Windows](../deployment/D09-OPERATIONS.md) cho bước kiểm bundle, onboarding 150 ID và demo. Digital Twin `/?mode=p507` và Web3D/XR `/?mode=p507-visit` cùng dùng R5 Compact. Tham số query `revision` không còn chọn asset. Asset thiếu/sai dẫn đến trạng thái unavailable.
 
 ## Contract hiện hành
 
@@ -17,13 +17,13 @@ Dùng [runbook Windows](WINDOWS-DEMO.md) cho bước kiểm bundle, onboarding 1
 | State | GET `/api/v1/rooms/{room_id}/states` và `/api/v1/objects/{id}/states`. `/ws/v1/state?room_id=...&protocol=2` cấp snapshot phân trang và delta theo sequence. Xóa subscription cũ khi đổi room. Lấy snapshot lại khi gap/reconnect, giữ chỉ báo stale khi mất đồng bộ. Source timestamp khác DB commit và thời điểm React cập nhật. |
 | Admin | `ADMIN_ENABLED` cùng origin loopback, auth và CSRF. Private state/version/history qua Admin REST/WS, public synthetic qua CLI có xác nhận database disposable. Lỗi thường gặp 401 proof, 403 origin/CSRF, 404 target, 409 CAS, 422 body, 503 DB. Replay publication hiện đối chiếu với phiên bản public hiện tại. |
 | Visitor/report | `VISITOR_SYNTHETIC_ENABLED` mở visitor v1 cho demo foundation theo gate server. Proof, recovery, offline queue và slot terminal riêng tại trần 500 theo M4. Export CSV/JSON và báo cáo qua Admin đã xác thực. Visitor/feedback P507 v2 chờ policy, schema, retention, quyền export và consent. |
-| API | GET `/openapi.json` trên server ứng viên với cờ đã chọn. WS được mô tả riêng trong [API contracts](../14-api-contracts.md). |
+| API | GET `/openapi.json` trên server ứng viên với cờ đã chọn. WS được mô tả riêng trong [API contracts](https://github.com/duyanhtr130905/DATN-AIRC-WebXR/blob/11d83a71fa2fca5e1bbd2ca252fb0d45bec879ec/docs/14-api-contracts.md). |
 
 Shared code cần review khi ghép UI: `apps/web/src/app/roomAsset.ts`, `apps/web/src/app/P507App.tsx` (`P507Scene` dùng R5), `p507-e1/load.ts`, `p507-r5/load.ts`, `p507-m5/runtime.ts`. UI cần kiểm đủ hai trang Catalog, mapping đủ 150 UUID, thành công/thất bại của decode, abort khi đổi cảnh, cleanup renderer/XR/WS, kiểm private mutation so với public CLI, snapshot recovery và stale state, và giữ CTA P507 tracking tắt.
 
 ## Hội tụ với PR #35
 
-PR #35 đưa vào router, AppShell, ViewerPage, P507Stage, hook Digital Twin và Admin UI trên nhánh riêng. Base chung với PR #38 là `ae126f2ca04d0d461c864c6454380fb9e4e1e589`. Thay nhánh dùng `loadFrozenP507`, `Navigation` và `reference.records` trong `P507Stage.tsx` bằng `loadR5`, `ChairRoom` và tập ID từ package. Dùng `p507-m5/runtime.ts` cho picking và cleanup chung. Bỏ nút đổi revision trong ViewerPage. Dùng `p507Package` từ `apps/web/src/app/p507Package.ts` để nối package, room UUID và Catalog. `loadR5(signal)` trả scene đã kiểm, manifest, hash và tập ID. Caller giữ quyền sở hữu scene cho đến khi dispose. Đọc [runbook](WINDOWS-DEMO.md) để khởi động cùng origin rồi lấy `/openapi.json` từ server local đang chạy.
+PR #35 đưa vào router, AppShell, ViewerPage, P507Stage, hook Digital Twin và Admin UI trên nhánh riêng. Base chung với PR #38 là `ae126f2ca04d0d461c864c6454380fb9e4e1e589`. Thay nhánh dùng `loadFrozenP507`, `Navigation` và `reference.records` trong `P507Stage.tsx` bằng `loadR5`, `ChairRoom` và tập ID từ package. Dùng `p507-m5/runtime.ts` cho picking và cleanup chung. Bỏ nút đổi revision trong ViewerPage. Dùng `p507Package` từ `apps/web/src/app/p507Package.ts` để nối package, room UUID và Catalog. `loadR5(signal)` trả scene đã kiểm, manifest, hash và tập ID. Caller giữ quyền sở hữu scene cho đến khi dispose. Đọc [runbook](../deployment/D09-OPERATIONS.md) để khởi động cùng origin rồi lấy `/openapi.json` từ server local đang chạy.
 
 Kiểm ghép UI với route cũ có query `revision`, raycast trên asset thật, đăng xuất Admin, lỗi mapping/asset, mất kết nối, gap recovery và SSR/build nếu các nhánh triển khai yêu cầu. Hai nhánh cùng chỉnh ROADMAP/PROJECT_STATUS nên có thể cần ghép ghi chú. Chính sách Visitor/Feedback tiếp tục chờ quyết định, giữ tracking P507 tắt.
 

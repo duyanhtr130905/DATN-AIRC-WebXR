@@ -32,7 +32,7 @@ Operator chọn và ghi một observation synthetic độc lập trước khi ch
 
 CLI trả commit acknowledgement, mapping revision, state và sequence/message ID khi ghi mới. Replay cùng state type/target/timestamp/version/value của revision hiện tại trả `replayed:true`; timestamp cũ hoặc version lệch là conflict. Publication ghi public CurrentState/History/Outbox/cursor trong cùng transaction. Audit public là durable history với source synthetic, version, source timestamp và DB timestamp; CLI ghi receipt sau commit. CLI không lưu danh tính Admin làm tác giả public. Chưa có endpoint HTTP approve/promote. Một Admin mutation không tự phát public WS. UI chỉ hiển thị payload public typed; ghi chú private và thông tin operator chỉ dùng trong giao diện Admin có quyền. Mọi text hiển thị qua text rendering.
 
-Lỗi hiện hành gồm 401 thiếu proof Admin, 403 origin/CSRF, 404 target unavailable, 409 version conflict, 422 invalid body và 503 DB unavailable. CLI lỗi guard, type, revision hoặc conflict trả exit khác 0. REST/WS đang có schema server thật trong `/openapi.json` và tài liệu contracts. [API contracts](../14-api-contracts.md)
+Lỗi hiện hành gồm 401 thiếu proof Admin, 403 origin/CSRF, 404 target unavailable, 409 version conflict, 422 invalid body và 503 DB unavailable. CLI lỗi guard, type, revision hoặc conflict trả exit khác 0. REST/WS đang có schema server thật trong `/openapi.json` và tài liệu contracts. [API contracts](https://github.com/duyanhtr130905/DATN-AIRC-WebXR/blob/11d83a71fa2fca5e1bbd2ca252fb0d45bec879ec/docs/14-api-contracts.md)
 
 ## Hợp đồng giao UI
 

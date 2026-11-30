@@ -1,6 +1,6 @@
 # Chuẩn bị M6 · Room Package v1
 
-**29/11/2026 · P507-only application.** The active synthetic P507 CLI verifies the pinned R5 package before onboarding 150 Catalog IDs into its confirmed disposable database. See the [current runbook](../closure/WINDOWS-DEMO.md). Room Package tooling remains reusable after real-room survey and rights approval.
+**29/11/2026 · P507-only application.** The active synthetic P507 CLI verifies the pinned R5 package before onboarding 150 Catalog IDs into its confirmed disposable database. See the [current runbook](../deployment/D09-OPERATIONS.md). Room Package tooling remains reusable after real-room survey and rights approval.
 
 **IN_REVIEW · 29/11/2026.** Công việc chuẩn bị trước M6 theo Roadmap 2.0. Mốc base cục bộ và GitHub PR #36 là `d08d3ffb9a278338338a0aa99a00dc625d874797`. Base này chứa đúng HEAD R5 của PR #34 và main `bd2d0baf4a593e73dfe1c6e8d8a5e74fd45ae3be`. Nhánh này xếp trên PR #36 để diff chỉ thể hiện công việc M6. [PR #34](https://github.com/duyanhtr130905/DATN-AIRC-WebXR/pull/34), [PR #35](https://github.com/duyanhtr130905/DATN-AIRC-WebXR/pull/35), [PR #36](https://github.com/duyanhtr130905/DATN-AIRC-WebXR/pull/36)
 
@@ -14,7 +14,7 @@
 | Blender | Tái dùng factory cube/material của G1/G2 và provenance procedural. Bộ khối ghép có thể bố trí sàn, ô tường, cánh cửa, rèm, đồ nội thất, khối thiết bị và đèn. Silhouette chi tiết của bàn/ghế/tủ, thiết bị trần và prop điện tử cần chọn source generator hoặc author riêng sau khảo sát. Palette, texture, bố cục ghế, thông số capsule và art direction R5 thuộc pipeline P507 hiện hành. |
 | Viewer/WebXR | Helper xác minh bytes độc lập với React, Three và vòng đời WebXR. Tích hợp chuyển phòng, dispose, camera và capability theo Viewer do Antigravity thực hiện. |
 
-[Kiến trúc](../12-official-system-architecture.md), [Data model](../13-data-model.md), [API contracts](../14-api-contracts.md), [ADR-0001](../decisions/0001-technology-options.md)
+[Kiến trúc](https://github.com/duyanhtr130905/DATN-AIRC-WebXR/blob/11d83a71fa2fca5e1bbd2ca252fb0d45bec879ec/docs/12-official-system-architecture.md), [Data model](https://github.com/duyanhtr130905/DATN-AIRC-WebXR/blob/11d83a71fa2fca5e1bbd2ca252fb0d45bec879ec/docs/13-data-model.md), [API contracts](https://github.com/duyanhtr130905/DATN-AIRC-WebXR/blob/11d83a71fa2fca5e1bbd2ca252fb0d45bec879ec/docs/14-api-contracts.md), [ADR-0001](../decisions/0001-technology-options.md)
 
 ## IMPLEMENTED · Contract và registry
 
