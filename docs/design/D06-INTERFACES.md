@@ -56,12 +56,12 @@ Validator cấm trường thừa trong value và giới hạn payload chuẩn h�
 
 ### Quyền, dữ liệu trả về và các lỗi tại runtime
 
-Bảng operation ở trên phản ánh hai OpenAPI sinh từ factory. Các nhóm bên dưới bổ sung hợp đồng do source và test xác định. GET public không yêu cầu session, các list dùng cursor scoped. Readiness kiểm PostgreSQL và có thể trả 503; health xác nhận process. Input validation mặc định trả 422 với `error.code=VALIDATION_ERROR`, kể cả khi OpenAPI khai báo schema mặc định FastAPI. Lỗi HTTP có shape `error.code` và `error.message`; code Catalog chuyên biệt do router/service quyết định.
+Bảng operation ở trên phản ánh hai OpenAPI sinh từ factory. Các nhóm bên dưới bổ sung hợp đồng do source và test xác định. GET public không yêu cầu session, các list dùng cursor scoped. Readiness kiểm PostgreSQL và có thể trả 503; health xác nhận process. Input validation mặc định trả 422 với `error.code=VALIDATION_ERROR`, kể cả khi OpenAPI khai báo schema mặc định FastAPI. HTTP exceptions dùng `error.code` và `error.message`. Catalog có code chuyên biệt. Handler login trả `error` dạng chuỗi cho busy, throttle hoặc credentials sai.
 
 | Giao diện | Request, điều kiện và tác dụng thực tế |
 | --- | --- |
 | Admin login/session/logout | Login nhận username/password, sai trả 401, rate limit 429, thành công cấp cookie HttpOnly và CSRF. GET session kiểm phiên còn hạn. Logout thu hồi phiên trong DB, xóa cookie, yêu cầu quyền ghi. |
-| Admin snapshot | GET p507 yêu cầu operator, trả room, Catalog draft/metadata, trạng thái private và cursor. Kênh private dùng sequence invalidation để điều phối refresh. |
+| Admin snapshot | GET p507 yêu cầu operator, trả `objects` và `states` private. Stream riêng chỉ cấp sequence invalidation để điều phối refresh. |
 | Admin tạo/sửa object | POST/PUT nhận name, kind, group_name, description ≤512, location ≤256, modeling MODELED/NOT_MODELED/INFO_ONLY, archived, expected_version và metadata provenance/observed_at/source_note. Metadata sửa đúng revision, archive qua PUT, 409 khi CAS sai. |
 | Admin state/history | PUT nhận target_id UUID, state_type, value, observed_at có offset, expected_version không âm, source_note ≤256. Chỉ ghi private, lưu state/history/audit trong transaction. GET history theo identity và after_version, yêu cầu operator. |
 | Visitor status/intent/start | Status báo gate fixture. Intent và start nhận consent `synthetic_opt_in_v1`, attempt_id/previous_id UUID v4 khi phù hợp. Intent cấp cookie; start trả 201, proof cookie và session view. Create ghi session_start một lần. Retry theo attempt đã tiêu thụ và proof hợp lệ. |
@@ -70,6 +70,45 @@ Bảng operation ở trên phản ánh hai OpenAPI sinh từ factory. Các nhóm
 | Visitor reporting/export | GET có ngày UTC dạng YYYY-MM-DD, page 1–1.000, limit 1–50. Kết quả gồm scope, sessions, events, rows, next_page. POST export dùng query format csv/json, CSRF, có giới hạn 200 sessions và 10.000 events. Khi vượt cap trả 413. |
 
 Synthetic event hợp lệ gồm `room_enter`, `object_select`, `info_open`, `info_close`, `session_end`. Server tự cấp `session_start`. Mẫu tương tác hợp lệ có `room_id: "demo-room-foundation"`, `event_type: "object_select"`, `object_id: "demo-object-cube"`, `schema_version: 1`, cùng UUID v4 mới và thời gian ISO có offset. Client giữ event khi network/ACK mất, gửi lại cùng ID. Nếu batch quá lớn, client chia nhỏ khi có thể. Xung đột giữa cùng ID và payload khác bị từ chối. Dừng gửi terminal và giữ lịch sử; xóa thu hồi proof và quyền phục hồi.
+
+### Mẫu gọi và phản hồi theo operation
+
+Các khóa dưới đây mô tả shape thành công theo DTO hoặc handler. UUID mẫu đại diện bản ghi fixture đã seed, cursor sử dụng lại giá trị từ response. Header của Admin mutation và export gồm cookie phiên, Origin và `X-Admin-CSRF` lấy lúc đăng nhập. Giá trị bí mật nằm ở client demo. Guard Visitor dùng origin/cookie proof theo operation.
+
+| Operation | Ví dụ request hoặc đầu vào | Phản hồi thành công và tác dụng chính |
+| --- | --- | --- |
+| Health | `GET /api/health` | 200 với `status=alive`, `service=airc-api`, timestamp UTC. Đọc trạng thái process. |
+| Readiness | `GET /api/ready` | 200 `status=ready,database=ready` và timestamp. DB unavailable/not_configured trả 503. |
+| Rooms list | `GET /api/v1/rooms?limit=25` | 200 danh sách `data` room, `meta.next_cursor`; trang rỗng đã kiểm tại runtime. |
+| Room objects | `GET /api/v1/rooms/{room_id}/objects?limit=25` | 200 `data` object trong room, cùng meta cursor. Room bị ẩn hoặc thiếu trả 404. |
+| Object detail | `GET /api/v1/objects/{object_id}` | 200 `data` là object đơn, meta schema 1 và cursor null. Record thiếu/hidden trả 404. |
+| Room states | `GET /api/v1/rooms/{room_id}/states?limit=25` | 200 `data` gồm state visibility public được scope theo room, meta cursor. |
+| Object states | `GET /api/v1/objects/{object_id}/states?limit=25` | 200 `data` gồm state public của đúng object, meta cursor. |
+| Object state history | `GET /api/v1/objects/{object_id}/states/equipment_status/history?after_version=0` | 200 `data` theo version, `meta.next_after_version`. State không tồn tại hoặc hidden trả 404. |
+| Admin login | `POST /api/v1/admin/login`, username operator demo và password nhập tại form | 200 `username,csrf` và cookie HttpOnly. Ghi phiên và audit. 401/429 trả `error` chuỗi. |
+| Admin session | `GET /api/v1/admin/session` với cookie phiên | 200 `username,csrf`. 401 khi không có phiên khả dụng. |
+| Admin logout | `POST /api/v1/admin/logout` với phiên và CSRF | 200 `{"signed_out":true}`. Xóa phiên, ghi audit và dọn cookie. |
+| Admin snapshot | `GET /api/v1/admin/p507` với phiên | 200 `objects,states`; giữ dữ liệu private theo quyền. 409 khi quá 512 object hoặc 1.536 state. |
+| Admin create object | `POST /api/v1/admin/p507/objects` với CatalogInput phiên bản 0 | 201 Catalog row có identity/revision, audit. 409 khi vượt capacity. |
+| Admin edit/archive | `PUT /api/v1/admin/p507/objects/{identity}`, đặt `archived: true` trong CatalogInput và đúng revision | 200 Catalog row đã sửa. 404 thiếu bản ghi; 409 sai version. |
+| Admin state | `PUT /api/v1/admin/p507/state`, target UUID, equipment_status, `{"status":"maintenance"}`, expected version và observed_at | 200 kết quả giao dịch với `state` đã gắn operator/provenance. 404 target sai, 409 archive/CAS, 422 validation. |
+| Admin state history | `GET /api/v1/admin/p507/state/{identity}/history?after_version=0` | 200 `data,next_after_version` tối đa 100 hàng mỗi lần. Identity là ID state private. |
+| Report | `GET /api/v1/admin/visitor-reports?start=2026-12-01&until=2026-12-02` | 200 với scope, sessions/events counts, rows, next_page; đọc synthetic scope. |
+| Export | `POST /api/v1/admin/visitor-reports/export?start=2026-12-01&until=2026-12-02&format=json` | 200 với `scope,session_count,event_count,sessions,events` hoặc CSV; attachment, no-store. 413 khi vượt cap. |
+| Visitor status | `GET /api/v1/visitor/status` qua gate | 200 `scope=synthetic_local` và `objects` là allowlist. |
+| Visitor intent | `POST /api/v1/visitor/sessions/intent`, consent và attempt UUID v4 mới | 200 `{"prepared":true}` và cookie intent theo trạng thái; một attempt được tiêu thụ tối đa một lần. |
+| Visitor start | `POST /api/v1/visitor/sessions`, consent, attempt UUID và intent cookie | 201 `id,scope,room_id,selected_id,info_open,ended,remaining_events`. Proof HttpOnly tối đa 8 giờ. |
+| Visitor resume | `GET /api/v1/visitor/sessions/{session_id}` với proof | 200 session view cùng shape start. Proof sai/hết hạn bị từ chối. |
+| Visitor clear | `DELETE /api/v1/visitor/sessions/{session_id}` với proof | 200 `{"cleared":true}`. Xóa session/event và cookie. |
+| Visitor events | `POST /api/v1/visitor/sessions/{session_id}/events`, body `events` và proof | 200 `receipts,remaining_events`. Receipts gồm id, status, ordinal và received_at. 409 xung đột, 413 quá giới hạn. |
+
+Public Catalog/State dùng `limit` từ 1 đến 100 (mặc định 25), cursor dài tối đa 400 ký tự. Catalog public chỉ trả label/description hợp lệ trong metadata. DTO và OpenAPI định nghĩa kiểu trường, còn 401/403/409/413 theo guard/source tương ứng.
+
+Ví dụ observation CLI cho phòng đã onboard, khi chưa có trạng thái cùng loại và chưa dùng timestamp này.
+
+```json
+{"logical_id":null,"state_type":"room_schedule","expected_version":0,"observed_at":"2026-12-01T08:00:00+07:00","value":{"activity":"Demo synthetic","status":"free"}}
+```
 
 ## AS-IS — WebSocket và CLI
 

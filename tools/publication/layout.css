@@ -30,7 +30,7 @@ table.dense { font-size: 9.5pt; line-height: 1.22; }
 @page { size: A4 portrait; }
 @page wide { size: A4 landscape; }
 .wide { page: wide; }
-table.wide th, table.wide td { padding-block: 3pt; }
+table.wide th, table.wide td { padding-block: 2.5pt; }
 td:first-child code { white-space: nowrap; }
 figure.wide img { max-height: 150mm; }
 .stable-id { white-space: nowrap; }
