@@ -3,6 +3,25 @@
 **30/11/2026 · Draft PR #35 · IN_REVIEW**
 Baseline `11d83a71fa2fca5e1bbd2ca252fb0d45bec879ec`, technical HEAD `67411c9c87f5c107e6310c41b80b9653041d85f8`. Main `bd2d0baf4a593e73dfe1c6e8d8a5e74fd45ae3be`, base PR #35 `dde2d1dc6f0db9c69a732d960ee94749e88860f1` lúc fetch. GitHub xác nhận quyền push, PR vẫn Draft. Baseline chứa HEAD của main và #34/#36/#37/#38. Lượt này không thay scope, KPI hay chain migrations. [Draft PR](https://github.com/duyanhtr130905/DATN-AIRC-WebXR/pull/35) · [Docs](../README.md).
 
+
+## Checkpoint và nguồn xuất bản
+
+| Vai trò | Checkpoint hoặc chỉ mục | Phạm vi |
+| --- | --- | --- |
+| Main khi fetch | `bd2d0baf4a593e73dfe1c6e8d8a5e74fd45ae3be` | Lịch sử đã merge đến #32. |
+| Base của Draft PR #35 | `dde2d1dc6f0db9c69a732d960ee94749e88860f1` | Nhánh R5 ban đầu của PR. |
+| Trước tái cấu trúc | `11d83a71fa2fca5e1bbd2ca252fb0d45bec879ec` | Snapshot để audit nội dung đã retire. |
+| Runtime correction | `67411c9c87f5c107e6310c41b80b9653041d85f8` | R5 lock path được chỉnh. |
+| Broad regression và tài liệu lần đầu | `a3a6e0ae9bcb38494bb4281fc9278b75109a8e37` | Full R5 12/12, Product UI Browser 9/9, Windows PostgreSQL lịch sử 89/92. |
+| Review base của lượt hoàn thiện | `429dd8798ed73f6d704fe910382dae16af67c13c` | Sửa test reconnect. CI 5/5. Full Windows mới 92/92 một lượt; schema và REST mới trích tại cùng checkpoint. |
+| Documentation checkpoint và nguồn PDF 1.1 | `source_commit` trong publication manifest | Git HEAD và trạng thái nguồn tại lúc build. SHA và fingerprint từng PDF lưu trong manifest. |
+| Final review HEAD, CI và evidence bổ sung | Draft PR #35 và gói evidence gửi reviewer | Chỉ mục Git và link CI theo exact source. |
+
+PR #35 giữ trạng thái Draft để nghiệm thu độc lập. Bản rà soát trước của ChatGPT kết luận **PARTIAL — DOCUMENTATION CORRECTION REQUIRED** tại review base. Gói cũ `DATN-RESTRUCTURE-429dd87-evidence.zip` có SHA-256 `cb18f6b77a60faa97878702f4cac30b67e19b26c4e0ead171638befb65c669cb`. Windows 89/92 ở broad checkpoint và ba lượt riêng PASS tại review base là evidence lịch sử độc lập với lần full 92/92 mới.
+
+[Draft PR #35](https://github.com/duyanhtr130905/DATN-AIRC-WebXR/pull/35) · [Nguồn phương pháp](../research/sources.md#phương-pháp-hoàn-thiện-d01d09--01122026).
+
+
 ## Kiểm kê và quyết định
 
 | Path / nhóm | Phân loại · trách nhiệm và lý do | Dependency / cách xử lý | Ảnh hưởng kiểm chứng |
@@ -68,12 +87,14 @@ Runtime HEAD dùng để chạy app regressions là 67411c9. Commit d3a7c14 ch�
 | E-api/E-web | api-unit.xml, api-unit.log, web-unit.log, ruff.log, compile.log | 75 API non-PG và 73 web unit; Ruff/compile PASS. |
 | E-pg | postgres.log, postgres.xml và oracle JSON khi chạy Windows | SQL migrations/lifecycle, Catalog, CAS, outbox, WS, Visitor, isolation. |
 | E-package | layout.log, registry-live.log, registry-unit.log, asset-hashes | Locked geometry, SHA-256, stable 150 UUID, 2 UNPLACED. |
+| E-win | windows-postgres.log, windows-postgres.xml | Full Windows 92 PASS, 0 FAIL, 0 SKIP tại review base, một lượt tuần tự. |
+| E-schema | schema/postgres-catalog.json, schema/openapi.json, schema/catalog-runtime.json | PostgreSQL catalog, OpenAPI 8/24 và runtime Catalog trên DB trống. |
 | E-docs | repository.log, diagrams/report.json, crosscheck.json | D01–D09, Mermaid, links, RTM, schema/API cross-check. |
 
 Regression đã phát hiện: trong commit `ddd69e7`, loader dùng glob trỏ lệch một cấp sau khi di chuyển. Preview E2E xác nhận lỗi ở render. Đổi sang static import lock trong `67411c9`, sau đó preview qua toàn bộ lối vào gồm archive isolation, private/public, CAS, reconnect và recovery. PG schema xuất từ disposable sau migration, không chứa row dữ liệu.
 
 
-## Đối chiếu hồ sơ và accessibility
+## Đối chiếu hồ sơ và accessibility · snapshot lần tái cấu trúc
 
 D05 khớp 14 bảng, 105 cột và 12 FK trên PostgreSQL 18 tại Alembic head. D06 khớp 8 REST operations ở profile default, 24 operations ở profile local demo và mô tả hai đường dẫn WebSocket theo source. D08 truy vết 23 yêu cầu SRS và 13 KPI qua 19 use case và 17 test case. Mermaid 12.4.0 render 33/33 SVG, gồm 13 sequence, 3 state machine, một ERD, một class diagram và 15 flowchart.
 

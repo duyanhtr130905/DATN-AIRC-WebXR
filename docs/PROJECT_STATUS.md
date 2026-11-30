@@ -1,6 +1,6 @@
-# Trạng thái dự án · 30/11/2026
+# Trạng thái dự án · 01/12/2026
 
-**Cập nhật thực thi Codex · IN_REVIEW.** Draft PR #35 là ứng viên P507 R5 Compact. Main kiểm lúc bắt đầu là `bd2d0baf4a593e73dfe1c6e8d8a5e74fd45ae3be`. Base PR là nhánh R5 tại `dde2d1dc6f0db9c69a732d960ee94749e88860f1`. HEAD trước tái cấu trúc `11d83a71fa2fca5e1bbd2ca252fb0d45bec879ec` chứa #34/#36/#37/#38 và tích hợp Antigravity. Technical HEAD lượt này `67411c9`. Bản kết quả/diff tiếp theo xem [report](evidence/RESTRUCTURE.md) và [Draft PR #35](https://github.com/duyanhtr130905/DATN-AIRC-WebXR/pull/35).
+**Ứng viên P507 R5 Compact · IN_REVIEW.** Draft PR #35 là ứng viên bàn giao kỹ thuật. Bản rà soát độc lập tại review base còn yêu cầu chỉnh hồ sơ. Lượt hoàn thiện đã xác nhận 92/92 PostgreSQL Windows trên review base và bổ sung hồ sơ D01–D09. [Checkpoint, phạm vi bằng chứng và nguồn xuất bản](evidence/RESTRUCTURE.md#checkpoint-và-nguồn-xuất-bản) · [Draft PR #35](https://github.com/duyanhtr130905/DATN-AIRC-WebXR/pull/35).
 
 | Milestone | Trạng thái và điều kiện còn lại |
 | --- | --- |

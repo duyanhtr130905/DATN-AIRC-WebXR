@@ -1,6 +1,6 @@
 # D08 — Test Plan, Test Cases và Requirements Traceability Matrix
 
-**Phiên bản 1.0 · 2026-11-30 · Baseline kỹ thuật 67411c9 · IN_REVIEW**
+**Phiên bản 1.1 · 01/12/2026 · IN_REVIEW** · [Baseline và phạm vi bằng chứng](../evidence/RESTRUCTURE.md#checkpoint-và-nguồn-xuất-bản)
 
 ## Chiến lược và điều kiện
 
@@ -27,6 +27,32 @@ PASS cần đủ bước và expected result, không có lỗi chưa giải thí
 | TC-15 | Verify registry, layout và upgrade R5; descriptor, tamper, sai DB/revision, rollback/concurrency. | Đúng 150 IDs và preserve history/outbox, reject package sai hoặc bytes đổi. |
 | TC-16 | Product UI Browser, axe, keyboard, responsive và xem node incomplete. | Không có lỗi tự động nghiêm trọng, có bảng kết quả manual theo trạng thái kiểm. |
 | TC-17 | Field protocol, phòng thật, thiết bị đặc tả, workload và participant consent. | Kết quả đánh giá theo ngưỡng và protocol gốc. BLOCKED điều kiện field. |
+
+### Thủ tục, thực thi và evidence
+
+Đầu vào kiểm thử gồm commit xác định, dependency lock, asset đã khóa, DB disposable đã migrate và quyền tối thiểu để chạy fixture. Entry gate dừng nếu sai database identity, giải mã manifest không khớp hoặc thiếu evidence gốc. Ưu tiên rủi ro cao cho visibility, khóa dữ liệu, giữ event, CAS và browser fallback. Sau test, giữ log/JUnit, ghi bước tái hiện và phân loại lỗi code, harness hay môi trường. Exit gate yêu cầu kết quả theo oracle cùng phạm vi môi trường, không có lỗi chưa giải thích và các phụ thuộc field được ghi rõ.
+
+| Nhóm | Test có thể chạy hoặc phép thử hiện trường | Điều kiện và evidence |
+| --- | --- | --- |
+| **TC-01** | `apps/web/tests/product-ui-browser.mjs::SpacesPage (1440x900), R5-only P507 card` | E-ui · route và phòng khóa. |
+| **TC-02** | `apps/web/tests/product-ui-browser.mjs::ViewerPage R5-only runtime, camera non-reset` | E-ui · selection, pose và mapping. |
+| **TC-03** | `apps/web/tests/product-ui-real-e2e.mjs::Real PG Catalog gates` | E-preview · unseeded, 121 ID, 150 ID. |
+| **TC-04** | `apps/web/tests/product-ui-browser.mjs::ViewerPage R5 29 additions, chair cycle` | E-ui và E-r5 · fixture và asset thật; owner visual mở. |
+| **TC-05** | `apps/api/tests/test_p507.py::test_p507_browser_three_types` | E-pg và E-win · ba type, public. |
+| **TC-06** | `apps/web/tests/product-ui-browser.mjs::IWER WebXR VR & AR lifecycle` | E-ui và E-r5 · emulator; phần cứng BLOCKED. |
+| **TC-07** | `apps/web/tests/product-ui-browser.mjs::ViewerPage asset 404` | E-ui · 404, fallback và context loss. |
+| **TC-08** | `apps/api/tests/test_admin.py::test_auth_catalog_state_and_public_isolation` | E-pg và E-win · auth/session/CSRF. |
+| **TC-09** | `apps/web/tests/product-ui-real-e2e.mjs::Real PG Admin Catalog CRUD` | E-preview · sửa và archive, giữ visibility. |
+| **TC-10** | `apps/api/tests/test_admin.py::test_private_state_concurrency_and_transaction_rollback`, `apps/api/tests/test_p507.py::test_p507_transactions_and_conflicts` | E-win · rollback, CAS và public/private. |
+| **TC-11** | `apps/api/tests/test_snapshot_postgres.py::test_tcp_writer_between_chunks_replayed_after_atomic_snapshot`, `apps/web/tests/product-ui-real-e2e.mjs::Real PG Session expiry` | E-win và E-preview · replay/reconnect. |
+| **TC-12** | `apps/api/tests/test_visitor_postgres.py::test_receipts_collisions_bounds_reversed_events_and_revocation`, `apps/api/tests/test_visitor_postgres.py::test_chrome_fixture_uses_real_api_and_postgres` | E-win · proof, ACK và queue fixture. |
+| **TC-13** | `apps/web/tests/product-ui-browser.mjs::ViewerPage R5 29 additions, chair cycle` | E-ui · gate; TO-BE chưa có test nghiệm thu nghiệp vụ. |
+| **TC-14** | `apps/api/tests/test_visitor_postgres.py::test_oracle_reconciles_50_sessions_1000_ids_database_report_and_exports` | E-win và E-dev · oracle synthetic. |
+| **TC-15** | `apps/api/tests/test_p507.py::test_p507_operator_upgrades_to_pinned_r5`, `tools/room_packages/test_registry.py` | E-win và E-package · mapping/registry. |
+| **TC-16** | `apps/web/tests/product-ui-browser.mjs::Multi-viewport checks` | E-ui · viewport, axe và manual contrast có phạm vi. |
+| **TC-17** | [Field and KPI protocol](../closure/FIELD-AND-KPI-PROTOCOL.md) | BLOCKED · dữ liệu có quyền, thiết bị, người tham gia và workload. |
+
+Các chuỗi sau `::` nhận diện hàm Python hoặc tiền tố tên kịch bản browser trong file. Một nhóm có thể gồm phép thử tự động và bước kiểm thủ công. JUnit và report ghi phạm vi từng lần chạy. Coverage truy vết được đánh giá ở cấp requirement, executable check và evidence. 13 KPI giữ ở nguồn gốc.
 
 ## RTM — truy vết thuận và ngược
 
@@ -57,6 +83,11 @@ Mỗi requirement có một dòng. Dùng cột UC, thiết kế, implementation 
 | NFR-02 | UC-08 | D04 | [Preview guard](../../apps/web/p507-r5-server.ts) | TC-08 | E-preview, E-api · kỹ thuật |
 | NFR-03 | UC-19 | D04 | [Registry](../../tools/room_packages/registry.py) | TC-17 | E-package · field BLOCKED |
 | NFR-04 | UC-19 | D01 | [Protocol](../closure/FIELD-AND-KPI-PROTOCOL.md) | TC-17 | Field/KPI BLOCKED |
+| FR-19 | UC-20 | D03 | [Stop/delete client](../../apps/web/src/features/visitor/useVisitor.ts), [Visitor API](../../apps/api/app/modules/visitor.py) | TC-12 | E-pg, E-web · fixture |
+| DR-02 | UC-10 / UC-15 | D05 | [State](../../apps/api/app/modules/state/service.py), [Visitor](../../apps/api/app/modules/visitor.py) | TC-10 / TC-12 | E-pg · kỹ thuật |
+| NFR-05 | UC-02 / UC-06 | D04 | [XR](../../apps/web/src/runtime/p507/session.ts) | TC-06 / TC-17 | E-r5 · emulator, field BLOCKED |
+| NFR-06 | UC-19 | D04 | [Registry](../../tools/room_packages/registry.py) | TC-15 | E-package · kỹ thuật |
+| FR-20 | UC-21 | D06 | [CLI publication](../../apps/api/app/modules/p507_cli.py) | TC-05 / TC-10 | E-preview, E-pg · synthetic |
 | MT1-01 | UC-19 | D01 | Registry, một room P507 | TC-17 | ≥3 phòng BLOCKED |
 | MT1-02 | UC-03 | D01 | FR-03/DR-01 technical mapping | TC-03 / TC-17 | E-preview, inventory thật BLOCKED |
 | MT1-03 | UC-10 | D05 | FR-10 synthetic states | TC-10 / TC-17 | E-pg, nguồn thật BLOCKED |

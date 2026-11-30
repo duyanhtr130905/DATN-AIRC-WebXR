@@ -1,38 +1,44 @@
 # D05 — Thiết kế cơ sở dữ liệu
 
-**Phiên bản 1.0 · 2026-11-30 · Baseline kỹ thuật 67411c9 · IN_REVIEW**
+**Phiên bản 1.1 · 01/12/2026 · IN_REVIEW** · [Baseline và phạm vi bằng chứng](../evidence/RESTRUCTURE.md#checkpoint-và-nguồn-xuất-bản)
 
 ## AS-IS — Mô hình và ownership
 
 Room chứa Object có identity ổn định. CurrentState biểu diễn giá trị theo chủ thể, loại và visibility. StateHistory lưu phiên bản. Outbox phát các thay đổi đã commit. AdminAccount/Session/Audit thuộc operator. VisitorSession, VisitorStartAttempt và VisitorEvent phục vụ fixture synthetic local. Room Package, GLB và manifest nằm ngoài schema PostgreSQL. [Models](../../apps/api/app/database) · [Alembic](../../apps/api/alembic/versions) · [ERD](DIAGRAMS.md).
 
+## Từ khái niệm đến lược đồ logic
+
+Room và Object là catalog identity. Đối tượng có một room; một room có thể chưa có đối tượng. Quan sát gồm chủ thể, loại, visibility, phiên bản, giá trị và provenance. State history theo khóa state và phiên bản. Outbox giữ sự kiện phát sinh cùng giao dịch public; bộ đếm cursor gắn với phòng. Operator account và session tách khỏi phiên khách synthetic. Session khách sở hữu event, còn intent là yêu cầu idempotency có thể chưa gắn phiên.
+
+DIA-14 biểu diễn 12 FK và bảng quản lý migration. Với `visitor_start_attempts.session_id`, nullable cho phép intent chưa gắn phiên, UNIQUE giới hạn mỗi phiên tối đa một attempt đang liên kết. FK dùng SET NULL khi xóa phiên; lịch sử tiêu thụ intent theo contract D06. FK ghép `(object_id, room_id)` bảo đảm đối tượng thuộc phòng; hai target trong `current_states` có thể null theo loại, với CHECK ràng buộc chọn đúng nhánh. Quan hệ PK/FK của cursor và admin_catalog là tối đa một theo khóa duy nhất.
+
 ## Data dictionary vật lý
 
-Dữ liệu đọc sau upgrade head trên PostgreSQL 18 disposable. Dấu — trong cột mặc định biểu thị PostgreSQL không đặt server default. Service hoặc ORM có thể cung cấp giá trị. Raw introspection có trong evidence preview.
+Dữ liệu đọc sau upgrade head trên PostgreSQL 18 disposable. Dấu — trong cột mặc định biểu thị PostgreSQL không đặt server default. Service hoặc ORM có thể cung cấp giá trị. Đợt hoàn thiện đọc trực tiếp PostgreSQL 18 qua `format_type`, `pg_get_expr`, `pg_get_constraintdef`, `pg_get_indexdef` và `pg_get_triggerdef`. Evidence có bản metadata đầy đủ và chỉ chứa định nghĩa.
 
 
 **Alembic head** `0007_visitor_terminal_capacity`.
 
 ### alembic_version · Alembic
 
-| Cột | Kiểu | Nullable | Mặc định |
-| --- | --- | --- | --- |
-| `version_num` | `VARCHAR(32)` | Không | — |
+| Cột | Kiểu | Nullable | Mặc định | Ý nghĩa |
+| --- | --- | --- | --- | --- |
+| `version_num` | `VARCHAR(32)` | Không | — | Alembic revision đã áp dụng. |
 
 - PK `version_num`.
 
 ### rooms · Catalog
 
-| Cột | Kiểu | Nullable | Mặc định |
-| --- | --- | --- | --- |
-| `id` | `UUID` | Không | — |
-| `name` | `VARCHAR(256)` | Không | — |
-| `source_kind` | `VARCHAR(16)` | Không | `'unknown'::character varying` |
-| `metadata` | `JSONB` | Không | `'{}'::jsonb` |
-| `evidence_ref` | `TEXT` | Có | — |
-| `created_at` | `TIMESTAMP` | Không | `now()` |
-| `updated_at` | `TIMESTAMP` | Không | `now()` |
-| `code` | `VARCHAR(64)` | Không | — |
+| Cột | Kiểu | Nullable | Mặc định | Ý nghĩa |
+| --- | --- | --- | --- | --- |
+| `id` | `UUID` | Không | — | Khóa định danh hàng. |
+| `name` | `VARCHAR(256)` | Không | — | Tên hiển thị/đối chiếu. |
+| `source_kind` | `VARCHAR(16)` | Không | `'unknown'::character varying` | Phân loại provenance. |
+| `metadata` | `JSONB` | Không | `'{}'::jsonb` | Thuộc tính mở rộng theo CHECK. |
+| `evidence_ref` | `TEXT` | Có | — | Tham chiếu bằng chứng nguồn. |
+| `created_at` | `TIMESTAMP WITH TIME ZONE` | Không | `now()` | Thời điểm tạo hàng. |
+| `updated_at` | `TIMESTAMP WITH TIME ZONE` | Không | `now()` | Thời điểm cập nhật gần nhất. |
+| `code` | `VARCHAR(64)` | Không | — | Mã nghiệp vụ ổn định của phòng. |
 
 - PK `id`.
 - UNIQUE `rooms_code_key` (`code`).
@@ -45,19 +51,19 @@ Dữ liệu đọc sau upgrade head trên PostgreSQL 18 disposable. Dấu — tr
 
 ### objects · Catalog
 
-| Cột | Kiểu | Nullable | Mặc định |
-| --- | --- | --- | --- |
-| `id` | `UUID` | Không | — |
-| `name` | `VARCHAR(256)` | Không | — |
-| `source_kind` | `VARCHAR(16)` | Không | `'unknown'::character varying` |
-| `metadata` | `JSONB` | Không | `'{}'::jsonb` |
-| `evidence_ref` | `TEXT` | Có | — |
-| `created_at` | `TIMESTAMP` | Không | `now()` |
-| `updated_at` | `TIMESTAMP` | Không | `now()` |
-| `room_id` | `UUID` | Không | — |
-| `type` | `VARCHAR(64)` | Không | — |
-| `transform` | `JSONB` | Có | — |
-| `external_reference` | `VARCHAR(256)` | Có | — |
+| Cột | Kiểu | Nullable | Mặc định | Ý nghĩa |
+| --- | --- | --- | --- | --- |
+| `id` | `UUID` | Không | — | Khóa định danh hàng. |
+| `name` | `VARCHAR(256)` | Không | — | Tên hiển thị/đối chiếu. |
+| `source_kind` | `VARCHAR(16)` | Không | `'unknown'::character varying` | Phân loại provenance. |
+| `metadata` | `JSONB` | Không | `'{}'::jsonb` | Thuộc tính mở rộng theo CHECK. |
+| `evidence_ref` | `TEXT` | Có | — | Tham chiếu bằng chứng nguồn. |
+| `created_at` | `TIMESTAMP WITH TIME ZONE` | Không | `now()` | Thời điểm tạo hàng. |
+| `updated_at` | `TIMESTAMP WITH TIME ZONE` | Không | `now()` | Thời điểm cập nhật gần nhất. |
+| `room_id` | `UUID` | Không | — | Identity phòng hoặc scope phòng. |
+| `type` | `VARCHAR(64)` | Không | — | Phân loại đối tượng public. |
+| `transform` | `JSONB` | Có | — | Pose hoặc transform dạng JSON theo schema nguồn. |
+| `external_reference` | `VARCHAR(256)` | Có | — | Định danh phía nguồn dùng đối chiếu. |
 
 - PK `id`.
 - FK `room_id` → `rooms` (`id`). ON DELETE RESTRICT.
@@ -72,10 +78,10 @@ Dữ liệu đọc sau upgrade head trên PostgreSQL 18 disposable. Dấu — tr
 
 ### room_state_cursors · State
 
-| Cột | Kiểu | Nullable | Mặc định |
-| --- | --- | --- | --- |
-| `room_id` | `UUID` | Không | — |
-| `sequence` | `BIGINT` | Không | `'0'::bigint` |
+| Cột | Kiểu | Nullable | Mặc định | Ý nghĩa |
+| --- | --- | --- | --- | --- |
+| `room_id` | `UUID` | Không | — | Identity phòng hoặc scope phòng. |
+| `sequence` | `BIGINT` | Không | `'0'::bigint` | Thứ tự theo scope cursor. |
 
 - PK `room_id`.
 - FK `room_id` → `rooms` (`id`). ON DELETE RESTRICT.
@@ -83,56 +89,56 @@ Dữ liệu đọc sau upgrade head trên PostgreSQL 18 disposable. Dấu — tr
 
 ### admin_accounts · Auth
 
-| Cột | Kiểu | Nullable | Mặc định |
-| --- | --- | --- | --- |
-| `id` | `UUID` | Không | — |
-| `username` | `VARCHAR(64)` | Không | — |
-| `password_hash` | `VARCHAR(256)` | Không | — |
-| `active` | `BOOLEAN` | Không | `true` |
+| Cột | Kiểu | Nullable | Mặc định | Ý nghĩa |
+| --- | --- | --- | --- | --- |
+| `id` | `UUID` | Không | — | Khóa định danh hàng. |
+| `username` | `VARCHAR(64)` | Không | — | Tên nhận dạng operator. |
+| `password_hash` | `VARCHAR(256)` | Không | — | Digest mật khẩu theo cơ chế lưu của Admin. |
+| `active` | `BOOLEAN` | Không | `true` | Trạng thái cho phép sử dụng account. |
 
 - PK `id`.
 - UNIQUE `admin_accounts_username_key` (`username`).
 
 ### admin_sessions · Auth
 
-| Cột | Kiểu | Nullable | Mặc định |
-| --- | --- | --- | --- |
-| `digest` | `VARCHAR(64)` | Không | — |
-| `account_id` | `UUID` | Không | — |
-| `expires_at` | `TIMESTAMP` | Không | — |
+| Cột | Kiểu | Nullable | Mặc định | Ý nghĩa |
+| --- | --- | --- | --- | --- |
+| `digest` | `VARCHAR(64)` | Không | — | Digest token session Admin. |
+| `account_id` | `UUID` | Không | — | Khóa operator liên hệ nếu có. |
+| `expires_at` | `TIMESTAMP WITH TIME ZONE` | Không | — | Hạn sử dụng của session hoặc attempt. |
 
 - PK `digest`.
 - FK `account_id` → `admin_accounts` (`id`). ON DELETE NO ACTION.
 
 ### admin_catalog · Admin Catalog
 
-| Cột | Kiểu | Nullable | Mặc định |
-| --- | --- | --- | --- |
-| `object_id` | `UUID` | Không | — |
-| `name` | `VARCHAR(256)` | Không | — |
-| `kind` | `VARCHAR(64)` | Không | — |
-| `group_name` | `VARCHAR(64)` | Không | — |
-| `description` | `VARCHAR(512)` | Không | — |
-| `location` | `VARCHAR(256)` | Không | — |
-| `modeling` | `VARCHAR(16)` | Không | — |
-| `archived` | `BOOLEAN` | Không | — |
-| `revision` | `BIGINT` | Không | — |
+| Cột | Kiểu | Nullable | Mặc định | Ý nghĩa |
+| --- | --- | --- | --- | --- |
+| `object_id` | `UUID` | Không | — | UUID đối tượng được liên hệ. |
+| `name` | `VARCHAR(256)` | Không | — | Tên hiển thị/đối chiếu. |
+| `kind` | `VARCHAR(64)` | Không | — | Loại đối tượng. |
+| `group_name` | `VARCHAR(64)` | Không | — | Phân nhóm Catalog Admin. |
+| `description` | `VARCHAR(512)` | Không | — | Mô tả phục vụ hiển thị. |
+| `location` | `VARCHAR(256)` | Không | — | Nhãn vị trí manual-first. |
+| `modeling` | `VARCHAR(16)` | Không | — | Phân loại khả năng biểu diễn mô hình. |
+| `archived` | `BOOLEAN` | Không | — | Cờ archive điều khiển visibility. |
+| `revision` | `BIGINT` | Không | — | Phiên bản để kiểm cập nhật Catalog. |
 
 - PK `object_id`.
 - FK `object_id` → `objects` (`id`). ON DELETE NO ACTION.
 
 ### state_history · State
 
-| Cột | Kiểu | Nullable | Mặc định |
-| --- | --- | --- | --- |
-| `id` | `UUID` | Không | — |
-| `state_id` | `UUID` | Không | — |
-| `version` | `BIGINT` | Không | — |
-| `value` | `JSONB` | Không | — |
-| `source_kind` | `VARCHAR(16)` | Không | — |
-| `source_observed_at` | `TIMESTAMP` | Có | — |
-| `committed_at` | `TIMESTAMP` | Không | — |
-| `source_note` | `VARCHAR(256)` | Có | — |
+| Cột | Kiểu | Nullable | Mặc định | Ý nghĩa |
+| --- | --- | --- | --- | --- |
+| `id` | `UUID` | Không | — | Khóa định danh hàng. |
+| `state_id` | `UUID` | Không | — | Khóa trạng thái có lịch sử. |
+| `version` | `BIGINT` | Không | — | Phiên bản quan sát dùng CAS và history. |
+| `value` | `JSONB` | Không | — | Giá trị quan sát có schema theo type. |
+| `source_kind` | `VARCHAR(16)` | Không | — | Phân loại provenance. |
+| `source_observed_at` | `TIMESTAMP WITH TIME ZONE` | Có | — | Thời gian nguồn quan sát. |
+| `committed_at` | `TIMESTAMP WITH TIME ZONE` | Không | — | Thời điểm ghi quan sát hoặc thông báo. |
+| `source_note` | `VARCHAR(256)` | Có | — | Ghi chú ngắn của operator. |
 
 - PK `id`.
 - FK `state_id` → `current_states` (`id`). ON DELETE RESTRICT.
@@ -143,19 +149,19 @@ Dữ liệu đọc sau upgrade head trên PostgreSQL 18 disposable. Dấu — tr
 
 ### current_states · State
 
-| Cột | Kiểu | Nullable | Mặc định |
-| --- | --- | --- | --- |
-| `id` | `UUID` | Không | — |
-| `room_id` | `UUID` | Không | — |
-| `target_room_id` | `UUID` | Có | — |
-| `object_id` | `UUID` | Có | — |
-| `state_type` | `VARCHAR(32)` | Không | — |
-| `value` | `JSONB` | Không | — |
-| `version` | `BIGINT` | Không | — |
-| `source_kind` | `VARCHAR(16)` | Không | — |
-| `source_observed_at` | `TIMESTAMP` | Có | — |
-| `committed_at` | `TIMESTAMP` | Không | — |
-| `audience` | `VARCHAR(8)` | Không | `'public'::character varying` |
+| Cột | Kiểu | Nullable | Mặc định | Ý nghĩa |
+| --- | --- | --- | --- | --- |
+| `id` | `UUID` | Không | — | Khóa định danh hàng. |
+| `room_id` | `UUID` | Không | — | Identity phòng hoặc scope phòng. |
+| `target_room_id` | `UUID` | Có | — | Identity target khi quan sát về phòng. |
+| `object_id` | `UUID` | Có | — | UUID đối tượng được liên hệ. |
+| `state_type` | `VARCHAR(32)` | Không | — | Loại quan sát và schema payload. |
+| `value` | `JSONB` | Không | — | Giá trị quan sát có schema theo type. |
+| `version` | `BIGINT` | Không | — | Phiên bản quan sát dùng CAS và history. |
+| `source_kind` | `VARCHAR(16)` | Không | — | Phân loại provenance. |
+| `source_observed_at` | `TIMESTAMP WITH TIME ZONE` | Có | — | Thời gian nguồn quan sát. |
+| `committed_at` | `TIMESTAMP WITH TIME ZONE` | Không | — | Thời điểm ghi quan sát hoặc thông báo. |
+| `audience` | `VARCHAR(8)` | Không | `'public'::character varying` | Kênh public hoặc private của state/outbox. |
 
 - PK `id`.
 - FK `object_id, room_id` → `objects` (`id, room_id`). ON DELETE RESTRICT.
@@ -172,21 +178,21 @@ Dữ liệu đọc sau upgrade head trên PostgreSQL 18 disposable. Dấu — tr
 
 ### outbox · Realtime
 
-| Cột | Kiểu | Nullable | Mặc định |
-| --- | --- | --- | --- |
-| `message_id` | `UUID` | Không | — |
-| `room_id` | `UUID` | Không | — |
-| `sequence` | `BIGINT` | Không | — |
-| `event_type` | `VARCHAR(32)` | Không | `'state.updated'::character varying` |
-| `payload` | `JSONB` | Không | — |
-| `committed_at` | `TIMESTAMP` | Không | — |
-| `published_at` | `TIMESTAMP` | Có | — |
-| `attempts` | `INTEGER` | Không | `0` |
-| `next_attempt_at` | `TIMESTAMP` | Không | `now()` |
-| `lease_owner` | `UUID` | Có | — |
-| `lease_until` | `TIMESTAMP` | Có | — |
-| `exhausted` | `BOOLEAN` | Không | `false` |
-| `audience` | `VARCHAR(8)` | Không | `'public'::character varying` |
+| Cột | Kiểu | Nullable | Mặc định | Ý nghĩa |
+| --- | --- | --- | --- | --- |
+| `message_id` | `UUID` | Không | — | ID thông báo do server cấp. |
+| `room_id` | `UUID` | Không | — | Identity phòng hoặc scope phòng. |
+| `sequence` | `BIGINT` | Không | — | Thứ tự theo scope cursor. |
+| `event_type` | `VARCHAR(32)` | Không | `'state.updated'::character varying` | Loại tương tác theo allowlist. |
+| `payload` | `JSONB` | Không | — | Nội dung thông báo có kiểm dạng. |
+| `committed_at` | `TIMESTAMP WITH TIME ZONE` | Không | — | Thời điểm ghi quan sát hoặc thông báo. |
+| `published_at` | `TIMESTAMP WITH TIME ZONE` | Có | — | Thời điểm dispatcher ghi trạng thái đã đánh thức. |
+| `attempts` | `INTEGER` | Không | `0` | Số lần dispatcher thử gửi. |
+| `next_attempt_at` | `TIMESTAMP WITH TIME ZONE` | Không | `now()` | Lịch xử lý lại sớm nhất. |
+| `lease_owner` | `UUID` | Có | — | UUID worker giữ quyền xử lý tạm thời. |
+| `lease_until` | `TIMESTAMP WITH TIME ZONE` | Có | — | Thời điểm hết lease. |
+| `exhausted` | `BOOLEAN` | Không | `false` | Cờ dừng khi vượt giới hạn retry. |
+| `audience` | `VARCHAR(8)` | Không | `'public'::character varying` | Kênh public hoặc private của state/outbox. |
 
 - PK `message_id`.
 - FK `room_id` → `rooms` (`id`). ON DELETE RESTRICT.
@@ -199,38 +205,38 @@ Dữ liệu đọc sau upgrade head trên PostgreSQL 18 disposable. Dấu — tr
 
 ### admin_audit · Admin Audit
 
-| Cột | Kiểu | Nullable | Mặc định |
-| --- | --- | --- | --- |
-| `id` | `UUID` | Không | — |
-| `account_id` | `UUID` | Có | — |
-| `target_id` | `UUID` | Có | — |
-| `operation` | `VARCHAR(40)` | Không | — |
-| `outcome` | `VARCHAR(16)` | Không | — |
-| `previous_revision` | `BIGINT` | Có | — |
-| `revision` | `BIGINT` | Có | — |
-| `recorded_at` | `TIMESTAMP` | Không | `now()` |
-| `provenance` | `VARCHAR(16)` | Có | — |
-| `observed_at` | `TIMESTAMP` | Có | — |
-| `source_note` | `VARCHAR(256)` | Có | — |
+| Cột | Kiểu | Nullable | Mặc định | Ý nghĩa |
+| --- | --- | --- | --- | --- |
+| `id` | `UUID` | Không | — | Khóa định danh hàng. |
+| `account_id` | `UUID` | Có | — | Khóa operator liên hệ nếu có. |
+| `target_id` | `UUID` | Có | — | Định danh chủ thể của quan sát/audit. |
+| `operation` | `VARCHAR(40)` | Không | — | Loại thao tác quản trị được audit. |
+| `outcome` | `VARCHAR(16)` | Không | — | Kết quả thao tác đã ghi trong audit. |
+| `previous_revision` | `BIGINT` | Có | — | Revision trước thao tác quản trị. |
+| `revision` | `BIGINT` | Có | — | Phiên bản để kiểm cập nhật Catalog. |
+| `recorded_at` | `TIMESTAMP WITH TIME ZONE` | Không | `now()` | Thời điểm ghi audit. |
+| `provenance` | `VARCHAR(16)` | Có | — | Phân loại nguồn do operator chọn trong phạm vi cho phép. |
+| `observed_at` | `TIMESTAMP WITH TIME ZONE` | Có | — | Thời điểm operator khai báo đã quan sát. |
+| `source_note` | `VARCHAR(256)` | Có | — | Ghi chú ngắn của operator. |
 
 - PK `id`.
 - FK `account_id` → `admin_accounts` (`id`). ON DELETE NO ACTION.
 
 ### visitor_sessions · Visitor
 
-| Cột | Kiểu | Nullable | Mặc định |
-| --- | --- | --- | --- |
-| `id` | `UUID` | Không | — |
-| `token_digest` | `VARCHAR(64)` | Không | — |
-| `token_expires_at` | `TIMESTAMP` | Không | — |
-| `schema_version` | `INTEGER` | Không | — |
-| `source_kind` | `VARCHAR(16)` | Không | — |
-| `scope` | `VARCHAR(20)` | Không | — |
-| `consent_marker` | `VARCHAR(24)` | Không | — |
-| `started_at` | `TIMESTAMP` | Không | — |
-| `last_seen_at` | `TIMESTAMP` | Không | — |
-| `ended_at` | `TIMESTAMP` | Có | — |
-| `event_count` | `INTEGER` | Không | — |
+| Cột | Kiểu | Nullable | Mặc định | Ý nghĩa |
+| --- | --- | --- | --- | --- |
+| `id` | `UUID` | Không | — | Khóa định danh hàng. |
+| `token_digest` | `VARCHAR(64)` | Không | — | Digest proof/token, không chứa giá trị cookie. |
+| `token_expires_at` | `TIMESTAMP WITH TIME ZONE` | Không | — | Hạn hiệu lực proof đã cấp. |
+| `schema_version` | `INTEGER` | Không | — | Phiên bản hình dạng event. |
+| `source_kind` | `VARCHAR(16)` | Không | — | Phân loại provenance. |
+| `scope` | `VARCHAR(20)` | Không | — | Phân loại môi trường/scope. |
+| `consent_marker` | `VARCHAR(24)` | Không | — | Giá trị đồng thuận của fixture đã dùng. |
+| `started_at` | `TIMESTAMP WITH TIME ZONE` | Không | — | Thời điểm tạo phiên. |
+| `last_seen_at` | `TIMESTAMP WITH TIME ZONE` | Không | — | Thời điểm cập nhật phiên gần nhất. |
+| `ended_at` | `TIMESTAMP WITH TIME ZONE` | Có | — | Thời điểm server ghi kết thúc. |
+| `event_count` | `INTEGER` | Không | — | Số lượng event đã ghi trong phiên. |
 
 - PK `id`.
 - UNIQUE `visitor_sessions_token_digest_key` (`token_digest`).
@@ -239,12 +245,12 @@ Dữ liệu đọc sau upgrade head trên PostgreSQL 18 disposable. Dấu — tr
 
 ### visitor_start_attempts · Visitor
 
-| Cột | Kiểu | Nullable | Mặc định |
-| --- | --- | --- | --- |
-| `id` | `UUID` | Không | — |
-| `pending_digest` | `VARCHAR(64)` | Có | — |
-| `expires_at` | `TIMESTAMP` | Không | — |
-| `session_id` | `UUID` | Có | — |
+| Cột | Kiểu | Nullable | Mặc định | Ý nghĩa |
+| --- | --- | --- | --- | --- |
+| `id` | `UUID` | Không | — | Khóa định danh hàng. |
+| `pending_digest` | `VARCHAR(64)` | Có | — | Digest proof intent chưa tiêu thụ. |
+| `expires_at` | `TIMESTAMP WITH TIME ZONE` | Không | — | Hạn sử dụng của session hoặc attempt. |
+| `session_id` | `UUID` | Có | — | Khóa phiên liên kết đến intent/sự kiện. |
 
 - PK `id`.
 - FK `session_id` → `visitor_sessions` (`id`). ON DELETE SET NULL.
@@ -252,17 +258,17 @@ Dữ liệu đọc sau upgrade head trên PostgreSQL 18 disposable. Dấu — tr
 
 ### visitor_events · Visitor
 
-| Cột | Kiểu | Nullable | Mặc định |
-| --- | --- | --- | --- |
-| `id` | `UUID` | Không | — |
-| `session_id` | `UUID` | Không | — |
-| `ordinal` | `INTEGER` | Không | — |
-| `schema_version` | `INTEGER` | Không | — |
-| `event_type` | `VARCHAR(16)` | Không | — |
-| `room_id` | `VARCHAR(32)` | Không | — |
-| `object_id` | `VARCHAR(32)` | Có | — |
-| `occurred_at` | `TIMESTAMP` | Không | — |
-| `received_at` | `TIMESTAMP` | Không | — |
+| Cột | Kiểu | Nullable | Mặc định | Ý nghĩa |
+| --- | --- | --- | --- | --- |
+| `id` | `UUID` | Không | — | Khóa định danh hàng. |
+| `session_id` | `UUID` | Không | — | Khóa phiên liên kết đến intent/sự kiện. |
+| `ordinal` | `INTEGER` | Không | — | Thứ tự event trong một phiên. |
+| `schema_version` | `INTEGER` | Không | — | Phiên bản hình dạng event. |
+| `event_type` | `VARCHAR(16)` | Không | — | Loại tương tác theo allowlist. |
+| `room_id` | `VARCHAR(32)` | Không | — | Identity phòng hoặc scope phòng. |
+| `object_id` | `VARCHAR(32)` | Có | — | UUID đối tượng được liên hệ. |
+| `occurred_at` | `TIMESTAMP WITH TIME ZONE` | Không | — | Thời điểm client khai báo. |
+| `received_at` | `TIMESTAMP WITH TIME ZONE` | Không | — | Thời điểm server tiếp nhận và ghi. |
 
 - PK `id`.
 - FK `session_id` → `visitor_sessions` (`id`). ON DELETE CASCADE.
@@ -276,6 +282,12 @@ Dữ liệu đọc sau upgrade head trên PostgreSQL 18 disposable. Dấu — tr
 - Service khóa mục tiêu/cursor, kiểm CAS, ghi current/history/outbox public cùng giao dịch. Private invalidation có cursor riêng. Replay kiểm lại visibility; outbox lease có retry và exhausted. Snapshot phục hồi gap.
 - Visitor khóa phiên khi ghi. Unique event ID và ordinal kiểm idempotency/thứ tự, start attempt giữ một phiên khi retry. Room/object của visitor event là chuỗi fixture không có FK đến Catalog. Admin audit target cũng không có FK mục tiêu.
 - Migration tuyến tính gồm 0001 Catalog, 0002 State/Realtime, 0003 Admin manual, 0004 Admin provenance, 0005 Visitor, 0006 start attempts, 0007 terminal capacity. Với database cần bảo toàn, chụp bản sao đúng quyền, thử restore riêng, xác minh Alembic revision và constraints trước dùng. [D09](../deployment/D09-OPERATIONS.md)
+
+Trigger `history_append_only` chạy trước DELETE hoặc UPDATE trên `state_history` và gọi `reject_history_mutation()`. Lịch sử được thêm cùng ghi state. Database catalog trích được một trigger user-defined; các trigger nội bộ do PostgreSQL triển khai khóa ngoại được loại khỏi kết quả đó.
+
+### Thời gian và phạm vi dữ liệu
+
+Các cột kiểu TIMESTAMP WITH TIME ZONE chứa thời điểm tuyệt đối, PostgreSQL hiển thị theo timezone kết nối. Cột `source_observed_at` biểu diễn lúc quan sát; `committed_at` gắn với ghi dữ liệu; `published_at` theo dấu dispatcher trên outbox. Điều kiện chấp nhận tại browser cần bằng chứng riêng. Các ngày báo cáo diễn giải theo UTC. Khóa proof được lưu dạng digest trong phạm vi fixture, còn metadata công khai giới hạn theo visibility. D09 quy định cách hồi phục DB riêng trước khi phục vụ lại.
 
 ## TO-BE
 

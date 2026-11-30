@@ -8,3 +8,6 @@ Xây dựng bản sao số không gian AIRC trên nền tảng WebXR hỗ trợ 
 - [Hồ sơ D01–D09](docs/README.md) · Yêu cầu, kiến trúc, dữ liệu, UI, test và truy vết.
 - [Roadmap 2.0](docs/ROADMAP.md) · M0–M7 và các dependency đã duyệt.
 - [AGENTS](AGENTS.md) · Phạm vi quyền, Definition of Ready/Done và bàn giao.
+
+
+Bộ hồ sơ phân tích thiết kế D01–D09 và lệnh xuất năm tập PDF nằm tại [bản đồ tài liệu](docs/README.md#xuất-bản-trên-windows). Checkpoint ứng viên và bằng chứng được ghi trong [chỉ mục PR #35](docs/evidence/RESTRUCTURE.md#checkpoint-và-nguồn-xuất-bản).

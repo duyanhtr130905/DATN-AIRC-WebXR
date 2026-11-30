@@ -1,6 +1,6 @@
 # D04 — Software Design Description (SDD)
 
-**Phiên bản 1.0 · 2026-11-30 · Baseline kỹ thuật `67411c9` · IN_REVIEW**
+**Phiên bản 1.1 · 01/12/2026 · IN_REVIEW** · [Baseline và phạm vi bằng chứng](../evidence/RESTRUCTURE.md#checkpoint-và-nguồn-xuất-bản)
 
 ## AS-IS — Context và ranh giới
 
@@ -10,7 +10,7 @@ Browser React/TypeScript/Vite tải asset R5 có kiểm tra toàn vẹn, tương
 | --- | --- |
 | Bootstrap và shell | `main.tsx` nạp design tokens, mount App. App dùng router client, lazy page, ErrorBoundary, Suspense, ToastProvider. |
 | Product pages | Home/Spaces/Viewer/Admin. Viewer và Admin product mở ở loopback trong Vite dev hoặc mode p507-local. Home/Spaces dùng AppShell. Hành vi foundation live và fixture offline vẫn có đường vào riêng. |
-| P507 feature | Catalog metadata/mapping adapter và hook Digital Twin. UI cập nhật snapshot REST được kiểm mapping, stream public báo tín hiệu để đồng bộ lại. Admin dùng snapshot/cursor private. |
+| P507 feature | Catalog metadata/mapping adapter và hook Digital Twin. Viewer tải Catalog qua REST, rồi áp state từ public WS vào Replica. Admin dùng private WS để làm mới snapshot Admin. |
 | P507 runtime | Runtime quản lý stage, tài nguyên, input, camera, chair interactions, raycast, XR, timing. Dùng package/asset primitives, ở ngoài shell và diagnostics. |
 | Diagnostics | Màn hình dev giữ các contract và fixture R5/M4 đã dùng. R4 standalone thuộc pipeline nghiên cứu dispatch-only. Các entry HTML nghiên cứu nằm ngoài input build mặc định. |
 | Backend transport | `create_app` tạo DB/Broker/Dispatcher trong lifespan, mount router theo feature gate, chuẩn hóa lỗi HTTP/validation, dừng dispatcher rồi đóng pool. |
@@ -19,9 +19,41 @@ Browser React/TypeScript/Vite tải asset R5 có kiểm tra toàn vẹn, tương
 
 [Frontend product](../../apps/web/src/app/App.tsx) · [Runtime](../../apps/web/src/runtime/p507) · [Backend factory](../../apps/api/app/main.py) · [Cấu hình chạy](../deployment/D09-OPERATIONS.md).
 
+## Góc nhìn thiết kế và quyết định
+
+| Stakeholder | Mối quan tâm | Góc nhìn và bằng chứng thiết kế |
+| --- | --- | --- |
+| Khách tham quan | Tìm phòng, thao tác trong cảnh, biết khi dữ liệu stale | DIA-01/09 và D07. Ràng buộc tách cảnh local và kết nối Catalog giữ con đường dùng list khi WebGL hoặc backend lỗi. |
+| Operator | Kiểm quyền, CAS và giải thích lịch sử | DIA-10/20/21, D05/D06. State, history và audit ghi chung giao dịch theo scope private; stream theo cursor xác thực. |
+| Bảo trì | Package R5 bất biến, release local, phục hồi | DIA-02/13/16/17 và D09. Package identity, hash, transaction và interface có thể kiểm độc lập. |
+| Đầu mối AIRC và chủ đồ án | Nguồn, quyền, giá trị kiểm chứng | D01 và D08. Dữ liệu synthetic có nhãn, Digital Twin real-data, Visitor/Feedback, thiết bị và KPI cần xác nhận riêng. |
+
+Kiến trúc Modular Monolith giữ các giao dịch giữa State, History và Outbox trong một PostgreSQL, đồng thời cho test transport và module độc lập trong cùng ứng dụng. Trade-off là broker in-process và cấu hình local chưa có cơ chế phân phối cho nhiều process. Durable cursor và snapshot đóng khoảng hở khi phát tín hiệu; không dựa WS như nguồn lưu duy nhất. Tách pipeline asset khỏi request runtime giảm phụ thuộc vào Blender khi chạy demo, đổi lại người vận hành cần bundle có provenance và hash được xác minh.
+
+### Module, luồng phụ thuộc và quản lý tài nguyên
+
+| Thành phần sở hữu | Module và hành vi |
+| --- | --- |
+| Routing | `App.tsx` phân product/diagnostics, xử lý route và lazy page. `AppShell` cung cấp điều hướng, Viewer giữ pose riêng khi inspector đổi selection. |
+| Asset và render | `load.ts` và `roomAsset.ts` xác minh bundle. `stageShared.tsx` quản vòng đời và cleanup. `P507Stage.tsx` điều phối cảnh, input, context recovery và fallback. |
+| Điều hướng | `Navigation.move` nhận vị trí và delta, kiểm collider và biên. `intersectLogical` ánh xạ raycast vào logical ID. `ChairRoom.actions` kiểm thao tác theo chế độ và trạng thái, cập nhật collider cùng pose. |
+| XR runtime | `session.ts` quản mode và vòng đời. `Immersive.tsx` tiếp nhận controller, hit-test hoặc tabletop; `Desktop.tsx` giữ input Web3D. |
+| API và persistence | `main.create_app` cấu hình routers, DB, broker và dispatcher. `catalog` đọc danh mục, `state.service` ghi current/history và cursor. `realtime.router` phối snapshot/replay, `dispatcher` claim/publish sau commit. |
+| Admin và Visitor | `admin_auth` quản phiên, `admin_catalog` cô lập CRUD và mutation. `visitor` giữ intent, proof, transaction ingest và delete. `visitor_reports` đọc/ xuất synthetic theo vai trò; frontend fixture giữ pending IDs tới ACK. |
+
+Căn cứ thiết kế được bảo toàn từ [kiến trúc lịch sử M0–M1-C](https://github.com/duyanhtr130905/DATN-AIRC-WebXR/blob/11d83a71fa2fca5e1bbd2ca252fb0d45bec879ec/docs/12-official-system-architecture.md), [mô hình dữ liệu trước hợp nhất](https://github.com/duyanhtr130905/DATN-AIRC-WebXR/blob/11d83a71fa2fca5e1bbd2ca252fb0d45bec879ec/docs/13-data-model.md) và [contracts M1–M4](https://github.com/duyanhtr130905/DATN-AIRC-WebXR/blob/11d83a71fa2fca5e1bbd2ca252fb0d45bec879ec/docs/14-api-contracts.md). SDD hiện hành dùng source và D05/D06 để xác định contract sau hợp nhất.
+
 ## Digital Twin và giao dịch
 
 Room Package khóa identity, revision, asset và Catalog mapping. Kiểm theo logical ID/UUID của 150 mục, lọc hai UNPLACED theo descriptor/manifest. API phân trang bằng cursor, duy trì public và private riêng. Giá trị lịch phòng, thiết bị và trưng bày được validate theo loại. Giá trị đã công bố có nguồn/thời điểm, version và freshness. Người vận hành nhập manual private, với expected version để tránh ghi đè. Quan sát synthetic đủ điều kiện đi qua CLI. Public mutation áp dụng current, history, cursor và outbox trong cùng transaction, dispatcher claim/retry và broker phát trên một process. Cursor thiếu/gap dẫn tới replay hoặc resync. Private Admin dùng cursor riêng. [State service](../../apps/api/app/modules/state/service.py) · [Dispatcher](../../apps/api/app/modules/realtime/dispatcher.py) · [D05](D05-DATABASE.md) · [D06](D06-INTERFACES.md).
+
+### Luồng Viewer và Admin
+
+1. `useP507DigitalTwin()` gọi `readRooms()` rồi `readObjects()`. `reconcileP507CatalogRows()` kiểm nguồn synthetic, tập object ID, loại, room và revision. Khi mapping ready, hook gọi `subscribe()` với UUID đã xác thực.
+2. `subscribe()` mở protocol 2, chuyển frame cho reducer. Replica áp snapshot sau frame end hợp lệ và áp delta theo sequence/version. Khi stale hoặc lệch chuỗi, kết nối lại để nhận snapshot mới. Nút reload chạy lại Catalog. Spaces đọc lịch phòng qua REST riêng.
+3. `AdminPage` dùng invalidation trên private WS, rồi đọc snapshot Admin bằng REST. `AdminStatesTab` quan sát sequence public để tải lại dữ liệu cho tab.
+
+[Viewer hook](../../apps/web/src/features/p507/useP507DigitalTwin.ts) · [Replica](../../apps/web/src/features/realtime/reducer.ts) · [Admin](../../apps/web/src/pages/AdminPage.tsx) · [Tab trạng thái](../../apps/web/src/pages/admin/AdminStatesTab.tsx).
 
 ## WebXR và vòng đời asset
 

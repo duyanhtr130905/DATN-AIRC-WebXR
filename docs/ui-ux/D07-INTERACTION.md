@@ -1,6 +1,6 @@
 # D07 — Thiết kế UI/UX và tương tác
 
-**Phiên bản 1.0 · 2026-11-30 · Baseline kỹ thuật 67411c9 · IN_REVIEW**
+**Phiên bản 1.1 · 01/12/2026 · IN_REVIEW** · [Baseline và phạm vi bằng chứng](../evidence/RESTRUCTURE.md#checkpoint-và-nguồn-xuất-bản)
 
 ## AS-IS — Sitemap và layout Antigravity
 
@@ -13,6 +13,26 @@
 | Route lạ | Hướng dẫn quay về Home hoặc Spaces | Phục hồi điều hướng bằng link chuẩn. |
 
 Điều hướng desktop từ header, menu responsive, pane Viewer và drawer ở màn hẹp. Trang giữ URL khi chuyển item hoặc dùng phím điều hướng browser. Bố cục Viewer sử dụng canvas cùng inspector, panel chuyển vị trí khi căn theo viewport. Không gian AR tabletop có indicator hit-test và trạng thái khả dụng; VR dùng controller. Lỗi capability, asset và mất kết nối có đường trở về cảnh web hoặc danh sách. [UI shell](../../apps/web/src/components/AppShell.tsx) · [Viewer](../../apps/web/src/pages/ViewerPage.tsx) · [Admin](../../apps/web/src/pages/AdminPage.tsx) · [Sitemap và layout](../design/DIAGRAMS.md).
+
+### Screen catalog
+
+Các mục con Viewer và Admin dùng cùng route với màn hình chính. Mã màn hình dùng để tra thiết kế và test.
+
+| Màn hình | Actor và đường vào/ra | Hành vi chính, phụ thuộc và trạng thái |
+| --- | --- | --- |
+| UI-01 Home | Khách, /, đến Spaces | AppShell, CTA và văn bản định hướng. Header co gọn và hỗ trợ keyboard. UC-01. |
+| UI-02 Spaces | Khách, /spaces, mở P507 hoặc quay lại Home | Cards, Catalog summary và camera route. Loading, chưa seed, lỗi mapping và hai vị trí khóa được phân biệt. UC-01/05. |
+| UI-03 Viewer | Khách, /visit/p507, về Spaces | Toolbar, canvas, list và mode theo capability. Asset lỗi giữ list. Catalog stale giữ cảnh local. UC-02/06/07. |
+| UI-04 Inspector | Khách, chọn từ list/raycast rồi đóng hoặc đổi vật | Dữ liệu logical ID, mapping, provenance, age và phần thông tin. Đổi vật giữ pose. UI báo invalid/stale theo nguồn. UC-03/05. |
+| UI-05 Viewer mobile | Khách, cùng route, chọn drawer | Bố cục dọc theo viewport. Tap chọn và điều hướng touch. Drawer trả focus khi đóng; availability phụ thuộc thiết bị. UC-02/03/06. |
+| UI-06 Admin Login | Operator, /admin khi chưa có session | Nhãn form, trạng thái request, lỗi auth và unavailable khi backend tắt. Logout/expiry quay về login. UC-08. |
+| UI-07 Admin Overview | Operator đã xác thực | Tổng quan snapshot, tab, trạng thái stale/refresh. WS private chỉ báo invalidation. UC-08/12. |
+| UI-08 Catalog | Operator, tab Catalog | Tạo/sửa/archive có xác nhận. Conflict giữ draft, origin/CSRF áp cho ghi. UC-09. |
+| UI-09 State/History | Operator, tab trạng thái | Chọn đối tượng/loại, nhập private, xem history và dữ liệu public riêng. CAS và lỗi đọc có thông báo. UC-10/11/12. |
+| UI-10 Reporting | Operator, tab báo cáo, cả gate active | Lọc UTC, bảng và export. Empty, lỗi, vượt giới hạn và disabled thể hiện riêng. UC-18. |
+| UI-11 Unavailable | Khách/Operator, lỗi route, asset hoặc API | Lối quay về route hợp lệ, retry và list khi canvas lỗi. Tooltip hoặc thông báo đi kèm trạng thái. UC-07/12. |
+
+Ảnh preview R5 đã xác minh nằm tại `exact-head/preview/preview-viewer.png` trong gói evidence tái cấu trúc. Profile local preview, 1440 × 900, Catalog synthetic, review base `429dd87`. Các capture browser tổng hợp có HEAD, viewport và trạng thái trong report tương ứng. Bố cục và trạng thái đề xuất theo Visitor policy.
 
 ## Design System
 

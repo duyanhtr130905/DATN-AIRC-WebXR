@@ -1,6 +1,6 @@
 # D06 — Thiết kế API và luồng dữ liệu
 
-**Phiên bản 1.0 · 2026-11-30 · Baseline kỹ thuật 67411c9 · IN_REVIEW**
+**Phiên bản 1.1 · 01/12/2026 · IN_REVIEW** · [Baseline và phạm vi bằng chứng](../evidence/RESTRUCTURE.md#checkpoint-và-nguồn-xuất-bản)
 
 ## AS-IS — REST
 
@@ -35,22 +35,63 @@ OpenAPI được tạo từ factory hai lần, với profile default và local d
 
 ### Payload, phân trang và kiểm quyền
 
-- Catalog dùng UUID keyset với limit/cursor, trả items và meta.next_cursor. Cursor có version/scope/after, vẫn áp public allowlist. ObjectDetail trả metadata được phép.
+- Catalog dùng UUID keyset với limit/cursor, trả `data` và `meta` chứa `schema_version: 1` và `next_cursor`. Cursor có version/scope/after, vẫn áp public allowlist. ObjectDetail trả metadata được phép.
 - State mang type, ID chủ thể, value, version, source và timestamp. History phân trang after_version. Admin ghi expected_version, observed_at và provenance. Catalog manual giữ name, kind, group, description, location, modeling, archived và revision. [Schemas Catalog](../../apps/api/app/modules/catalog/schemas.py) · [Schemas State](../../apps/api/app/modules/state/schemas.py) · [Admin Catalog](../../apps/api/app/modules/admin_catalog.py).
-- Lỗi chính dùng error.code/error.message. 401 cho xác thực, 403 cho guard, 404 cho bản ghi thiếu hoặc hidden, 409 cho conflict, 413 cho batch, 422 cho validation và 503 cho readiness/DB. Admin dùng cookie với CSRF cho mutation/export và yêu cầu đúng origin. [Factory](../../apps/api/app/main.py) · [Auth](../../apps/api/app/modules/admin_auth.py).
+- Lỗi chính dùng error.code/error.message. 401 cho xác thực, 403 cho guard, 404 cho bản ghi thiếu hoặc hidden, 409 cho conflict, 413 cho batch, 422 cho validation và 503 cho readiness/DB. Admin bảo vệ thao tác ghi/export bằng session cookie, origin và CSRF. [Factory](../../apps/api/app/main.py) · [Auth](../../apps/api/app/modules/admin_auth.py).
 - Visitor synthetic dùng start intent, cookie proof, gửi batch và ACK theo client event ID. Report lọc UTC start inclusive/until exclusive trong 31 ngày, giới hạn export 200 sessions/10.000 events, CSV hoặc JSON scope synthetic_local. [Visitor](../../apps/api/app/modules/visitor.py) · [Reports](../../apps/api/app/modules/visitor_reports.py).
+
+Ví dụ trang Catalog rỗng hợp lệ.
+
+```json
+{"data":[],"meta":{"schema_version":1,"next_cursor":null}}
+```
+
+| Loại quan sát | Chủ thể | Value synthetic hợp lệ | Ràng buộc |
+| --- | --- | --- | --- |
+| room_schedule | Phòng | `{"activity":"Demo","status":"free"}` | activity 1–160 ký tự. status free, occupied, closed. |
+| equipment_status | Vật thể | `{"status":"maintenance"}` | status available, maintenance, offline. |
+| exhibit_info | Vật thể | `{"title":"Mẫu","text":"Mô tả synthetic"}` | title 1–160 ký tự, text tối đa 800 ký tự. |
+
+Validator cấm trường thừa trong value và giới hạn payload chuẩn hóa 4.096 byte. Phản hồi chứa UUID trạng thái, phòng và chủ thể, version dương, nguồn synthetic, `source_observed_at` có offset hoặc null và `committed_at` có offset. History dùng `meta.next_after_version`. CAS conflict không tạo phiên bản mới.
+
+### Quyền, dữ liệu trả về và các lỗi tại runtime
+
+Bảng operation ở trên phản ánh hai OpenAPI sinh từ factory. Các nhóm bên dưới bổ sung hợp đồng do source và test xác định. GET public không yêu cầu session, các list dùng cursor scoped. Readiness kiểm PostgreSQL và có thể trả 503; health xác nhận process. Input validation mặc định trả 422 với `error.code=VALIDATION_ERROR`, kể cả khi OpenAPI khai báo schema mặc định FastAPI. Lỗi HTTP có shape `error.code` và `error.message`; code Catalog chuyên biệt do router/service quyết định.
+
+| Giao diện | Request, điều kiện và tác dụng thực tế |
+| --- | --- |
+| Admin login/session/logout | Login nhận username/password, sai trả 401, rate limit 429, thành công cấp cookie HttpOnly và CSRF. GET session kiểm phiên còn hạn. Logout thu hồi phiên trong DB, xóa cookie, yêu cầu quyền ghi. |
+| Admin snapshot | GET p507 yêu cầu operator, trả room, Catalog draft/metadata, trạng thái private và cursor. Kênh private dùng sequence invalidation để điều phối refresh. |
+| Admin tạo/sửa object | POST/PUT nhận name, kind, group_name, description ≤512, location ≤256, modeling MODELED/NOT_MODELED/INFO_ONLY, archived, expected_version và metadata provenance/observed_at/source_note. Metadata sửa đúng revision, archive qua PUT, 409 khi CAS sai. |
+| Admin state/history | PUT nhận target_id UUID, state_type, value, observed_at có offset, expected_version không âm, source_note ≤256. Chỉ ghi private, lưu state/history/audit trong transaction. GET history theo identity và after_version, yêu cầu operator. |
+| Visitor status/intent/start | Status báo gate fixture. Intent và start nhận consent `synthetic_opt_in_v1`, attempt_id/previous_id UUID v4 khi phù hợp. Intent cấp cookie; start trả 201, proof cookie và session view. Create ghi session_start một lần. Retry theo attempt đã tiêu thụ và proof hợp lệ. |
+| Visitor resume/delete | GET tìm session theo path UUID và proof còn hạn. DELETE xóa session, cascades event, vô hiệu proof, xóa cookie và trả `{"cleared":true}`. Proof và intent cũ không tạo lại phiên đã xóa. |
+| Visitor ingest | JSON body có 1–32 event, tối đa 8.192 byte. Mỗi event dùng UUID v4, schema_version 1, occurred_at ISO có offset, room cố định và object trong allowlist với event có scope object. 413 với payload quá lớn, ACK theo từng client event ID đã commit. Slot terminal bảo toàn khi đạt 500. |
+| Visitor reporting/export | GET có ngày UTC dạng YYYY-MM-DD, page 1–1.000, limit 1–50. Kết quả gồm scope, sessions, events, rows, next_page. POST export dùng query format csv/json, CSRF, có giới hạn 200 sessions và 10.000 events. Khi vượt cap trả 413. |
+
+Synthetic event hợp lệ gồm `room_enter`, `object_select`, `info_open`, `info_close`, `session_end`. Server tự cấp `session_start`. Mẫu tương tác hợp lệ có `room_id: "demo-room-foundation"`, `event_type: "object_select"`, `object_id: "demo-object-cube"`, `schema_version: 1`, cùng UUID v4 mới và thời gian ISO có offset. Client giữ event khi network/ACK mất, gửi lại cùng ID. Nếu batch quá lớn, client chia nhỏ khi có thể. Xung đột giữa cùng ID và payload khác bị từ chối. Dừng gửi terminal và giữ lịch sử; xóa thu hồi proof và quyền phục hồi.
 
 ## AS-IS — WebSocket và CLI
 
 | Kênh | Contract | Reconnect và kiểm quyền |
 | --- | --- | --- |
 | /ws/v1/state?room_id=UUID | Public read-only synthetic, protocol 1 mặc định. Snapshot đơn tối đa 32 states, delta/heartbeat/cursor theo phòng. | Origin allowlist, UUID không cấp quyền. Client frames dẫn tới close 1008. Gap/resync tạo snapshot mới. |
-| /ws/v1/state?room_id=UUID&protocol=2 | Snapshot start/chunk/end với snapshot ID, watermark, chunk index, 512 state tối đa, 16/chunk, 32 KiB/frame, 2 MiB snapshot. | Áp snapshot khi đủ end. Kiểm lại visibility, replay tối đa 32, timeout/backpressure có cleanup/resync. Viewer dùng tín hiệu WS hướng dẫn refresh REST có kiểm mapping. |
-| /ws/v1/admin/p507 | Origin và session Admin. Cursor private phát invalidation và heartbeat. | Hết phiên/đứt mạng cần xác thực hoặc đọc snapshot lại. |
+| /ws/v1/state?room_id=UUID&protocol=2 | Snapshot start/chunk/end với snapshot ID, watermark, chunk index, 512 state tối đa, 16/chunk, 32 KiB/frame, 2 MiB snapshot. | Áp snapshot khi đủ end. Kiểm lại visibility, replay tối đa 32, timeout/backpressure có cleanup/resync. Viewer áp snapshot/delta vào Replica sau khi REST Catalog xác minh mapping. |
+| /ws/v1/admin/p507 | Origin và session Admin. Cursor private phát `admin.invalidate` khi thay đổi. | Hết phiên/đứt mạng cần xác thực hoặc đọc snapshot lại. |
 
 [Public router](../../apps/api/app/modules/realtime/router.py) · [Snapshot framing](../../apps/api/app/modules/realtime/snapshot_protocol.py) · [Private stream](../../apps/api/app/modules/admin_catalog.py).
 
 Room Package Registry/assemble kiểm descriptor và asset. P507 CLI onboard-bundle yêu cầu xác nhận tên DB và revision, verify hash/manifest rồi upsert mapping. Observation nhận JSON synthetic qua guard DB/revision, validation và CAS. Admin bootstrap dùng prompt, Alembic xác nhận đúng DB. Startup FastAPI quản lý pool/dispatcher, readiness trả 503 nếu DB chưa sẵn sàng. [CLI](../../apps/api/app/modules/p507_cli.py) · [Runbook](../deployment/D09-OPERATIONS.md) · [Các sequence diagram](DIAGRAMS.md).
+
+### Vòng đời stream và giao dịch CLI
+
+Public server gắn `schema_version`, `type`, `message_id`, room và sequence hoặc watermark theo frame. Protocol 2 nhận `snapshot.start`, `snapshot.chunk`, `snapshot.end`, rồi `state.updated` và heartbeat. Snapshot phải đủ chunk và đúng watermark trước khi thay Replica. Message trùng hoặc không nối tiếp được xử lý theo reducer; gap hoặc backpressure gửi `resync.required` rồi đóng 1013. Origin hoặc client ghi lên stream read-only bị từ chối với 1008. Lỗi đọc dữ liệu có thể phát `STATE_UNAVAILABLE` rồi đóng 1011. Khi reconnect server dựng snapshot mới và chơi lại delta sau watermark. Stream Admin gửi `{"type":"admin.invalidate","sequence":…}` theo cursor đã commit và kiểm phiên khi lặp; client tải lại snapshot qua REST.
+
+CLI `p507_cli` nhận đúng một trong `--onboard-bundle`, `--seed-manifest`, `--observation`. Kiểm driver, host loopback, tên database xác nhận, danh tính server và `--authorize-synthetic`. Onboard kiểm descriptor, manifest, pinned lock và receipt 150 mapping. Observation JSON giới hạn 8.192 byte, validate source/time/target, so expected_version trong giao dịch. Trùng quan sát đúng phiên bản có thể nhận kết quả hiện hành. Conflict hoặc lỗi ghi rollback. Chỉ in receipt sau khi thoát giao dịch thành công. Dấu `published_at` là tiến trình outbox. Hành vi browser có phép kiểm riêng.
+
+### Đối chiếu
+
+Evidence schema ghi hai OpenAPI sinh mới và response Catalog trên DB trống sau migration. Suite Windows 92/92 tại review base kiểm validation, provenance, CAS, runtime REST, WebSocket, Visitor và export theo các test liên kết ở D08. Evidence DEV và preview cổng 4173 giữ checkpoint từng lượt.
 
 ## TO-BE
 

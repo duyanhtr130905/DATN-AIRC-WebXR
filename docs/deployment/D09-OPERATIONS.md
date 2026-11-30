@@ -1,6 +1,6 @@
 # D09 — Deployment, User Guide và Maintenance
 
-**Phiên bản 1.0 · 2026-11-30 · Baseline kỹ thuật 67411c9 · IN_REVIEW**
+**Phiên bản 1.1 · 01/12/2026 · IN_REVIEW** · [Baseline và phạm vi bằng chứng](../evidence/RESTRUCTURE.md#checkpoint-và-nguồn-xuất-bản)
 
 ## AS-IS — Demo P507 R5 Compact trên Windows
 
@@ -78,20 +78,36 @@ npm.cmd run preview:p507-local --prefix apps/web
 
 Mở `/visit/p507` và `/admin` trên `http://127.0.0.1:4173`. Kiểm `/api/ready` qua cùng origin trước khi thử Admin. Build ghi bundle vào `apps/web/dist-p507-local`. Preview chỉ bind loopback và phục vụ hai tệp R5 theo allowlist từ `.local`. Asset giữ ngoài bundle, còn Viewer kiểm identity theo manifest và SHA-256 đã ghim. Các fixture chẩn đoán M4 dùng Vite dev như bảng bên dưới. Quyền ghi phiên P507, phản hồi và công bố trạng thái vẫn theo contract hiện hành.
 
-## Trình tự trình diễn
+## Trình tự trình diễn sản phẩm
 
-| Màn hình | Thao tác |
+1. Truy cập `http://127.0.0.1:4173/`, từ Home sang Spaces và mở `/visit/p507`.
+2. Kiểm canvas, list, inspector và trạng thái mapping/provenance. Trên XR khả dụng, kiểm vào, điều hướng, thoát và trở lại Web3D.
+3. Mở `/admin` nếu cần thực hiện luồng operator. Kiểm login, Catalog, ghi private, History và logout. Test M4 thực hiện ở profile DEV riêng.
+
+### Bài kiểm kỹ thuật DEV
+
+| Đường vào diagnostic | Phép kiểm kỹ thuật |
 | --- | --- |
 | http://127.0.0.1:5173/?mode=offline | Xoay cảnh, chọn khối mẫu. Khi bật M4, bấm đồng ý, chọn khối, mở/ẩn thông tin. Dừng API trong lúc trang vẫn mở, thực hiện thêm thao tác và kết thúc. Khởi động lại API, bấm thử đồng bộ nếu cần, kiểm trạng thái đã kết thúc rồi mở lượt mới. |
 | http://127.0.0.1:5173/?mode=p507 | Chọn phòng và vật thể, đối chiếu stable ID và nhãn nguồn synthetic. Dùng CLI `--observation` với revision R5 và DB disposable để công bố quan sát synthetic. Đọc [contract nhập quan sát](../m3/P507-SYNTHETIC-PRODUCT-DATA-V1.md). |
 | http://127.0.0.1:5173/?mode=p507-visit | Chọn từ canvas hoặc danh sách, kéo để nhìn, WASD khi canvas có focus, thử reset và lối đi ngắn phía tây. Nút vào AR/VR phụ thuộc runtime có hỗ trợ. |
 | http://127.0.0.1:5173/?mode=admin | Đăng nhập bằng tài khoản vừa bootstrap, chọn bản ghi synthetic và nhập quan sát có nguồn và timestamp. Vào báo cáo phiên, lọc theo ngày UTC, kiểm số sự kiện và tải CSV/JSON. |
 
-Khi API mất kết nối nhưng Vite còn chạy, vẫn có thể reload để kiểm hàng đợi M4. Khi Vite cũng tắt, mở lại Vite cùng origin trước khi reload. Nếu mất mã phiên, giữ dữ liệu đang chờ đến khi quyết định xử lý. Trạng thái 413 cho biết batch bị từ chối và dữ liệu chưa ACK vẫn còn trên trình duyệt. Tại cổng sai hoặc thiếu /api/ready, kiểm port, DATABASE_URL và Vite proxy. Lỗi Admin/visitor 403 cần kiểm loopback và đúng origin 127.0.0.1:5173. Nếu asset unavailable, kiểm lại bundle và hash theo runbook. Khi WebGL không khả dụng, dùng danh sách.
+Khi API mất kết nối nhưng Vite còn chạy, vẫn có thể reload để kiểm hàng đợi M4. Khi Vite cũng tắt, mở lại Vite cùng origin trước khi reload. Nếu mất mã phiên, giữ dữ liệu đang chờ đến khi quyết định xử lý. Trạng thái 413 cho biết batch bị từ chối và dữ liệu chưa ACK vẫn còn trên trình duyệt. Tại cổng sai hoặc thiếu /api/ready, kiểm port, DATABASE_URL và Vite proxy. Lỗi Admin/visitor 403 cần kiểm loopback và origin đã cấu hình cho profile đang chạy (DEV 5173, preview 4173). Nếu asset unavailable, kiểm lại bundle và hash theo runbook. Khi WebGL không khả dụng, dùng danh sách.
 
 Kết thúc buổi demo, đăng xuất Admin và Ctrl+C ở cửa sổ Vite/API. Nếu đã tạo cụm riêng, dùng `pg_ctl -D <đúng-thư-mục-cụm-demo> -m fast -w stop`. Đóng cửa sổ PowerShell chứa cấu hình DB. Dùng profile Chrome demo riêng nếu cần dọn dữ liệu site, và chỉ dọn khi đã xác nhận các phiên cần giữ hoặc đã xuất báo cáo. Giữ database dùng riêng để đối chiếu, hoặc xóa thủ công sau khi chủ dự án xác nhận đúng cụm/thư mục và không còn cần dữ liệu.
 
 Chrome/IWER kiểm kỹ thuật qua XR mô phỏng. SwiftShader là render phần mềm. Phép thử Galaxy A17/HMD và KPI Web3D 30 FPS/VR 72 FPS cần thiết bị và protocol riêng. [Hồ sơ thiết bị và vault lịch sử](../closure/SECURE-DEVICE-AND-VAULT.md)
+
+## Hướng dẫn theo vai trò
+
+**Khách.** Mở bản preview loopback cổng 4173, đi từ Home tới Spaces và chọn P507. Chọn từ danh sách hoặc raycast để đọc inspector. Chọn AR/VR khi nút capability hiện sẵn sàng. Khi canvas lỗi, dùng danh sách hoặc thử tải lại asset. Nếu dữ liệu stale, chờ reconnect hoặc dùng nút làm mới Catalog.
+
+**Operator.** Mở /admin, đăng nhập bằng tài khoản local đã bootstrap. Dùng tab Catalog để sửa hoặc archive, dùng State/History để ghi manual private và đọc version. Khi 409, xem phiên bản mới trước khi áp lại draft. Báo cáo/CSV/JSON chỉ phục vụ fixture synthetic. Thoát bằng logout.
+
+**Developer.** Chạy guard DB, migration, onboarding và readiness trước khi mở frontend. Dùng từng terminal cho PostgreSQL, FastAPI và Vite. Khi đổi từ DEV sang built preview, đặt lại origin theo cổng 4173 và build theo lệnh ở trên. Dừng Vite và API trước, xác nhận đúng thư mục khi dừng cụm test.
+
+**Kiểm thử.** Chạy theo D08 với một DB disposable riêng và lưu JUnit. Các query mode `/?mode=offline`, `/?mode=p507`, `/?mode=p507-visit`, `/?mode=admin` là điểm vào diagnostics. Chỉ dùng fixture synthetic cho test Visitor, ghi rõ DEV hoặc preview và HEAD trong evidence.
 
 ## Bảo trì và phục hồi
 

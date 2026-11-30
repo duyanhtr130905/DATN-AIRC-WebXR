@@ -1,6 +1,6 @@
 # D01 — Khảo sát và phân tích hiện trạng
 
-**Phiên bản 1.0 · 2026-11-30 · Baseline kỹ thuật `67411c9` · IN_REVIEW**
+**Phiên bản 1.1 · 01/12/2026 · IN_REVIEW** · [Baseline và phạm vi bằng chứng](../evidence/RESTRUCTURE.md#checkpoint-và-nguồn-xuất-bản)
 
 ## Bài toán và mục tiêu
 
@@ -26,6 +26,19 @@
 
 [Checklist khảo sát](../04-airc-survey-checklist.md) · [G0](../3d-production/P507-G0-PRODUCTION-SPEC.md) · [Nguồn dữ liệu](../05-data-source-strategy.md) · [Khả thi thiết bị](../06-device-feasibility.md) · [Quyết định R5](../decisions/P507-R5-ACTIVE-BASELINE.md).
 
+## Phạm vi và tính khả thi
+
+Khảo sát hiện tại là phân tích tài liệu và đối chiếu hiện vật số. Kích thước thực địa 6,00 × 8,10 × 3,50 m do người dùng cung cấp. Kích thước 7,26 × 10,76 × 3,50 m thuộc phương án ảo R5 Compact có điều chỉnh bố trí và lối đi. Đánh giá sai số cần mốc đo và inventory có xác nhận AIRC.
+
+| Chiều khả thi | Căn cứ hiện có | Ràng buộc, giả định và việc cần xác nhận |
+| --- | --- | --- |
+| Kỹ thuật | R5 và Viewer local đã kiểm mapping, tương tác, Catalog, realtime và vòng đời XR qua emulator. | WebGL cho canvas. AR/VR tùy capability, quyền, thao tác người dùng và thiết bị. |
+| Vận hành | Operator có luồng manual-first và báo cáo fixture. | AIRC cần chỉ định đầu mối, nguồn, chu kỳ cập nhật và trách nhiệm xử lý stale. |
+| Dữ liệu, quyền | Tài liệu người dùng cung cấp và synthetic fixtures. | Thiếu inventory thực địa, quyền, ảnh được công bố và chính sách dữ liệu khách. |
+| Đo lường | Có oracle kỹ thuật và protocol hiện trường. | Thiếu dữ liệu thiết bị mục tiêu, workload đủ phòng và người tham gia có đồng thuận. |
+
+Rủi ro trọng yếu gồm ánh xạ sai, hiển thị dữ liệu stale hoặc ngoài quyền, mất sự kiện khi offline, khác biệt thiết bị và sử dụng sai số liệu synthetic. Kiểm soát tương ứng gồm hash/UUID, tách visibility, giữ queue đến ACK và định trước điều kiện đo.
+
 ## TO-BE — Phạm vi và xác nhận thực địa
 
 M6 cần danh sách ít nhất ba không gian thật, quyền sử dụng và metadata hiện trường. Hai vị trí trong danh mục giao diện hiện là placeholder khóa. P507 tracking, câu hỏi và feedback chờ chính sách. Hosting công khai, tích hợp IoT và AI nằm ngoài lượt hợp nhất này.
@@ -38,3 +51,7 @@ M6 cần danh sách ít nhất ba không gian thật, quyền sử dụng và me
 - Xác nhận protocol MT1–MT3 với giảng viên trước khi thu dữ liệu người dùng hoặc đo nghiệm thu.
 
 [Backlog thực địa](../backlog/README.md) · [Rủi ro](../03-risk-register.md) · [Trạng thái](../PROJECT_STATUS.md)
+
+## Kết luận khảo sát
+
+Có đủ đầu vào để đánh giá ứng viên P507 R5 Compact local và kiểm khả thi kỹ thuật theo chức năng. Mở rộng phòng, công bố dữ liệu và xác nhận MT1–MT3 phụ thuộc dữ liệu và các phiếu xác nhận hiện trường. D02 chuyển các kết quả này thành yêu cầu và tiêu chí kiểm thử.

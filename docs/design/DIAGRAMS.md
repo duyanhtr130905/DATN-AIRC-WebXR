@@ -1,8 +1,8 @@
 # Biểu đồ hệ thống
 
-**Phiên bản 1.0 · 2026-11-30 · Baseline kỹ thuật 67411c9 · IN_REVIEW**
+**Phiên bản 1.1 · 01/12/2026 · IN_REVIEW** · [Baseline và phạm vi bằng chứng](../evidence/RESTRUCTURE.md#checkpoint-và-nguồn-xuất-bản)
 
-Biểu đồ đọc cùng [D03](../analysis/D03-USE-CASES.md), [D04](D04-SDD.md), [D05](D05-DATABASE.md), [D06](D06-INTERFACES.md) và [D07](../ui-ux/D07-INTERACTION.md). Các sơ đồ use case dùng Mermaid để biểu diễn actor và mục đích theo khái niệm UML. Bảng dữ liệu D05 xác định field và constraint đầy đủ. Các node chỉ nêu trách nhiệm chính trong từng góc nhìn.
+Biểu đồ đọc cùng [D03](../analysis/D03-USE-CASES.md), [D04](D04-SDD.md), [D05](D05-DATABASE.md), [D06](D06-INTERFACES.md) và [D07](../ui-ux/D07-INTERACTION.md). Use Case và Activity dùng PlantUML. Các dạng khác dùng Mermaid theo mục đích trong danh mục. Bảng dữ liệu D05 xác định field và constraint đầy đủ. Các node chỉ nêu trách nhiệm chính trong từng góc nhìn.
 
 ## Bảng biểu đồ
 
@@ -10,9 +10,9 @@ Biểu đồ đọc cùng [D03](../analysis/D03-USE-CASES.md), [D04](D04-SDD.md)
 | --- | --- | --- | --- |
 | DIA-01 | Context hệ thống | AS-IS | D01/D04 · phạm vi actor và môi trường local |
 | DIA-02 | Container kiểu C4 | AS-IS | D04 · web, API, PostgreSQL, tài nguyên |
-| DIA-03 | Use case tổng thể | AS-IS | D03 · UC-01 và UC-08 đến UC-19 |
-| DIA-04 | Use case khách tham quan | AS-IS | D03 · UC-01 đến UC-07, UC-13 đến UC-15 |
-| DIA-05 | Use case Digital Twin | AS-IS | D03 · UC-05, UC-10 đến UC-12 |
+| DIA-03 | Use case tổng thể | AS-IS | D03 · mục tiêu AS-IS tổng thể |
+| DIA-04 | Use case khách tham quan | AS-IS | D03 · UC-01–07, UC-13–15, UC-20 |
+| DIA-05 | Use case Digital Twin | AS-IS | D03 · UC-05, UC-10–12, UC-21 |
 | DIA-06 | Use case Admin | AS-IS | D03 · UC-08 đến UC-11, UC-18 |
 | DIA-07 | Hoạt động mở phòng và asset fallback | AS-IS | D03 · UC-01, UC-03, UC-07 |
 | DIA-08 | Hoạt động tương tác ghế | AS-IS | D03 · UC-04 |
@@ -24,7 +24,7 @@ Biểu đồ đọc cùng [D03](../analysis/D03-USE-CASES.md), [D04](D04-SDD.md)
 | DIA-14 | ERD vật lý | AS-IS | D05 · PostgreSQL 18 introspection, head 0007 |
 | DIA-15 | Startup và readiness | AS-IS | D04/D06 · factory và status router |
 | DIA-16 | Room Package onboarding | AS-IS | D06 · registry và p507_cli |
-| DIA-17 | GLB loading và verification | AS-IS | D04 · load.ts và roomAsset.ts |
+| DIA-17 | Vòng đời tải và xác minh GLB | AS-IS | D04 · load.ts và roomAsset.ts |
 | DIA-18 | Catalog mapping | AS-IS | D04 · adapter và Digital Twin hook |
 | DIA-19 | Chọn và mở inspector | AS-IS | D03 · UC-03 |
 | DIA-20 | Admin authentication | AS-IS | D06 · admin_auth |
@@ -44,111 +44,248 @@ Biểu đồ đọc cùng [D03](../analysis/D03-USE-CASES.md), [D04](D04-SDD.md)
 
 ## DIA-01 · Context hệ thống
 
-AS-IS · D01/D04 · phạm vi actor và môi trường local.
+AS-IS · C4 Context · D01/D04. Actor là vai trò bên ngoài. Node hệ thống ghi mục đích; mũi tên mô tả hướng tương tác. Nguồn khảo sát và runtime XR nằm ngoài hệ thống.
 
 ```mermaid
-flowchart LR
-Guest[Khách] --> Twin[AIRC WebXR local]
-Operator[Operator] --> Twin
-Maintainer[Maintainer] --> Twin
-Twin --> BrowserXR[Browser XR runtime]
+flowchart TD
+Guest[Khách] -->|Tham quan và đọc thông tin| Twin[AIRC WebXR local]
+Operator[Operator] -->|Vận hành Catalog và báo cáo| Twin
+Maintainer[Maintainer] -->|Onboard bundle synthetic| Twin
+Twin -->|Kiểm capability và kích hoạt mode| BrowserXR[Browser XR runtime]
 AIRC[AIRC / chủ dữ liệu] -. Quyền và nguồn khảo sát .-> Maintainer
 ```
 
 ## DIA-02 · Container kiểu C4
 
-AS-IS · D04 · web, API, PostgreSQL, tài nguyên.
+AS-IS · C4 Container · D04. Hình chữ nhật là phần mềm, hình trụ là data store, khung là AIRC WebXR, mũi tên chỉ chiều dùng giao diện. Vite phục vụ SPA/asset và proxy API trong topology local.
 
 ```mermaid
-flowchart LR
-U[Khách / Admin] --> Browser[React + Three.js browser]
-Browser -->|Same-origin REST và WS| Vite[Vite loopback]
-Vite -->|API / WS proxy| FastAPI[FastAPI Modular Monolith]
-FastAPI -->|SQLAlchemy| PG[(PostgreSQL)]
-Vite -->|Allowlist| Files[R5 GLB và manifest]
-Blender[Blender pipeline] --> Files
+flowchart TD
+U["Khách / Operator"]
+subgraph T["AIRC WebXR local"]
+  B["Web SPA · React/Three.js<br/>Viewer và Admin"]
+  V["Vite DEV hoặc preview<br/>Static và reverse proxy"]
+  A["API · FastAPI<br/>Modular Monolith"]
+  P[("PostgreSQL<br/>Catalog, state, hai nhóm phiên")]
+  B -->|HTTP và WebSocket cùng origin| V
+  V -->|Proxy HTTP và WS loopback| A
+  A -->|SQL qua SQLAlchemy| P
+end
+U -->|Dùng trình duyệt| B
+V -->|Đọc GLB và manifest đã khóa| F[("R5 filesystem owner-local")]
 ```
 
 ## DIA-03 · Use case tổng thể
 
-AS-IS · D03 · UC-01 và UC-08 đến UC-19.
+AS-IS · UML Use Case · D03. Vai trò ngoài khung truy cập các mục tiêu trong phạm vi local. Các đường liền biểu diễn association. Hình tổng thể chọn các mục tiêu đại diện, chi tiết ở DIA-04–06.
 
-```mermaid
-flowchart LR
-G[Khách] --> A([Mở P507]) & B([Xem Twin]) & C([Trải nghiệm XR])
-O[Operator] --> D([Xác thực]) & E([Duy trì Catalog và trạng thái]) & F([Báo cáo synthetic])
-M[Maintainer] --> H([Onboard bundle])
+```plantuml
+@startuml
+!pragma layout smetana
+left to right direction
+skinparam shadowing false
+skinparam defaultFontName Arial
+title Use Case tổng thể
+actor "Khách" as A5
+actor "Người thử fixture" as A6
+actor "Operator" as A7
+actor "Maintainer" as A8
+rectangle "AIRC WebXR local" {
+  usecase "UC-01 · Mở P507" as U01
+  usecase "UC-05 · Đọc trạng thái public" as U05
+  usecase "UC-06 · Trải nghiệm AR/VR" as U06
+  usecase "UC-13 · Bắt đầu phiên synthetic" as U13
+  usecase "UC-20 · Dừng hoặc xóa phiên" as U20
+  usecase "UC-08 · Xác thực phiên" as U08
+  usecase "UC-09 · Quản lý Catalog" as U09
+  usecase "UC-10 · Ghi quan sát private" as U10
+  usecase "UC-18 · Báo cáo và export" as U18
+  usecase "UC-19 · Onboard Room Package" as U19
+}
+A5 -- U01
+A5 -- U05
+A5 -- U06
+A6 -- U13
+A6 -- U20
+A7 -- U08
+A7 -- U09
+A7 -- U10
+A7 -- U18
+A8 -- U19
+@enduml
 ```
 
 ## DIA-04 · Use case khách tham quan
 
-AS-IS · D03 · UC-01 đến UC-07, UC-13 đến UC-15.
+AS-IS · UML Use Case · D03. Người thử fixture có cổng DEV riêng. Association thể hiện quyền tương tác theo vai trò.
 
-```mermaid
-flowchart LR
-G[Khách] --> A([Tìm phòng])
-G --> B([Chọn và đọc đối tượng])
-G --> C([Điều hướng / ghế / XR])
-A --> B
-B -. Khi asset lỗi .-> D([Dùng danh sách hoặc retry])
-G --> F([Opt-in fixture M4])
-F --> H([Khôi phục / đồng bộ])
+```plantuml
+@startuml
+!pragma layout smetana
+left to right direction
+skinparam shadowing false
+skinparam defaultFontName Arial
+title Tham quan và fixture M4
+actor "Khách" as A5
+actor "Người thử fixture" as A6
+rectangle "AIRC WebXR local" {
+  usecase "UC-01 · Mở P507" as U01
+  usecase "UC-02 · Điều hướng" as U02
+  usecase "UC-03 · Xem vật thể" as U03
+  usecase "UC-04 · Tương tác ghế" as U04
+  usecase "UC-05 · Đọc trạng thái public" as U05
+  usecase "UC-06 · Trải nghiệm AR/VR" as U06
+  usecase "UC-07 · Phục hồi asset" as U07
+  usecase "UC-13 · Bắt đầu phiên synthetic" as U13
+  usecase "UC-14 · Khôi phục phiên" as U14
+  usecase "UC-15 · Đồng bộ hàng đợi" as U15
+  usecase "UC-20 · Dừng hoặc xóa phiên" as U20
+}
+A5 -- U01
+A5 -- U02
+A5 -- U03
+A5 -- U04
+A5 -- U05
+A5 -- U06
+A5 -- U07
+A6 -- U13
+A6 -- U14
+A6 -- U15
+A6 -- U20
+@enduml
 ```
 
 ## DIA-05 · Use case Digital Twin
 
-AS-IS · D03 · UC-05, UC-10 đến UC-12.
+AS-IS · UML Use Case · D03. Khách đọc dữ liệu công khai. Operator đọc lịch sử và ghi private. Maintainer thực hiện công bố synthetic đã được giới hạn qua CLI. Đường liền là association.
 
-```mermaid
-flowchart LR
-V[Viewer] --> A([Đọc Catalog và trạng thái public])
-V --> B([Đồng bộ lại])
-O[Operator] --> C([Ghi quan sát private])
-M[CLI maintainer] --> D([Công bố quan sát synthetic])
-C --> E([Xem lịch sử private])
+```plantuml
+@startuml
+!pragma layout smetana
+left to right direction
+skinparam shadowing false
+skinparam defaultFontName Arial
+title Digital Twin
+actor "Khách" as A5
+actor "Operator" as A6
+actor "Maintainer" as A7
+rectangle "AIRC WebXR local" {
+  usecase "UC-05 · Đọc trạng thái public" as U05
+  usecase "UC-11 · Đọc lịch sử" as U11
+  usecase "UC-12 · Phục hồi đồng bộ" as U12
+  usecase "UC-10 · Ghi quan sát private" as U10
+  usecase "UC-21 · Công bố quan sát synthetic qua CLI" as U21
+}
+A5 -- U05
+A5 -- U11
+A5 -- U12
+A6 -- U10
+A6 -- U11
+A6 -- U12
+A7 -- U21
+@enduml
 ```
 
 ## DIA-06 · Use case Admin
 
-AS-IS · D03 · UC-08 đến UC-11, UC-18.
+AS-IS · UML Use Case · D03. Phiên hợp lệ là điều kiện trước của các nghiệp vụ bảo vệ. Association nối Operator với từng mục tiêu.
 
-```mermaid
-flowchart LR
-A[Admin] --> Login([Đăng nhập])
-Login --> Cat([Quản lý Catalog])
-Login --> Hist([Ghi và xem lịch sử])
-Login --> Report([Lọc report synthetic])
-Report --> Export([Xuất CSV / JSON])
+```plantuml
+@startuml
+!pragma layout smetana
+left to right direction
+skinparam shadowing false
+skinparam defaultFontName Arial
+title Vận hành Admin
+actor "Operator" as A5
+rectangle "AIRC WebXR local" {
+  usecase "UC-08 · Xác thực phiên" as U08
+  usecase "UC-09 · Quản lý Catalog" as U09
+  usecase "UC-10 · Ghi quan sát private" as U10
+  usecase "UC-11 · Đọc lịch sử" as U11
+  usecase "UC-12 · Phục hồi đồng bộ" as U12
+  usecase "UC-18 · Báo cáo và export" as U18
+}
+A5 -- U08
+A5 -- U09
+A5 -- U10
+A5 -- U11
+A5 -- U12
+A5 -- U18
+@enduml
 ```
 
 ## DIA-07 · Hoạt động mở phòng và asset fallback
 
-AS-IS · D03 · UC-01, UC-03, UC-07.
+AS-IS · UML Activity · UC-01, UC-07. Swimlane phân trách nhiệm. Nhãn trên nhánh ghi điều kiện kiểm trước khi tiếp tục.
 
-```mermaid
-flowchart TD
-A[Home] --> B[Spaces]
-B --> C{Phòng đã sẵn sàng?}
-C -->|P507| D[Viewer]
-C -->|Chưa khảo sát| E[Giữ trạng thái khóa]
-D --> F{Xác minh GLB đạt?}
-F -->|Có| G[Canvas và danh sách]
-F -->|Thiếu hoặc sai| H[Unavailable, danh sách và retry]
-H -->|Retry| F
+```plantuml
+@startuml
+skinparam defaultFontName Arial
+title Mở P507 và phục hồi asset
+|Khách|
+start
+:Mở Spaces;
+:Chọn phòng;
+|Web|
+if (P507 sẵn sàng?) then (P507)
+  :Mở Viewer;
+  repeat
+    :Kiểm manifest và GLB;
+    if (Bundle hợp lệ?) then (có)
+      :Hiện canvas và danh sách;
+      stop
+    else (thiếu hoặc sai)
+      :Hiện thông báo và danh sách;
+    endif
+    |Khách|
+  repeat while (Chọn thử lại?) is (có) not (rời hoặc dùng danh sách)
+else (chưa khảo sát)
+  :Hiện lý do khóa phòng;
+endif
+stop
+@enduml
 ```
 
 ## DIA-08 · Hoạt động tương tác ghế
 
-AS-IS · D03 · UC-04.
+AS-IS · UML Activity · UC-04. Quyết định kiểm trạng thái và collider. Khi bị chặn, runtime giữ pose và occupancy trước thao tác.
 
-```mermaid
-flowchart LR
-A[Stored] -->|Pull, quỹ đạo hợp lệ| B[Pulled out]
-B -->|Sit| C[Occupied]
-C -->|Stand| B
-B -->|Stow, quỹ đạo hợp lệ| A
-B -->|Va chạm| B
-C -->|Stow bị chặn| C
+```plantuml
+@startuml
+skinparam defaultFontName Arial
+title Chu trình tương tác ghế
+|Khách|
+start
+:Chọn ghế và yêu cầu kéo;
+|Runtime|
+if (Ghế cất và quỹ đạo trống?) then (có)
+  :Kéo và cập nhật collider;
+  |Khách|
+  :Yêu cầu ngồi;
+  |Runtime|
+  if (Chế độ và vị trí cho phép?) then (có)
+    :Đặt trạng thái occupied;
+    |Khách|
+    :Yêu cầu đứng;
+    |Runtime|
+    :Về trạng thái đã kéo;
+    |Khách|
+    :Yêu cầu cất;
+    |Runtime|
+    if (Quỹ đạo cất trống?) then (có)
+      :Cất và cập nhật collider;
+    else (bị cản)
+      :Giữ vị trí đã kéo;
+    endif
+  else (không)
+    :Giữ vị trí đã kéo;
+  endif
+else (không)
+  :Giữ trạng thái và báo lý do;
+endif
+stop
+@enduml
 ```
 
 ## DIA-09 · Thành phần frontend
@@ -201,35 +338,42 @@ VS[VisitorSession synthetic] --> VE[VisitorEvent]
 
 ## DIA-12 · Class diagram tương tác phòng
 
-AS-IS · D04 · runtime/p507/navigation.ts và chairs.ts.
+AS-IS · UML Class Diagram · D04. Ba class và kiểu Collider có thật. 1 đến nhiều là cấu trúc đối tượng runtime. Các entry React gọi class qua hàm và hook.
 
 ```mermaid
 classDiagram
 class Navigation {
-  +move()
+  +move(a, delta)
 }
-class InputState
-class ChairRoom
-class Desktop
-class Immersive
-Desktop ..> InputState : keyboard input
-Desktop ..> Navigation : điều hướng
-Immersive ..> Navigation : điều hướng
-Desktop ..> ChairRoom : pick và actions
-Immersive ..> ChairRoom : controller actions
+class InputState {
+  +keys
+}
+class ChairRoom {
+  +entries
+  +actions(id, mode)
+  +tick(dt)
+}
+class Collider {
+  <<type>>
+  +id
+  +polygon
+}
+Navigation "1" --> "0..*" Collider : kiểm quỹ đạo
 ```
 
 ## DIA-13 · Triển khai local và preview
 
-AS-IS · D04/D09 · địa chỉ loopback.
+AS-IS · D04/D09. Phạm vi là máy demo Windows. Các mũi tên qua loopback dùng cổng thực tế được cấu hình. R5 served đặt trong thư mục owner-local có kiểm bundle.
 
 ```mermaid
-flowchart LR
+flowchart TD
 C[Chrome trên máy demo] -->|127.0.0.1:4173| W[Vite preview p507-local]
 W -->|127.0.0.1:8000 hoặc cổng riêng| A[FastAPI / Uvicorn]
 A -->|DB loopback| P[(PostgreSQL disposable)]
 W --> B[R5 served owner-local]
-C -. Dev và fixture riêng .-> V[Vite dev 5173]
+C -. DEV và fixture riêng .-> V[Vite DEV 5173]
+V -->|Cùng API loopback| A
+V -->|Bundle trong profile DEV| B
 ```
 
 ## DIA-14 · ERD vật lý
@@ -301,27 +445,24 @@ D-->>C: Rollback
 end
 ```
 
-## DIA-17 · GLB loading và verification
+## DIA-17 · Vòng đời tải và xác minh GLB
 
-AS-IS · D04 · load.ts và roomAsset.ts.
+AS-IS · State machine · D04, UC-07. Các cạnh mô tả trigger và điều kiện qua từng giai đoạn tải. Giữ DIA-17 khi chuyển từ sequence sang vòng đời asset. Hủy tác vụ và teardown chuyển về kết thúc vòng đời.
 
 ```mermaid
-sequenceDiagram
-participant V as Viewer
-participant L as R5 Loader
-participant S as Asset middleware
-participant G as GLTFLoader
-V->>L: Load cùng AbortSignal
-L->>S: GET manifest và GLB
-L->>L: Hash, size, manifest và identity
-alt Dữ liệu hợp lệ
-L->>G: Parse embedded GLB
-G-->>L: Scene
-L->>L: Kiểm ID và bounds của scene
-L-->>V: Cảnh đã xác minh
-else Thiếu hoặc sai
-L-->>V: Unavailable và list
-end
+stateDiagram-v2
+[*] --> Loading: Mở Viewer
+Loading --> Verifying: Đã nhận GLB và manifest
+Loading --> Unavailable: Mạng lỗi hoặc timeout
+Verifying --> Parsing: Hash, size và contract đúng
+Verifying --> Unavailable: Sai hash hoặc manifest
+Parsing --> Ready: Scene qua kiểm tra identity
+Parsing --> Unavailable: Parse hoặc scene lỗi
+Unavailable --> Loading: Retry
+Ready --> Unavailable: Context mất
+Unavailable --> Loading: Context phục hồi
+Ready --> [*]: Rời route và dispose
+Loading --> [*]: Rời route và abort
 ```
 
 ## DIA-18 · Catalog mapping
@@ -411,16 +552,15 @@ participant C as CLI synthetic
 participant D as PostgreSQL
 participant X as Dispatcher
 participant W as Public WS
-participant A as Public REST
-participant V as Viewer
-C->>D: Commit current, history, cursor và outbox
-X->>D: Claim và mark published
-X->>W: Wake subscriber
-W->>D: Read published delta và recheck visibility
-W-->>V: Delta / invalidation
-V->>A: REST refresh
-A->>D: Đọc public state
-V->>V: Hiển thị state đã xác minh
+participant V as Viewer và Replica
+C->>D: Ghi current, history, cursor và outbox
+D-->>C: Commit
+X->>D: Claim outbox đã commit
+X-)W: Đánh thức subscriber
+X->>D: Ghi trạng thái dispatch
+W->>D: Durable replay và kiểm visibility
+W-)V: state.updated
+V->>V: Áp delta vào Replica đã kiểm mapping
 ```
 
 ## DIA-23 · Snapshot, delta và reconnect
@@ -434,9 +574,9 @@ participant W as WS
 participant D as PostgreSQL
 V->>W: Connect có origin và protocol=2
 W->>D: Snapshot consistent read
-W-->>V: Start / chunks / end
+W-)V: Start / chunks / end
 W->>D: Replay durable cursor
-W-->>V: Delta hoặc resync required
+W-)V: Delta hoặc resync required
 opt Gap hoặc disconnect
 V->>W: Reconnect để lấy snapshot mới
 end
@@ -546,6 +686,9 @@ Restoring --> Idle: Proof không hợp lệ
 Active --> TerminalPending: Kết thúc offline / online
 TerminalPending --> Ended: Terminal ACK
 Ended --> Starting: Opt-in mới
+Active --> Idle: DELETE thành công, proof thu hồi
+TerminalPending --> Idle: DELETE thành công
+Ended --> Idle: DELETE thành công
 ```
 
 ## DIA-30 · Vòng đời đồng bộ
@@ -557,10 +700,14 @@ stateDiagram-v2
 [*] --> Loading
 Loading --> Unseeded: Catalog trống
 Loading --> InvalidMapping: Mismatch
-Loading --> Connected: Verified và WS up
+Loading --> Connecting: Catalog verified
 Loading --> Unavailable: REST lỗi
 Connected --> Stale: Mất WS
-Stale --> Loading: Retry / reconnect
+Stale --> Connecting: Auto retry qua WS
+Connecting --> Synchronizing: Socket mở, nhận snapshot
+Synchronizing --> Connected: Snapshot hoàn tất
+Synchronizing --> Stale: Timeout hoặc frame lỗi
+Stale --> Loading: Reload Catalog thủ công
 Unseeded --> Loading: Retry
 InvalidMapping --> Loading: Retry
 Unavailable --> Loading: Retry
@@ -568,16 +715,16 @@ Unavailable --> Loading: Retry
 
 ## DIA-31 · Pipeline asset
 
-AS-IS · D01/D04 · survey, Blender, registry và Viewer.
+AS-IS · Pipeline R5 · D01/D04. Các bước dùng đầu vào hiện có cho P507, từ dữ liệu do người dùng cung cấp đến mapping và Viewer. Phòng mới cần survey, quyền, kiểm asset riêng và tích hợp được duyệt.
 
 ```mermaid
-flowchart LR
-S[Survey provisional và quyền] --> B[Blender R5 Compact]
-B --> G[Frozen GLB và manifest]
-G --> R[Hash lock và Room Package]
-R --> O[Onboard Catalog synthetic]
-R --> V[Viewer verify trước parse]
-O --> V
+flowchart TD
+A["Khảo sát P507 · provisional"] --> B["Blender · bố trí R5"]
+B --> C["Export GLB và manifest"]
+C --> D["Kiểm hình học, byte size và SHA-256"]
+D --> E["Room Package · descriptor và revision"]
+E --> F["Catalog · đối chiếu 150 mapping"]
+F --> G["Viewer · verify trước khi tải"]
 ```
 
 ## DIA-32 · Sitemap và layout Viewer
