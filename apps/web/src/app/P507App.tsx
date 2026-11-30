@@ -106,7 +106,7 @@ export function P507Scene({ pick }: { pick(id: string): void }) {
     }, [pick]);
     const feet = asset?.manifest.starting_pose.feet_survey;
     return <section className="scene" aria-label="Cảnh P507">
-                {assetError ? <p role="alert">{assetError}</p> : asset && feet ?
+                {assetError ? <p role="alert">UNAVAILABLE — không tải được asset R5 đã kiểm hash.</p> : asset && feet ?
                     <ErrorBoundary>
                         <Canvas frameloop="demand" camera={{ position: [feet[0], feet[2] + PLAYER.eye, -feet[1]], fov: 48 }} fallback={<p role="alert">WebGL không khả dụng</p>}>
                             <ambientLight intensity={0.75} />
