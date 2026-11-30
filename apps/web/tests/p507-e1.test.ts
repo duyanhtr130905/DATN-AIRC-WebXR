@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
 import {readFileSync} from 'node:fs';
-import {Navigation,PLAYER,SPAWN,InputState,colliders,displacement,logicalId,surveyToThree,sweptCircle,validateManifest,type Manifest,type Point} from '../src/p507-e1/core.ts';
+import {Navigation,PLAYER,SPAWN,InputState,colliders,displacement,logicalId,surveyToThree,sweptCircle,validateManifest,type Manifest,type Point} from '../src/runtime/p507/navigation.ts';
 // Synthetic fixtures isolate mathematical behavior; actual asset tests live in experiment runner.
 const square=(x:number,z:number,w=1):Point[]=>[[x,z],[x+w,z],[x+w,z+w],[x,z+w]];
 const fixture=()=>({collision_proxies:[],floor:{walkable_rect_survey:[.05,.05,6.85,9.265]},occupied_use:{chair_pullback_m:.15}} as unknown as Manifest);
@@ -18,7 +18,7 @@ test('large/stale/invalid deltas never create free-fly or giant displacement',()
 test('collision independent of FPS and jump length',()=>{const m=fixture();m.collision_proxies=[{id:'thin',kind:'desk',polygon:[[2,2],[2.01,2],[2.01,3],[2,3]],bottom_z:0,top_z:1,orientation_deg:0}];for(const fps of [20,30,60,144]){const n=new Navigation(m);let p:Point=[1,-2.5];for(let i=0;i<fps*3;i++)p=n.move(p,displacement(1,0,-Math.PI/2,1/fps)).position;assert(p[0]<1.7&&p[0]>1.63);}assert(new Navigation(m).blocked([1,-2.5],[5,-2.5]));});
 test('child mesh resolves known ancestor, unknown ID never fabricated',()=>{const parent={userData:{survey_instance_id:'P507-DESK-A01'},parent:null},child={userData:{},parent};assert.equal(logicalId(child,new Set(['P507-DESK-A01'])),'P507-DESK-A01');assert.equal(logicalId(child,new Set()),null);});
 test('pointer lock, blur/hidden reset and key release clear held controls',()=>{const i=new InputState();i.key('KeyW',true);assert.deepEqual(i.axes(),[0,0]);i.lock(true);i.key('KeyW',true);assert.deepEqual(i.axes(),[1,0]);i.clear();assert(!i.active);assert.equal(i.keys.size,0);i.lock(true);i.key('KeyW',true);i.lock(false);assert.deepEqual(i.axes(),[0,0]);});
-test('production entry is not changed to reference E1 and no XR/media/API activation',()=>{const code=readFileSync(new URL('../src/p507-webxr-e1.ts',import.meta.url),'utf8');assert(!/requestSession|getUserMedia|\/api\/|WebSocket|localStorage|sessionStorage/.test(code));const app=readFileSync(new URL('../src/app/App.tsx',import.meta.url),'utf8');assert(!app.includes('p507-webxr-e1'));});
+test('production entry is not changed to reference E1 and no XR/media/API activation',()=>{const code=readFileSync(new URL('../src/diagnostics/r4/webxr.ts',import.meta.url),'utf8');assert(!/requestSession|getUserMedia|\/api\/|WebSocket|localStorage|sessionStorage/.test(code));const app=readFileSync(new URL('../src/app/App.tsx',import.meta.url),'utf8');assert(!app.includes('p507-webxr-e1'));});
 test('bad schema/unit explicitly fails',()=>{assert.throws(()=>validateManifest({schema_version:2,unit:'cm'} as Manifest),/schema\/unit/);});
 
 test('manifest rejects duplicate/missing IDs, unplaced chairs and confused survey dimensions',()=>{

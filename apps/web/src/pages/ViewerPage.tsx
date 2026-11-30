@@ -63,9 +63,9 @@ import {
   useP507Runtime,
   XR_STATUS_LABELS,
   XR_SUPPORT_LABELS,
-} from "../p507-m5/P507Stage.tsx";
-import { labels as chairActionLabels } from "../p507-r5/chairs.ts";
-import { modes as xrModes } from "../p507-m5/session.ts";
+} from "../runtime/p507/P507Stage.tsx";
+import { labels as chairActionLabels } from "../runtime/p507/chairs.ts";
+import { modes as xrModes } from "../runtime/p507/session.ts";
 
 interface ViewerPageProps {
   search: string;

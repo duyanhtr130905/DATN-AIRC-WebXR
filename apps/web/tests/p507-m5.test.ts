@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { BoxGeometry, Group, Mesh, MeshBasicMaterial, Raycaster, Vector3 } from "three";
-import { intersectLogical, previewHit, tabletopCutaway, thumbstick } from "../src/p507-m5/runtime.ts";
+import { intersectLogical, previewHit, tabletopCutaway, thumbstick } from "../src/runtime/p507/runtime.ts";
 
 test("R4 pick resolves a placed ancestor and an unknown foreground mesh occludes it", () => {
     const model = new Group();

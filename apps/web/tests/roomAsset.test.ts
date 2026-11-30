@@ -4,7 +4,7 @@ import { test } from 'node:test'
 import { BoxGeometry, Group, Mesh, MeshBasicMaterial, Texture } from 'three'
 import type { GLTF } from 'three/examples/jsm/loaders/GLTFLoader.js'
 
-import { disposeRoom, fetchVerifiedRoomAsset, parseVerifiedRoom } from '../src/app/roomAsset.ts'
+import { disposeRoom, fetchVerifiedRoomAsset, parseVerifiedRoom } from '../src/runtime/roomAsset.ts'
 
 test('room asset checks origin, bytes and digest and honors cancellation', async (t) => {
   const origin = 'https://airc.test'

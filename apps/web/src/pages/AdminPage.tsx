@@ -12,7 +12,7 @@ import {
   RefreshCw,
   ShieldCheck,
 } from "lucide-react";
-import { P507Scene } from "../app/P507App.tsx";
+import { P507Scene } from "../diagnostics/p507/P507App.tsx";
 import {
   adminErrorMessage,
   adminFetchSnapshot,

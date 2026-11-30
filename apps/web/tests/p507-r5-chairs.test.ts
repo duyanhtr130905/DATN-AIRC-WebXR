@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
-import { ChairRoom, type Chair, type Layout, type SurveyCollider } from "../src/p507-r5/chairs.ts";
+import { ChairRoom, type Chair, type Layout, type SurveyCollider } from "../src/runtime/p507/chairs.ts";
 
 const chair: Chair = {
     id: "chair", desk_id: "desk", orientation_deg: 0,

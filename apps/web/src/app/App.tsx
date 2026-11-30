@@ -3,13 +3,13 @@ import { AppShell } from "../components/AppShell.tsx";
 import { ErrorBoundary } from "../components/ErrorBoundary.tsx";
 import { ToastProvider } from "../components/ToastRegion.tsx";
 import { useRouter } from "../hooks/useRouter.ts";
-import { isLoopback } from "../p507-m5/local.ts";
+import { isLoopback } from "../runtime/p507/local.ts";
 
 const OfflineDemo = lazy(() => import("./OfflineDemo.tsx"));
 const LiveApp = lazy(() => import("./LiveApp.tsx"));
-const P507App = import.meta.env.DEV ? lazy(() => import("./P507App.tsx")) : null;
-const Visitor = import.meta.env.DEV ? lazy(() => import("../p507-m5/Visitor.tsx")) : null;
-const AdminApp = import.meta.env.DEV ? lazy(() => import("./AdminApp.tsx")) : null;
+const P507App = import.meta.env.DEV ? lazy(() => import("../diagnostics/p507/P507App.tsx")) : null;
+const Visitor = import.meta.env.DEV ? lazy(() => import("../diagnostics/p507/Visitor.tsx")) : null;
+const AdminApp = import.meta.env.DEV ? lazy(() => import("../diagnostics/p507/AdminApp.tsx")) : null;
 
 const HomePage = lazy(() => import("../pages/HomePage.tsx").then((m) => ({ default: m.HomePage })));
 const SpacesPage = lazy(() => import("../pages/SpacesPage.tsx").then((m) => ({ default: m.SpacesPage })));

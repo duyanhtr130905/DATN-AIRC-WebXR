@@ -40,7 +40,7 @@ python tools/room_packages/registry.py --room docs/m6/p507-r5-room-package.json 
 
 ## Contract cho Antigravity
 
-1. Đọc Catalog có phân trang theo scope hiện hành. Tra bundle đã được operator duyệt bằng khóa `(room UUID, package revision)`. Đọc manifest đúng fingerprint rồi dùng [helper](../../apps/web/src/app/roomAsset.ts) để lấy GLB đã xác minh ngay trước `GLTFLoader.parse`. Chỉ nhận cấu hình URL từ nguồn tin cậy.
+1. Đọc Catalog có phân trang theo scope hiện hành. Tra bundle đã được operator duyệt bằng khóa `(room UUID, package revision)`. Đọc manifest đúng fingerprint rồi dùng [helper](../../apps/web/src/runtime/roomAsset.ts) để lấy GLB đã xác minh ngay trước `GLTFLoader.parse`. Chỉ nhận cấu hình URL từ nguồn tin cậy.
 2. Mỗi lần đổi phòng có generation mới và AbortController. Đóng subscription cũ, bỏ callback cũ và kết thúc immersive session đang giữ scene cũ theo lifecycle hiện hành. Nếu decode hoặc attach hoàn tất muộn, hủy scene đó. Release từng resource theo owner của renderer, gồm geometry/material/textures do scene sở hữu cùng listener, collider và input state.
 3. Commit scene mới khi identity và revision còn đúng. Set spawn/camera từ manifest. Dùng bounds/collider của phòng mới theo phép đổi trục đã khai báo và bật capability theo target hiện diện. Các phòng không khai báo capability ghế vẫn hoạt động với điều hướng và capability đã đăng ký của mình.
 4. Subscribe `/ws/v1/state?room_id=<uuid>` cùng protocol hiện hành. Chấp nhận snapshot/delta của generation và room đang active, xóa state cũ khi switch và lấy snapshot mới khi reconnect/gap. Test lỗi riêng mỗi phòng và nhận diện revision với Catalog.

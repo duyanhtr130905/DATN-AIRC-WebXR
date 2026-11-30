@@ -3,6 +3,7 @@ import { execFileSync, spawn } from "node:child_process";
 import { randomUUID } from "node:crypto";
 import { existsSync } from "node:fs";
 import { mkdir, readFile, realpath, rm, writeFile } from "node:fs/promises";
+import { request } from "node:http";
 import { createServer } from "node:net";
 import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -53,7 +54,8 @@ async function freePort() {
 
 const pgPort = await freePort();
 const apiPort = await freePort();
-const webPort = await freePort();
+const preview = process.argv.includes("--preview");
+const webPort = preview ? 4173 : await freePort();
 const dbName = `airc_test_catalog_${randomUUID().replace(/-/g, "")}`;
 const pgUser = "ui_e2e_user";
 const adminDbUrl = `postgresql+psycopg://${pgUser}@127.0.0.1:${pgPort}/postgres`;
@@ -93,6 +95,7 @@ const report = {
   pgPort,
   apiPort,
   webPort,
+  frontend: preview ? "vite-preview:p507-local" : "vite-dev",
   checks: [],
   unexpectedFailedResponses: [],
   expectedNegativeHttpEvents: [],
@@ -280,10 +283,40 @@ db.close()
     { cwd: root, env: baseEnv, stdio: "pipe" },
   );
 
+  if (preview) {
+    const schema = execFileSync(python, ["-c", `
+import json
+from sqlalchemy import create_engine, inspect, text
+
+with create_engine(${JSON.stringify(targetDbUrl)}).connect() as connection:
+    inspector = inspect(connection)
+    tables = {}
+    for name in inspector.get_table_names():
+        columns = inspector.get_columns(name)
+        for column in columns:
+            column["type"] = str(column["type"])
+        tables[name] = {
+            "columns": columns,
+            "primary_key": inspector.get_pk_constraint(name),
+            "foreign_keys": inspector.get_foreign_keys(name),
+            "unique": inspector.get_unique_constraints(name),
+            "checks": inspector.get_check_constraints(name),
+            "indexes": inspector.get_indexes(name),
+        }
+    revision = connection.execute(text("SELECT version_num FROM alembic_version")).scalar_one()
+    print(json.dumps({"alembic_revision": revision, "tables": tables}, indent=2))
+`], { cwd: root, env: baseEnv, encoding: "utf8" });
+    await writeFile(resolve(out, "postgres-schema.json"), schema);
+    assert.ok(existsSync(resolve(web, "dist-p507-local/index.html")), "Run build:p507-local before preview E2E");
+  }
   apiProc = startApi();
   viteProc = spawn(
     process.execPath,
-    [resolve(web, "node_modules/vite/bin/vite.js"), "--host", "127.0.0.1", "--port", String(webPort), "--strictPort"],
+    [
+      resolve(web, "node_modules/vite/bin/vite.js"),
+      ...(preview ? ["preview", "--mode", "p507-local", "--outDir", "dist-p507-local"] : []),
+      "--host", "127.0.0.1", "--port", String(webPort), "--strictPort",
+    ],
     { cwd: web, windowsHide: true, stdio: "ignore", env: { ...baseEnv, API_PROXY_TARGET: apiOrigin } },
   );
   await Promise.all([waitReady(`${apiOrigin}/api/ready`, apiProc), waitReady(origin, viteProc)]);
@@ -295,6 +328,30 @@ db.close()
   });
 
   const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 }, acceptDownloads: true });
+
+  if (preview) {
+    await runCheck("Built Home → Spaces → P507 and loopback host guard", async () => {
+      const page = await ctx.newPage();
+      attachListeners(page, "home-spaces");
+      await page.goto(origin);
+      await page.getByRole("link", { name: "Không gian", exact: true }).first().click();
+      await page.waitForURL(origin + "/spaces");
+      assert.ok(await page.locator('a[href="/visit/p507"]').count() > 0);
+      const deniedStatus = await new Promise((resolveStatus, reject) => {
+        const probe = request(origin + "/p507-r5-assets/asset-manifest.json", {
+          headers: { Host: "outside.invalid" },
+        }, (res) => {
+          res.resume();
+          resolveStatus(res.statusCode);
+        });
+        probe.on("error", reject);
+        probe.end();
+      });
+      assert.equal(deniedStatus, 403);
+      await page.close();
+      return { origin, deniedStatus };
+    });
+  }
 
   // Check 1: Unseeded -> Invalid R4-only 121-ID Mapping -> Authoritative R5 150-ID Onboarding -> Connected & Verified!
   await runCheck("Real PG Catalog gates: unseeded -> invalid 121-ID mapping -> verified 150-ID R5 onboarding", async () => {
@@ -557,7 +614,8 @@ db.close()
   });
 
   // Check 5: Real Visitor M4 session + Reports & strict CSV/JSON export assertions
-  await runCheck("Real PG Visitor M4 session + Admin Reports + strict CSV/JSON export oracle", async () => {
+  if (preview) report.checks.push({ name: "M4 synthetic fixture and export", status: "SKIP", reason: "Dev-only fixture. Covered by the separate Vite dev E2E run." });
+  else await runCheck("Real PG Visitor M4 session + Admin Reports + strict CSV/JSON export oracle", async () => {
     const m4Page = await ctx.newPage();
     attachListeners(m4Page, "m4");
     await m4Page.goto(`${origin}/?mode=offline`, { waitUntil: "networkidle" });

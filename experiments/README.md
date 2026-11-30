@@ -1,6 +1,6 @@
 # M0-B1 — hai PoC độc lập
 
-Chỉ synthetic, không phải phòng 507 hoặc sản phẩm chính thức. [PoC A](poc-a-r3f-xr/README.md), [PoC B](poc-b-iwsdk/README.md), [comparison](../docs/11-renderer-poc-comparison.md).
+Chỉ synthetic, không phải phòng 507 hoặc sản phẩm chính thức. [PoC A](https://github.com/duyanhtr130905/DATN-AIRC-WebXR/tree/11d83a71fa2fca5e1bbd2ca252fb0d45bec879ec/experiments/poc-a-r3f-xr/README.md), [PoC B](https://github.com/duyanhtr130905/DATN-AIRC-WebXR/tree/11d83a71fa2fca5e1bbd2ca252fb0d45bec879ec/experiments/poc-b-iwsdk/README.md), [comparison](../docs/11-renderer-poc-comparison.md).
 
 - shared-fixtures/domain.ts: contract, 1 room/5 objects, validation, adapter và domain state.
 - shared-ui/: cùng Shell hai chế độ Guided Tour và Scene + Information Panel; không asset bên ngoài.
