@@ -17,6 +17,11 @@ const python = process.env.PUBLICATION_PYTHON || "python";
 const git = (...args) => execFileSync("git", args, { cwd: root, encoding: "utf8" }).trim();
 const commit = git("rev-parse", "HEAD");
 const dirty = Boolean(git("status", "--porcelain", "--untracked-files=no"));
+const technicalCheckpoint = process.env.PUBLICATION_TECHNICAL_HEAD ?? null;
+if (technicalCheckpoint) {
+  assert.match(technicalCheckpoint, /^[0-9a-f]{40}$/, "Use a full verified technical SHA");
+  git("merge-base", "--is-ancestor", technicalCheckpoint, commit);
+}
 const buildDate = new Date().toISOString();
 const date = new Intl.DateTimeFormat("vi-VN", { timeZone: "Asia/Ho_Chi_Minh", day: "2-digit", month: "2-digit", year: "numeric" }).format(new Date());
 const branchUrl = "https://github.com/duyanhtr130905/DATN-AIRC-WebXR/blob/" + commit + "/";
@@ -80,6 +85,16 @@ const terms = {
 const esc = (value) => value.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 const index = await load("docs/README.md");
 const sources = Object.fromEntries([...index.matchAll(/^\| (D0[1-9]) \| \[[^\]]+\]\(([^)]+)\)/gm)].map(([, id, path]) => [id, "docs/" + path]));
+const documents = Object.fromEntries(await Promise.all(
+  Object.entries(sources).map(async ([id, path]) => [id, await load(path)]),
+));
+const headers = Object.entries(documents).map(([id, text]) => {
+  const header = /^\*\*Phiên bản ([0-9.]+) · (\d{2}\/\d{2}\/\d{4}) · ([A-Z_]+)\*\*/m.exec(text);
+  assert.ok(header, `Missing version, date or status in ${id}`);
+  return header.slice(1);
+});
+const [version, contentDate, status] = headers[0];
+assert.ok(headers.every((header) => header.join() === headers[0].join()), "D01–D09 publication headers differ");
 const diagramSource = await load("docs/design/DIAGRAMS.md");
 const diagramCatalog = Object.fromEntries([...diagramSource.matchAll(/^## (DIA-\d+) · (.+?)\r?\n\s*([^\r\n]+)/gm)].map(([, id, title, explanation]) => [id, { title, explanation }]));
 const css = await readFile(new URL("./layout.css", import.meta.url), "utf8");
@@ -88,6 +103,8 @@ const browser = await chromium.launch({ ...(process.env.CHROME_BIN ? { executabl
 const manifest = {
   source_commit: commit,
   tracked_changes: dirty,
+  technical_checkpoint: technicalCheckpoint,
+  content: { version, date: contentDate, status },
   build_date: buildDate,
   toolchain: { node: process.version, chromium: browser.version(), mermaid: "12.4.0", marked: "15.0.12", plantuml: "1.2025.10" },
   documents: [],
@@ -99,7 +116,7 @@ try {
     const usedFigures = [];
     for (const doc of docs) {
       const source = sources[doc];
-      const tokens = marked.lexer(await load(source));
+      const tokens = marked.lexer(documents[doc]);
       const sections = new Map(placements[doc] ?? []);
       const items = [];
       const insertFigures = (numbers = []) => {
@@ -157,10 +174,10 @@ try {
     const glossary = Object.entries(terms).filter(([key]) => body.join("").includes(key)).map(([key, value]) => `<li><strong>${esc(key)}.</strong> ${esc(value)}.</li>`).join("");
     const html = `<!doctype html><html lang="vi"><head><meta charset="utf-8"><title>${title}</title><style>${css}</style></head><body>
       <section class="cover"><p class="label">Hồ sơ phân tích và thiết kế · Tập ${id} / 05</p><h1>${title}</h1><p class="project">${project}</p>
-      <dl><dt>Phiên bản</dt><dd>1.1</dd><dt>Cập nhật nội dung</dt><dd>01/12/2026</dd><dt>Ngày xuất</dt><dd>${date}</dd><dt>Trạng thái</dt><dd>IN_REVIEW · ${dirty ? "bản dựng kiểm tra" : "chờ nghiệm thu độc lập"}</dd></dl></section>
+      <dl><dt>Phiên bản</dt><dd>${version}</dd><dt>Cập nhật nội dung</dt><dd>${contentDate}</dd><dt>Ngày xuất</dt><dd>${date}</dd><dt>Trạng thái</dt><dd>${status}${dirty ? " · bản dựng kiểm tra" : ""}</dd></dl></section>
       <section class="control"><h1>Thông tin tài liệu</h1><p><strong>Nguồn xuất bản.</strong> <code>${commit}</code></p>
-      <p><strong>Checkpoint kỹ thuật.</strong> <code>429dd8798ed73f6d704fe910382dae16af67c13c</code></p>
-      <p><strong>Nguồn nội dung.</strong> ${docs.join(", ")}. Phiên bản 1.1 cập nhật hồ sơ và phương pháp kiểm, kế tiếp hồ sơ 1.0 ngày 30/11/2026.</p>
+      ${technicalCheckpoint ? `<p><strong>Checkpoint kỹ thuật.</strong> <code>${technicalCheckpoint}</code></p>` : ""}
+      <p><strong>Nguồn nội dung.</strong> ${docs.join(", ")}.</p>
       <p>Quy cách trình bày hồ sơ kỹ thuật A4 cho đề tài.</p>
       ${glossary ? `<h2>Thuật ngữ và viết tắt</h2><ul>${glossary}</ul>` : ""}</section>
       <nav class="contents" aria-label="Mục lục"><h1>Mục lục</h1><ol id="toc"></ol><div id="lists"></div></nav>

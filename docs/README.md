@@ -44,4 +44,6 @@ $env:CHROME_BIN = 'C:/Program Files/Google/Chrome/Application/chrome.exe'
 node tools/publication/build.mjs $pubTools .local/publication "$pubTools/plantuml-1.2025.10.jar"
 ```
 
-Lệnh Node kiểm tra chỉ mục/truy vết, render 33 hình, dựng năm PDF, kiểm PDF và tạo publication manifest. Dùng commit sạch để bàn giao. Để kiểm trực quan, cài Pillow và dùng Poppler `pdftoppm` theo PATH, sau đó chạy `python tools/publication/render_review.py .local/publication/publication-manifest.json`. Xem từng cụm trang và phóng to bảng/hình phức tạp. Report kỹ thuật và source commit nằm cùng PDF. Để đối chiếu schema/API mới, chạy [export](../tools/export_design_contracts.py) từ môi trường apps/api sau migration với đúng DB disposable đã xác nhận theo D09.
+Lệnh Node kiểm tra chỉ mục/truy vết, render 33 hình, dựng năm PDF, kiểm PDF và tạo publication manifest. Bìa lấy phiên bản, ngày cập nhật và trạng thái từ heading metadata của D01–D09. Nếu cần ghi checkpoint kỹ thuật trong PDF, đặt `PUBLICATION_TECHNICAL_HEAD` bằng SHA đầy đủ đã kiểm chứng thuộc lịch sử của source HEAD.
+
+Dùng commit sạch để bàn giao. Để kiểm trực quan, cài Pillow và dùng Poppler `pdftoppm` theo PATH, sau đó chạy `python tools/publication/render_review.py .local/publication/publication-manifest.json`. Xem từng cụm trang và phóng to bảng/hình phức tạp. Report kỹ thuật và source commit nằm cùng PDF. Để đối chiếu schema/API mới, chạy [export](../tools/export_design_contracts.py) từ môi trường apps/api sau migration với đúng DB disposable đã xác nhận theo D09.
