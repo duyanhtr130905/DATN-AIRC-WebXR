@@ -289,7 +289,10 @@ export function useProductVisitor(room: RoomIdentity) {
     };
   }, [room]);
 
-  const run = useCallback(async (operation: (stored: Store) => Promise<Store>, showBusy = true) => {
+  const run = useCallback(async (
+    operation: (stored: Store) => Promise<Store>,
+    { showBusy = true, checksWriteProof = true } = {},
+  ) => {
     if (!enabled || !supported) return false;
     if (showBusy) setBusy(true);
     try {
@@ -301,9 +304,9 @@ export function useProductVisitor(room: RoomIdentity) {
           setState(next);
           setMessage(stored.deleting && !next.session ? "Máy chủ đã xác nhận xóa phiên." : "");
         } catch (error) {
-          if (error instanceof RequestError && error.status === 401) {
+          if (checksWriteProof && error instanceof RequestError && error.status === 401) {
             const current = readStore();
-            if (current.session && !current.intent) save({ ...current, proofLost: true });
+            if (current.session && !current.intent && !current.deleting) save({ ...current, proofLost: true });
           }
           throw error;
         }
@@ -327,7 +330,18 @@ export function useProductVisitor(room: RoomIdentity) {
   }, [enabled, supported]);
 
   const finishIntent = useCallback(async (intent: Intent, stored: Store) => {
-    if (secret.current?.attemptId === intent.attempt_id) {
+    let session: Session | undefined;
+    if (secret.current?.attemptId !== intent.attempt_id) {
+      try {
+        session = sessionView(await api("/sessions", "POST", intent));
+      } catch (error) {
+        if (!(error instanceof RequestError) || error.status !== 401) throw error;
+        // Reuse the saved ID. Prepare will reject different proofs if the server
+        // already reserved this attempt, leaving its outcome untouched.
+        secret.current = { attemptId: intent.attempt_id, write: browserProof(), remove: browserProof() };
+      }
+    }
+    if (secret.current?.attemptId === intent.attempt_id && !session) {
       try {
         const reply = await api("/sessions/intent", "POST", {
           ...intent, proof: secret.current.write, delete_proof: secret.current.remove,
@@ -338,7 +352,7 @@ export function useProductVisitor(room: RoomIdentity) {
         if (!(error instanceof RequestError) || error.status !== 401) throw error;
       }
     }
-    const session = sessionView(await api("/sessions", "POST", intent));
+    session ??= sessionView(await api("/sessions", "POST", intent));
     secret.current = null;
     const removable = (stored.removable ?? []).filter((entry) => Date.parse(entry.expiresAt) > Date.now());
     if (stored.session?.delete_expires_at && stored.session.id !== session.id
@@ -458,7 +472,7 @@ export function useProductVisitor(room: RoomIdentity) {
         stored.session = sessionView(await api("/sessions/current"));
       }
       return save(stored);
-    }, terminal);
+    }, { showBusy: terminal });
     return enqueued;
   };
 
@@ -493,9 +507,25 @@ export function useProductVisitor(room: RoomIdentity) {
     if (!stored.removable?.some((entry) => entry.id === id)) throw new RequestError(409);
     await deleteSession(id, true);
     return save({ ...stored, removable: stored.removable.filter((entry) => entry.id !== id) });
-  }).then((confirmed) => {
+  }, { checksWriteProof: false }).then((confirmed) => {
     setMessage(confirmed ? "Máy chủ đã xác nhận xóa phiên trước." : "Máy chủ chưa xác nhận xóa phiên trước.");
     return confirmed;
+  });
+
+  const dismissStart = () => run(async (stored) => {
+    if (!state.intent || stored.intent?.attempt_id !== state.intent.attempt_id) throw new RequestError(409);
+    secret.current = null;
+    return save({ ...stored, intent: undefined });
+  }, { checksWriteProof: false }).then((dismissed) => {
+    if (dismissed) setMessage("Đã bỏ theo dõi lần bắt đầu trên máy này. Kết quả trên máy chủ chưa xác nhận.");
+    return dismissed;
+  });
+
+  const clearUnrecorded = () => run(async (stored) => {
+    const ids = new Set(state.unrecorded?.map((entry) => entry.id));
+    return save({ ...stored, unrecorded: stored.unrecorded?.filter((entry) => !ids.has(entry.id)) });
+  }, { checksWriteProof: false }).then((cleared) => {
+    if (cleared) setMessage("Đã xóa thao tác chưa ghi trên trình duyệt.");
   });
 
   const clearLocal = () => run(async (stored) => {
@@ -514,7 +544,7 @@ export function useProductVisitor(room: RoomIdentity) {
     canDelete: !!state.session && (!state.proofLost || Date.parse(state.session.delete_expires_at ?? "") > Date.now()),
     ending: state.pending.at(-1)?.event_type === "session_end",
     removable: state.removable?.filter((entry) => Date.parse(entry.expiresAt) > Date.now()) ?? [],
-    forgetPast,
+    forgetPast, dismissStart, clearUnrecorded,
     canClearLocal: state.proofLost === true && !state.intent && !state.deleting && !state.pending.length && !state.unrecorded?.length,
     unrecorded: state.unrecorded?.length ?? 0,
     proofLost: state.proofLost === true, hasPendingStart: state.intent !== undefined };

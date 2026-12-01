@@ -55,6 +55,22 @@ export function ProductVisitPanel({ visitor }: { visitor: ReturnType<typeof useP
             }
           }}>Kết thúc và giữ thao tác chưa gửi trên máy</button>
       )}
+      {supported && visitor.hasPendingStart && message && (
+        <button type="button" className="btn btn-ghost btn-sm" disabled={busy}
+          onClick={() => {
+            if (window.confirm("Bỏ theo dõi lần bắt đầu trên máy này? Kết quả trên máy chủ chưa xác nhận.")) {
+              void visitor.dismissStart().then((dismissed) => { if (dismissed) setConsent(false); });
+            }
+          }}>Bỏ theo dõi lần bắt đầu</button>
+      )}
+      {supported && visitor.unrecorded > 0 && (
+        <button type="button" className="btn btn-ghost btn-sm" disabled={busy}
+          onClick={() => {
+            if (window.confirm("Xóa các thao tác chưa ghi đang lưu trên trình duyệt này?")) {
+              void visitor.clearUnrecorded();
+            }
+          }}>Xóa thao tác chưa ghi trên máy</button>
+      )}
       {supported && visitor.canClearLocal && (
         <button type="button" className="btn btn-ghost btn-sm" disabled={busy}
           onClick={() => {

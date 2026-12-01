@@ -362,9 +362,15 @@ def deletion_right(kind: Kind, id: UUID, request: Request, db: Session) -> Submi
 
 
 @router.get("/{kind}/{id}")
-def submission_state(kind: Kind, id: UUID4, request: Request, db: DB):
+def submission_state(kind: Kind, id: UUID4, request: Request, response: Response, db: DB):
     intent = deletion_right(kind, id, request, db)
     state = "deleted" if intent.deleted_at else "submitted" if intent.submitted_at else "prepared"
+    if (
+        state == "prepared"
+        and intent.intent_expires_at > datetime.now(UTC)
+        and proved(kind, id, "submit", request.cookies.get(INTENT_COOKIE, ""), intent.intent_digest)
+    ):
+        response.headers["X-AIRC-Submission-Send-Until"] = intent.intent_expires_at.isoformat()
     return {"id": id, "kind": kind, "status": state}
 
 

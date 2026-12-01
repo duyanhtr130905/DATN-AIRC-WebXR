@@ -12,6 +12,7 @@ from test_catalog_postgres import isolated_catalog_database
 from test_product_visitor import client_for, interaction
 from test_submissions import HEADERS, QUESTION, intent_path, make_client, seed_room
 
+from app.database.submission_models import SubmissionIntent
 from app.database.visitor_models import VisitorEvent, VisitorSession, VisitorStartAttempt
 from app.modules.product_visitor import COOKIE, DELETE_COOKIE, PATH
 
@@ -211,3 +212,33 @@ def test_independent_visitor_delete_proof_expires():
             attempt.delete_expires_at = datetime.now(UTC) - timedelta(seconds=1)
         assert client.delete(PATH + "/sessions/" + session["id"]).status_code == 401
         assert client.get(PATH + "/sessions/current").json()["id"] == session["id"]
+
+
+def test_pending_submission_reports_send_deadline_only_with_a_valid_write_proof():
+    header = "X-AIRC-Submission-Send-Until"
+    with isolated_catalog_database() as (database, url), make_client(url) as client:
+        path = intent_path("questions")
+        proofs = {"proof": secrets.token_urlsafe(32), "delete_proof": secrets.token_urlsafe(32)}
+        prepared = client.post(path + "/intent", json=proofs)
+        assert prepared.status_code == 200
+        status = client.get(path)
+        assert status.json()["status"] == "prepared"
+        assert datetime.fromisoformat(status.headers[header]) == datetime.fromisoformat(
+            prepared.json()["intent_expires_at"]
+        )
+        deletion_only = client.get(
+            path, headers={"cookie": f"airc_remove_submission={proofs['delete_proof']}"}
+        )
+        assert deletion_only.json() == status.json()
+        assert header not in deletion_only.headers
+
+        with Session(database.engine) as db, db.begin():
+            intent = db.get(SubmissionIntent, UUID(path.rsplit("/", 1)[-1]))
+            now = datetime.now(UTC)
+            intent.issued_at = now - timedelta(minutes=16)
+            intent.intent_expires_at = now - timedelta(minutes=1)
+        expired = client.get(path)
+        assert expired.json() == status.json()
+        assert header not in expired.headers
+        assert client.post(path, json=QUESTION).status_code == 409
+        assert client.delete(path).json()["deleted"] is True

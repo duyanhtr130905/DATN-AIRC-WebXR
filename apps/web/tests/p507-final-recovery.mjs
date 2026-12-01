@@ -1,0 +1,177 @@
+import assert from "node:assert/strict";
+import { randomUUID } from "node:crypto";
+import { readFile } from "node:fs/promises";
+import { chromium } from "playwright";
+
+// Run from the repository root while the Windows launcher is ready.
+// Per-scenario browser storage and intercepted writes leave demo records alone.
+const origin = "http://127.0.0.1:4173";
+const visitorKey = "airc-product-visitor-v2";
+const submissionKey = "airc-submission-pending-v1";
+const receiptsKey = "airc-submission-receipts-v1";
+const pkg = JSON.parse(await readFile("docs/m6/p507-r5-room-package.json", "utf8"));
+const target = { room_slug: "p507", package_revision: pkg.revision, manifest_digest: pkg.manifest.sha256 };
+const base = "/api/v1/visitor/product/sessions";
+const browser = await chromium.launch({
+  executablePath: process.env.CHROME_BIN || "C:/Program Files/Google/Chrome/Application/chrome.exe",
+  headless: true,
+});
+function fixtureSession() {
+  const future = new Date(Date.now() + 60_000).toISOString();
+  return {
+    id: randomUUID(), status: "active", expires_at: future, delete_expires_at: future,
+    room_visit: { ...target, id: randomUUID(), room_id: pkg.room.id, entered_at: new Date().toISOString() },
+    remaining_events: 498, latest_interaction: null,
+  };
+}
+async function scenario(storage, routes, verify) {
+  const context = await browser.newContext();
+  try {
+    const page = await context.newPage();
+    await page.addInitScript(({ storage, origin }) => {
+      if (window.location.origin !== origin || sessionStorage.getItem("recovery-test-initialized")) return;
+      for (const [key, value] of Object.entries(storage)) localStorage.setItem(key, JSON.stringify(value));
+      sessionStorage.setItem("recovery-test-initialized", "1");
+    }, { storage, origin });
+    // Block all product mutations unless this scenario responds explicitly.
+    await page.route("**/api/**", async (route) => {
+      if (route.request().method() !== "GET") return route.fulfill({ status: 405, json: {} });
+      return route.fallback();
+    });
+    await routes(page);
+    await page.goto(origin + "/visit/p507?webgl=off");
+    await verify(page);
+  } finally {
+    await context.close();
+  }
+}
+const respond = (route, status, json, headers) => route.fulfill({ status, json, headers });
+const saved = (page, key) => page.evaluate((key) => JSON.parse(localStorage.getItem(key)), key);
+try {
+  const attempt = { ...target, attempt_id: randomUUID(), consent: "product_tracking_v1" };
+  const session = fixtureSession();
+  const calls = [];
+  let prepared = false;
+  await scenario({ [visitorKey]: { session: null, pending: [], intent: attempt } }, async (page) => {
+    await page.route("**" + base + "**", async (route) => {
+      const req = route.request();
+      const path = new URL(req.url()).pathname;
+      if (path.endsWith("/current")) return respond(route, prepared ? 200 : 401, prepared ? session : {});
+      const body = req.postDataJSON();
+      calls.push({ path, id: body.attempt_id });
+      if (path.endsWith("/intent")) {
+        assert.notEqual(body.proof, body.delete_proof);
+        prepared = true;
+        return respond(route, 200, { prepared: true });
+      }
+      return respond(route, prepared ? 201 : 401, prepared ? session : {});
+    });
+  }, async (page) => {
+    await page.locator("#tab-btn-session").click();
+    const panel = page.getByTestId("product-visitor");
+    await panel.getByRole("status").filter({ hasText: "Đang ghi phiên" }).waitFor();
+    assert.deepEqual(calls.map(({ path }) => path), [base, base + "/intent", base]);
+    assert.ok(calls.every(({ id }) => id === attempt.attempt_id));
+    assert.equal((await saved(page, visitorKey)).session.id, session.id);
+  });
+  const deniedCalls = [];
+  await scenario({ [visitorKey]: { session: null, pending: [], intent: attempt } }, async (page) => {
+    await page.route("**" + base + "**", (route) => {
+      const req = route.request();
+      if (req.method() === "POST") deniedCalls.push(req.postDataJSON().attempt_id);
+      return respond(route, 401, {});
+    });
+  }, async (page) => {
+    await page.locator("#tab-btn-session").click();
+    const panel = page.getByTestId("product-visitor");
+    const stopWaiting = panel.getByRole("button", { name: "Bỏ theo dõi lần bắt đầu" });
+    await stopWaiting.waitFor();
+    assert.equal((await saved(page, visitorKey)).intent.attempt_id, attempt.attempt_id);
+    page.once("dialog", (dialog) => dialog.accept());
+    await stopWaiting.click();
+    await panel.getByRole("alert").filter({ hasText: "Kết quả trên máy chủ chưa xác nhận" }).waitFor();
+    assert.equal((await saved(page, visitorKey)).intent, undefined);
+    assert.equal(await panel.getByRole("button", { name: "Bắt đầu ghi phiên" }).isDisabled(), true);
+    assert.ok(deniedCalls.length >= 2 && deniedCalls.every((id) => id === attempt.attempt_id));
+  });
+  console.log("PASS F13 same attempt after reload, explicit local dismissal if proof cannot recover");
+
+  for (const [kind, status, headers] of [
+    ["questions", 200, {}],
+    ["questions", 200, { "X-AIRC-Submission-Send-Until": new Date(Date.now() - 1000).toISOString() }],
+    ["feedback", 401, {}],
+    ["feedback", 409, {}],
+  ]) {
+    const pending = { kind, id: randomUUID(), target: { scope: "room", room: "p507", revision: pkg.revision, object: null } };
+    const receipt = { kind, id: randomUUID() };
+    const mutations = [];
+    await scenario({ [submissionKey]: pending, [receiptsKey]: [receipt] }, async (page) => {
+      await page.route("**/api/v1/submissions/**", (route) => {
+        if (route.request().method() !== "GET") mutations.push(route.request().method());
+        return respond(route, status, status === 200 ? { id: pending.id, kind, status: "prepared" } : {}, headers);
+      });
+    }, async (page) => {
+      await page.locator("#tab-btn-qa").click();
+      const panel = page.getByTestId("product-submissions");
+      const dismiss = panel.getByRole("button", { name: "Bỏ theo dõi lượt gửi" });
+      await dismiss.waitFor();
+      assert.equal(await panel.getByRole("button", { name: "Thử gửi lại" }).count(), 0);
+      assert.equal((await saved(page, submissionKey)).id, pending.id);
+      page.once("dialog", (dialog) => dialog.accept());
+      await dismiss.click();
+      await panel.getByRole("status").filter({ hasText: "Máy chủ chưa xác nhận xóa" }).waitFor();
+      assert.equal(await saved(page, submissionKey), null);
+      assert.deepEqual(await saved(page, receiptsKey), [receipt]);
+      assert.deepEqual(mutations, []);
+    });
+  }
+  const recoverable = {
+    kind: "questions", id: randomUUID(),
+    target: { scope: "room", room: "p507", revision: pkg.revision, object: null },
+  };
+  await scenario({ [submissionKey]: recoverable }, async (page) => {
+    await page.route("**/api/v1/submissions/**", (route) => respond(route, 200,
+      { id: recoverable.id, kind: recoverable.kind, status: "prepared" },
+      { "X-AIRC-Submission-Send-Until": new Date(Date.now() + 60_000).toISOString() }));
+  }, async (page) => {
+    await page.locator("#tab-btn-qa").click();
+    const panel = page.getByTestId("product-submissions");
+    await panel.getByRole("button", { name: "Thử gửi lại" }).waitFor();
+    assert.equal(await panel.getByRole("button", { name: "Bỏ theo dõi lượt gửi" }).count(), 0);
+  });
+  console.log("PASS F14 only valid send rights offer retry; local dismissal keeps confirmed receipts");
+
+  const live = fixtureSession();
+  const older = { id: randomUUID(), expiresAt: live.delete_expires_at };
+  const unrecorded = [{
+    id: randomUUID(), schema_version: 2, event_type: "xr_enter", room_visit_id: live.room_visit.id,
+    occurred_at: new Date().toISOString(), xr_mode: "immersive-vr", xr_lifecycle_id: randomUUID(),
+  }];
+  await scenario({ [visitorKey]: { session: live, pending: [], removable: [older], unrecorded } }, async (page) => {
+    await page.route("**" + base + "/current", (route) => respond(route, 200, live));
+    await page.route("**" + base + "/" + older.id, (route) => respond(route, 401, {}));
+  }, async (page) => {
+    await page.locator("#tab-btn-session").click();
+    const panel = page.getByTestId("product-visitor");
+    await panel.getByRole("status").filter({ hasText: "Đang ghi phiên" }).waitFor();
+    page.once("dialog", (dialog) => dialog.accept());
+    await panel.getByRole("button", { name: /^Xóa phiên trước/ }).click();
+    await panel.getByRole("alert").filter({ hasText: "chưa xác nhận xóa phiên trước" }).waitFor();
+    assert.equal((await saved(page, visitorKey)).proofLost, undefined);
+    assert.equal(await panel.getByRole("button", { name: "Kết thúc phiên" }).isEnabled(), true);
+    const queued = { ...unrecorded[0], id: randomUUID(), xr_lifecycle_id: randomUUID() };
+    await page.evaluate(({ key, item }) => {
+      const state = JSON.parse(localStorage.getItem(key));
+      localStorage.setItem(key, JSON.stringify({ ...state, pending: [item] }));
+    }, { key: visitorKey, item: queued });
+    page.once("dialog", (dialog) => dialog.accept());
+    await panel.getByRole("button", { name: "Xóa thao tác chưa ghi trên máy" }).click();
+    await panel.getByRole("alert").filter({ hasText: "Đã xóa thao tác chưa ghi trên trình duyệt" }).waitFor();
+    assert.deepEqual(await saved(page, visitorKey), {
+      session: live, pending: [queued], removable: [older], unrecorded: [],
+    });
+  });
+  console.log("PASS F15 older deletion failure leaves the active session writable; unrecorded clears locally");
+} finally {
+  await browser.close();
+}

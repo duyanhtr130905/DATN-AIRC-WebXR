@@ -35,14 +35,18 @@ class SubmissionError extends Error {
   constructor(readonly status: number) { super("Submission failed"); }
 }
 
-async function request<T>(path: string, method: string, data?: object): Promise<T> {
+async function submissionResponse(path: string, method: string, data?: object) {
   const reply = await fetch(PATH + path, {
     method, cache: "no-store", credentials: "same-origin", signal: AbortSignal.timeout(6000),
     headers: { "X-AIRC-Submission": "1", ...(data ? { "Content-Type": "application/json" } : {}) },
     body: data ? JSON.stringify(data) : undefined,
   });
   if (!reply.ok) throw new SubmissionError(reply.status);
-  return reply.json() as Promise<T>;
+  return reply;
+}
+
+async function request<T>(path: string, method: string, data?: object): Promise<T> {
+  return (await submissionResponse(path, method, data)).json() as Promise<T>;
 }
 
 function readReceipts(strict = false): Receipt[] {
@@ -89,6 +93,7 @@ export function ProductSubmissionsPanel({ enabled, room, object, draft }: Props)
   const [consent, setConsent] = useState(draft.current !== null);
   const [busy, setBusy] = useState(false);
   const [receipts, setReceipts] = useState(() => readReceipts());
+  const [sendAccess, setSendAccess] = useState<{ id: string; until: number | null } | null>(null);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
   const processing = useRef(false);
@@ -99,6 +104,19 @@ export function ProductSubmissionsPanel({ enabled, room, object, draft }: Props)
   const selectedTarget = pending?.target.scope ?? (chosenTarget === "object" && !objectTarget ? "room" : chosenTarget);
   const inMemory = !!pending && draft.current?.id === pending.id;
   const canLock = typeof navigator.locks?.request === "function";
+  const access = sendAccess?.id === pending?.id ? sendAccess : null;
+  const sendUntil = access?.until ?? 0;
+  const sendUnavailable = !!access && sendUntil <= Date.now();
+  const canPrepareAgain = !access && inMemory && !!draft.current?.preparation;
+  const canSend = !pending || canPrepareAgain || sendUntil > Date.now();
+
+  useEffect(() => {
+    if (!access?.until) return;
+    const timer = window.setTimeout(() => {
+      setSendAccess((previous) => previous === access ? { id: access.id, until: null } : previous);
+    }, Math.max(0, access.until - Date.now()));
+    return () => window.clearTimeout(timer);
+  }, [access]);
 
   useEffect(() => {
     const sync = (event: StorageEvent) => {
@@ -129,14 +147,25 @@ export function ProductSubmissionsPanel({ enabled, room, object, draft }: Props)
       await navigator.locks.request(PENDING, async () => {
         const entry = readPending();
         if (!entry) return;
-        const state = await request<Receipt & { status: string }>(`/${entry.kind}/${entry.id}`, "GET");
+        const response = await submissionResponse(`/${entry.kind}/${entry.id}`, "GET").catch((failure: unknown) => {
+          if (failure instanceof SubmissionError && (failure.status === 401 || failure.status === 409)) {
+            const canRecoverPreparation = failure.status === 401 && draft.current?.id === entry.id
+              && !!draft.current.preparation;
+            if (!canRecoverPreparation) setSendAccess({ id: entry.id, until: null });
+            setMessage("");
+          }
+          throw failure;
+        });
+        const state = await response.json() as Receipt & { status: string };
         if (state.id !== entry.id || state.kind !== entry.kind
             || !["prepared", "submitted", "deleted"].includes(state.status)) {
           throw new Error("Invalid submission status");
         }
         if (state.status === "prepared") {
           setError("");
-          setMessage("Máy chủ chưa ghi nhận lượt gửi. Có thể thử lại với cùng mã.");
+          const until = Date.parse(response.headers.get("X-AIRC-Submission-Send-Until") ?? "");
+          setSendAccess({ id: entry.id, until: Number.isFinite(until) ? until : null });
+          setMessage("Máy chủ chưa ghi nhận lượt gửi.");
           return;
         }
         const remaining = readReceipts(true).filter((saved) => saved.id !== entry.id);
@@ -173,7 +202,7 @@ export function ProductSubmissionsPanel({ enabled, room, object, draft }: Props)
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (processing.current || !consent || !enabled[activeKind] || !canLock) return;
+    if (processing.current || !consent || !enabled[activeKind] || !canLock || !canSend) return;
     const form = event.currentTarget;
     const data = new FormData(form);
     processing.current = true;
@@ -188,6 +217,7 @@ export function ProductSubmissionsPanel({ enabled, room, object, draft }: Props)
           setConsent(false);
           throw new Error("Another tab changed the submission");
         }
+        if (saved && access && sendUntil <= Date.now()) return;
         if (!saved) {
           saved = {
             kind: activeKind, id: crypto.randomUUID(),
@@ -221,8 +251,12 @@ export function ProductSubmissionsPanel({ enabled, room, object, draft }: Props)
         const active = draft.current;
         const path = `/${active.kind}/${active.id}`;
         if (active.preparation) {
-          const intent = await request<{ id?: string }>(path + "/intent", "POST", active.preparation);
+          const intent = await request<{ id?: string; intent_expires_at?: string }>(
+            path + "/intent", "POST", active.preparation,
+          );
           if (intent?.id !== active.id) throw new Error("Invalid intent receipt");
+          const until = Date.parse(intent.intent_expires_at ?? "");
+          setSendAccess({ id: active.id, until: Number.isFinite(until) ? until : null });
           active.preparation = null;
         }
         const result = await request<Receipt>(path, "POST", active.content);
@@ -236,12 +270,17 @@ export function ProductSubmissionsPanel({ enabled, room, object, draft }: Props)
         setMessage(active.kind === "questions" ? "Máy chủ đã ghi nhận câu hỏi." : "Máy chủ đã ghi nhận đánh giá.");
       });
     } catch (failure) {
-      if (failure instanceof SubmissionError && (failure.status === 422 || failure.status === 409)
-          && draft.current && !draft.current.preparation) {
-        draft.current = null;
-        setConsent(false);
+      if (failure instanceof SubmissionError && draft.current) {
+        if (failure.status === 401 || failure.status === 409) {
+          setSendAccess({ id: draft.current.id, until: null });
+          draft.current = null;
+          setConsent(false);
+        } else if (failure.status === 422 && !draft.current.preparation) {
+          draft.current = null;
+          setConsent(false);
+        }
       }
-      setError("Chưa xác nhận được lượt gửi. Kiểm tra nội dung hoặc thử lại với cùng mã yêu cầu.");
+      setError("Chưa xác nhận được lượt gửi. Mã yêu cầu vẫn được giữ lại.");
     } finally {
       processing.current = false;
       setBusy(false);
@@ -267,11 +306,35 @@ export function ProductSubmissionsPanel({ enabled, room, object, draft }: Props)
         saveReceiptList(readReceipts(true).filter((entry) => entry.id !== receipt.id));
         setMessage("Máy chủ đã xác nhận xóa lượt gửi.");
       });
-    } catch {
-      setError("Máy chủ chưa xác nhận xóa. Quyền xóa có thể không còn hiệu lực.");
+    } catch (failure) {
+      if (failure instanceof SubmissionError && (failure.status === 401 || failure.status === 409)) {
+        if (pending?.id === receipt.id) setSendAccess({ id: receipt.id, until: null });
+        setError("Quyền xóa không còn khả dụng. Máy chủ chưa xác nhận xóa.");
+      } else {
+        setError("Máy chủ chưa xác nhận xóa.");
+      }
     } finally {
       processing.current = false;
       setBusy(false);
+    }
+  }
+
+  async function dismissPending() {
+    if (!pending || !sendUnavailable || !canLock || processing.current
+        || !window.confirm("Bỏ theo dõi lượt gửi trên máy này? Việc này không xóa dữ liệu trên máy chủ.")) return;
+    try {
+      await navigator.locks.request(PENDING, () => {
+        const entry = readPending();
+        if (entry?.id !== pending.id) return;
+        localStorage.removeItem(PENDING);
+        draft.current = null;
+        setPending(null);
+        setConsent(false);
+        setError("");
+        setMessage("Đã bỏ theo dõi lượt gửi trên máy này. Máy chủ chưa xác nhận xóa.");
+      });
+    } catch {
+      setError("Chưa bỏ theo dõi được lượt gửi trên trình duyệt.");
     }
   }
 
@@ -293,12 +356,17 @@ export function ProductSubmissionsPanel({ enabled, room, object, draft }: Props)
       {!canLock && <p role="status">Trình duyệt này chưa hỗ trợ gửi phản hồi an toàn giữa các tab.</p>}
       {pending && <div>
         <p role="status">Lượt gửi {pending.id.slice(0, 8)} đang chờ xác nhận.
-          {!inMemory && " Có thể nhập lại cùng nội dung với mã cũ."}</p>
+          {sendUnavailable ? " Quyền gửi đã hết hạn hoặc không xác minh được."
+            : !inMemory && canSend ? " Có thể nhập lại cùng nội dung với mã cũ." : ""}</p>
         <button type="button" className="btn btn-ghost btn-sm" disabled={busy || !canLock}
           onClick={() => { void checkStatus(); }}>Kiểm tra lượt gửi</button>
+        {sendUnavailable && (
+          <button type="button" className="btn btn-ghost btn-sm" disabled={busy || !canLock}
+            onClick={() => { void dismissPending(); }}>Bỏ theo dõi lượt gửi</button>
+        )}
       </div>}
       <form key={activeKind} onSubmit={(event) => { void submit(event); }}>
-        <fieldset disabled={busy || inMemory} style={{ border: 0, padding: 0, margin: "0 0 12px" }}>
+        <fieldset disabled={busy || inMemory || !canSend} style={{ border: 0, padding: 0, margin: "0 0 12px" }}>
           <label className="field">Về không gian
             <select className="select" value={selectedTarget} disabled={!!pending}
               onChange={(event) => setTarget(event.target.value as Target)}>
@@ -325,9 +393,11 @@ export function ProductSubmissionsPanel({ enabled, room, object, draft }: Props)
             <span>Đồng ý gửi {isQuestion ? "câu hỏi" : "đánh giá"} đến người vận hành bản demo.</span>
           </label>
         </fieldset>
-        <button type="submit" className="btn btn-primary btn-sm" disabled={!consent || busy || !canLock}>
-          {pending ? "Thử gửi lại" : isQuestion ? "Gửi câu hỏi" : "Gửi đánh giá"}
-        </button>
+        {canSend && (
+          <button type="submit" className="btn btn-primary btn-sm" disabled={!consent || busy || !canLock}>
+            {canPrepareAgain ? "Thử chuẩn bị lại" : pending ? "Thử gửi lại" : isQuestion ? "Gửi câu hỏi" : "Gửi đánh giá"}
+          </button>
+        )}
       </form>
       {message && <p role="status">{message}</p>}
       {error && <p role="alert">{error}</p>}
