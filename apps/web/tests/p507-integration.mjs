@@ -178,8 +178,12 @@ try {
     await waitForRecovery(disconnectedAt, "stale");
     assert.match(await panel.innerText(), /exhibit B/);
     assert.match(await realtime.innerText(), /connected/);
+    const reloadAt = await page.evaluate(() => performance.now());
     await page.getByRole("button", { name: "Tải lại P507" }).click();
-    await connected.waitFor();
+    await waitForRecovery(reloadAt, "connecting");
+    await page.waitForFunction(({ since, sequence }) => window.__AIRC_TEST__.events.some(event =>
+        event.kind === "react.applied" && event.at >= since && event.sequence === sequence,
+    ), { since: reloadAt, sequence: report.samples.at(-1).sequence });
     assert.match(await panel.innerText(), /exhibit B/);
     report.recovery = await page.evaluate(() => window.__AIRC_TEST__.events.filter(event => event.kind === "connection"));
     await page.goto(origin + "/?mode=offline");

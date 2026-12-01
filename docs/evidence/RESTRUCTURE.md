@@ -108,6 +108,13 @@ Baseline đo trước khi tạo output test. Windows 10.0.26300, Intel i5-12450H
 
 Đã xóa tám path generated có thể tái tạo, giải phóng **672.600.604 byte cũ** theo tổng file logic. Dọn scoped đúng path, kiểm tracked/reparse point trước recursive delete. Dữ liệu test mới tạo và .local evidence mới tách khỏi byte đã giải phóng. Ba cluster cũ lớn khoảng 4,19 GB được giữ vì chưa xác minh backup/ownership đầy đủ. Nhóm R5 owner-local khoảng 5,02 GB chứa frozen bundle, master, ứng viên và evidence. Các nhóm không đủ căn cứ giữ nguyên. Kết quả đếm và scope chi tiết trong inventory evidence.
 
+
+### Correction harness sau khi xuất bản thử
+
+CI của ứng viên `b5f6fe3` ghi 90 PASS, 1 FAIL và 1 SKIP trong PostgreSQL Linux. `test_p507_browser_three_types` thất bại sau khi bấm “Tải lại P507”: locator `connected` có thể khớp replica trước khi thao tác xóa và khởi tạo lại Catalog có hiệu lực. Harness theo dõi kết nối bắt đầu sau thao tác, chờ Replica mới đã áp đúng sequence, rồi kiểm nguyên assertion `exhibit B`. Checkpoint lỗi và kết quả sau sửa ghi ở gói bàn giao. Scope thay đổi là test browser, tài liệu và trình xuất bản. Kết quả Windows 92/92 tại review base giữ phạm vi riêng; evidence exact final theo JUnit và CI trong gói bổ sung.
+
+[CI checkpoint lỗi](https://github.com/duyanhtr130905/DATN-AIRC-WebXR/actions/runs/46556878562/job/142334078109).
+
 ## References phương pháp
 
 Dùng cách tổ chức yêu cầu, architecture views, lifecycle và traceability phù hợp từ [SWEBOK V4](https://www.computer.org/education/bodies-of-knowledge/software-engineering/resources/), [ISO/IEC/IEEE 29148:2018](https://www.iso.org/standard/72089.html), [ISO/IEC/IEEE 42010:2022](https://ieeesystemscouncil.org/standards/system-engineering-standards), [UML 2.5.1](https://www.omg.org/spec/UML/2.5.1) và [C4 Model](https://c4model.com/). Hồ sơ này không áp dụng quy trình chứng nhận các tiêu chuẩn.
