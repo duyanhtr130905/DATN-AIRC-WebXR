@@ -45,5 +45,5 @@ figure { margin: 9pt 0 12pt; break-inside: avoid; text-align: center; }
 figure img { max-width: 100%; max-height: 174mm; object-fit: contain; }
 figure p { font-size: 10.5pt; text-align: left; }
 figcaption { font-weight: bold; font-size: 10.5pt; text-align: left; margin-top: 5pt; break-after: auto; }
-.refs { margin-top: 18pt; }
+.refs { margin-top: 18pt; break-inside: avoid; }
 .refs li { overflow-wrap: anywhere; margin-bottom: 6pt; }

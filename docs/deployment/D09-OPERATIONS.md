@@ -80,7 +80,7 @@ Mở `/visit/p507` và `/admin` trên `http://127.0.0.1:4173`. Kiểm `/api/read
 
 ## Trình tự trình diễn sản phẩm
 
-1. Truy cập `http://127.0.0.1:4173/`, từ Home sang Spaces và mở `/visit/p507`.
+1. Truy cập `http://127.0.0.1:4173/`, từ Home sang Spaces (`/spaces`) và mở `/visit/p507`.
 2. Kiểm canvas, list, inspector và trạng thái mapping/provenance. Trên XR khả dụng, kiểm vào, điều hướng, thoát và trở lại Web3D.
 3. Mở `/admin` nếu cần thực hiện luồng operator. Kiểm login, Catalog, ghi private, History và logout. Test M4 thực hiện ở profile DEV riêng.
 
