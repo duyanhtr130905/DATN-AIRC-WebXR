@@ -17,9 +17,10 @@ const SpacesPage = lazy(() => import("../pages/SpacesPage.tsx").then((m) => ({ d
 const localProduct = import.meta.env.DEV || import.meta.env.MODE === "p507-local";
 const viewerAdapters = new Map(
   localProduct
-    ? [[p507RoomIdentity.slug, lazy(() => import("../pages/ViewerPage.tsx").then(
-        (m) => ({ default: m.ViewerPage }),
-      ))]]
+    ? [[p507RoomIdentity.slug, {
+        room: p507RoomIdentity,
+        Page: lazy(() => import("../pages/ViewerPage.tsx").then((m) => ({ default: m.ViewerPage }))),
+      }]]
     : [],
 );
 const AdminPage = localProduct
@@ -65,13 +66,13 @@ export default function App() {
   const isHome = normalized === "/";
   const isSpaces = normalized === "/spaces";
   const roomSlug = visitSlug(normalized);
-  const ViewerPage = loopback && roomSlug ? viewerAdapters.get(roomSlug) : undefined;
+  const adapter = loopback && roomSlug ? viewerAdapters.get(roomSlug) : undefined;
   const isAdmin = localProduct && loopback && normalized === "/admin" && AdminPage;
 
   return (
     <ErrorBoundary>
       <ToastProvider>
-        <AppShell pathname={normalized} onNavigate={handleLinkClick} hideFooter={Boolean(ViewerPage)}>
+        <AppShell pathname={normalized} onNavigate={handleLinkClick} hideFooter={Boolean(adapter)}>
           <Suspense
             fallback={
               <div className="container" style={{ paddingBlock: "48px" }} role="status">
@@ -79,8 +80,8 @@ export default function App() {
               </div>
             }
           >
-            {ViewerPage && roomSlug ? (
-              <ViewerPage key={roomSlug} roomSlug={roomSlug} search={search} onNavigate={handleLinkClick} />
+            {adapter ? (
+              <adapter.Page key={adapter.room.slug} room={adapter.room} search={search} onNavigate={handleLinkClick} />
             ) : isAdmin && AdminPage ? (
               <AdminPage search={search} onNavigate={handleLinkClick} />
             ) : isSpaces ? (

@@ -83,12 +83,30 @@ def main():
         engine.dispose()
     if not metadata["revision"]:
         raise RuntimeError("Run the guarded Alembic migration before exporting")
-    default = create_app(Settings(_env_file=None, admin_enabled=False, visitor_synthetic_enabled=False))
-    local = create_app(Settings(
-        _env_file=None, admin_enabled=True, visitor_synthetic_enabled=True,
-        room_packages_local_enabled=True,
-        admin_origin="http://127.0.0.1:5173", realtime_dispatcher_enabled=False,
-    ))
+    def profile(**overrides):
+        flags = {
+            "admin_enabled": False,
+            "visitor_synthetic_enabled": False,
+            "room_packages_local_enabled": False,
+            "product_visitor_enabled": False,
+            "product_questions_enabled": False,
+            "product_feedback_enabled": False,
+            "product_reports_enabled": False,
+            "product_reports_export_enabled": False,
+        }
+        return create_app(Settings(
+            _env_file=None, admin_origin="http://127.0.0.1:5173",
+            realtime_dispatcher_enabled=False, **(flags | overrides),
+        ))
+    default = profile()
+    local = profile(
+        admin_enabled=True, visitor_synthetic_enabled=True, room_packages_local_enabled=True,
+    )
+    product = profile(
+        admin_enabled=True, room_packages_local_enabled=True, product_visitor_enabled=True,
+        product_questions_enabled=True, product_feedback_enabled=True,
+        product_reports_enabled=True, product_reports_export_enabled=True,
+    )
     with TestClient(default, base_url="http://127.0.0.1:8000") as client:
         catalog = client.get("/api/v1/rooms")
         assert catalog.status_code == 200
@@ -98,7 +116,10 @@ def main():
     output.mkdir(parents=True, exist_ok=True)
     files = {
         "postgres-catalog": metadata,
-        "openapi": {"default": default.openapi(), "local_demo": local.openapi()},
+        "openapi": {
+            "default": default.openapi(), "local_demo": local.openapi(),
+            "local_product_synthetic": product.openapi(),
+        },
         "catalog-runtime": {"status": catalog.status_code, "body": catalog.json(), "ready": ready.status_code},
     }
     for name, result in files.items():

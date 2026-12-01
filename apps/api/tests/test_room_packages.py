@@ -51,6 +51,21 @@ def test_profile_is_off_by_default_and_has_distinct_unavailable_response():
 
 
 @pytest.mark.postgres
+def test_local_product_readiness_distinguishes_schema_and_database():
+    with isolated_catalog_database(migrate=False) as (_, empty_url):
+        with client_for(empty_url) as client:
+            reply = client.get("/api/ready")
+            assert reply.status_code == 503
+            assert reply.json()["database"] == "ready"
+            assert reply.json()["schema"] == "migration_mismatch"
+    with isolated_catalog_database() as (_, migrated_url):
+        with client_for(migrated_url) as client:
+            reply = client.get("/api/ready")
+            assert reply.status_code == 200
+            assert reply.json()["schema"] == "ready"
+
+
+@pytest.mark.postgres
 def test_p507_and_fixture_isolation_revision_swap_and_retire(monkeypatch):
     r5_directory = os.environ.get("P507_TEST_R5_BUNDLE")
     fixture_directory = os.environ.get("AIRC_ROOM_TEST_BUNDLE")

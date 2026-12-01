@@ -41,10 +41,11 @@ import { formatTimestampVi } from "../features/p507/timeFormat.ts";
 import { navigateTo } from "../hooks/useRouter.ts";
 import { AdminFeedbackTab } from "./admin/AdminFeedbackTab.tsx";
 import { AdminHistoryTab } from "./admin/AdminHistoryTab.tsx";
+import { AdminProductReports } from "./admin/AdminProductReports.tsx";
 import { AdminSessionsTab } from "./admin/AdminSessionsTab.tsx";
 import { AdminStatesTab } from "./admin/AdminStatesTab.tsx";
 
-type AdminTab = "overview" | "rooms" | "objects" | "states" | "history" | "sessions" | "feedback";
+type AdminTab = "overview" | "rooms" | "objects" | "states" | "history" | "sessions" | "feedback" | "reports";
 
 const ADMIN_TABS: { id: AdminTab; label: string; icon: typeof LayoutDashboard }[] = [
   { id: "overview", label: "Tổng quan", icon: LayoutDashboard },
@@ -54,6 +55,7 @@ const ADMIN_TABS: { id: AdminTab; label: string; icon: typeof LayoutDashboard }[
   { id: "history", label: "Lịch sử thay đổi", icon: History },
   { id: "sessions", label: "Phiên & Báo cáo", icon: ClipboardList },
   { id: "feedback", label: "Câu hỏi & Phản hồi", icon: MessageSquare },
+  { id: "reports", label: "Phân tích sản phẩm", icon: Activity },
 ];
 
 function toLocalDatetimeInput(iso?: string | null): string {
@@ -1105,7 +1107,8 @@ function AdminWorkspace({
           <AdminSessionsTab csrf={account.csrf} onAuthExpired={onSignedOut} />
         )}
 
-        {activeTab === "feedback" && <AdminFeedbackTab />}
+        {activeTab === "feedback" && <AdminFeedbackTab csrf={account.csrf} onAuthExpired={onSignedOut} />}
+        {activeTab === "reports" && <AdminProductReports csrf={account.csrf} onAuthExpired={onSignedOut} />}
       </section>
 
       <ConfirmDialog

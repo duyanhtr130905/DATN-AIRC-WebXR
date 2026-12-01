@@ -175,13 +175,15 @@ class RoomContext(BaseModel):
     manifest_digest: str
     provenance: Literal["synthetic"]
     mapping: Literal["ready", "unavailable"]
-    visitor_enabled: Literal[False] = False
-    questions_enabled: Literal[False] = False
-    feedback_enabled: Literal[False] = False
+    visitor_enabled: bool = False
+    questions_enabled: bool = False
+    feedback_enabled: bool = False
 
 
-def active_context(db: Session, slug: str, *, profile: str = PRODUCT_PROFILE) -> RoomContext | None:
-    row = db.execute(
+def active_context(
+    db: Session, slug: str, *, profile: str = PRODUCT_PROFILE, lock: bool = False
+) -> RoomContext | None:
+    query = (
         select(RoomPackageRevision, Room)
         .join(Room)
         .where(
@@ -190,7 +192,10 @@ def active_context(db: Session, slug: str, *, profile: str = PRODUCT_PROFILE) ->
             RoomPackageRevision.active.is_(True),
             Room.source_kind == "synthetic",
         )
-    ).one_or_none()
+    )
+    if lock:
+        query = query.with_for_update(read=True, of=RoomPackageRevision)
+    row = db.execute(query).one_or_none()
     if row is None:
         return None
     revision, room = row
@@ -243,6 +248,7 @@ def local_read(request: Request, response: Response):
 
 @router.get("/{slug}", dependencies=[Depends(local_read)])
 def resolve_context(
+    request: Request,
     slug: Annotated[str, PathParam(pattern=r"^[a-z0-9][a-z0-9-]{0,63}$")],
     db: Annotated[Session, Depends(get_session, scope="function")],
 ) -> RoomContext:
@@ -251,4 +257,9 @@ def resolve_context(
     context = active_context(db, slug)
     if context is None:
         raise HTTPException(404, "ROOM_PACKAGE_UNAVAILABLE")
+    config = request.app.state.admin_config
+    if context.mapping == "ready":
+        context.visitor_enabled = config.product_visitor_enabled
+        context.questions_enabled = config.product_questions_enabled
+        context.feedback_enabled = config.product_feedback_enabled
     return context

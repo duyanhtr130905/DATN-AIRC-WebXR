@@ -55,6 +55,10 @@ async function freePort() {
 const pgPort = await freePort();
 const apiPort = await freePort();
 const preview = process.argv.includes("--preview");
+const productVisitor = process.argv.includes("--product-visitor");
+const productSubmissions = process.argv.includes("--product-submissions");
+const productReports = process.argv.includes("--product-reports");
+const axeSource = await readFile(resolve(web, "node_modules/axe-core/axe.min.js"), "utf8");
 const nativeRenderer = process.argv.includes("--native");
 const webPort = preview ? 4173 : await freePort();
 const dbName = `airc_test_catalog_${randomUUID().replace(/-/g, "")}`;
@@ -106,6 +110,21 @@ const report = {
   status: "FAIL",
 };
 
+async function auditPanel(page, selector) {
+  await page.addScriptTag({ content: axeSource });
+  const results = await page.evaluate(async (element) => {
+    const scan = await window.axe.run(element, {
+      runOnly: { type: "tag", values: ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"] },
+    });
+    return {
+      violations: scan.violations.map(({ id, impact }) => ({ id, impact })),
+      incomplete: scan.incomplete.map(({ id, impact }) => ({ id, impact })),
+    };
+  }, selector);
+  assert.deepEqual(results.violations.filter((item) => ["serious", "critical"].includes(item.impact)), []);
+  return results;
+}
+
 let expectedResponseRule = null;
 async function withExpectedHttpErrors(rule, fn) {
   expectedResponseRule = rule;
@@ -123,8 +142,9 @@ function attachListeners(page, label = "page") {
     if (status < 400) return;
     const urlPath = new URL(res.url()).pathname;
     const isInitialAdminProbe = urlPath === "/api/v1/admin/session" && status === 401;
+    const isUnregisteredRoom = urlPath === "/api/v1/room-contexts/p507" && status === 404;
     const isExpected = expectedResponseRule && expectedResponseRule(urlPath, status);
-    if (isInitialAdminProbe || isExpected) {
+    if (isInitialAdminProbe || isUnregisteredRoom || isExpected) {
       pendingHttpErrors.push({ url: res.url(), status });
       report.expectedNegativeHttpEvents.push({ urlPath, status });
     } else {
@@ -195,6 +215,11 @@ function startApi() {
         ADMIN_ORIGIN: origin,
         VISITOR_SYNTHETIC_ENABLED: "1",
         ROOM_PACKAGES_LOCAL_ENABLED: "1",
+        PRODUCT_VISITOR_ENABLED: productVisitor ? "1" : "0",
+        PRODUCT_QUESTIONS_ENABLED: productSubmissions ? "1" : "0",
+        PRODUCT_FEEDBACK_ENABLED: productSubmissions ? "1" : "0",
+        PRODUCT_REPORTS_ENABLED: productReports ? "1" : "0",
+        PRODUCT_REPORTS_EXPORT_ENABLED: productReports ? "1" : "0",
         CORS_ORIGINS: origin,
       },
     },
@@ -339,9 +364,12 @@ with create_engine(${JSON.stringify(targetDbUrl)}).connect() as connection:
       const page = await ctx.newPage();
       attachListeners(page, "home-spaces");
       await page.goto(origin);
+      await page.getByRole("main").waitFor();
+      await page.screenshot({ path: resolve(out, "product-home.png") });
       await page.getByRole("link", { name: "Không gian", exact: true }).first().click();
       await page.waitForURL(origin + "/spaces");
       assert.ok(await page.locator('a[href="/visit/p507"]').count() > 0);
+      await page.screenshot({ path: resolve(out, "product-spaces.png") });
       const deniedStatus = await new Promise((resolveStatus, reject) => {
         const probe = request(origin + "/p507-r5-assets/asset-manifest.json", {
           headers: { Host: "outside.invalid" },
@@ -422,13 +450,14 @@ db.close()
     assert.equal(roomContext.package_revision, pkg.revision);
     assert.equal(roomContext.manifest_digest, pkg.manifest.sha256);
     assert.equal(roomContext.mapping, "ready");
-    assert.equal(roomContext.visitor_enabled, false);
-    assert.equal(roomContext.questions_enabled, false);
-    assert.equal(roomContext.feedback_enabled, false);
+    assert.equal(roomContext.visitor_enabled, productVisitor);
+    assert.equal(roomContext.questions_enabled, productSubmissions);
+    assert.equal(roomContext.feedback_enabled, productSubmissions);
 
     await twinPage.getByTestId("twin-status-banner").getByRole("button", { name: "Thử đồng bộ lại" }).click();
     await twinPage.locator('[data-testid="sync-badge"][data-status="connected"]').waitFor({ timeout: 25000 });
     await twinPage.getByTestId("inspector-mapping-badge").waitFor();
+    if (preview) await twinPage.screenshot({ path: resolve(out, "product-viewer.png") });
     await twinPage.locator("summary", { hasText: "Định danh kỹ thuật" }).click();
     assert.match(await twinPage.locator("main").innerText(), new RegExp(pkg.catalog["P507-COMPUTER-03"]));
     await twinPage.close();
@@ -623,16 +652,165 @@ db.close()
     await viewerPage.locator('[data-object-logical-id="P507-POSTER-01"]').click();
     await viewerPage.getByTestId("inspector-exhibit-info").filter({ hasText: "REAL_R5_POSTER_EXHIBIT" }).waitFor();
 
-    // Feature gates: P507 tracking and Q&A/Feedback stay BLOCKED even when VISITOR_SYNTHETIC_ENABLED=1
+    // Product tracking has a separate gate from the legacy M4 fixture.
     await viewerPage.locator("#tab-btn-session").click();
-    await viewerPage.getByTestId("p507-session-blocker").waitFor();
-    assert.equal(await viewerPage.getByTestId("p507-session-start-btn").isDisabled(), true);
+    if (productVisitor) {
+      await viewerPage.getByTestId("product-visitor").waitFor();
+      assert.equal(await viewerPage.getByRole("button", { name: "Bắt đầu ghi phiên" }).isDisabled(), true);
+    } else {
+      await viewerPage.getByTestId("p507-session-blocker").waitFor();
+      assert.equal(await viewerPage.getByTestId("p507-session-start-btn").isDisabled(), true);
+    }
     await viewerPage.locator("#tab-btn-qa").click();
-    await viewerPage.getByTestId("qa-backend-blocker").waitFor();
-    assert.equal(await viewerPage.getByRole("button", { name: /Gửi câu hỏi/ }).isDisabled(), true);
+    if (productSubmissions) {
+      await viewerPage.getByTestId("product-submissions").waitFor();
+      assert.equal(await viewerPage.getByRole("button", { name: "Gửi câu hỏi" }).isDisabled(), true);
+    } else {
+      await viewerPage.getByTestId("qa-backend-blocker").waitFor();
+      assert.equal(await viewerPage.getByRole("button", { name: /Gửi câu hỏi/ }).isDisabled(), true);
+    }
 
     await viewerPage.close();
     return "Private/public isolation, history, 409 recovery, R5 additions CLI->WS->Viewer, and feature gates verified";
+  });
+
+  if (productVisitor) await runCheck("Product Visitor consent, interaction, reload, end and delete", async () => {
+    const page = await ctx.newPage();
+    attachListeners(page, "product-visitor");
+    const sessionURL = `${origin}/api/v1/visitor/product/sessions/current`;
+    const readSession = () => ctx.request.get(sessionURL, { headers: { "X-AIRC-Visitor": "1" } });
+    await page.goto(`${origin}/visit/p507?webgl=off`, { waitUntil: "domcontentloaded" });
+    await page.locator("#tab-btn-session").click();
+    const panel = page.getByTestId("product-visitor");
+    await panel.getByRole("status").filter({ hasText: "tham quan tự do" }).waitFor();
+    assert.equal((await readSession()).status(), 401);
+    await panel.getByRole("checkbox").check();
+    await panel.getByRole("button", { name: "Bắt đầu ghi phiên" }).click();
+    await panel.getByRole("status").filter({ hasText: "Đang ghi phiên" }).waitFor();
+    const session = await (await readSession()).json();
+    assert.equal(session.remaining_events, 498);
+    const cookies = await ctx.cookies();
+    const proof = cookies.find((cookie) => cookie.name === "airc_product_visit");
+    assert.equal(proof.httpOnly, true);
+    assert.equal(await page.evaluate((secret) => JSON.stringify(localStorage).includes(secret), proof.value), false);
+    const accessibility = await auditPanel(page, '[data-testid="product-visitor"]');
+    await page.screenshot({ path: resolve(out, "viewer-product-visitor.png") });
+
+    await page.locator("#tab-btn-info").click();
+    await page.locator('[data-object-logical-id="P507-COMPUTER-03"]').click();
+    await page.waitForFunction(async (objectId) => {
+      const r = await fetch("/api/v1/visitor/product/sessions/current", { headers: { "X-AIRC-Visitor": "1" } });
+      if (!r.ok) return false;
+      const current = await r.json();
+      return current.latest_interaction?.object_id === objectId
+        && current.latest_interaction?.event_type === "info_open";
+    }, pkg.catalog["P507-COMPUTER-03"]);
+
+    await page.reload({ waitUntil: "domcontentloaded" });
+    await page.getByTestId("inspector-mapping-badge").waitFor();
+    const resumed = await (await readSession()).json();
+    assert.equal(resumed.id, session.id);
+    assert.equal(resumed.room_visit.id, session.room_visit.id);
+    assert.equal(resumed.remaining_events, 496);
+    await page.locator("#tab-btn-session").click();
+    await panel.getByRole("status").filter({ hasText: "Đang ghi phiên" }).waitFor();
+    await panel.getByRole("button", { name: "Kết thúc phiên" }).click();
+    await panel.getByRole("status").filter({ hasText: "Đã kết thúc phiên" }).waitFor();
+    await panel.getByRole("button", { name: "Xóa dữ liệu phiên" }).click();
+    await panel.getByRole("button", { name: "Xác nhận xóa phiên" }).click();
+    await panel.getByRole("status").filter({ hasText: "tham quan tự do" }).waitFor();
+    assert.equal((await readSession()).status(), 401);
+    await page.close();
+    return { noConsent: true, pinnedRoom: pkg.room.id, reload: true, recordedInteractions: 2, removed: true, accessibility };
+  });
+
+  if (productSubmissions) await runCheck("Independent Questions and Feedback with operator review", async () => {
+    const page = await ctx.newPage();
+    attachListeners(page, "product-submissions");
+    await page.goto(`${origin}/visit/p507?webgl=off&obj=P507-COMPUTER-03`, { waitUntil: "domcontentloaded" });
+    await page.getByTestId("inspector-mapping-badge").waitFor();
+    await page.locator("#tab-btn-qa").click();
+    const panel = page.getByTestId("product-submissions");
+    assert.equal(await panel.getByLabel("Về không gian").inputValue(), "object");
+    const question = "Bản mô phỏng hiển thị trạng thái máy tính theo nguồn nào?";
+    await panel.getByLabel("Câu hỏi", { exact: true }).fill(question);
+    await panel.getByRole("checkbox").check();
+    await panel.getByRole("button", { name: "Gửi câu hỏi", exact: true }).click();
+    await panel.getByRole("status").filter({ hasText: "đã ghi nhận câu hỏi" }).waitFor();
+    assert.equal(await page.evaluate((message) => JSON.stringify(localStorage).includes(message), question), false);
+    await page.screenshot({ path: resolve(out, "viewer-product-question.png") });
+
+    await panel.getByRole("button", { name: "Đánh giá", exact: true }).click();
+    await panel.getByLabel("Hài lòng chung").selectOption("4");
+    await panel.getByLabel("Trải nghiệm XR").selectOption("not_applicable");
+    await panel.getByRole("checkbox").check();
+    await panel.getByRole("button", { name: "Gửi đánh giá", exact: true }).click();
+    await panel.getByRole("status").filter({ hasText: "đã ghi nhận đánh giá" }).waitFor();
+    const accessibility = await auditPanel(page, '[data-testid="product-submissions"]');
+    await page.screenshot({ path: resolve(out, "viewer-product-feedback.png") });
+    assert.equal((await ctx.request.get(`${origin}/api/v1/visitor/product/sessions/current`, {
+      headers: { "X-AIRC-Visitor": "1" },
+    })).status(), productVisitor ? 401 : 404);
+
+    await adminPage.goto(`${origin}/admin?tab=feedback`, { waitUntil: "domcontentloaded" });
+    await adminPage.getByRole("button", { name: "Xem", exact: true }).first().click();
+    const detail = adminPage.getByTestId("admin-submission-detail");
+    await detail.getByText(question, { exact: true }).waitFor();
+    await detail.getByRole("button", { name: "Đánh dấu đã xử lý" }).click();
+    await detail.getByRole("status").filter({ hasText: "Đã xử lý" }).waitFor();
+    await detail.getByRole("button", { name: "Mở lại" }).click();
+    await detail.getByRole("status").filter({ hasText: "Chờ xử lý" }).waitFor();
+    await adminPage.screenshot({ path: resolve(out, "admin-product-question.png") });
+
+    await adminPage.getByRole("button", { name: "Đánh giá", exact: true }).click();
+    await adminPage.getByRole("button", { name: "Xem", exact: true }).first().click();
+    await detail.getByText("Không áp dụng", { exact: true }).waitFor();
+    await adminPage.screenshot({ path: resolve(out, "admin-product-feedback.png") });
+    page.once("dialog", (dialog) => dialog.accept());
+    await panel.getByRole("button", { name: /^Xóa câu hỏi / }).click();
+    await panel.getByRole("status").filter({ hasText: "đã xác nhận xóa" }).waitFor();
+    await page.close();
+    return { objectScope: true, questionTextStoredInBrowser: false, trackingRequired: false, questionReopened: true, feedbackNA: true, deleted: true, accessibility };
+  });
+
+  if (productReports && productVisitor) await runCheck("Product analytics, session detail and audited exports", async () => {
+    const visitor = await ctx.newPage();
+    attachListeners(visitor, "report-visitor");
+    await visitor.goto(`${origin}/visit/p507?webgl=off`, { waitUntil: "domcontentloaded" });
+    await visitor.locator("#tab-btn-session").click();
+    const sessionPanel = visitor.getByTestId("product-visitor");
+    await sessionPanel.getByRole("checkbox").check();
+    await sessionPanel.getByRole("button", { name: "Bắt đầu ghi phiên" }).click();
+    await sessionPanel.getByRole("status").filter({ hasText: "Đang ghi phiên" }).waitFor();
+    await sessionPanel.getByRole("button", { name: "Kết thúc phiên" }).click();
+    await sessionPanel.getByRole("status").filter({ hasText: "Đã kết thúc phiên" }).waitFor();
+    await visitor.close();
+
+    await adminPage.goto(`${origin}/admin?tab=reports`, { waitUntil: "domcontentloaded" });
+    const reports = adminPage.getByTestId("admin-product-reports");
+    await reports.getByText("Phiên phân biệt", { exact: true }).waitFor();
+    const accessibility = await auditPanel(adminPage, '[data-testid="admin-product-reports"]');
+    await adminPage.screenshot({ path: resolve(out, "admin-product-analytics.png") });
+    await reports.getByRole("button", { name: "Phiên tham quan", exact: true }).click();
+    await reports.getByRole("button", { name: "Xem phiên", exact: true }).first().click();
+    await reports.getByText("session_start", { exact: true }).waitFor();
+    await adminPage.screenshot({ path: resolve(out, "admin-product-session.png") });
+    await reports.getByRole("checkbox", { name: "Xuất cả phiên và từng sự kiện" }).check();
+    const jsonDownload = adminPage.waitForEvent("download");
+    await reports.getByRole("button", { name: "Xuất JSON", exact: true }).click();
+    const json = JSON.parse(await readFile(await (await jsonDownload).path(), "utf8"));
+    assert.equal(json.scope, "product_synthetic");
+    assert.equal(json.sessions.length, 1);
+    assert.equal(json.room_visits.length, 1);
+    assert.equal(json.events.length, 3);
+    assert.equal(json.visitors.completed_sessions, 1);
+    if (productSubmissions) assert.equal(json.feedback.submission_count, 1);
+    const csvDownload = adminPage.waitForEvent("download");
+    await reports.getByRole("button", { name: "Xuất CSV", exact: true }).click();
+    const csv = await readFile(await (await csvDownload).path(), "utf8");
+    assert.ok(csv.includes(json.events[0].event_id));
+    assert.ok(csv.includes(json.events.at(-1).event_id));
+    return { sessions: 1, visits: 1, events: 3, exportFormats: ["json", "csv"], accessibility };
   });
 
   // Check 5: Real Visitor M4 session + Reports & strict CSV/JSON export assertions

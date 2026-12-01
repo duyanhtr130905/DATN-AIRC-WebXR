@@ -22,8 +22,8 @@ PASS cần đủ bước và expected result, không có lỗi chưa giải thí
 | TC-10 | Tạo quan sát ba loại, giữ stale expected_version, đọc history/outbox. | Conflict 409 giữ draft, transactions/history đúng, không leak. |
 | TC-11 | Kết nối WS, ghi CLI, dừng API rồi bật lại; PG snapshot/delta với gap. | Stale và resync đúng, cursor/visibility đúng. |
 | TC-12 | Opt-in M4, reload/tabs, offline 128+terminal, ACK loss/retry; đối chiếu oracle ID. | Một start mỗi phiên, persist các ID kỳ vọng, đúng thứ tự, không duplicate. |
-| TC-13 | Mở panel P507 session/QA trong demo; kịch bản sản phẩm thật sau policy. | UI khóa hiện tại. Tích hợp consent/feedback sản phẩm BLOCKED. |
-| TC-14 | Lọc theo UTC và export CSV/JSON sau phiên synthetic từ dev fixture. | Counts và events khớp tập tham chiếu, scope synthetic, đủ auth. |
+| TC-13 | Bật/tắt capability, opt-in, reload, kết thúc, gửi câu hỏi và đánh giá độc lập, Admin xử lý và xem kết quả. | Chrome built preview và PostgreSQL disposable. Các phép thử người dùng thật vẫn chờ quyền. |
+| TC-14 | Chạy oracle với cả v1 fixture và v2 product, lọc UTC và phòng, đối chiếu PostgreSQL, JSON, CSV. | Counts, identity, revision, event ordinal và feedback khớp tập tham chiếu độc lập. |
 | TC-15 | Verify registry, layout và upgrade R5; descriptor, tamper, sai DB/revision, rollback/concurrency. | Đúng 150 IDs và preserve history/outbox, reject package sai hoặc bytes đổi. |
 | TC-16 | Product UI Browser, axe, keyboard, responsive và xem node incomplete. | Không có lỗi tự động nghiêm trọng, có bảng kết quả manual theo trạng thái kiểm. |
 | TC-17 | Field protocol, phòng thật, thiết bị đặc tả, workload và participant consent. | Kết quả đánh giá theo ngưỡng và protocol gốc. BLOCKED điều kiện field. |
@@ -46,8 +46,8 @@ PASS cần đủ bước và expected result, không có lỗi chưa giải thí
 | **TC-10** | `apps/api/tests/test_admin.py::test_private_state_concurrency_and_transaction_rollback`, `apps/api/tests/test_p507.py::test_p507_transactions_and_conflicts` | E-win · rollback, CAS và public/private. |
 | **TC-11** | `apps/api/tests/test_snapshot_postgres.py::test_tcp_writer_between_chunks_replayed_after_atomic_snapshot`, `apps/web/tests/product-ui-real-e2e.mjs::Real PG Session expiry` | E-win và E-preview · replay/reconnect. |
 | **TC-12** | `apps/api/tests/test_visitor_postgres.py::test_receipts_collisions_bounds_reversed_events_and_revocation`, `apps/api/tests/test_visitor_postgres.py::test_chrome_fixture_uses_real_api_and_postgres` | E-win · proof, ACK và queue fixture. |
-| **TC-13** | `apps/web/tests/product-ui-browser.mjs::ViewerPage R5 29 additions, chair cycle` | E-ui · gate; TO-BE chưa có test nghiệm thu nghiệp vụ. |
-| **TC-14** | `apps/api/tests/test_visitor_postgres.py::test_oracle_reconciles_50_sessions_1000_ids_database_report_and_exports` | E-win và E-dev · oracle synthetic. |
+| **TC-13** | `apps/web/tests/product-ui-real-e2e.mjs::Product Visitor consent, interaction, reload, end and delete`, `apps/web/tests/product-ui-real-e2e.mjs::Independent Questions and Feedback with operator review`, `apps/api/tests/test_product_visitor.py::test_product_visitor_room_round_trip_retry_and_clear` | Preview và PostgreSQL local. A → B → A kiểm qua API và fixture. |
+| **TC-14** | `apps/api/tests/test_visitor_postgres.py::test_oracle_reconciles_50_sessions_1000_ids_database_report_and_exports`, `apps/api/tests/test_product_oracle.py::test_product_oracle_reconciles_50_sessions_and_1000_client_events` | Oracle synthetic theo từng scope. V2 đối chiếu 50 session, 100 Room Visit và 1.000 client ID. |
 | **TC-15** | `apps/api/tests/test_p507.py::test_p507_operator_upgrades_to_pinned_r5`, `tools/room_packages/test_registry.py`, `apps/api/tests/test_room_packages.py::test_p507_and_fixture_isolation_revision_swap_and_retire` | E-win và E-package cho baseline. Kiểm lifecycle trên PostgreSQL disposable với bundle R5 và fixture M6, gồm profile isolation, conflict và FK chéo phòng. |
 | **TC-16** | `apps/web/tests/product-ui-browser.mjs::Multi-viewport checks` | E-ui · viewport, axe và manual contrast có phạm vi. |
 | **TC-17** | [Field and KPI protocol](../closure/FIELD-AND-KPI-PROTOCOL.md) | BLOCKED · dữ liệu có quyền, thiết bị, người tham gia và workload. |
@@ -75,9 +75,9 @@ Mỗi requirement có một dòng. Dùng cột UC, thiết kế, implementation 
 | FR-13 | UC-13 | D06 | [Visitor synthetic](../../apps/api/app/modules/visitor.py) | TC-12 | E-dev, E-pg · fixture |
 | FR-14 | UC-14 | D04 | [Visitor hook](../../apps/web/src/features/visitor/useVisitor.ts) | TC-12 | E-pg · fixture |
 | FR-15 | UC-15 | D06 | [Visitor client](../../apps/web/src/features/visitor/session.ts) | TC-12 | E-pg, E-web · fixture |
-| FR-16 | UC-16 | D06 | [Viewer gate](../../apps/web/src/pages/ViewerPage.tsx) | TC-13 | E-preview · gate, implementation P507 BLOCKED |
-| FR-17 | UC-17 | D07 | [Feedback panel](../../apps/web/src/components/VisitorFeedbackPanel.tsx) | TC-13 | E-preview · gate, implementation BLOCKED |
-| FR-18 | UC-18 | D06 | [Reports](../../apps/api/app/modules/visitor_reports.py) | TC-14 | E-dev, E-pg · fixture |
+| FR-16 | UC-16 | D06 | [Visitor v2](../../apps/api/app/modules/product_visitor.py) | TC-13 | Local synthetic, quyền dữ liệu thật BLOCKED |
+| FR-17 | UC-17 | D07 | [Questions và Feedback](../../apps/api/app/modules/submissions.py) | TC-13 | Local synthetic, quyền dữ liệu thật BLOCKED |
+| FR-18 | UC-18 | D06 | [Báo cáo sản phẩm](../../apps/api/app/modules/product_reports.py) | TC-14 | Oracle local/synthetic v1 và v2 |
 | DR-01 | UC-19 | D05 | [Onboarding CLI](../../apps/api/app/modules/p507_cli.py) | TC-15 | E-package, E-pg · kỹ thuật |
 | NFR-01 | UC-01 | D07 | [Components](../../apps/web/src/components) | TC-16 | E-ui · auto và manual theo report |
 | NFR-02 | UC-08 | D04 | [Preview guard](../../apps/web/p507-r5-server.ts) | TC-08 | E-preview, E-api · kỹ thuật |
@@ -97,7 +97,7 @@ Mỗi requirement có một dòng. Dùng cột UC, thiết kế, implementation 
 | MT2-03 | UC-02 | D04 | FR-02 Web3D | TC-17 | GPU P507 riêng, workload KPI BLOCKED |
 | MT2-04 | UC-06 | D04 | FR-06 XR | TC-17 | HMD thật BLOCKED |
 | MT2-05 | UC-01 | D07 | NFR-01 UI | TC-17 | Đồng thuận, 15 người và protocol BLOCKED |
-| MT3-01 | UC-13 | D05 | FR-13 fixture, FR-16 gate | TC-12 / TC-13 | E-pg synthetic, P507 BLOCKED |
+| MT3-01 | UC-13 | D05 | FR-13 fixture, FR-16 product synthetic | TC-12 / TC-13 | Kiểm kỹ thuật local, KPI chính thức chờ nghiệm thu |
 | MT3-02 | UC-14 | D06 | FR-14/15 fixture | TC-12 | E-pg synthetic, policy BLOCKED |
 | MT3-03 | UC-15 | D06 | FR-15 fixture | TC-12 / TC-17 | E-pg oracle synthetic, KPI chưa nghiệm thu |
 | MT3-04 | UC-18 | D06 | FR-18 fixture | TC-14 / TC-17 | E-dev/E-pg, KPI chưa nghiệm thu |

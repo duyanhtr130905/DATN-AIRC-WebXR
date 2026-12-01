@@ -62,7 +62,7 @@ const placements = {
   D01: [["Phạm vi và tính khả thi", [31]]],
   D03: [["Nhóm Use Case và actor", [3, 4, 5, 6]], ["UC-01 · Mở P507", [7]], ["UC-04 · Tương tác ghế", [8]], ["UC-03 · Chọn và xem vật thể", [19]], ["UC-17 · Gửi câu hỏi hoặc phản hồi", [33]], ["Mô hình nghiệp vụ", [11]]],
   D04: [["AS-IS — Context và ranh giới", [1, 2, 9, 10, 13]], ["WebXR và vòng đời asset", [12, 17, 28]], ["Luồng Viewer và Admin", [18, 30]]],
-  D05: [["Từ khái niệm đến lược đồ logic", [14]]],
+  D05: [["Từ khái niệm đến lược đồ logic", [14]], ["Transactions, lịch sử và phục hồi", [34, 35]]],
   D06: [["Quyền, dữ liệu trả về và các lỗi tại runtime", [20, 21, 24, 25, 26, 27, 29]], ["Vòng đời stream và giao dịch CLI", [15, 16, 22, 23]]],
   D07: [["AS-IS — Sitemap và layout Antigravity", [32]]],
 };

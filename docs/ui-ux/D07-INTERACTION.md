@@ -8,8 +8,8 @@
 | --- | --- | --- |
 | / | AppShell, điều hướng và lối vào giới thiệu/duyệt không gian | Home product trên local product và DEV. Foundation mặc định có đường live riêng theo App. |
 | /spaces | Danh mục không gian, CTA P507 và hai vị trí chưa khảo sát | P507 truy cập được. Placeholder khóa và nêu lý do. |
-| /visit/:roomSlug | Thanh trạng thái, viewport, danh sách tìm/chọn vật thể và inspector | Bản local có một adapter đăng ký cho slug `p507`. Asset và Catalog có trạng thái riêng, giữ list khi cảnh hỏng. Inspector thể hiện provenance, age và dữ liệu lỗi/stale. Session/QA bị khóa. |
-| /admin | Login hoặc Admin shell với tổng quan, Catalog, state/history, phiên/báo cáo và Feedback | Forms có validation, xung đột giữ draft; reports synthetic có điều kiện, Feedback bị khóa. |
+| /visit/:roomSlug | Thanh trạng thái, viewport, danh sách tìm/chọn vật thể và inspector | Bản local có một adapter đăng ký cho `p507`. Asset và Catalog có trạng thái riêng. Tab Phiên và Câu hỏi/Đánh giá lấy capability từ Room Context. |
+| /admin | Login hoặc Admin shell với tổng quan, Catalog, state/history, phiên M4, Questions, Feedback và báo cáo sản phẩm | Có phân trang, lọc ngày/phòng, status, chi tiết phiên, tổng hợp và xuất dữ liệu khi được bật. |
 | Route lạ | Hướng dẫn quay về Home hoặc Spaces | Phục hồi điều hướng bằng link chuẩn. |
 
 Điều hướng desktop từ header, menu responsive, pane Viewer và drawer ở màn hẹp. Trang giữ URL khi chuyển item hoặc dùng phím điều hướng browser. Bố cục Viewer sử dụng canvas cùng inspector, panel chuyển vị trí khi căn theo viewport. Không gian AR tabletop có indicator hit-test và trạng thái khả dụng; VR dùng controller. Lỗi capability, asset và mất kết nối có đường trở về cảnh web hoặc danh sách. [UI shell](../../apps/web/src/components/AppShell.tsx) · [Viewer](../../apps/web/src/pages/ViewerPage.tsx) · [Admin](../../apps/web/src/pages/AdminPage.tsx) · [Sitemap và layout](../design/DIAGRAMS.md).
@@ -36,6 +36,8 @@ Các mục con Viewer và Admin dùng cùng route với màn hình chính. Mã m
 
 ## Design System
 
+Kịch bản preview có capture Home, Spaces, Viewer và các panel Viewer/Admin của Visitor, Questions, Feedback và Analytics. Report browser ghi source HEAD, profile, viewport và điều kiện dữ liệu synthetic. Các ảnh xuất trong thư mục evidence của lượt chạy preview.
+
 | Token/domain | Giá trị hoặc component triển khai |
 | --- | --- |
 | Nền và chữ | Stone 100 #f4f5f2, stone 900 #121c1a, canvas slate 900 #131a1d. |
@@ -56,6 +58,6 @@ Các mục con Viewer và Admin dùng cùng route với màn hình chính. Mã m
 
 ## TO-BE · đề xuất cần duyệt
 
-Xác nhận khả năng đọc trên nền cảnh GLB động, hỗ trợ mobile thật, thời lượng thao tác và các thông báo trong XR vật lý. Sau policy, chốt UI consent/revoke, Feedback không thu thập định danh ngoài scope và hình thức báo cáo được phép. Giữ screenshot hiện hành từ đúng HEAD trong evidence và đánh dấu hình đề xuất nếu bổ sung.
+Xác nhận khả năng đọc trên nền cảnh GLB động, hỗ trợ mobile thật và thông báo trong XR vật lý. Trước thu thập thật, chốt UI consent/revoke theo policy và quyền báo cáo thực địa.
 
 [Contract Visitor/Feedback](../closure/VISITOR-POLICY.md) · [Protocol field](../closure/FIELD-AND-KPI-PROTOCOL.md)

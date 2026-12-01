@@ -133,6 +133,7 @@ function isExpectedHttpFailure(urlPath, status) {
   const isDblessProbe =
     (urlPath === "/api/v1/rooms" && status === 503) ||
     (urlPath === "/api/v1/visitor/status" && status === 404) ||
+    (urlPath === "/api/v1/room-contexts/p507" && status === 404) ||
     (urlPath === "/api/v1/admin/session" && status === 401);
   const isIntentionalNegative = expectedResponseRule && expectedResponseRule(urlPath, status);
   return isDblessProbe || Boolean(isIntentionalNegative);

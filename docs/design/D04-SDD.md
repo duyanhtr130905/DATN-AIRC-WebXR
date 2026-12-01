@@ -15,7 +15,9 @@ Browser React/TypeScript/Vite tải asset R5 có kiểm tra toàn vẹn, tương
 | Diagnostics | Màn hình dev giữ các contract và fixture R5/M4 đã dùng. R4 standalone thuộc pipeline nghiên cứu dispatch-only. Các entry HTML nghiên cứu nằm ngoài input build mặc định. |
 | Backend transport | `create_app` tạo DB/Broker/Dispatcher trong lifespan, mount router theo feature gate, chuẩn hóa lỗi HTTP/validation, dừng dispatcher rồi đóng pool. |
 | Backend business/data | Catalog và State Router đọc services; manual Admin/CLI gọi logic quan sát, auth và version; realtime chạy replay/snapshot/delta qua một process. SQLAlchemy quản lý transaction, Alembic là chuỗi schema. |
-| Visitor | Backend synthetic gate và protected reports. Frontend M4 opt-in qua fixture DEV. Panel P507 và Feedback thể hiện blocker. |
+| Visitor | Fixture M4 v1 dành cho DEV và báo cáo synthetic. Visitor sản phẩm v2 tách scope, gate và cookie, giữ các session trong cùng hệ lưu trữ và ghim từng Room Visit vào revision đã xác minh. |
+| Questions và Feedback | Intent, bản ghi nội dung và cookie xóa độc lập với Visitor. Câu hỏi xử lý nội bộ qua CAS và audit. Feedback giữ questionnaire version và answer riêng cho mỗi tiêu chí. |
+| Báo cáo sản phẩm | PostgreSQL tính phiên phân biệt, lượt ghé, số lần mở thông tin và thống kê lượt gửi. Operator đọc snapshot nhất quán và xuất với quyền riêng. |
 
 [Frontend product](../../apps/web/src/app/App.tsx) · [Runtime](../../apps/web/src/runtime/p507) · [Backend factory](../../apps/api/app/main.py) · [Cấu hình chạy](../deployment/D09-OPERATIONS.md).
 
@@ -39,7 +41,7 @@ Kiến trúc Modular Monolith giữ các giao dịch giữa State, History và O
 | Điều hướng | `Navigation.move` nhận vị trí và delta, kiểm collider và biên. `intersectLogical` ánh xạ raycast vào logical ID. `ChairRoom.actions` kiểm thao tác theo chế độ và trạng thái, cập nhật collider cùng pose. |
 | XR runtime | `session.ts` quản mode và vòng đời. `Immersive.tsx` tiếp nhận controller, hit-test hoặc tabletop; `Desktop.tsx` giữ input Web3D. |
 | API và persistence | `main.create_app` cấu hình routers, DB, broker và dispatcher. `catalog` đọc danh mục, `state.service` ghi current/history và cursor. `realtime.router` phối snapshot/replay, `dispatcher` claim/publish sau commit. |
-| Admin và Visitor | `admin_auth` quản phiên, `admin_catalog` cô lập CRUD và mutation. `visitor` giữ intent, proof, transaction ingest và delete. `visitor_reports` đọc/ xuất synthetic theo vai trò; frontend fixture giữ pending IDs tới ACK. |
+| Admin và Visitor | `admin_auth` quản phiên, `admin_catalog` cô lập CRUD và mutation. `visitor` và `product_visitor` giữ intent/proof, transaction và idempotency theo scope tương ứng. Frontend giữ pending IDs tới ACK. `visitor_reports` chỉ đọc scope M4 v1. |
 
 Căn cứ thiết kế được bảo toàn từ [kiến trúc lịch sử M0–M1-C](https://github.com/duyanhtr130905/DATN-AIRC-WebXR/blob/11d83a71fa2fca5e1bbd2ca252fb0d45bec879ec/docs/12-official-system-architecture.md), [mô hình dữ liệu trước hợp nhất](https://github.com/duyanhtr130905/DATN-AIRC-WebXR/blob/11d83a71fa2fca5e1bbd2ca252fb0d45bec879ec/docs/13-data-model.md) và [contracts M1–M4](https://github.com/duyanhtr130905/DATN-AIRC-WebXR/blob/11d83a71fa2fca5e1bbd2ca252fb0d45bec879ec/docs/14-api-contracts.md). SDD hiện hành dùng source và D05/D06 để xác định contract sau hợp nhất.
 
@@ -76,4 +78,4 @@ Deployment local dùng Vite hoặc Vite preview, cùng origin /api và /ws, API/
 
 ## TO-BE
 
-Mở rộng room theo package và identity, cần survey và quyền. Visitor/Feedback chờ consent, TTL, retention, proof recovery, xóa, access và export. Release public, multi-instance realtime và thiết kế lưu trữ real-user cần quyết định độc lập. [Contract dự thảo](../closure/VISITOR-POLICY.md) · [Field/KPI](../closure/FIELD-AND-KPI-PROTOCOL.md).
+Mở rộng room thật, thu thập từ người dùng thật và công bố cần survey, quyền và policy được phê duyệt. Release public và multi-instance realtime cần quyết định độc lập. [Visitor policy](../closure/VISITOR-POLICY.md) · [Field/KPI](../closure/FIELD-AND-KPI-PROTOCOL.md).

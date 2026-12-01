@@ -512,16 +512,40 @@ def test_migration_capacity_preserves_populated_0006_and_allows_legacy_close():
     ):
         config = Config(str(API_ROOT / "alembic.ini"))
         old = "0006_visitor_start_attempts"
-        tables = [VisitorSession.__table__, VisitorEvent.__table__, VisitorStartAttempt.__table__]
+        meta = MetaData()
+        at = datetime.now(UTC)
+        session_id = uuid4()
+        proof = secrets.token_urlsafe(32)
         with database.engine.begin() as connection:
             config.attributes["connection"] = connection
             command.upgrade(config, old)
+            names = ("visitor_sessions", "visitor_events", "visitor_start_attempts")
+            meta.reflect(connection, only=names)
+            tables = [meta.tables[name] for name in names]
+            sessions, events, attempts = tables
+            connection.execute(
+                sessions.insert().values(
+                    id=session_id, token_digest=digest(proof),
+                    token_expires_at=at + timedelta(hours=1),
+                    schema_version=1, source_kind="synthetic", scope="synthetic_local",
+                    consent_marker="synthetic_opt_in_v1", started_at=at, last_seen_at=at,
+                    event_count=500,
+                )
+            )
+            connection.execute(events.insert(), [
+                dict(
+                    id=uuid4(), session_id=session_id, ordinal=ordinal, schema_version=1,
+                    event_type="session_start" if ordinal == 1 else "room_enter",
+                    room_id=ROOM, object_id=None, occurred_at=at, received_at=at,
+                )
+                for ordinal in range(1, 501)
+            ])
+            connection.execute(attempts.insert().values(
+                id=uuid4(), expires_at=at + timedelta(hours=1), session_id=session_id,
+            ))
         with client_for(url) as client:
-            path = opt_in(client)
-            at = datetime.now(UTC)
-            interactions = [event(time=at) for _ in range(499)]
-            for offset in range(0, len(interactions), 16):
-                assert send(client, path, *interactions[offset:offset + 16]).status_code == 200
+            client.cookies.set(COOKIE, proof, domain="127.0.0.1", path=PATH)
+            path = f"{PATH}/sessions/{session_id}"
             end = event("session_end", time=at)
             with database.engine.connect() as connection:
                 backup = [

@@ -3,6 +3,8 @@ from sqlalchemy.exc import SQLAlchemyError
 
 from app.core.config import Settings
 
+PRODUCT_SCHEMA = "0010_product_submissions"
+
 
 class Database:
     """Lazy PostgreSQL pool; no DDL, seed or business writes."""
@@ -37,3 +39,15 @@ class Database:
     def close(self) -> None:
         if self.engine is not None:
             self.engine.dispose()
+
+    def probe_product_schema(self) -> str:
+        try:
+            with self.engine.connect() as connection:
+                if connection.scalar(text("SELECT to_regclass('public.alembic_version')")) is None:
+                    return "migration_mismatch"
+                revisions = connection.scalars(
+                    text("SELECT version_num FROM public.alembic_version")
+                ).all()
+                return "ready" if revisions == [PRODUCT_SCHEMA] else "migration_mismatch"
+        except SQLAlchemyError:
+            return "unavailable"

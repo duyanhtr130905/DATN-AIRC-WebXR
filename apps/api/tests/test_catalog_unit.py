@@ -31,6 +31,11 @@ def test_orm_ddl_has_catalog_constraints():
         "visitor_sessions",
         "visitor_events",
         "visitor_start_attempts",
+        "visitor_room_visits",
+        "submission_intents",
+        "visitor_questions",
+        "feedback_submissions",
+        "feedback_answers",
         "room_package_revisions",
         "room_package_objects",
     }

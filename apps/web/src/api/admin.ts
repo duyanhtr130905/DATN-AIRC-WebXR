@@ -79,6 +79,8 @@ export class AdminRequestError extends Error {
 const ADMIN_BASE = "/api/v1/admin";
 const P507_BASE = `${ADMIN_BASE}/p507`;
 const REPORTS_BASE = `${ADMIN_BASE}/visitor-reports`;
+const SUBMISSIONS_BASE = `${ADMIN_BASE}/submissions`;
+const PRODUCT_REPORTS_BASE = `${ADMIN_BASE}/product-reports`;
 
 async function adminRequest<T>(
   path: string,
@@ -120,6 +122,85 @@ export function adminErrorMessage(error: unknown): string {
   }
   return "Máy chủ backend chưa khả dụng.";
 }
+
+export type QuestionStatus = "open" | "reviewed" | "resolved";
+export type SubmissionKind = "questions" | "feedback";
+export interface AdminSubmission {
+  id: string;
+  room_id: string | null;
+  target_type: "airc" | "room" | "object";
+  package_revision: string | null;
+  submitted_at: string;
+  object_id?: string | null;
+  message?: string;
+  status?: QuestionStatus;
+  revision?: number;
+  answers?: Record<string, number | "not_applicable">;
+}
+
+export interface ProductSessionSummary {
+  session_id: string;
+  status: "active" | "completed" | "expired";
+  started_at: string;
+  ended_at: string | null;
+  duration_seconds: number | null;
+  room_visit_count: number;
+  event_count: number;
+}
+export interface ProductSessionDetail {
+  session: ProductSessionSummary;
+  room_visits: {
+    room_visit_id: string; room_id: string; package_revision: string; entered_at: string; left_at: string | null;
+  }[];
+  events: {
+    event_id: string; room_visit_id: string; object_id: string | null; event_type: string;
+    ordinal: number; occurred_at: string; received_at: string;
+  }[];
+  next_page: number | null;
+}
+export interface ProductAnalytics {
+  visitors: {
+    distinct_sessions: number; room_visits: number; completed_sessions: number; expired_sessions: number;
+    completed_duration_seconds: { average: number | null; sample_size: number };
+    object_info_open_events: number; object_info_open_sessions: number;
+    objects: { room_id: string; object_id: string; info_open_events: number; distinct_sessions: number }[];
+    rooms: { room_id: string; room_visits: number; distinct_sessions: number }[];
+  };
+  questions: {
+    enabled: boolean; counts: Record<QuestionStatus, number> | null; reopened: number | null; resolution_rate: number | null;
+  };
+  feedback: {
+    enabled: boolean; submission_count: number | null;
+    criteria: { criterion: string; average: number | null; sample_size: number; not_applicable: number; skipped: number }[];
+  };
+}
+
+export const adminProductAnalytics = (query: URLSearchParams, signal?: AbortSignal) =>
+  adminRequest<ProductAnalytics>(`${PRODUCT_REPORTS_BASE}/analytics?${query}`, "GET", undefined, undefined, signal);
+
+export const adminProductSessions = (query: URLSearchParams, signal?: AbortSignal) =>
+  adminRequest<{ session_count: number; items: ProductSessionSummary[]; next_page: number | null }>(
+    `${PRODUCT_REPORTS_BASE}/sessions?${query}`, "GET", undefined, undefined, signal,
+  );
+
+export const adminProductSession = (id: string, query: URLSearchParams, signal?: AbortSignal) =>
+  adminRequest<ProductSessionDetail>(`${PRODUCT_REPORTS_BASE}/sessions/${id}?${query}`, "GET", undefined, undefined, signal);
+
+export const adminExportProductReports = (query: URLSearchParams, csrf: string) =>
+  adminReportDownload(`${PRODUCT_REPORTS_BASE}/export?${query}`, csrf);
+
+export const adminListSubmissions = (kind: SubmissionKind, query: URLSearchParams, signal?: AbortSignal) =>
+  adminRequest<{ items: AdminSubmission[]; next_offset: number | null }>(
+    `${SUBMISSIONS_BASE}/${kind}?${query}`, "GET", undefined, undefined, signal,
+  );
+
+export const adminGetSubmission = (kind: SubmissionKind, id: string, signal?: AbortSignal) =>
+  adminRequest<AdminSubmission>(`${SUBMISSIONS_BASE}/${kind}/${id}`, "GET", undefined, undefined, signal);
+
+export const adminSetQuestionStatus = (id: string, status: QuestionStatus, revision: number, csrf: string) =>
+  adminRequest<AdminSubmission>(`${SUBMISSIONS_BASE}/questions/${id}/status`, "PATCH", {
+    status, expected_revision: revision,
+  }, csrf);
 
 export const adminGetSession = (signal?: AbortSignal) =>
   adminRequest<AdminLoginInfo>(`${ADMIN_BASE}/session`, "GET", undefined, undefined, signal);
@@ -268,7 +349,11 @@ export async function adminExportVisitorReports(
   csrf: string,
 ): Promise<Blob> {
   const qs = new URLSearchParams({ start, until, format });
-  const response = await fetch(`${REPORTS_BASE}/export?${qs.toString()}`, {
+  return adminReportDownload(`${REPORTS_BASE}/export?${qs}`, csrf);
+}
+
+async function adminReportDownload(path: string, csrf: string): Promise<Blob> {
+  const response = await fetch(path, {
     method: "POST",
     credentials: "same-origin",
     cache: "no-store",

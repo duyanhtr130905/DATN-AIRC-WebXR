@@ -2,7 +2,11 @@ from sqlalchemy import create_engine, pool, text
 
 from alembic import context
 from app.core.config import Settings
-from app.database import package_models, visitor_models  # noqa: F401 -- register domain metadata
+from app.database import (  # noqa: F401 -- register domain metadata
+    package_models,
+    submission_models,
+    visitor_models,
+)
 from app.database.models import Base
 from app.database.visitor_guard import LOCAL_VISITOR_DATABASE
 

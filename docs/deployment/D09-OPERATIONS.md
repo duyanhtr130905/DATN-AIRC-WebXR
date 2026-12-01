@@ -79,13 +79,24 @@ $env:API_PROXY_TARGET = 'http://127.0.0.1:8000'
 npm.cmd run preview:p507-local --prefix apps/web
 ```
 
-Mở `/visit/p507` và `/admin` trên `http://127.0.0.1:4173`. Kiểm `/api/ready` qua cùng origin trước khi thử Admin. Build ghi bundle vào `apps/web/dist-p507-local`. Preview chỉ bind loopback và phục vụ hai tệp R5 theo allowlist từ `.local`. Asset giữ ngoài bundle, còn Viewer kiểm identity theo manifest và SHA-256 đã ghim. Các fixture chẩn đoán M4 dùng Vite dev như bảng bên dưới. Quyền ghi phiên P507, phản hồi và công bố trạng thái vẫn theo contract hiện hành.
+Mở `/visit/p507` và `/admin` trên `http://127.0.0.1:4173`. Kiểm `/api/ready` qua cùng origin trước khi dùng Admin. Build ghi bundle vào `apps/web/dist-p507-local`. Preview bind loopback và phục vụ hai tệp R5 trong allowlist `.local`. Viewer đối chiếu manifest và SHA-256 đã ghim. Các fixture chẩn đoán M4 dùng Vite dev.
+
+Để thử toàn bộ luồng local/synthetic, trước khi khởi động API hãy đặt các cờ sau trong terminal của API và giữ `ADMIN_ENABLED`, `ROOM_PACKAGES_LOCAL_ENABLED` theo bước trên. Cờ mới mặc định tắt. Giữ tắt khi chỉ trình diễn tham quan.
+
+```powershell
+$env:PRODUCT_VISITOR_ENABLED = 'true'
+$env:PRODUCT_QUESTIONS_ENABLED = 'true'
+$env:PRODUCT_FEEDBACK_ENABLED = 'true'
+$env:PRODUCT_REPORTS_ENABLED = 'true'
+$env:PRODUCT_REPORTS_EXPORT_ENABLED = 'true'
+```
 
 ## Trình tự trình diễn sản phẩm
 
 1. Truy cập `http://127.0.0.1:4173/`, từ Home sang Spaces (`/spaces`) và mở `/visit/p507`.
 2. Kiểm canvas, list, inspector và trạng thái mapping/provenance. Trên XR khả dụng, kiểm vào, điều hướng, thoát và trở lại Web3D.
-3. Mở `/admin` nếu cần thực hiện luồng operator. Kiểm login, Catalog, ghi private, History và logout. Test M4 thực hiện ở profile DEV riêng.
+3. Mở tab Phiên, opt-in, chọn đối tượng, reload và kết thúc phiên. Tab Câu hỏi/Đánh giá dùng đồng thuận riêng.
+4. Mở `/admin`, xử lý câu hỏi, xem đánh giá, chi tiết phiên và báo cáo theo ngày/phòng. Chọn xuất tổng hợp hoặc chi tiết khi có quyền. Fixture M4 có lối DEV riêng.
 
 ### Bài kiểm kỹ thuật DEV
 
@@ -115,10 +126,22 @@ Chrome/IWER kiểm kỹ thuật qua XR mô phỏng. SwiftShader là render phầ
 ## Bảo trì và phục hồi
 
 - Xem topology AS-IS trong [D04](../design/D04-SDD.md). Build foundation dùng npm run build, preview local product dùng npm run preview:p507-local với DB/API/R5 đủ điều kiện. Cổng 4173 dùng origin tương ứng.
-- Operator xem login, Catalog, trạng thái, lịch sử và export. Khi 401 hãy xác thực lại. Khi 409, giữ bản đang chỉnh và nạp bản mới nếu người vận hành đồng ý. Dùng báo cáo synthetic để đối chiếu phiên fixture trong Vite DEV. Panel P507 Visitor/Feedback đang gated.
+- Operator xác thực lại khi 401. Khi 409, xem phiên bản mới trước khi áp lại thay đổi. Chọn đúng tab báo cáo sản phẩm hoặc scope M4 khi đối chiếu dữ liệu.
 - Sau nâng cấp, sao lưu DB cần giữ bằng công cụ PostgreSQL được owner chấp thuận, xác minh quyền truy cập, thử restore sang DB tách riêng, kiểm Alembic revision và registry trước mở demo. Phục hồi tài nguyên R5 theo asset lock và provenance. R4 dùng hồ sơ lịch sử riêng.
-- Tái lập preview E2E bằng npm run build:p507-local --prefix apps/web rồi node apps/web/tests/product-ui-real-e2e.mjs --preview trên máy Windows có Chrome, FastAPI, PostgreSQL binaries và bundle owner-local. Đặt API_PYTHON, PG_BIN_DIR và CHROME_BIN nếu đường dẫn khác. Chạy lần nữa không có --preview để kiểm Vite DEV và fixture M4/report. Các runner tạo và thu hồi DB disposable theo guard riêng.
+- Tái lập preview E2E bằng `npm.cmd run build:p507-local --prefix apps/web` rồi `node apps/web/tests/product-ui-real-e2e.mjs --preview --product-visitor --product-submissions --product-reports`. Đặt API_PYTHON, PG_BIN_DIR và CHROME_BIN nếu đường dẫn khác. Chạy không có `--preview` để kiểm Vite DEV và fixture M4/report. Runner dùng cụm PostgreSQL disposable riêng.
 - Kiểm thay đổi theo [D08](../testing/D08-TEST-RTM.md), cập nhật [trạng thái](../PROJECT_STATUS.md) và lưu bằng chứng đúng HEAD. Không dùng database thật cho test hoặc demo.
+
+### Bảo trì dữ liệu synthetic
+
+Dùng database loopback disposable đã xác nhận theo bước migration. Lệnh sau chỉ đếm bản ghi đủ điều kiện. Sau khi kiểm đúng database, thêm `--apply` để chạy cleanup có giới hạn. Cấu hình demo dùng 30 ngày cho phiên và 90 ngày cho lượt gửi. CLI giữ tombstone cần cho replay và dọn proof đã hết hạn. Catalog, State, audit và Visitor v1 nằm ngoài cleanup.
+
+```powershell
+& $demoPython -m app.modules.product_maintenance --confirm-database $demoDb
+```
+
+### Sao lưu và thử phục hồi
+
+Trên cụm PostgreSQL dành riêng cho demo, xác minh lại database nguồn bằng tên, cổng và SQL `current_database()`. Với PostgreSQL client tools đầy đủ, dùng `pg_dump --format=custom` vào thư mục được phép rồi dùng `pg_restore --single-transaction --exit-on-error` vào database disposable mới có tên riêng. Kiểm revision, Catalog UUID, mapping lịch sử, Visitor, Questions, Feedback, constraints và báo cáo sau restore. Bản dump có thể chứa digest và nội dung thử nghiệm nên giữ ngoài Git và ngoài evidence chia sẻ. Bài kiểm local dùng snapshot logic trong bộ nhớ nếu máy chỉ có PostgreSQL server tools.
 
 ## TO-BE
 

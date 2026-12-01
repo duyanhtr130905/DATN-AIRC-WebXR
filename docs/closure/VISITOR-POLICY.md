@@ -1,6 +1,13 @@
 # Đề xuất chính sách người tham quan và threat model
 
-**Đang chờ quyết định.** [ADR-0002](../decisions/0002-m4-synthetic-visitor-scope.md) đang áp dụng synthetic opt-in, loopback và báo cáo Admin. P507 chưa ghi phiên. Đề xuất này dành cho việc đánh giá với chủ dự án, AIRC và giảng viên trước bất kỳ buổi thu thập thật nào.
+**Chính sách dữ liệu thật đang chờ quyết định.** [ADR-0002](../decisions/0002-m4-synthetic-visitor-scope.md) tiếp tục áp dụng cho fixture M4. Gói hoàn thiện bổ sung các capability local/synthetic ở D06. Các điều kiện dưới đây dành cho chủ dự án, AIRC và giảng viên trước thu thập thật.
+
+## Phạm vi thử nghiệm local
+
+- Viewer dùng được khi từ chối tracking. Consent ghi phiên, gửi câu hỏi và đánh giá độc lập. Questions/Feedback được gửi riêng, không lưu liên kết session.
+- Proof phiên có hạn 8 giờ, proof gửi 15 phút và proof xóa lượt gửi 24 giờ. Cookie HttpOnly ghim endpoint, digest ở PostgreSQL. Local storage chỉ giữ trạng thái đồng bộ và ID, không lưu nội dung câu hỏi hoặc credential.
+- Admin dùng tài khoản có tên. Status mutation và export được kiểm quyền ở backend và ghi audit. Không xuất nội dung câu hỏi hoặc proof. Phạm vi file export là dữ liệu demo.
+- Xóa phiên hoặc lượt gửi xóa nội dung trong database đang chạy sau khi chứng minh ownership. Khi mất proof, UI phân biệt việc dọn local với biên nhận xóa từ server. Backup và bản export cần quyết định riêng nếu dùng dữ liệu thật. [D06](../design/D06-INTERFACES.md) · [D09](../deployment/D09-OPERATIONS.md).
 
 | Quyết định cần ký | Phương án cần so sánh | Bằng chứng quyết định |
 | --- | --- | --- |
@@ -23,7 +30,7 @@
 
 Sau lỗi ghi, giữ các ID chưa được ACK. Hàng đợi cũ đã vượt số slot còn lại, hoặc bị một writer API ngoài browser lấp chỗ, vẫn chịu 413 nguyên batch và báo rõ chưa đồng bộ. Thao tác xóa là lựa chọn rõ ràng của người giữ proof. Tài liệu này cần chữ ký của chủ dự án, người có thẩm quyền về dữ liệu và người duyệt protocol trước khi triển khai bất kỳ phương án mới nào.
 
-## Contract P507 và phản hồi đề xuất để duyệt
+## Điều kiện dữ liệu thật để duyệt
 
 | Bản ghi | Trường tối thiểu và quy tắc |
 | --- | --- |

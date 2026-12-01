@@ -1,6 +1,6 @@
 # Roadmap 2.0 — DATN-AIRC-WebXR
 
-**01/12/2026 · Hoàn thiện sản phẩm local/synthetic IN_PROGRESS.** Phạm vi được giao mở rộng nền tảng Room Package và luồng Visitor → Admin. [PROJECT_STATUS](PROJECT_STATUS.md) ghi trạng thái nhánh triển khai và phần kiểm chứng còn thiếu. Tám milestone M0–M7 và tiêu chí nghiệm thu áp dụng theo roadmap đã duyệt.
+**01/12/2026 · Hoàn thiện sản phẩm local/synthetic IN_PROGRESS.** Luồng Visitor → Questions/Feedback → Admin và báo cáo có bản chạy P507 local. [PROJECT_STATUS](PROJECT_STATUS.md) ghi trạng thái nhánh, bằng chứng oracle và phạm vi còn mở của Viewer nhiều phòng. Nghiệm thu M0–M7 áp dụng theo roadmap đã duyệt.
 
 **01/12/2026 · Ứng viên hiện hành IN_REVIEW.** [PROJECT_STATUS](PROJECT_STATUS.md) và [chỉ mục checkpoint](evidence/RESTRUCTURE.md#checkpoint-và-nguồn-xuất-bản) ghi Draft PR #35, phạm vi kiểm chứng và blocker. Lượt hợp nhất áp dụng cho repository và tài liệu trong Roadmap 2.0 đã duyệt. M0–M7, DoD và KPI giữ nguyên. Nội dung AS-OF bên dưới có hiệu lực theo thời điểm được ghi.
 

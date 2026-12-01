@@ -21,7 +21,7 @@
 | Khảo sát P507 do người dùng cung cấp | 6,00 × 8,10 × 3,50 m, USER_REPORTED/PROVISIONAL. G0 có hướng dựng và danh mục mở. Chưa có xác nhận độc lập hay quyền công bố ảnh gốc. | Căn cứ hình học và câu hỏi kiểm chứng. |
 | Mô hình R5 Compact | 7,26 × 10,76 × 3,50 m virtual. 150 logical ID đã bố trí, gồm 121 UUID trước đây và 29 UUID bổ sung, 34 ghế có tương tác. Hai logical ID UNPLACED được giữ trong manifest. | GLB/manifest khóa hash, bản demo R5, bộ test kỹ thuật. |
 | Catalog và quan sát synthetic | Revision `p507-r5-synthetic-v1`, nguồn CLI và protected Admin, ba loại lịch phòng/tình trạng thiết bị/thông tin trưng bày. | Chứng minh luồng ánh xạ, provenance, history, cập nhật realtime và cô lập visibility trên DB riêng. |
-| Evidence M4 | Fixture phòng generic, oracle với tập ID biết trước. | Đánh giá kỹ thuật queue, ACK, retry, reload và export. |
+| Evidence Visitor | Fixture M4 và hai context phòng synthetic trong oracle sản phẩm. | Đối chiếu queue, ACK, retry, reload và export. Fixture chỉ có giá trị kỹ thuật và nằm ngoài số phòng thực. |
 | Chrome và IWER | Browser local có WebGL, fixture XR có thể kiểm vòng đời. | Phép đo kỹ thuật. Nghiệm thu AR di động, HMD VR, hiệu năng đại diện và người dùng cần thiết bị/protocol tương ứng. |
 
 [Checklist khảo sát](../04-airc-survey-checklist.md) · [G0](../3d-production/P507-G0-PRODUCTION-SPEC.md) · [Nguồn dữ liệu](../05-data-source-strategy.md) · [Khả thi thiết bị](../06-device-feasibility.md) · [Quyết định R5](../decisions/P507-R5-ACTIVE-BASELINE.md).
@@ -41,7 +41,7 @@ Rủi ro trọng yếu gồm ánh xạ sai, hiển thị dữ liệu stale hoặ
 
 ## TO-BE — Phạm vi và xác nhận thực địa
 
-M6 cần danh sách ít nhất ba không gian thật, quyền sử dụng và metadata hiện trường. Hai vị trí trong danh mục giao diện hiện là placeholder khóa. P507 tracking, câu hỏi và feedback chờ chính sách. Hosting công khai, tích hợp IoT và AI nằm ngoài lượt hợp nhất này.
+M6 cần danh sách ít nhất ba không gian thật, quyền sử dụng và metadata hiện trường. Hai vị trí trong danh mục giao diện hiện là placeholder khóa. Bản demo P507 có thể thử phiên, câu hỏi và đánh giá bằng dữ liệu synthetic sau khi bật cờ tương ứng. Dữ liệu từ khách thật vẫn chờ chính sách và quyền của AIRC.
 
 - #1 · Xác nhận không gian phù hợp và người phụ trách từng nơi.
 - #2 · Ghi phép đo, thời điểm, người xác nhận, tình trạng từng vật, sai số và đối chiếu dấu mốc ảnh với GLB.

@@ -33,6 +33,8 @@ import {
   SyncStatusBadge,
 } from "../components/StatusBadge.tsx";
 import { useToast } from "../components/ToastRegion.tsx";
+import { ProductVisitPanel } from "../components/ProductVisitPanel.tsx";
+import { ProductSubmissionsPanel } from "../components/ProductSubmissionsPanel.tsx";
 import { VisitorFeedbackPanel } from "../components/VisitorFeedbackPanel.tsx";
 import { VisitorSessionPanel } from "../components/VisitorSessionPanel.tsx";
 import {
@@ -55,6 +57,7 @@ import {
   type P507ViewedObjectEntry,
 } from "../features/visitor/p507SessionAdapter.ts";
 import { useVisitor } from "../features/visitor/useVisitor.ts";
+import { useProductVisitor, type ProductInteraction } from "../features/visitor/useProductVisitor.ts";
 import { useFocusTrap } from "../hooks/useFocusTrap.ts";
 import { navigateTo } from "../hooks/useRouter.ts";
 import {
@@ -65,11 +68,11 @@ import {
   XR_SUPPORT_LABELS,
 } from "../runtime/p507/P507Stage.tsx";
 import { labels as chairActionLabels } from "../runtime/p507/chairs.ts";
-import { roomHref } from "../features/rooms/registry.ts";
+import { roomHref, type RoomIdentity } from "../features/rooms/registry.ts";
 import { modes as xrModes } from "../runtime/p507/session.ts";
 
 interface ViewerPageProps {
-  roomSlug: string;
+  room: RoomIdentity;
   search: string;
   onNavigate: (event: MouseEvent<HTMLAnchorElement>, href: string) => void;
 }
@@ -103,7 +106,8 @@ const MAPPING_BADGE_INFO: Record<
   unmapped: { label: "Chưa ánh xạ", className: "badge-neutral", testId: "unmapped-mapping-badge" },
 };
 
-export function ViewerPage({ roomSlug, search, onNavigate }: ViewerPageProps) {
+export function ViewerPage({ room, search, onNavigate }: ViewerPageProps) {
+  const roomSlug = room.slug;
   const { pushToast } = useToast();
   const params = useMemo(() => new URLSearchParams(search), [search]);
   const webglParam = params.get("webgl");
@@ -150,6 +154,29 @@ export function ViewerPage({ roomSlug, search, onNavigate }: ViewerPageProps) {
   const runtime = useP507Runtime({ onClearSelection: clearSelection });
   const twin = useP507DigitalTwin();
   const visitor = useVisitor();
+  const productVisitor = useProductVisitor(room);
+  const priorXR = useRef(runtime.xr.active);
+  const xrLifecycle = useRef<string | null>(null);
+  const sendProductEvent = useRef(productVisitor.record);
+  const sendSelectionEvents = useRef(productVisitor.recordMany);
+  useEffect(() => { sendProductEvent.current = productVisitor.record; }, [productVisitor.record]);
+  useEffect(() => { sendSelectionEvents.current = productVisitor.recordMany; }, [productVisitor.recordMany]);
+  useEffect(() => {
+    const previous = priorXR.current;
+    const current = runtime.xr.active;
+    if (previous === current) return;
+    priorXR.current = current;
+    const previousId = xrLifecycle.current;
+    if (previous && previousId) {
+      void sendProductEvent.current("xr_exit", { xr_mode: previous, xr_lifecycle_id: previousId });
+    }
+    xrLifecycle.current = current ? crypto.randomUUID() : null;
+    if (current && xrLifecycle.current) {
+      void sendProductEvent.current("xr_enter", {
+        xr_mode: current, xr_lifecycle_id: xrLifecycle.current,
+      });
+    }
+  }, [runtime.xr.active]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -228,8 +255,37 @@ export function ViewerPage({ roomSlug, search, onNavigate }: ViewerPageProps) {
     });
   }, [allEntries, objQuery, catFilter, statusFilter, twin.statesByLogicalId]);
 
+  const restoredRoomVisit = useRef<string | null>(null);
+  useEffect(() => {
+    const roomVisit = productVisitor.session?.room_visit;
+    const latest = productVisitor.session?.latest_interaction;
+    if (!roomVisit || roomVisit.room_slug !== roomSlug || !latest
+        || restoredRoomVisit.current === roomVisit.id || !twin.reconciledCatalog) return;
+    const logicalId = twin.reconciledCatalog.uuidToLogicalId.get(latest.object_id);
+    if (!logicalId) return;
+    restoredRoomVisit.current = roomVisit.id;
+    if (latest.event_type !== "info_close") setSelectedId((current) => current ?? logicalId);
+  }, [productVisitor.session, roomSlug, twin.reconciledCatalog]);
+
   const selectLogicalId = useCallback(
     (id: string | null, fromScene = false) => {
+      if (selectedId !== id) {
+        const events: ProductInteraction[] = [];
+        const inspectorVisible = showRightPane && rightTab === "info"
+          && (window.innerWidth > 900 || mobilePane === "inspector");
+        const oldId = allEntries.find((entry) => entry.logicalId === selectedId)?.catalogUuid;
+        const newId = allEntries.find((entry) => entry.logicalId === id)?.catalogUuid;
+        if (oldId && inspectorVisible) {
+          events.push({ event_type: "info_close", object_id: oldId });
+        }
+        if (newId) {
+          events.push({ event_type: "object_select", object_id: newId });
+          if (inspectorVisible || (fromScene && showRightPane && rightTab === "info")) {
+            events.push({ event_type: "info_open", object_id: newId });
+          }
+        }
+        if (events.length) void sendSelectionEvents.current(events);
+      }
       setSelectedId(id);
       const nextParams = new URLSearchParams(search);
       if (id) nextParams.set("obj", id);
@@ -240,7 +296,7 @@ export function ViewerPage({ roomSlug, search, onNavigate }: ViewerPageProps) {
         setMobilePane("inspector");
       }
     },
-    [roomSlug, search],
+    [allEntries, mobilePane, rightTab, roomSlug, search, selectedId, showRightPane],
   );
 
   const selectedEntry = allEntries.find((e) => e.logicalId === selectedId) ?? null;
@@ -254,6 +310,16 @@ export function ViewerPage({ roomSlug, search, onNavigate }: ViewerPageProps) {
 
   const selectedLogical = selectedEntry?.logicalId ?? null;
   const selectedLabel = selectedEntry?.label ?? null;
+
+  function changeRightTab(next: typeof rightTab) {
+    if (next === rightTab) return;
+    const object = selectedEntry?.catalogUuid;
+    if (object && showRightPane && (window.innerWidth > 900 || mobilePane === "inspector")) {
+      if (rightTab === "info") void sendProductEvent.current("info_close", { object_id: object });
+      if (next === "info") void sendProductEvent.current("info_open", { object_id: object });
+    }
+    setRightTab(next);
+  }
 
   useEffect(() => {
     if (!selectedLogical || !selectedLabel) return;
@@ -364,7 +430,13 @@ export function ViewerPage({ roomSlug, search, onNavigate }: ViewerPageProps) {
             type="button"
             className="btn btn-ghost btn-sm desktop-only-btn"
             aria-pressed={!showRightPane}
-            onClick={() => setShowRightPane((v) => !v)}
+            onClick={() => {
+              const object = selectedEntry?.catalogUuid;
+              if (object && rightTab === "info") {
+                void sendProductEvent.current(showRightPane ? "info_close" : "info_open", { object_id: object });
+              }
+              setShowRightPane((v) => !v);
+            }}
           >
             {showRightPane ? <PanelRightClose size={15} aria-hidden="true" /> : <PanelRightOpen size={15} aria-hidden="true" />}
             <span>{showRightPane ? "Ẩn thông tin" : "Hiện thông tin"}</span>
@@ -866,7 +938,7 @@ export function ViewerPage({ roomSlug, search, onNavigate }: ViewerPageProps) {
               className="panel-tabs"
               role="tablist"
               aria-label="Chế độ bảng thông tin"
-              onKeyDown={(e) => handleTabListKeyDown(e, ["info", "session", "qa"] as const, rightTab, setRightTab)}
+              onKeyDown={(e) => handleTabListKeyDown(e, ["info", "session", "qa"] as const, rightTab, changeRightTab)}
             >
               <button
                 id="tab-btn-info"
@@ -876,7 +948,7 @@ export function ViewerPage({ roomSlug, search, onNavigate }: ViewerPageProps) {
                 tabIndex={rightTab === "info" ? 0 : -1}
                 aria-selected={rightTab === "info"}
                 aria-controls="tabpanel-info"
-                onClick={() => setRightTab("info")}
+                onClick={() => changeRightTab("info")}
               >
                 Thông tin
               </button>
@@ -888,7 +960,7 @@ export function ViewerPage({ roomSlug, search, onNavigate }: ViewerPageProps) {
                 tabIndex={rightTab === "session" ? 0 : -1}
                 aria-selected={rightTab === "session"}
                 aria-controls="tabpanel-session"
-                onClick={() => setRightTab("session")}
+                onClick={() => changeRightTab("session")}
               >
                 Phiên
               </button>
@@ -900,7 +972,7 @@ export function ViewerPage({ roomSlug, search, onNavigate }: ViewerPageProps) {
                 tabIndex={rightTab === "qa" ? 0 : -1}
                 aria-selected={rightTab === "qa"}
                 aria-controls="tabpanel-qa"
-                onClick={() => setRightTab("qa")}
+                onClick={() => changeRightTab("qa")}
               >
                 Hỏi &amp; Phản hồi
               </button>
@@ -1168,7 +1240,9 @@ export function ViewerPage({ roomSlug, search, onNavigate }: ViewerPageProps) {
                 </div>
               )}
 
-              {rightTab === "session" && (
+              {rightTab === "session" && (productVisitor.enabled ? (
+                <ProductVisitPanel visitor={productVisitor} />
+              ) : (
                 <VisitorSessionPanel
                   capabilities={visitorCaps}
                   viewedObjects={viewedObjects}
@@ -1178,15 +1252,21 @@ export function ViewerPage({ roomSlug, search, onNavigate }: ViewerPageProps) {
                   legacyMessage={visitor.message}
                   onRetryLegacy={() => visitor.actions?.retry()}
                 />
-              )}
+              ))}
 
-              {rightTab === "qa" && (
+              {rightTab === "qa" && (productVisitor.submissions.questions || productVisitor.submissions.feedback ? (
+                <ProductSubmissionsPanel
+                  enabled={productVisitor.submissions}
+                  room={room}
+                  object={selectedEntry?.catalogUuid ? { id: selectedEntry.catalogUuid, label: selectedEntry.label } : null}
+                />
+              ) : (
                 <VisitorFeedbackPanel
                   capabilities={visitorCaps}
                   selectedLogicalId={selectedEntry?.logicalId ?? null}
                   selectedLabel={selectedEntry?.label ?? null}
                 />
-              )}
+              ))}
             </div>
           </aside>
         )}

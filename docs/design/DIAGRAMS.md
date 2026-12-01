@@ -21,7 +21,7 @@ Biểu đồ đọc cùng [D03](../analysis/D03-USE-CASES.md), [D04](D04-SDD.md)
 | DIA-11 | Domain model | AS-IS | D03/D05 · identity, observation và phiên |
 | DIA-12 | Class diagram tương tác phòng | AS-IS | D04 · runtime/p507/navigation.ts và chairs.ts |
 | DIA-13 | Triển khai local và preview | AS-IS | D04/D09 · địa chỉ loopback |
-| DIA-14 | ERD vật lý | AS-IS | D05 · PostgreSQL 18 introspection, head 0007 |
+| DIA-14 | ERD vật lý tổng quan | AS-IS | D05 · PostgreSQL 18, head 0010 |
 | DIA-15 | Startup và readiness | AS-IS | D04/D06 · factory và status router |
 | DIA-16 | Room Package onboarding | AS-IS | D06 · registry và p507_cli |
 | DIA-17 | Vòng đời tải và xác minh GLB | AS-IS | D04 · load.ts và roomAsset.ts |
@@ -40,7 +40,9 @@ Biểu đồ đọc cùng [D03](../analysis/D03-USE-CASES.md), [D04](D04-SDD.md)
 | DIA-30 | Vòng đời đồng bộ | AS-IS | D04 · Digital Twin hook |
 | DIA-31 | Pipeline asset | AS-IS | D01/D04 · survey, Blender, registry và Viewer |
 | DIA-32 | Sitemap và layout Viewer | AS-IS | D07 · AppShell, Viewer và Admin |
-| DIA-33 | Visitor P507 và Feedback | TO-BE/BLOCKED | D02/D03 · FR-16 và FR-17 |
+| DIA-33 | Consent và capability Visitor | AS-IS local | D02/D03 · FR-16 và FR-17 |
+| DIA-34 | ERD Room Package và Visitor | AS-IS local | D05 · FK ghép, lượt ghé và event |
+| DIA-35 | ERD Questions và Feedback | AS-IS local | D05 · intent, nội dung và câu trả lời |
 
 ## DIA-01 · Context hệ thống
 
@@ -378,7 +380,7 @@ V -->|Bundle trong profile DEV| B
 
 ## DIA-14 · ERD vật lý
 
-AS-IS · ERD vật lý · D05 và PostgreSQL 18, Alembic head 0008. Vòng tròn biểu thị tùy chọn, vạch đơn biểu thị một, chân quạ biểu thị nhiều. Mỗi đường ghi cột FK. D05 mô tả khóa ghép, partial unique indexes và hành động khi xóa.
+AS-IS · ERD vật lý tổng quan · D05 và PostgreSQL 18, Alembic head 0010. Vòng tròn biểu thị tùy chọn, vạch đơn biểu thị một, chân quạ biểu thị nhiều. DIA-34 và DIA-35 phóng chi tiết các quan hệ mới.
 
 ```mermaid
 erDiagram
@@ -398,6 +400,11 @@ admin_accounts ||--o{ admin_sessions : account_id
 admin_accounts |o--o{ admin_audit : account_id
 visitor_sessions |o--o| visitor_start_attempts : session_id
 visitor_sessions ||--o{ visitor_events : session_id
+visitor_sessions ||--o{ visitor_room_visits : session_id
+room_package_revisions ||--o{ visitor_room_visits : revision
+submission_intents ||--o| visitor_questions : identity
+submission_intents ||--o| feedback_submissions : identity
+feedback_submissions ||--|{ feedback_answers : answers
 alembic_version {
   varchar version_num PK
 }
@@ -746,16 +753,99 @@ V --> Inspector[Danh sách, inspector hoặc drawer]
 Admin --> Login[Login hoặc tabs có quyền]
 ```
 
-## DIA-33 · Visitor P507 và Feedback
+## DIA-33 · Consent và capability Visitor
 
-TO-BE/BLOCKED · D02/D03 · FR-16 và FR-17.
+AS-IS · local/synthetic · D02/D03. Quyền thu thập thật xử lý qua Visitor Policy.
 
 ```mermaid
 flowchart TD
-A[Owner và AIRC chốt policy] --> B{Đã duyệt consent và quyền?}
-B -->|Chờ| C[Giữ session và feedback bị khóa]
-B -->|Đã duyệt| D[Thiết kế contract và phép thử riêng]
-D --> E[Kiểm proof, retention, deletion và export]
+A[Viewer có thể tham quan tự do] --> B{Backend bật capability local?}
+B -->|Tắt hoặc thiếu mapping| C[Giữ luồng chỉ tham quan]
+B -->|Bật| D{Khách chọn đồng thuận riêng}
+D -->|Ghi phiên| E[Intent và Room Visit]
+D -->|Câu hỏi| F[Intent và câu hỏi]
+D -->|Đánh giá| G[Intent và bảng điểm]
+```
+
+## DIA-34 · ERD Room Package và Visitor
+
+AS-IS · D05 · Partial unique giới hạn một revision active mỗi phòng/profile và một lượt ghé active mỗi phiên. Quan hệ Room Visit đến revision giữ Context lịch sử.
+
+```mermaid
+erDiagram
+direction TB
+rooms ||--o{ room_package_revisions : room_id
+room_package_revisions ||--o{ room_package_objects : "room_id + revision"
+objects ||--o{ room_package_objects : "object_id + room_id"
+room_package_revisions ||--o{ visitor_room_visits : "room_id + package_revision"
+visitor_sessions ||--o{ visitor_room_visits : "id + schema_version"
+visitor_sessions ||--o{ visitor_events : "id + schema_version"
+visitor_room_visits |o--o{ visitor_events : "id + session_id + room_id + revision"
+room_package_objects |o--o{ visitor_events : "room_id + revision + object_id"
+room_package_revisions {
+  uuid room_id PK,FK
+  varchar revision PK
+  varchar profile
+  boolean active
+}
+room_package_objects {
+  uuid room_id PK,FK
+  varchar revision PK,FK
+  uuid object_id PK,FK
+  varchar logical_id
+}
+visitor_room_visits {
+  uuid id PK
+  uuid session_id FK
+  uuid room_id FK
+  varchar package_revision FK
+  timestamp left_at
+}
+visitor_events {
+  uuid id PK
+  uuid session_id FK
+  uuid room_visit_id FK
+  int ordinal
+  int schema_version FK
+}
+```
+
+## DIA-35 · ERD Questions và Feedback
+
+AS-IS · D05 · Intent dùng kind để phân biệt entity. Một Feedback hợp lệ có đúng một answer hài lòng chung, được PostgreSQL kiểm lúc commit.
+
+```mermaid
+erDiagram
+direction TB
+submission_intents ||--o| visitor_questions : "id + kind"
+submission_intents ||--o| feedback_submissions : "id + kind"
+room_package_revisions |o--o{ visitor_questions : "room_id + revision"
+room_package_objects |o--o{ visitor_questions : "room_id + revision + object_id"
+room_package_revisions |o--o{ feedback_submissions : "room_id + revision"
+admin_accounts |o--o{ visitor_questions : operator_id
+feedback_submissions ||--|{ feedback_answers : feedback_id
+submission_intents {
+  uuid id PK
+  varchar kind
+  timestamp deleted_at
+}
+visitor_questions {
+  uuid id PK,FK
+  uuid room_id FK
+  uuid object_id FK
+  varchar status
+  bigint revision
+}
+feedback_submissions {
+  uuid id PK,FK
+  uuid room_id FK
+  varchar questionnaire_version
+}
+feedback_answers {
+  uuid feedback_id PK,FK
+  varchar criterion PK
+  smallint rating
+}
 ```
 
 ## Xuất cho luận văn

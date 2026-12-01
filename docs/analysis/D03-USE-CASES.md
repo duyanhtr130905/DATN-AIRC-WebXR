@@ -25,8 +25,8 @@ DIA-03–06 trình bày phạm vi và association theo từng vai trò. Bảng s
 | UC-13 | Ghi phiên synthetic · khách fixture / API | Đồng ý từ fixture M4 đã bật | Tạo intent → tạo phiên → xác nhận server event → lưu resume view | Retry cùng intent không sinh phiên thứ hai. Tắt gate thì phiên không tạo. FR-13. |
 | UC-14 | Khôi phục phiên · khách fixture / storage, API | Reload khi có định danh phiên và proof | Đọc bản local, xác nhận GET, ghép queue chưa ACK | Proof hết hiệu lực hoặc storage thất bại có nhánh lỗi, dữ liệu chưa ACK được xử lý theo UI hiện hành. FR-14. |
 | UC-15 | Đồng bộ offline · khách fixture / API | Có phiên và mất/kết nối lại mạng | Giữ event với ID ổn định, gửi lại batch, loại event ACK, gửi terminal | ACK thất lạc được retry; giữ thứ tự/ID và chỗ terminal sau 128 tác vụ chờ. FR-15. |
-| UC-16 | Ghi phiên P507 · khách / Admin | TO-BE, cần policy đã duyệt | Dự kiến cho opt-in rõ ràng rồi ghi các event được duyệt | Khi chưa có policy, nút tạo phiên khóa. Cần chốt revoke, TTL, retention và proof recovery. FR-16. |
-| UC-17 | Gửi câu hỏi/feedback · khách / Admin | TO-BE, cần quyền và contract | Dự kiến nhập, kiểm giới hạn, gửi và cho quyền review/xóa | Nút gửi khóa khi thiếu backend. Chưa quyết định dữ liệu free text và export. FR-17. |
+| UC-16 | Ghi phiên AIRC · khách | Local synthetic có gate | Opt-in tường minh, lưu lượt ghé và tương tác theo package revision | Proof hết hạn hoặc scope thay đổi thì dừng ghi. Policy dữ liệu thật còn chờ. FR-16. |
+| UC-17 | Gửi câu hỏi hoặc đánh giá · khách / Admin | Local synthetic có gate | Chọn ngữ cảnh và consent riêng, gửi qua intent rồi nhận biên nhận | Scope thật chờ chính sách. FR-17. |
 | UC-18 | Báo cáo/export · Admin / Visitor API | Có session synthetic, đã đăng nhập | Lọc ngày UTC, xem số liệu/chi tiết, xuất CSV hoặc JSON | Cửa sổ sai bị từ chối. Count và event IDs đối chiếu được với oracle. FR-18. |
 | UC-19 | Onboard và nghiệm thu room · maintainer / AIRC, registry | Bundle khóa hash, database disposable, quyền dữ liệu phù hợp | Xác minh package → apply migration → onboard 150 ID → đối chiếu Catalog → lập phép đo | Sai UUID/revision/hash hoặc mapping không hoàn chỉnh thì dừng. R5 local có thật, ≥3 phòng và protocol KPI chờ field. DR-01, NFR-03/04. |
 | UC-20 | Dừng hoặc xóa phiên M4 · khách fixture | Phiên đã được xác thực bằng proof | Kết thúc để giữ lịch sử hoặc xác nhận xóa để thu hồi proof | Thiếu ACK hiển thị đang chờ. Sau xóa, proof và queue của phiên mất hiệu lực. FR-19. |
@@ -230,29 +230,31 @@ Phạm vi các UC AS-IS là P507 local hoặc fixture M4 khi được nêu. D08 
 
 **Truy vết.** FR-15, DR-02 · TC-12, TC-10. AS-IS, xem mức bằng chứng tại D08.
 
-### UC-16 · Lưu phiên khách P507
+### UC-16 · Lưu phiên khách AIRC
 
-**Actor và trigger.** Khách; yêu cầu opt-in. **Điều kiện trước.** TO-BE, cần owner phê duyệt policy. **Hậu điều kiện thành công.** Đề xuất có phiên và mục đích lưu rõ ràng.
+**Actor và trigger.** Khách chọn bắt đầu ghi phiên. **Điều kiện trước.** Gate local/synthetic bật, Room Package đã active, mapping hợp lệ, browser có Web Locks và storage. **Hậu điều kiện thành công.** Một session có lần ghé đầu và proof HttpOnly.
 
 1. Giải thích mục đích và tùy chọn từ chối.
-2. Nhận đồng thuận riêng trước khi ghi.
-3. Áp allowlist và cung cấp dừng/revoke, phục hồi và xóa theo quyết định.
+2. Nhận đồng thuận riêng trước khi gửi intent và mở phiên.
+3. Ghi thao tác theo lượt ghé hiện hành. Khi chuyển phòng có thể resolve, flush hàng đợi trước transition.
+4. Reload khôi phục bằng proof. Khách có thể kết thúc hoặc xác nhận xóa phiên.
 
-**Nhánh thay thế, lỗi và ràng buộc.** 1. Từ chối vẫn tham quan; 3. Cần xác nhận proof, TTL, ownership, retention và dữ liệu báo cáo. Hiện panel bị khóa.
+**Nhánh thay thế, lỗi và ràng buộc.** Từ chối vẫn tham quan. Nếu timeout, retry cùng ID. Proof mất hoặc hết hạn thì dừng ghi và thông báo phạm vi xóa local. Các quyết định về dữ liệu thật và báo cáo sản phẩm cần quyền riêng.
 
-**Truy vết.** FR-16 · TC-13. TO-BE / PENDING APPROVAL.
+**Truy vết.** FR-16 · TC-13. Local/synthetic, xem giới hạn kiểm chứng ở D08.
 
 ### UC-17 · Gửi câu hỏi hoặc phản hồi
 
-**Actor và trigger.** Khách; mở panel hỗ trợ. **Điều kiện trước.** TO-BE, chờ policy và quyền xử lý. **Hậu điều kiện thành công.** Đề xuất phản hồi được ghi với phạm vi rõ.
+**Actor và trigger.** Khách mở panel hỗ trợ. **Điều kiện trước.** Capability local bật và context phòng hợp lệ. **Hậu điều kiện thành công.** Máy chủ xác nhận đúng lượt gửi sau commit.
 
-1. Giải thích dữ liệu sẽ được tiếp nhận.
-2. Nhập nội dung trong giới hạn đã phê duyệt.
-3. Gửi và nhận trạng thái; role được cấp quyền thực hiện review/xóa.
+1. Chọn câu hỏi hoặc đánh giá, đối chiếu phạm vi đã điền sẵn và đồng thuận riêng.
+2. Nhập câu hỏi plain text, hoặc chấm điểm hài lòng và các mục tùy chọn.
+3. Gửi qua intent và giữ nguyên ID khi thử lại. Xóa bằng proof giới hạn theo lượt gửi.
+4. Operator đọc dữ liệu. Câu hỏi có thể chuyển trạng thái hoặc mở lại với expected revision.
 
-**Nhánh thay thế, lỗi và ràng buộc.** 2. Định danh, free text, moderation và export chờ quyết định; 3. Hiện panel bị khóa.
+**Nhánh thay thế, lỗi và ràng buộc.** Khách có thể gửi với tracking tắt. Proof hết hạn thì máy chủ từ chối xóa. Nếu status xung đột, Admin nạp bản mới và hiển thị lỗi.
 
-**Truy vết.** FR-17 · TC-13. TO-BE / PENDING APPROVAL.
+**Truy vết.** FR-17 · TC-13, môi trường local/synthetic.
 
 ### UC-18 · Đọc và xuất báo cáo
 

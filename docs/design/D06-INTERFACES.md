@@ -4,7 +4,7 @@
 
 ## AS-IS — REST
 
-OpenAPI được tạo từ factory với profile default và local demo bật Admin, Visitor fixture và Room Context. Report chỉ mount khi bật cả Admin và Visitor. Dấu — có thể là response rỗng hoặc OpenAPI không khai báo schema.
+OpenAPI được tạo từ factory với profile default, local demo M4 và local product synthetic. Các router sản phẩm có cờ độc lập, mặc định tắt. Report M4 mount khi bật cả Admin và Visitor fixture. Dấu — có thể là response rỗng hoặc OpenAPI không khai báo schema.
 
 | Method / path | Profile | Body và parameters | Responses |
 | --- | --- | --- | --- |
@@ -71,6 +71,28 @@ Bảng operation ở trên phản ánh hai OpenAPI sinh từ factory. Các nhóm
 | Visitor reporting/export | GET có ngày UTC dạng YYYY-MM-DD, page 1–1.000, limit 1–50. Kết quả gồm scope, sessions, events, rows, next_page. POST export dùng query format csv/json, CSRF, có giới hạn 200 sessions và 10.000 events. Khi vượt cap trả 413. |
 
 Synthetic event hợp lệ gồm `room_enter`, `object_select`, `info_open`, `info_close`, `session_end`. Server tự cấp `session_start`. Mẫu tương tác hợp lệ có `room_id: "demo-room-foundation"`, `event_type: "object_select"`, `object_id: "demo-object-cube"`, `schema_version: 1`, cùng UUID v4 mới và thời gian ISO có offset. Client giữ event khi network/ACK mất, gửi lại cùng ID. Nếu batch quá lớn, client chia nhỏ khi có thể. Xung đột giữa cùng ID và payload khác bị từ chối. Dừng gửi terminal và giữ lịch sử; xóa thu hồi proof và quyền phục hồi.
+
+### API sản phẩm local/synthetic
+
+| Operation | Đầu vào và điều kiện | Kết quả |
+| --- | --- | --- |
+| `POST /api/v1/visitor/product/sessions/intent` | UUID v4 attempt, scope consent `product_tracking_v1`, slug, package revision, manifest digest và proof khởi tạo 32 byte ngẫu nhiên. | Intent tạm và cookie HttpOnly, retry cùng proof/nội dung. |
+| `POST /api/v1/visitor/product/sessions` | Cùng identity/consent/context với intent và cookie hợp lệ. | 201 session v2, Room Visit đầu và cookie phiên 8 giờ. Bắt đầu và vào phòng được server ghi cùng transaction. |
+| `GET /api/v1/visitor/product/sessions/current` | Cookie phiên còn hạn. | Active/ended, room visit đã ghim, revision/digest và tương tác gần nhất. |
+| `POST /api/v1/visitor/product/sessions/{id}/room-visits` | Operation UUID, expected Room Visit, slug, revision và manifest digest của Viewer. | Atomically ghi room exit và enter. Retry trả lượt ghé đã commit của operation cùng trạng thái hiện hành. |
+| `POST /api/v1/visitor/product/sessions/{id}/events` | Tối đa 32 event/8 KiB, mỗi event có UUID, schema 2, type, Room Visit và ISO time. Object có Catalog UUID, XR có mode và lifecycle UUID. | ACK sau commit. 500 ordinal thường và một slot terminal. Không áp event từ lượt ghé cũ vào ngữ cảnh mới. |
+| `DELETE /api/v1/visitor/product/sessions/{id}` | Cookie phiên và scope đúng. | Xóa session, lượt ghé và event. Intent đã tiêu thụ giữ identity tối thiểu chống replay. |
+| `POST /api/v1/submissions/{kind}/{id}/intent` | `kind` questions/feedback, UUID v4 và hai proof ngẫu nhiên độc lập. | Cookie gửi 15 phút và cookie xóa 24 giờ ghim đường dẫn. Quota 24 intent mới/5 phút, tối đa 60 quyền xóa còn hạn trên database. |
+| `POST /api/v1/submissions/{kind}/{id}` | Cookie gửi và consent tương ứng. Question có target AIRC/phòng/đối tượng và message 1–1.000 ký tự. Feedback có target AIRC/phòng, questionnaire `airc-experience-v1` và rating 1–5. | 201 chỉ sau commit, retry nội dung chuẩn hóa trả cùng lượt gửi. Question chấp nhận plain text. Feedback phân biệt bỏ qua và XR không áp dụng. |
+| `DELETE /api/v1/submissions/{kind}/{id}` | Proof xóa giới hạn đúng kind/ID. | Xóa nội dung. Retry nhận biên nhận xóa trong hạn proof. |
+| `GET /api/v1/admin/submissions/questions`, `/feedback`, hoặc mỗi route kèm `/{id}` | Operator. List có limit/offset, room và cặp ngày UTC tùy chọn. Questions thêm status. | Danh sách phân trang và chi tiết. |
+| `PATCH /api/v1/admin/submissions/questions/{id}/status` | Operator, origin/CSRF, status và expected_revision. | Đổi trạng thái và audit. 409 khi xung đột. Resolved ghi đã xử lý nội bộ. |
+| `GET /api/v1/admin/product-reports/sessions`, `/sessions/{id}`, `/analytics` | Operator, start inclusive và until exclusive UTC, tối đa 31 ngày, room UUID tùy chọn. Sessions list thêm filter status và phân trang. | Summary, chi tiết lượt ghé/event, metrics Questions/Feedback. |
+| `POST /api/v1/admin/product-reports/export` | Cờ xuất riêng, operator và CSRF. Query format csv/json và detail tùy chọn, giữ filter ngày/phòng. | Mặc định tổng hợp. Chi tiết tối đa 200 phiên/10.000 event, cùng audit. |
+
+Visitor product yêu cầu `X-AIRC-Visitor: 1`. Mặc định một database demo nhận tối đa 120 intent mới trong 5 phút, retry cùng ID vẫn qua kiểm proof. Questions/Feedback yêu cầu `X-AIRC-Submission: 1`. Ghi và xóa đều kiểm explicit origin/cookie scope ở backend. Room Context xác minh package active và Catalog. `/api/ready` trong product profile trả `schema: migration_mismatch` khi PostgreSQL kết nối được nhưng revision chưa khớp.
+
+Analytics chọn Room Visit theo thời điểm vào do server ghi trong khoảng UTC. Lọc phòng áp vào lượt ghé và các event của lượt đó. Tổng AIRC đếm distinct session. `info_open` đếm lượt và phiên riêng. Duration lấy session đã kết thúc hợp lệ. Feedback trung bình chỉ dùng rating đã chấm. Báo cáo chi tiết loại nội dung câu hỏi và credential, với CSV bảo vệ công thức ở các cột chuỗi.
 
 ### Mẫu gọi và phản hồi theo operation
 

@@ -2,7 +2,7 @@
 
 **Ứng viên P507 R5 Compact · IN_REVIEW.** Draft PR #35 là ứng viên bàn giao kỹ thuật. Bản rà soát độc lập tại review base còn yêu cầu chỉnh hồ sơ. Lượt hoàn thiện đã xác nhận 92/92 PostgreSQL Windows trên review base và bổ sung hồ sơ D01–D09. [Checkpoint, phạm vi bằng chứng và nguồn xuất bản](evidence/RESTRUCTURE.md#checkpoint-và-nguồn-xuất-bản) · [Draft PR #35](https://github.com/duyanhtr130905/DATN-AIRC-WebXR/pull/35).
 
-**Hoàn thiện AIRC local/synthetic · IN_PROGRESS.** Nhánh `feat/airc-product-completion` kế thừa exact HEAD `f5528c7` của Draft PR #35. Phần đầu triển khai lifecycle Room Package, projection migration 0008 và Room Context local. Routing chọn adapter theo slug, với P507 là adapter duy nhất của build. Còn phải kiểm vòng đời của phòng thứ hai ở Viewer và triển khai Visitor sản phẩm, Questions, Feedback, Analytics, Reports cùng evidence tích hợp. [D04](design/D04-SDD.md) · [D08](testing/D08-TEST-RTM.md) · [D09](deployment/D09-OPERATIONS.md).
+**Hoàn thiện AIRC local/synthetic · IN_PROGRESS.** Nhánh `feat/airc-product-completion` kế thừa exact HEAD `f5528c7` của Draft PR #35. Migration 0008–0010 bổ sung lifecycle Room Package, Visitor v2, Questions và Feedback. Product preview có consent độc lập và màn hình operator để xử lý câu hỏi, xem phiên, phân tích và xuất báo cáo. Oracle local đối chiếu 50 phiên, 100 Room Visit và 1.000 client event ID. Fixture thứ hai kiểm ở API/DB. P507 hiện là adapter duy nhất có trong build Viewer. [D04](design/D04-SDD.md) · [D08](testing/D08-TEST-RTM.md) · [D09](deployment/D09-OPERATIONS.md).
 
 | Milestone | Trạng thái và điều kiện còn lại |
 | --- | --- |

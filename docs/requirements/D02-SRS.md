@@ -29,9 +29,9 @@ FR mô tả hành vi, DR mô tả dữ liệu và NFR mô tả điều kiện ch
 | FR-13 | Tạo phiên synthetic sau opt-in rõ ràng, mỗi lần bắt đầu logic có một server session_start; proof gắn vào phiên. | M4 scope | Khách demo · cao | APPROVED | IMPLEMENTED | TECHNICALLY VERIFIED | UC-13 · TC-12 |
 | FR-14 | Khôi phục phiên synthetic khi reload hợp lệ; xử lý proof mất hoặc bị thu hồi và storage lỗi. | M4 scope | Khách demo · cao | APPROVED | IMPLEMENTED | TECHNICALLY VERIFIED | UC-14 · TC-12 |
 | FR-15 | Lưu offline theo client event ID; chỉ xóa event ACK hợp lệ, retry không trùng, vẫn kết thúc được sau 128 interaction chờ. | M4, PR #32 | Khách demo · cao | APPROVED | IMPLEMENTED | TECHNICALLY VERIFIED | UC-15 · TC-12 |
-| FR-16 | Lưu phiên sản phẩm P507 cần consent, event allowlist, proof recovery, TTL và quyền dữ liệu được chốt. | Visitor policy dự thảo | Khách · cao | PENDING APPROVAL | NOT IMPLEMENTED | BLOCKED | UC-16 · TC-13 |
-| FR-17 | Câu hỏi/feedback cần quy định free text, đọc/ghi/xóa, chống lạm dụng và export. | Visitor policy dự thảo | Khách/Admin · chờ duyệt | PENDING APPROVAL | NOT IMPLEMENTED | BLOCKED | UC-17 · TC-13 |
-| FR-18 | Operator xem báo cáo synthetic theo cửa sổ UTC, đối chiếu chi tiết và export CSV/JSON với count có thể tính lại. | M4 scope | Admin · cao | APPROVED | IMPLEMENTED | TECHNICALLY VERIFIED | UC-18 · TC-14 |
+| FR-16 | Với consent riêng, lưu một phiên AIRC gồm các lượt ghé ghim Room Package. Khôi phục bằng proof còn hạn và đối chiếu event theo allowlist. | Phạm vi triển khai local/synthetic, Visitor policy | Khách · cao | APPROVED LOCAL | IMPLEMENTED LOCAL | PARTIAL | UC-16 · TC-13 |
+| FR-17 | Gửi câu hỏi plain text và đánh giá theo questionnaire, với consent độc lập và quyền xóa theo lượt gửi. Operator xử lý câu hỏi qua CAS có audit. | Phạm vi triển khai local/synthetic, Visitor policy | Khách/Admin · cao | APPROVED LOCAL | IMPLEMENTED LOCAL | PARTIAL | UC-17 · TC-13 |
+| FR-18 | Operator xem báo cáo synthetic theo UTC và phòng, đối chiếu analytics/chi tiết và xuất CSV/JSON với quyền riêng. | M4 và phạm vi sản phẩm local | Admin · cao | APPROVED LOCAL | IMPLEMENTED | TECHNICALLY VERIFIED LOCAL | UC-18 · TC-14 |
 | DR-01 | Xác minh package trước onboarding; 150 UUID bố trí, giữ 121 + 29 UUID, 2 UNPLACED ngoài tập và tái chạy không mất dữ liệu. | R5, M6 tooling | Bảo trì · cao | APPROVED | IMPLEMENTED | TECHNICALLY VERIFIED | UC-19 · TC-15 |
 | NFR-01 | Dùng keyboard/focus rõ, trạng thái screen-reader, responsive, điều khiển có nhãn; kiểm thủ công các node axe incomplete. | UI ADR, source | Khách/Admin · cao | PROPOSED | PARTIAL | PARTIAL | UC-01 · TC-16 |
 | NFR-02 | Chỉ phục vụ local demo từ loopback, xác minh asset bằng hash, cô lập credentials/private data và gate Visitor. | ADR, R5 | Bảo trì · cao | APPROVED | IMPLEMENTED | TECHNICALLY VERIFIED | UC-08 · TC-08 |
@@ -60,7 +60,7 @@ FR-20 theo dấu quyền công bố giới hạn của maintainer. Trước côn
 - Khách dùng browser desktop/mobile. WebXR phụ thuộc WebGL, capability, secure context, quyền và user activation. Thiết bị và protocol nghiệm thu tham chiếu MT2.
 - Backend cung cấp REST Catalog/State, public WS và các giao diện local có gate. Admin xác thực lại khi session hết hạn; quyền đọc báo cáo dựa trên phiên operator, quyền xuất yêu cầu thêm CSRF. D06 ghi luồng và giới hạn.
 - Dữ liệu lưu tại PostgreSQL theo D05. Asset/manifest được xác minh trước tải. Các cổng bảo mật giữ phân loại provenance và visibility ở mọi lớp.
-- Kết quả đề xuất FR-16/17 cần xác nhận owner/AIRC về mục đích, consent/revoke, role, TTL, retention, xóa, export và điều kiện phục hồi. Khi còn chờ, Viewer giữ panel thông báo trạng thái gate.
+- FR-16 local/synthetic có cờ mặc định tắt và yêu cầu consent riêng. Ghi phiên hoặc phản hồi của khách thực tế cần xác nhận owner/AIRC về mục đích, consent/revoke, role, TTL, retention, xóa, export và điều kiện phục hồi.
 
 ## Quản lý thay đổi
 

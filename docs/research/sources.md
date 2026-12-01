@@ -64,6 +64,12 @@ PostgreSQL dùng FK ghép không nullable để ràng buộc Object theo đúng 
 
 Đăng ký so sánh digest nội dung ở cùng identity/revision và từ chối digest khác. Room Package áp dụng pattern nhận diện retry của Stripe và giữ projection lịch sử trong PostgreSQL. [Stripe idempotent requests](https://docs.stripe.com/api/idempotent_requests).
 
+- Visitor lấy pattern phân biệt visit và hành động từ Matomo. Ứng dụng giữ vòng đời theo consent, kết thúc hoặc proof hết hạn sau 8 giờ. Thời gian bất hoạt của công cụ tham khảo chỉ hữu ích cho phân tích. [Matomo visit semantics](https://matomo.org/faq/general/faq_36/).
+- Client dùng Web Locks cho vùng chia sẻ browser storage theo origin. Pending ID vẫn được server đối chiếu canonical payload và ACK sau commit. [MDN Web Locks](https://developer.mozilla.org/en-US/docs/Web/API/Web_Locks_API) · [Stripe error handling](https://docs.stripe.com/error-low-level).
+- Feedback lấy điểm hài lòng chung làm chỉ số trải nghiệm, giữ số mẫu riêng. Questions dùng lifecycle nội bộ open/reviewed/resolved và mở lại theo version. [GOV.UK measuring user satisfaction](https://www.gov.uk/service-manual/measuring-success/measuring-user-satisfaction) · [Zendesk ticket lifecycle](https://support.zendesk.com/hc/en-us/articles/8263915942938-About-the-ticket-lifecycle-and-ticket-statuses).
+- Cô lập quyền theo tài nguyên và operation, dùng scoped HttpOnly cookie, kiểm origin, giới hạn body và số intent. Phạm vi áp dụng là loopback synthetic. [OWASP API Security](https://api-security.owasp.org/editions/2023/en/0x11-t10/) · [Session Management](https://cheatsheetseries.owasp.org/cheatsheets/Session_Management_Cheat_Sheet.html) · [CSRF](https://cheatsheetseries.owasp.org/cheatsheets/Cross-Site_Request_Forgery_Prevention_Cheat_Sheet.html).
+- Quy trình backup/restore đánh giá lại identity và schema trên database đích độc lập, theo bộ công cụ PostgreSQL hoặc snapshot logic local. [PostgreSQL 18 backup](https://www.postgresql.org/docs/18/backup-dump.html).
+
 ## Phương pháp hoàn thiện D01–D09 · 01/12/2026
 
 | Tài liệu/biểu đồ | Nguồn phương pháp | Nguyên tắc | Phạm vi áp dụng | Giới hạn nguồn |
