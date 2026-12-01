@@ -58,6 +58,12 @@ Chênh lệch npm stable/source main/release page được giữ nguyên và gi�
 
 Các nhận định so sánh maintainability/UX là PROPOSED từ mã đã triển khai và các thử nghiệm có giới hạn tại docs/11. License MIT của XR/Havok đã đọc ở package đã cài thay vì chỉ tin npm label. Không có API/dữ liệu/ảnh AIRC được truy cập. Không cài công cụ toàn hệ thống; formatter 3.6.2 chỉ dùng qua npm exec cache local, không là runtime dependency.
 
+## Room Package · 01/12/2026
+
+PostgreSQL dùng FK ghép không nullable để ràng buộc Object theo đúng Room và partial UNIQUE để giới hạn revision active theo profile. Registry xác minh descriptor, asset và mapping trước khi ghi. [PostgreSQL 18 constraints](https://www.postgresql.org/docs/18/ddl-constraints.html) · [Partial indexes](https://www.postgresql.org/docs/18/indexes-partial.html).
+
+Đăng ký so sánh digest nội dung ở cùng identity/revision và từ chối digest khác. Room Package áp dụng pattern nhận diện retry của Stripe và giữ projection lịch sử trong PostgreSQL. [Stripe idempotent requests](https://docs.stripe.com/api/idempotent_requests).
+
 ## Phương pháp hoàn thiện D01–D09 · 01/12/2026
 
 | Tài liệu/biểu đồ | Nguồn phương pháp | Nguyên tắc | Phạm vi áp dụng | Giới hạn nguồn |

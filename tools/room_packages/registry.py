@@ -2,6 +2,7 @@
 
 import argparse
 from collections import Counter
+from copy import deepcopy
 import hashlib
 import json
 import math
@@ -44,6 +45,11 @@ def label(value):
     return isinstance(value, str) and bool(re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_.-]{0,95}", value))
 
 
+def descriptor_digest(package):
+    canonical = json.dumps(package, sort_keys=True, separators=(",", ":"), allow_nan=False)
+    return hashlib.sha256(canonical.encode("utf-8")).hexdigest()
+
+
 def asset(directory, descriptor):
     name = descriptor["file"]
     require(label(name), "Asset must be a local filename")
@@ -71,6 +77,15 @@ def validate(package, directory):
     room = package["room"]
     uuid(room["id"])
     require(label(room["code"]) and label(package["revision"]), "Invalid room code or revision")
+    require(label(package["asset_revision"]), "Invalid asset revision")
+    if routing := package.get("routing"):
+        require(set(routing) == {"slug", "catalog_code", "profile"}
+                and isinstance(routing["slug"], str)
+                and re.fullmatch(r"[a-z0-9][a-z0-9-]{0,63}", routing["slug"])
+                and label(routing["catalog_code"]) and len(routing["catalog_code"]) <= 64
+                and routing["profile"] in {"local-synthetic", "test-fixture"}, "Invalid room routing")
+    else:
+        require("routing" not in package, "Invalid room routing")
     require(all(isinstance(room[k], str) and room[k].strip() for k in ("name", "function")), "Missing room description")
     require(package["origin"] == "floor_corner", "Unsupported origin")
     require(isinstance(package["conditions"], list) and all(isinstance(c, str) and c.strip() for c in package["conditions"]), "Invalid pending conditions")
@@ -140,14 +155,22 @@ def validate(package, directory):
 
 class Registry:
     def __init__(self):
-        self.packages = {}
+        self._packages = {}
+
+    @property
+    def packages(self):
+        return deepcopy(self._packages)
 
     def register(self, package, directory):
+        package = deepcopy(package)
         validate(package, directory)
         room = package["room"]
         key = (room["id"], package["revision"])
-        require(key not in self.packages, "Duplicate room revision")
-        for other in self.packages.values():
+        if key in self._packages:
+            require(descriptor_digest(self._packages[key]) == descriptor_digest(package),
+                    "Conflicting room revision")
+            return deepcopy(self._packages[key])
+        for other in self._packages.values():
             old = other["room"]
             shared = set(package["catalog"].values()) & set(other["catalog"].values())
             require(room["id"] not in other["catalog"].values()
@@ -159,7 +182,16 @@ class Registry:
                     require(value not in shared or other["catalog"].get(ident) == value, "Object UUID reassigned")
             else:
                 require(room["code"].casefold() != old["code"].casefold() and not shared, "Cross-room identity collision")
-        self.packages[key] = package
+            routing, old_routing = package.get("routing"), other.get("routing")
+            if routing and old_routing:
+                if room["id"] == old["id"]:
+                    require(routing == old_routing, "Room routing drift")
+                elif routing["profile"] == old_routing["profile"]:
+                    require(routing["slug"] != old_routing["slug"]
+                            and routing["catalog_code"].casefold() != old_routing["catalog_code"].casefold(),
+                            "Cross-room routing collision")
+        self._packages[key] = package
+        return deepcopy(package)
 
 
 def main():

@@ -194,6 +194,7 @@ function startApi() {
         ADMIN_ENABLED: "1",
         ADMIN_ORIGIN: origin,
         VISITOR_SYNTHETIC_ENABLED: "1",
+        ROOM_PACKAGES_LOCAL_ENABLED: "1",
         CORS_ORIGINS: origin,
       },
     },
@@ -392,7 +393,11 @@ db.close()
     await twinPage.getByTestId("invalid-mapping-badge").waitFor();
     assert.equal(await twinPage.getByTestId("inspector-mapping-badge").count(), 0);
 
-    // Now onboard full 150-ID R5 bundle via p507_cli -> Viewer verifies 150/150 and connects WS!
+    const roomContextUrl = `${origin}/api/v1/room-contexts/${pkg.routing.slug}`;
+    const beforeActivation = await fetch(roomContextUrl);
+    assert.equal(beforeActivation.status, 404);
+    assert.equal((await beforeActivation.json()).error.code, "ROOM_PACKAGE_UNAVAILABLE");
+    // Register and explicitly activate R5 before verifying the Viewer mapping.
     execFileSync(
       python,
       [
@@ -404,9 +409,22 @@ db.close()
         pkg.revision,
         "--onboard-bundle",
         r5Bundle,
+        "--package-action",
+        "activate",
       ],
       { cwd: apiDir, env: { ...baseEnv, DATABASE_URL: targetDbUrl }, stdio: "pipe" },
     );
+
+    const afterActivation = await fetch(roomContextUrl);
+    assert.equal(afterActivation.status, 200);
+    const roomContext = await afterActivation.json();
+    assert.equal(roomContext.room_id, pkg.room.id);
+    assert.equal(roomContext.package_revision, pkg.revision);
+    assert.equal(roomContext.manifest_digest, pkg.manifest.sha256);
+    assert.equal(roomContext.mapping, "ready");
+    assert.equal(roomContext.visitor_enabled, false);
+    assert.equal(roomContext.questions_enabled, false);
+    assert.equal(roomContext.feedback_enabled, false);
 
     await twinPage.getByTestId("twin-status-banner").getByRole("button", { name: "Thử đồng bộ lại" }).click();
     await twinPage.locator('[data-testid="sync-badge"][data-status="connected"]').waitFor({ timeout: 25000 });
@@ -414,7 +432,7 @@ db.close()
     await twinPage.locator("summary", { hasText: "Định danh kỹ thuật" }).click();
     assert.match(await twinPage.locator("main").innerText(), new RegExp(pkg.catalog["P507-COMPUTER-03"]));
     await twinPage.close();
-    return { unseededVerified: true, invalidR4Rejected: true, onboardedIds: 150 };
+    return { unseededVerified: true, invalidR4Rejected: true, onboardedIds: 150, roomContext };
   });
 
   const adminPage = await ctx.newPage();

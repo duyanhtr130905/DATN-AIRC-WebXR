@@ -1,6 +1,7 @@
 import p507Package from "../../../../../docs/m6/p507-r5-room-package.json" with { type: "json" };
 import r4Mapping from "../../app/p507-mapping.json" with { type: "json" };
 import r5Mapping from "../../app/p507-r5-mapping.json" with { type: "json" };
+import { p507RoomIdentity } from "../rooms/registry.ts";
 
 const p507Ids = Object.keys(p507Package.catalog);
 
@@ -15,11 +16,11 @@ export interface SpacePlaceholder {
   availabilityNote: string;
 }
 
-export const P507_ROOM_ID = p507Package.room.id;
-export const P507_ROOM_CODE = "DEMO-P507";
-export const P507_PACKAGE_CODE = p507Package.room.code;
-export const P507_PACKAGE_REVISION = p507Package.revision;
-export const P507_ASSET_REVISION = p507Package.asset_revision;
+export const P507_ROOM_ID = p507RoomIdentity.roomId;
+export const P507_ROOM_CODE = p507RoomIdentity.catalogCode;
+export const P507_PACKAGE_CODE = p507RoomIdentity.packageCode;
+export const P507_PACKAGE_REVISION = p507RoomIdentity.packageRevision;
+export const P507_ASSET_REVISION = p507RoomIdentity.assetRevision;
 export const P507_R5_DIMENSIONS_LABEL = "7,26 × 10,76 × 3,50 m";
 
 export const R4_EVIDENCE_REF = r4Mapping.evidence_ref;

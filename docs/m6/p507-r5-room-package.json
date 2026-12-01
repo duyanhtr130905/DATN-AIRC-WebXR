@@ -2,6 +2,11 @@
   "schema_version": 1,
   "revision": "p507-r5-synthetic-v1",
   "asset_revision": "R5",
+  "routing": {
+    "slug": "p507",
+    "catalog_code": "DEMO-P507",
+    "profile": "local-synthetic"
+  },
   "room": {
     "id": "01b1cf20-3833-5fd1-aa23-c0bbb7052e65",
     "code": "P507",

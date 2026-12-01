@@ -1,5 +1,7 @@
 # Roadmap 2.0 — DATN-AIRC-WebXR
 
+**01/12/2026 · Hoàn thiện sản phẩm local/synthetic IN_PROGRESS.** Phạm vi được giao mở rộng nền tảng Room Package và luồng Visitor → Admin. [PROJECT_STATUS](PROJECT_STATUS.md) ghi trạng thái nhánh triển khai và phần kiểm chứng còn thiếu. Tám milestone M0–M7 và tiêu chí nghiệm thu áp dụng theo roadmap đã duyệt.
+
 **01/12/2026 · Ứng viên hiện hành IN_REVIEW.** [PROJECT_STATUS](PROJECT_STATUS.md) và [chỉ mục checkpoint](evidence/RESTRUCTURE.md#checkpoint-và-nguồn-xuất-bản) ghi Draft PR #35, phạm vi kiểm chứng và blocker. Lượt hợp nhất áp dụng cho repository và tài liệu trong Roadmap 2.0 đã duyệt. M0–M7, DoD và KPI giữ nguyên. Nội dung AS-OF bên dưới có hiệu lực theo thời điểm được ghi.
 
 **30/11/2026 · Ứng viên P507 thống nhất IN_REVIEW.** Draft PR #35 hội tụ UI sản phẩm và baseline R5 của PR #38. Đánh giá độc lập trên SHA tích hợp là **PARTIAL / CORRECTION REQUIRED**. Lượt U1–U8 xử lý các điểm cần sửa theo [ma trận](closure/P507-UNIFIED-FINALIZATION.md). Các mốc và KPI áp dụng theo bảng Roadmap đã duyệt bên dưới.

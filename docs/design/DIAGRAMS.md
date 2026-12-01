@@ -378,12 +378,15 @@ V -->|Bundle trong profile DEV| B
 
 ## DIA-14 · ERD vật lý
 
-AS-IS · ERD vật lý · D05 và PostgreSQL 18, Alembic head 0007. Vòng tròn biểu thị tùy chọn, vạch đơn biểu thị một, chân quạ biểu thị nhiều. Mỗi đường ghi cột FK; xem D05 để đọc khóa ghép và hành động khi xóa. Bảng Alembic giữ revision.
+AS-IS · ERD vật lý · D05 và PostgreSQL 18, Alembic head 0008. Vòng tròn biểu thị tùy chọn, vạch đơn biểu thị một, chân quạ biểu thị nhiều. Mỗi đường ghi cột FK. D05 mô tả khóa ghép, partial unique indexes và hành động khi xóa.
 
 ```mermaid
 erDiagram
 direction LR
 rooms ||--o{ objects : room_id
+rooms ||--o{ room_package_revisions : room_id
+room_package_revisions ||--o{ room_package_objects : "room_id + revision"
+objects ||--o{ room_package_objects : "object_id + room_id"
 rooms ||--o| room_state_cursors : room_id
 rooms ||--o{ current_states : room_id
 rooms |o--o{ current_states : target_room_id
@@ -436,9 +439,10 @@ participant D as PostgreSQL
 M->>R: Verify descriptor và bundle
 R-->>M: Hash/identity hợp lệ
 M->>C: Onboard đúng DB và revision
-C->>R: Kiểm package và pinned lock
-C->>D: Xác nhận DB, transaction seed
+C->>D: Xác nhận DB, mở transaction và seed Catalog
+C->>R: Kiểm descriptor, bundle và pinned lock
 alt 150 ID khớp
+C->>D: Register projection và đổi lifecycle nếu operator yêu cầu
 D-->>C: Commit
 C-->>M: Receipt
 else Mismatch

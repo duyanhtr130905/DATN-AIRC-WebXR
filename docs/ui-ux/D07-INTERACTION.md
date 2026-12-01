@@ -8,7 +8,7 @@
 | --- | --- | --- |
 | / | AppShell, điều hướng và lối vào giới thiệu/duyệt không gian | Home product trên local product và DEV. Foundation mặc định có đường live riêng theo App. |
 | /spaces | Danh mục không gian, CTA P507 và hai vị trí chưa khảo sát | P507 truy cập được. Placeholder khóa và nêu lý do. |
-| /visit/p507 | Thanh trạng thái, viewport, danh sách tìm/chọn vật thể và inspector | Asset và Catalog có trạng thái riêng; giữ list khi cảnh hỏng. Inspector thể hiện provenance, age, dữ liệu lỗi/stale, session/QA bị khóa. |
+| /visit/:roomSlug | Thanh trạng thái, viewport, danh sách tìm/chọn vật thể và inspector | Bản local có một adapter đăng ký cho slug `p507`. Asset và Catalog có trạng thái riêng, giữ list khi cảnh hỏng. Inspector thể hiện provenance, age và dữ liệu lỗi/stale. Session/QA bị khóa. |
 | /admin | Login hoặc Admin shell với tổng quan, Catalog, state/history, phiên/báo cáo và Feedback | Forms có validation, xung đột giữ draft; reports synthetic có điều kiện, Feedback bị khóa. |
 | Route lạ | Hướng dẫn quay về Home hoặc Spaces | Phục hồi điều hướng bằng link chuẩn. |
 

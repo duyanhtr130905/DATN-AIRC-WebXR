@@ -4,20 +4,20 @@
 
 ## AS-IS — Mô hình và ownership
 
-Room chứa Object có identity ổn định. CurrentState biểu diễn giá trị theo chủ thể, loại và visibility. StateHistory lưu phiên bản. Outbox phát các thay đổi đã commit. AdminAccount/Session/Audit thuộc operator. VisitorSession, VisitorStartAttempt và VisitorEvent phục vụ fixture synthetic local. Room Package, GLB và manifest nằm ngoài schema PostgreSQL. [Models](../../apps/api/app/database) · [Alembic](../../apps/api/alembic/versions) · [ERD](DIAGRAMS.md).
+Room chứa Object có identity ổn định. CurrentState biểu diễn giá trị theo chủ thể, loại và visibility. StateHistory lưu phiên bản. Outbox phát các thay đổi đã commit. AdminAccount/Session/Audit thuộc operator. VisitorSession, VisitorStartAttempt và VisitorEvent phục vụ fixture synthetic local. Room Package lưu projection của identity, revision và mapping. Descriptor, GLB và manifest vẫn nằm trên filesystem. [Models](../../apps/api/app/database) · [Alembic](../../apps/api/alembic/versions) · [ERD](DIAGRAMS.md).
 
 ## Từ khái niệm đến lược đồ logic
 
 Room và Object là catalog identity. Đối tượng có một room; một room có thể chưa có đối tượng. Quan sát gồm chủ thể, loại, visibility, phiên bản, giá trị và provenance. State history theo khóa state và phiên bản. Outbox giữ sự kiện phát sinh cùng giao dịch public; bộ đếm cursor gắn với phòng. Operator account và session tách khỏi phiên khách synthetic. Session khách sở hữu event, còn intent là yêu cầu idempotency có thể chưa gắn phiên.
 
-DIA-14 biểu diễn 12 FK và bảng quản lý migration. Với `visitor_start_attempts.session_id`, nullable cho phép intent chưa gắn phiên, UNIQUE giới hạn mỗi phiên tối đa một attempt đang liên kết. FK dùng SET NULL khi xóa phiên; lịch sử tiêu thụ intent theo contract D06. FK ghép `(object_id, room_id)` bảo đảm đối tượng thuộc phòng; hai target trong `current_states` có thể null theo loại, với CHECK ràng buộc chọn đúng nhánh. Quan hệ PK/FK của cursor và admin_catalog là tối đa một theo khóa duy nhất.
+DIA-14 biểu diễn các FK và bảng quản lý migration. Với `visitor_start_attempts.session_id`, nullable cho phép intent chưa gắn phiên, UNIQUE giới hạn mỗi phiên tối đa một attempt đang liên kết. FK dùng SET NULL khi xóa phiên; lịch sử tiêu thụ intent theo contract D06. FK ghép `(object_id, room_id)` bảo đảm đối tượng thuộc phòng; hai target trong `current_states` có thể null theo loại, với CHECK ràng buộc chọn đúng nhánh. Quan hệ PK/FK của cursor và admin_catalog là tối đa một theo khóa duy nhất.
 
 ## Data dictionary vật lý
 
 Dữ liệu đọc sau upgrade head trên PostgreSQL 18 disposable. Dấu — trong cột mặc định biểu thị PostgreSQL không đặt server default. Service hoặc ORM có thể cung cấp giá trị. Đợt hoàn thiện đọc trực tiếp PostgreSQL 18 qua `format_type`, `pg_get_expr`, `pg_get_constraintdef`, `pg_get_indexdef` và `pg_get_triggerdef`. Evidence có bản metadata đầy đủ và chỉ chứa định nghĩa.
 
 
-**Alembic head** `0007_visitor_terminal_capacity`.
+**Alembic head** `0008_room_package_revisions`.
 
 ### alembic_version · Alembic
 
@@ -75,6 +75,32 @@ Dữ liệu đọc sau upgrade head trên PostgreSQL 18 disposable. Dấu — tr
 - CHECK `ck_objects_type` gồm `length(TRIM(BOTH FROM type)) > 0`.
 - CHECK `ck_objects_verified_evidence` gồm `source_kind::text <> 'real_verified'::text OR evidence_ref IS NOT NULL AND length(TRIM(BOTH FROM evidence_ref)) > 0`.
 - INDEX `ix_objects_room_source_id` theo `room_id, source_kind, id`.
+
+### room_package_revisions · Room Package
+
+| Cột | Kiểu | Nullable | Mặc định | Ý nghĩa |
+| --- | --- | --- | --- | --- |
+| `room_id` | `UUID` | Không | — | FK đến Catalog Room. |
+| `revision`, `asset_revision`, `package_code` | `VARCHAR(96)` | Không | — | Revision gói, revision asset và mã trong descriptor. |
+| `profile`, `route_slug` | `VARCHAR(16)`, `VARCHAR(64)` | Không | — | Profile resolve và slug. |
+| `manifest_digest`, `descriptor_digest`, `mapping_digest` | `VARCHAR(64)` | Không | — | SHA-256 manifest, descriptor và mapping chuẩn hóa. |
+| `active` | `BOOLEAN` | Không | `false` | Revision được chọn trong profile. |
+| `registered_at` | `TIMESTAMP WITH TIME ZONE` | Không | `now()` | Thời điểm đăng ký. |
+| `retired_at` | `TIMESTAMP WITH TIME ZONE` | Có | — | Thời điểm dừng dùng revision. |
+
+- PK `(room_id, revision)`. Partial UNIQUE theo `(profile, room_id)` và `(profile, route_slug)` cho hàng active.
+- CHECK giới hạn hai profile synthetic, SHA-256 dạng hex thường và cấm active sau retire.
+
+### room_package_objects · Room Package
+
+| Cột | Kiểu | Nullable | Mặc định | Ý nghĩa |
+| --- | --- | --- | --- | --- |
+| `room_id`, `object_id` | `UUID` | Không | — | Catalog Room và Object cùng phòng. |
+| `revision`, `logical_id` | `VARCHAR(96)` | Không | — | Revision gói và ID trong manifest. |
+
+- PK `(room_id, revision, object_id)`. UNIQUE `(room_id, revision, logical_id)`.
+- FK ghép `(room_id, revision)` đến revision. FK ghép `(object_id, room_id)` đến Catalog Object, có index phục vụ kiểm tra. Các khóa đều không nullable.
+- Registry giữ descriptor nguồn. Lifecycle chỉ cập nhật `active` và `retired_at`, giữ mapping cho mọi revision đã đăng ký.
 
 ### room_state_cursors · State
 
@@ -281,7 +307,7 @@ Dữ liệu đọc sau upgrade head trên PostgreSQL 18 disposable. Dấu — tr
 - FK ghép buộc object thuộc đúng phòng. Constraint khác phân biệt room-state với object-state. Audience phân tách scope, version history không trùng trên cùng state ID.
 - Service khóa mục tiêu/cursor, kiểm CAS, ghi current/history/outbox public cùng giao dịch. Private invalidation có cursor riêng. Replay kiểm lại visibility; outbox lease có retry và exhausted. Snapshot phục hồi gap.
 - Visitor khóa phiên khi ghi. Unique event ID và ordinal kiểm idempotency/thứ tự, start attempt giữ một phiên khi retry. Room/object của visitor event là chuỗi fixture không có FK đến Catalog. Admin audit target cũng không có FK mục tiêu.
-- Migration tuyến tính gồm 0001 Catalog, 0002 State/Realtime, 0003 Admin manual, 0004 Admin provenance, 0005 Visitor, 0006 start attempts, 0007 terminal capacity. Với database cần bảo toàn, chụp bản sao đúng quyền, thử restore riêng, xác minh Alembic revision và constraints trước dùng. [D09](../deployment/D09-OPERATIONS.md)
+- Migration tuyến tính gồm 0001 Catalog, 0002 State/Realtime, 0003 Admin manual, 0004 Admin provenance, 0005 Visitor, 0006 start attempts, 0007 terminal capacity và 0008 Room Package. 0008 chỉ áp dụng trên database disposable đã xác minh. [D09](../deployment/D09-OPERATIONS.md)
 
 Trigger `history_append_only` chạy trước DELETE hoặc UPDATE trên `state_history` và gọi `reject_history_mutation()`. Lịch sử được thêm cùng ghi state. Database catalog trích được một trigger user-defined; các trigger nội bộ do PostgreSQL triển khai khóa ngoại được loại khỏi kết quả đó.
 

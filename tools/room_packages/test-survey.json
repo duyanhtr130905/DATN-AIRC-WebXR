@@ -10,6 +10,7 @@
     },
     "revision": "test-v1",
     "asset_revision": "R1",
+    "routing": {"slug": "testroom", "catalog_code": "DEMO-TESTROOM", "profile": "test-fixture"},
     "origin": "floor_corner",
     "provenance": {
       "registration": "approved_local",

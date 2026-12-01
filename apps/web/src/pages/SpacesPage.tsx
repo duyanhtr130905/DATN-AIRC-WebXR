@@ -10,6 +10,7 @@ import {
 } from "../features/p507/catalogMetadata.ts";
 import { formatTimestampVi } from "../features/p507/timeFormat.ts";
 import { useSpacesSummary } from "../features/p507/useP507DigitalTwin.ts";
+import { p507RoomIdentity, roomHref } from "../features/rooms/registry.ts";
 
 interface SpacesPageProps {
   onNavigate: (event: MouseEvent<HTMLAnchorElement>, href: string) => void;
@@ -22,6 +23,7 @@ interface SpaceEntry {
   description: string;
   dimensionsLabel: string;
   available: boolean;
+  visitHref?: string;
   availabilityNote: string;
   objectCountLabel: string;
   updatedAtLabel: string;
@@ -60,6 +62,7 @@ export function SpacesPage({ onNavigate }: SpacesPageProps) {
         "Không gian prototype tương tác Web3D & WebXR theo chuẩn R5 Compact (7,26 × 10,76 × 3,50 m), 150 đối tượng bố trí và 34 ghế tương tác.",
       dimensionsLabel: P507_R5_DIMENSIONS_LABEL,
       available: true,
+      visitHref: roomHref(p507RoomIdentity.slug),
       availabilityNote: p507AvailabilityNote,
       objectCountLabel:
         summary.status === "ready" && summary.p507ObjectCount !== null
@@ -205,7 +208,7 @@ export function SpacesPage({ onNavigate }: SpacesPageProps) {
           </div>
         ) : (
           <div className="spaces-list">
-            {filteredRooms.map((room) => (
+            {filteredRooms.map(({ visitHref, ...room }) => (
               <article
                 key={room.id}
                 className="space-row"
@@ -253,13 +256,13 @@ export function SpacesPage({ onNavigate }: SpacesPageProps) {
                 </div>
 
                 <div className="space-actions">
-                  {room.available ? (
+                  {visitHref ? (
                     <a
-                      href="/visit/p507"
+                      href={visitHref}
                       className="btn btn-primary btn-lg"
-                      onClick={(e) => onNavigate(e, "/visit/p507")}
+                      onClick={(e) => onNavigate(e, visitHref)}
                     >
-                      <span>Mở không gian 3D P507</span>
+                      <span>Mở không gian 3D {room.code === P507_ROOM_CODE ? p507RoomIdentity.packageCode : room.code}</span>
                       <ArrowRight size={17} aria-hidden="true" />
                     </a>
                   ) : (

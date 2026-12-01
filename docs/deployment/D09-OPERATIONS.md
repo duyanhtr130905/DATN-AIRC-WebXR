@@ -35,6 +35,7 @@ $env:ADMIN_ORIGIN = 'http://127.0.0.1:5173'
 $env:CORS_ORIGINS = $env:ADMIN_ORIGIN
 $env:VISITOR_SYNTHETIC_ENABLED = 'true'
 $env:ADMIN_ENABLED = 'true'
+$env:ROOM_PACKAGES_LOCAL_ENABLED = 'true'
 $env:REALTIME_DISPATCHER_ENABLED = 'true'
 $demoPython = (Resolve-Path .local/api-venv/Scripts/python.exe).Path
 Set-Location apps/api
@@ -45,14 +46,14 @@ if ($LASTEXITCODE -ne 0) { throw 'Migration demo thất bại' }
 ## Onboarding và backend
 
 ```powershell
-& $demoPython -m app.modules.p507_cli --confirm-database $demoDb --authorize-synthetic p507-r5-synthetic-v1 --onboard-bundle $r5Bundle
+& $demoPython -m app.modules.p507_cli --confirm-database $demoDb --authorize-synthetic p507-r5-synthetic-v1 --onboard-bundle $r5Bundle --package-action activate
 if ($LASTEXITCODE) { throw 'R5 Catalog onboarding failed' }
 # Chạy bootstrap nếu trình diễn Admin, nhập mật khẩu tại prompt.
 & $demoPython -m app.modules.admin_bootstrap --confirm-database $demoDb --username demo_operator
 & $demoPython -m uvicorn app.main:create_app --factory --host 127.0.0.1 --port 8000 --no-proxy-headers
 ```
 
-Receipt nên ghi `matched: 150`. Với database demo cũ có 121 ID, xác minh database thuộc cụm demo và chạy lại onboarding với tên database hiện có. Transaction chỉ bổ sung ID còn thiếu và giữ UUID, state và history hiện có.
+Receipt sau commit ghi `matched: 150` và `package_active: true`. Với database demo cũ có 121 ID, áp dụng migration 0008 trên database disposable rồi chạy onboarding. Transaction bổ sung ID thiếu và ghi projection. Mặc định CLI chỉ register. Dùng `--package-action retire` cùng descriptor để rút revision khỏi Room Context và giữ lịch sử. Viewer cục bộ còn có thể mở bundle R5 đã cài qua adapter riêng.
 
 ## Frontend và readiness
 
@@ -65,6 +66,8 @@ npm.cmd run dev -- --port 5173 --strictPort
 ```
 
 Kiểm `http://127.0.0.1:8000/api/ready` và `http://127.0.0.1:5173/api/ready`. Web3D/XR có thể mở riêng với Vite và asset R5 đã xác minh. Catalog, state, Admin và báo cáo cần backend.
+
+Khi đã bật Room Context, kiểm `/api/v1/room-contexts/p507` qua proxy. HTTP 404 nghĩa là route chưa được bật hoặc phòng chưa có revision active. Với route đã bật, response `ROOM_PACKAGE_UNAVAILABLE` phân biệt trường hợp revision thiếu. HTTP 503 cho lỗi kết nối, database identity hoặc schema. Kết quả `mapping: unavailable` báo Catalog không còn khớp mapping đã đăng ký.
 
 ### Build sản phẩm dành cho máy demo
 

@@ -34,7 +34,7 @@ Kiến trúc Modular Monolith giữ các giao dịch giữa State, History và O
 
 | Thành phần sở hữu | Module và hành vi |
 | --- | --- |
-| Routing | `App.tsx` phân product/diagnostics, xử lý route và lazy page. `AppShell` cung cấp điều hướng, Viewer giữ pose riêng khi inspector đổi selection. |
+| Routing | `App.tsx` phân product/diagnostics và chọn adapter lazy theo slug của Room Package. Component Viewer mang key theo slug. Khi rời phòng, các effect hủy request, subscription và dispose scene theo lifecycle của adapter. |
 | Asset và render | `load.ts` và `roomAsset.ts` xác minh bundle. `stageShared.tsx` quản vòng đời và cleanup. `P507Stage.tsx` điều phối cảnh, input, context recovery và fallback. |
 | Điều hướng | `Navigation.move` nhận vị trí và delta, kiểm collider và biên. `intersectLogical` ánh xạ raycast vào logical ID. `ChairRoom.actions` kiểm thao tác theo chế độ và trạng thái, cập nhật collider cùng pose. |
 | XR runtime | `session.ts` quản mode và vòng đời. `Immersive.tsx` tiếp nhận controller, hit-test hoặc tabletop; `Desktop.tsx` giữ input Web3D. |
@@ -46,6 +46,8 @@ Căn cứ thiết kế được bảo toàn từ [kiến trúc lịch sử M0–
 ## Digital Twin và giao dịch
 
 Room Package khóa identity, revision, asset và Catalog mapping. Kiểm theo logical ID/UUID của 150 mục, lọc hai UNPLACED theo descriptor/manifest. API phân trang bằng cursor, duy trì public và private riêng. Giá trị lịch phòng, thiết bị và trưng bày được validate theo loại. Giá trị đã công bố có nguồn/thời điểm, version và freshness. Người vận hành nhập manual private, với expected version để tránh ghi đè. Quan sát synthetic đủ điều kiện đi qua CLI. Public mutation áp dụng current, history, cursor và outbox trong cùng transaction, dispatcher claim/retry và broker phát trên một process. Cursor thiếu/gap dẫn tới replay hoặc resync. Private Admin dùng cursor riêng. [State service](../../apps/api/app/modules/state/service.py) · [Dispatcher](../../apps/api/app/modules/realtime/dispatcher.py) · [D05](D05-DATABASE.md) · [D06](D06-INTERFACES.md).
+
+Registry xác minh descriptor và bundle. Onboarding lưu projection của revision và logical ID → Catalog UUID trong PostgreSQL. Đăng ký cùng revision và nội dung trả projection hiện có. Activate bỏ trạng thái active ở revision cũ và bật revision được chọn trong cùng transaction. Retire ngừng resolve revision qua Room Context và giữ mapping lịch sử. P507 dùng adapter runtime riêng. Fixture thử nghiệm dùng profile riêng và nằm ngoài build sản phẩm. [D05](D05-DATABASE.md) · [D06](D06-INTERFACES.md).
 
 ### Luồng Viewer và Admin
 

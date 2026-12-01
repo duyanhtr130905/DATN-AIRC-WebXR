@@ -19,8 +19,11 @@ class RegistryTests(unittest.TestCase):
         registry.register(self.package, BUNDLE)
         revised = {**self.package, "revision": "test-v2"}
         registry.register(revised, BUNDLE)
-        with self.assertRaisesRegex(ValueError, "Duplicate room revision"):
-            registry.register(revised, BUNDLE)
+        self.assertEqual(registry.register(revised, BUNDLE), revised)
+        with self.assertRaisesRegex(ValueError, "Conflicting room revision"):
+            registry.register({**revised, "conditions": ["changed"]}, BUNDLE)
+        revised["catalog"].clear()
+        self.assertTrue(registry.packages[(self.package["room"]["id"], "test-v2")]["catalog"])
         with self.assertRaisesRegex(ValueError, "Object UUID drift"):
             registry.register({**revised, "revision": "test-v3", "catalog": {
                 "TESTROOM-EQUIPMENT-01": "9cf518a7-9023-4fb2-a499-65cfd92630c9",

@@ -4,7 +4,7 @@
 
 ## AS-IS — REST
 
-OpenAPI được tạo từ factory hai lần, với profile default và local demo bật Admin/Visitor. Report chỉ mount khi bật cả hai. Bảng ghi Method, path và schema OpenAPI. Dấu — có thể là response rỗng hoặc OpenAPI không khai báo schema. Bản OpenAPI đầy đủ ở evidence.
+OpenAPI được tạo từ factory với profile default và local demo bật Admin, Visitor fixture và Room Context. Report chỉ mount khi bật cả Admin và Visitor. Dấu — có thể là response rỗng hoặc OpenAPI không khai báo schema.
 
 | Method / path | Profile | Body và parameters | Responses |
 | --- | --- | --- | --- |
@@ -24,6 +24,7 @@ OpenAPI được tạo từ factory hai lần, với profile default và local d
 | `GET /api/v1/objects/{object_id}/states` | default và local | —, object_id (path, string bắt buộc), limit (query, integer), cursor (query, string hoặc null) | 200 StatesPage, 404 ErrorEnvelope, 422 ErrorEnvelope, 503 ErrorEnvelope, 500 ErrorEnvelope |
 | `GET /api/v1/objects/{object_id}/states/{state_type}/history` | default và local | —, object_id (path, string bắt buộc), state_type (path, string bắt buộc), after_version (query, integer), limit (query, integer) | 200 HistoryPage, 404 ErrorEnvelope, 422 ErrorEnvelope, 503 ErrorEnvelope, 500 ErrorEnvelope |
 | `GET /api/v1/rooms` | default và local | —, limit (query, integer), cursor (query, string hoặc null) | 200 RoomsPage, 404 ErrorEnvelope, 422 ErrorEnvelope, 503 ErrorEnvelope, 500 ErrorEnvelope |
+| `GET /api/v1/room-contexts/{slug}` | local với `ROOM_PACKAGES_LOCAL_ENABLED=true` | slug (path, chữ thường, số và dấu gạch ngang) | 200 RoomContext, 403/404/422/500/503 ErrorEnvelope |
 | `GET /api/v1/rooms/{room_id}/objects` | default và local | —, room_id (path, string bắt buộc), limit (query, integer), cursor (query, string hoặc null) | 200 ObjectsPage, 404 ErrorEnvelope, 422 ErrorEnvelope, 503 ErrorEnvelope, 500 ErrorEnvelope |
 | `GET /api/v1/rooms/{room_id}/states` | default và local | —, room_id (path, string bắt buộc), limit (query, integer), cursor (query, string hoặc null) | 200 StatesPage, 404 ErrorEnvelope, 422 ErrorEnvelope, 503 ErrorEnvelope, 500 ErrorEnvelope |
 | `POST /api/v1/visitor/sessions` | local có gate | — | 201 — |
@@ -81,6 +82,7 @@ Các khóa dưới đây mô tả shape thành công theo DTO hoặc handler. UU
 | Readiness | `GET /api/ready` | 200 `status=ready,database=ready` và timestamp. DB unavailable/not_configured trả 503. |
 | Rooms list | `GET /api/v1/rooms?limit=25` | 200 danh sách `data` room, `meta.next_cursor`; trang rỗng đã kiểm tại runtime. |
 | Room objects | `GET /api/v1/rooms/{room_id}/objects?limit=25` | 200 `data` object trong room, cùng meta cursor. Room bị ẩn hoặc thiếu trả 404. |
+| Room Context | `GET /api/v1/room-contexts/p507` | 200 với UUID phòng, Catalog code, package code, slug, package/asset revision, manifest digest, provenance, trạng thái mapping và cờ capability. Cần revision active, DB disposable và guard loopback/origin. 404 nếu không có revision active trong profile sản phẩm. 503 nếu DB không khả dụng hoặc schema chưa có projection. Asset readiness do runtime kiểm qua URL và hash. |
 | Object detail | `GET /api/v1/objects/{object_id}` | 200 `data` là object đơn, meta schema 1 và cursor null. Record thiếu/hidden trả 404. |
 | Room states | `GET /api/v1/rooms/{room_id}/states?limit=25` | 200 `data` gồm state visibility public được scope theo room, meta cursor. |
 | Object states | `GET /api/v1/objects/{object_id}/states?limit=25` | 200 `data` gồm state public của đúng object, meta cursor. |
@@ -126,7 +128,7 @@ Room Package Registry/assemble kiểm descriptor và asset. P507 CLI onboard-bun
 
 Public server gắn `schema_version`, `type`, `message_id`, room và sequence hoặc watermark theo frame. Protocol 2 nhận `snapshot.start`, `snapshot.chunk`, `snapshot.end`, rồi `state.updated` và heartbeat. Snapshot phải đủ chunk và đúng watermark trước khi thay Replica. Message trùng hoặc không nối tiếp được xử lý theo reducer; gap hoặc backpressure gửi `resync.required` rồi đóng 1013. Origin hoặc client ghi lên stream read-only bị từ chối với 1008. Lỗi đọc dữ liệu có thể phát `STATE_UNAVAILABLE` rồi đóng 1011. Khi reconnect server dựng snapshot mới và chơi lại delta sau watermark. Stream Admin gửi `{"type":"admin.invalidate","sequence":…}` theo cursor đã commit và kiểm phiên khi lặp; client tải lại snapshot qua REST.
 
-CLI `p507_cli` nhận đúng một trong `--onboard-bundle`, `--seed-manifest`, `--observation`. Kiểm driver, host loopback, tên database xác nhận, danh tính server và `--authorize-synthetic`. Onboard kiểm descriptor, manifest, pinned lock và receipt 150 mapping. Observation JSON giới hạn 8.192 byte, validate source/time/target, so expected_version trong giao dịch. Trùng quan sát đúng phiên bản có thể nhận kết quả hiện hành. Conflict hoặc lỗi ghi rollback. Chỉ in receipt sau khi thoát giao dịch thành công. Dấu `published_at` là tiến trình outbox. Hành vi browser có phép kiểm riêng.
+CLI `p507_cli` nhận đúng một trong `--onboard-bundle`, `--seed-manifest`, `--observation`. Kiểm driver, host loopback, tên database xác nhận, danh tính server và `--authorize-synthetic`. Onboard kiểm descriptor, manifest, pinned lock và 150 mapping. `--package-action` chọn register (mặc định), activate hoặc retire. Receipt thêm `package_active` và `package_retired`. Observation JSON giới hạn 8.192 byte, validate source/time/target, so expected_version trong giao dịch. Trùng quan sát đúng phiên bản có thể nhận kết quả hiện hành. Conflict hoặc lỗi ghi rollback. Chỉ in receipt sau commit. Dấu `published_at` là tiến trình outbox.
 
 ### Đối chiếu
 

@@ -15,6 +15,7 @@ from app.modules.admin_catalog import stream_router
 from app.modules.catalog.router import router as catalog_router
 from app.modules.realtime.dispatcher import Broker, Dispatcher
 from app.modules.realtime.router import router as realtime_router
+from app.modules.room_packages import router as room_packages_router
 from app.modules.state.router import router as state_router
 from app.modules.status import router
 from app.modules.visitor import router as visitor_router
@@ -61,7 +62,10 @@ def create_app(
                     "code": error.detail
                     if isinstance(error.detail, str)
                     and error.detail
-                    in {"CATALOG_NOT_FOUND", "INVALID_CURSOR", "DATABASE_UNAVAILABLE"}
+                    in {
+                        "CATALOG_NOT_FOUND", "INVALID_CURSOR",
+                        "DATABASE_UNAVAILABLE", "ROOM_PACKAGE_UNAVAILABLE",
+                    }
                     else "HTTP_ERROR",
                     "message": "Yêu cầu không hợp lệ.",
                 }
@@ -83,6 +87,8 @@ def create_app(
             {"error": {"code": "INTERNAL_ERROR", "message": "Lỗi nội bộ."}}, status_code=500
         )
 
+    if config.room_packages_local_enabled:
+        application.include_router(room_packages_router)
     if config.admin_enabled:
         application.include_router(admin_auth_router)
         application.include_router(admin_catalog_router)

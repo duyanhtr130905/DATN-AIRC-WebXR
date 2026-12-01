@@ -3,7 +3,6 @@ import argparse
 import json
 import os
 from pathlib import Path
-import re
 import subprocess
 
 from fastapi.testclient import TestClient
@@ -11,6 +10,11 @@ from sqlalchemy import create_engine, text
 from sqlalchemy.engine import make_url
 
 from app.core.config import Settings
+from app.database.visitor_guard import (
+    database_identity,
+    disposable_visitor_database,
+    verified_local_server,
+)
 from app.main import create_app
 
 
@@ -30,13 +34,15 @@ def main():
         or url.host != "127.0.0.1"
         or url.query
         or url.database != args.database
-        or not re.fullmatch(r"airc_test_catalog_[a-f0-9]+", args.database)
+        or not disposable_visitor_database(args.database)
     ):
         parser.error("A confirmed disposable PostgreSQL loopback database is required")
     engine = create_engine(url, hide_parameters=True, connect_args={"connect_timeout": 3})
     try:
         with engine.connect() as connection:
-            assert connection.scalar(text("select current_database()")) == args.database
+            actual_name, host = database_identity(connection)
+            if actual_name != args.database or not verified_local_server(url, actual_name, host):
+                raise RuntimeError("Database identity mismatch")
             metadata = {
                 "source_commit": subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip(),
                 "server": connection.scalar(text("show server_version")),
@@ -80,6 +86,7 @@ def main():
     default = create_app(Settings(_env_file=None, admin_enabled=False, visitor_synthetic_enabled=False))
     local = create_app(Settings(
         _env_file=None, admin_enabled=True, visitor_synthetic_enabled=True,
+        room_packages_local_enabled=True,
         admin_origin="http://127.0.0.1:5173", realtime_dispatcher_enabled=False,
     ))
     with TestClient(default, base_url="http://127.0.0.1:8000") as client:

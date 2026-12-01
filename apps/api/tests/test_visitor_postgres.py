@@ -200,7 +200,7 @@ def test_migration_populated_0004_backup_restore_forward_only_and_guard():
 
         with database.engine.begin() as connection:
             config.attributes["connection"] = connection
-            command.upgrade(config, HEAD)
+            command.upgrade(config, "head")
             command.check(config)
             for name, original in snapshot.items():
                 actual = connection.execute(select(metadata.tables[name])).mappings()
@@ -261,7 +261,7 @@ def test_upgrade_retains_existing_0005_visits():
                     received_at=now,
                 )
             )
-            command.upgrade(config, HEAD)
+            command.upgrade(config, "head")
             command.check(config)
         with client_for(url) as client:
             client.cookies.set(COOKIE, proof, domain="127.0.0.1", path=PATH)
@@ -549,7 +549,7 @@ def test_migration_capacity_preserves_populated_0006_and_allows_legacy_close():
             for target in (database, restore):
                 with target.engine.begin() as connection:
                     config.attributes["connection"] = connection
-                    command.upgrade(config, HEAD)
+                    command.upgrade(config, "head")
                     command.check(config)
                     for table, rows in zip(tables, backup, strict=True):
                         actual = connection.execute(select(table)).mappings()

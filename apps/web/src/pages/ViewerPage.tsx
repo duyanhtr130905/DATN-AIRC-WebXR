@@ -65,9 +65,11 @@ import {
   XR_SUPPORT_LABELS,
 } from "../runtime/p507/P507Stage.tsx";
 import { labels as chairActionLabels } from "../runtime/p507/chairs.ts";
+import { roomHref } from "../features/rooms/registry.ts";
 import { modes as xrModes } from "../runtime/p507/session.ts";
 
 interface ViewerPageProps {
+  roomSlug: string;
   search: string;
   onNavigate: (event: MouseEvent<HTMLAnchorElement>, href: string) => void;
 }
@@ -101,7 +103,7 @@ const MAPPING_BADGE_INFO: Record<
   unmapped: { label: "Chưa ánh xạ", className: "badge-neutral", testId: "unmapped-mapping-badge" },
 };
 
-export function ViewerPage({ search, onNavigate }: ViewerPageProps) {
+export function ViewerPage({ roomSlug, search, onNavigate }: ViewerPageProps) {
   const { pushToast } = useToast();
   const params = useMemo(() => new URLSearchParams(search), [search]);
   const webglParam = params.get("webgl");
@@ -233,12 +235,12 @@ export function ViewerPage({ search, onNavigate }: ViewerPageProps) {
       if (id) nextParams.set("obj", id);
       else nextParams.delete("obj");
       const query = nextParams.toString();
-      navigateTo(`/visit/p507${query ? `?${query}` : ""}`, { replace: true });
+      navigateTo(`${roomHref(roomSlug)}${query ? `?${query}` : ""}`, { replace: true });
       if (fromScene && window.innerWidth <= 900) {
         setMobilePane("inspector");
       }
     },
-    [search],
+    [roomSlug, search],
   );
 
   const selectedEntry = allEntries.find((e) => e.logicalId === selectedId) ?? null;
@@ -667,9 +669,9 @@ export function ViewerPage({ search, onNavigate }: ViewerPageProps) {
                   </button>
                   {webglParam === "off" && (
                     <a
-                      href="/visit/p507"
+                      href={roomHref(roomSlug)}
                       className="btn btn-secondary btn-sm"
-                      onClick={(e) => onNavigate(e, "/visit/p507")}
+                      onClick={(e) => onNavigate(e, roomHref(roomSlug))}
                     >
                       Bật lại WebGL
                     </a>

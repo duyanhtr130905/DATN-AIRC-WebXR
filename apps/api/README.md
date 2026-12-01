@@ -25,6 +25,6 @@ Push-Location apps/api
 Pop-Location
 ```
 
-Không tự migrate/seed trong startup. Chuỗi Alembic giữ các revision 0001–0007 của baseline. Khi tích hợp scope local, giữ thông tin kết nối phía API. Dùng một Uvicorn process cho broker. Xem readiness và thủ tục dừng trong D09.
+Startup không chạy migration hay seed. Revision 0008 bổ sung projection Room Package và chỉ nhận database disposable `airc_test_catalog_<32 hex>` đã xác minh. Môi trường baseline được cấp quyền dùng `airc_foundation` hoặc `airc_visitor_local` dừng tại `0007_visitor_terminal_capacity`. Dùng một Uvicorn process cho broker. Xem readiness và thủ tục dừng trong D09.
 
 [Runbook lịch sử Catalog/State/vertical slice và ví dụ CLI](https://github.com/duyanhtr130905/DATN-AIRC-WebXR/blob/11d83a71fa2fca5e1bbd2ca252fb0d45bec879ec/apps/api/README.md)

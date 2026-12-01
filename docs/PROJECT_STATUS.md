@@ -2,6 +2,8 @@
 
 **Ứng viên P507 R5 Compact · IN_REVIEW.** Draft PR #35 là ứng viên bàn giao kỹ thuật. Bản rà soát độc lập tại review base còn yêu cầu chỉnh hồ sơ. Lượt hoàn thiện đã xác nhận 92/92 PostgreSQL Windows trên review base và bổ sung hồ sơ D01–D09. [Checkpoint, phạm vi bằng chứng và nguồn xuất bản](evidence/RESTRUCTURE.md#checkpoint-và-nguồn-xuất-bản) · [Draft PR #35](https://github.com/duyanhtr130905/DATN-AIRC-WebXR/pull/35).
 
+**Hoàn thiện AIRC local/synthetic · IN_PROGRESS.** Nhánh `feat/airc-product-completion` kế thừa exact HEAD `f5528c7` của Draft PR #35. Phần đầu triển khai lifecycle Room Package, projection migration 0008 và Room Context local. Routing chọn adapter theo slug, với P507 là adapter duy nhất của build. Còn phải kiểm vòng đời của phòng thứ hai ở Viewer và triển khai Visitor sản phẩm, Questions, Feedback, Analytics, Reports cùng evidence tích hợp. [D04](design/D04-SDD.md) · [D08](testing/D08-TEST-RTM.md) · [D09](deployment/D09-OPERATIONS.md).
+
 | Milestone | Trạng thái và điều kiện còn lại |
 | --- | --- |
 | M0 | DONE / MERGED theo nghiệm thu nền tảng. PoC A/B lịch sử phục hồi từ commit nghiên cứu. |

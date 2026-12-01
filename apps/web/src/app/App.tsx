@@ -2,6 +2,7 @@ import { lazy, Suspense } from "react";
 import { AppShell } from "../components/AppShell.tsx";
 import { ErrorBoundary } from "../components/ErrorBoundary.tsx";
 import { ToastProvider } from "../components/ToastRegion.tsx";
+import { p507RoomIdentity, visitSlug } from "../features/rooms/registry.ts";
 import { useRouter } from "../hooks/useRouter.ts";
 import { isLoopback } from "../runtime/p507/local.ts";
 
@@ -14,9 +15,13 @@ const AdminApp = import.meta.env.DEV ? lazy(() => import("../diagnostics/p507/Ad
 const HomePage = lazy(() => import("../pages/HomePage.tsx").then((m) => ({ default: m.HomePage })));
 const SpacesPage = lazy(() => import("../pages/SpacesPage.tsx").then((m) => ({ default: m.SpacesPage })));
 const localProduct = import.meta.env.DEV || import.meta.env.MODE === "p507-local";
-const ViewerPage = localProduct
-  ? lazy(() => import("../pages/ViewerPage.tsx").then((m) => ({ default: m.ViewerPage })))
-  : null;
+const viewerAdapters = new Map(
+  localProduct
+    ? [[p507RoomIdentity.slug, lazy(() => import("../pages/ViewerPage.tsx").then(
+        (m) => ({ default: m.ViewerPage }),
+      ))]]
+    : [],
+);
 const AdminPage = localProduct
   ? lazy(() => import("../pages/AdminPage.tsx").then((m) => ({ default: m.AdminPage })))
   : null;
@@ -59,13 +64,14 @@ export default function App() {
   const normalized = pathname !== "/" ? pathname.replace(/\/+$/, "") : "/";
   const isHome = normalized === "/";
   const isSpaces = normalized === "/spaces";
-  const isViewer = localProduct && loopback && normalized === "/visit/p507" && ViewerPage;
+  const roomSlug = visitSlug(normalized);
+  const ViewerPage = loopback && roomSlug ? viewerAdapters.get(roomSlug) : undefined;
   const isAdmin = localProduct && loopback && normalized === "/admin" && AdminPage;
 
   return (
     <ErrorBoundary>
       <ToastProvider>
-        <AppShell pathname={normalized} onNavigate={handleLinkClick} hideFooter={Boolean(isViewer)}>
+        <AppShell pathname={normalized} onNavigate={handleLinkClick} hideFooter={Boolean(ViewerPage)}>
           <Suspense
             fallback={
               <div className="container" style={{ paddingBlock: "48px" }} role="status">
@@ -73,8 +79,8 @@ export default function App() {
               </div>
             }
           >
-            {isViewer && ViewerPage ? (
-              <ViewerPage search={search} onNavigate={handleLinkClick} />
+            {ViewerPage && roomSlug ? (
+              <ViewerPage key={roomSlug} roomSlug={roomSlug} search={search} onNavigate={handleLinkClick} />
             ) : isAdmin && AdminPage ? (
               <AdminPage search={search} onNavigate={handleLinkClick} />
             ) : isSpaces ? (

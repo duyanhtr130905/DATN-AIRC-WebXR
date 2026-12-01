@@ -31,6 +31,8 @@ def test_orm_ddl_has_catalog_constraints():
         "visitor_sessions",
         "visitor_events",
         "visitor_start_attempts",
+        "room_package_revisions",
+        "room_package_objects",
     }
     for model in (Room, Object):
         sql = str(CreateTable(model.__table__).compile(dialect=postgresql.dialect()))
