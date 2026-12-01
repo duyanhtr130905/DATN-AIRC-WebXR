@@ -1,23 +1,13 @@
 # Quy tắc làm việc — DATN AIRC WebXR
 
-## Phạm vi và nguồn chính
+- Làm việc trong `D:\Code\DATN` với remote duy nhất là [AIRC](https://github.com/duyanhtr130905/DATN-AIRC-WebXR.git). Kiểm tra working tree, worktrees và stash. Bảo toàn thay đổi của người dùng, worktree UI/Lab và các repository khác.
+- Lấy ứng viên phát triển từ [PROJECT_STATUS](docs/PROJECT_STATUS.md), phạm vi và thứ tự từ [Roadmap 2.0](docs/ROADMAP.md), yêu cầu và thiết kế từ [D01–D09](docs/README.md). Giữ [KPI gốc](docs/02-requirements-kpi.md), gồm ngưỡng, workload và protocol.
+- Mỗi task nêu mục tiêu sản phẩm, nguồn yêu cầu, phạm vi, ràng buộc, phụ thuộc, tiêu chí nghiệm thu và bàn giao. Chỉ đọc source, SRS, ADR và contract liên quan. Chia việc thành các phần chạy được, giữ checkpoint có thể phục hồi và kiểm tra qua luồng sản phẩm theo [quy trình](docs/README.md#quy-trình-thay-đổi).
+- Xin chủ dự án duyệt trước khi mở feature, đổi phạm vi, kiến trúc, contract, policy/schema, quyền dữ liệu, deployment hoặc KPI. Khi lệch Roadmap, nêu milestone, nguồn xung đột và tác động. Chờ quyết định cho phần phụ thuộc, tiếp tục phần đã được giao độc lập và chỉ ghi quyết định đã được duyệt.
+- Giữ [R5 Compact](docs/decisions/P507-R5-ACTIVE-BASELINE.md) là baseline asset P507. Đọc [G0](docs/3d-production/P507-G0-PRODUCTION-SPEC.md) trước việc về asset hoặc survey. Bảo toàn frozen files R4/R5, checksum, stable UUID, provenance, bằng chứng gốc và khả năng phục hồi. R4 và các ứng viên cũ phục vụ nghiên cứu, so sánh và khôi phục.
+- Giữ chuỗi migration, hợp đồng runtime, guards và ranh giới synthetic/public/private. Chỉ dùng database disposable sau khi guard xác nhận danh tính. Giữ ảnh thô, dữ liệu định danh, database thật, credentials và bí mật vault ngoài Git và bằng chứng chia sẻ.
+- Kiểm thử theo phạm vi và rủi ro trên SHA bàn giao. Mỗi contract có một nguồn chính. Chạy `python tools/verify_repository.py` và `git diff --check`. Cập nhật tài liệu canonical và RTM chịu ảnh hưởng. Khi retire, giữ commit nguồn, coverage có giá trị và cách phục hồi. Giữ output tái tạo được ngoài Git và một baseline runtime phát triển.
+- Bàn giao SHA chính xác, PR/base, kết quả CI, bằng chứng và blocker. Yêu cầu review độc lập trên đúng SHA cho thay đổi quan trọng. Ghi PASS/PARTIAL/FAIL/BLOCKED và đồng bộ PROJECT_STATUS và phần ROADMAP chịu ảnh hưởng kể cả khi review thất bại. Chủ dự án quyết định nghiệm thu. Synthetic, emulation và CI chỉ xác nhận phạm vi đã kiểm.
+- Trước khi ghi GitHub, kiểm root, remote, branch, working tree, diff/secret và HEAD từ xa. Chỉ push fast-forward lên nhánh được giao. Giữ nguyên cấu hình Git global. Codex không tự merge, force push, close, retarget, xóa branch hay triển khai. Quyền merge cần được cấp riêng. Đối chiếu CI theo SHA và phân biệt PR head với merge ref.
 
-- Root được phép cho lượt tái cấu trúc là `D:\Code\DATN`; remote duy nhất là `https://github.com/duyanhtr130905/DATN-AIRC-WebXR.git`. Giữ thay đổi người dùng, kiểm worktrees/stash và chỉ thao tác trên root cho phép. Worktree UI/Lab và các repository khác nằm ngoài phạm vi.
-- [Roadmap 2.0](docs/ROADMAP.md) là kế hoạch đã duyệt, duy nhất tám milestone M0–M7. [PROJECT_STATUS](docs/PROJECT_STATUS.md) ghi tình trạng thực tế. [D01–D09](docs/README.md) là bản đồ yêu cầu/kiến trúc/test/runbook. [KPI gốc](docs/02-requirements-kpi.md) bảo toàn ngưỡng, workload và protocol.
-- Baseline P507 duy nhất đang phát triển là [R5 Compact](docs/decisions/P507-R5-ACTIVE-BASELINE.md). Trước công việc liên quan asset hoặc survey đọc [G0](docs/3d-production/P507-G0-PRODUCTION-SPEC.md). R4 và các ứng viên cũ dùng cho nghiên cứu và khôi phục. Bảo toàn frozen files, checksum, ID, provenance và evidence duy nhất.
-- Roadmap phê duyệt thứ tự và phạm vi milestone. Mỗi feature, policy/schema mới, quyền dữ liệu, deployment hoặc thay đổi KPI cần phạm vi được owner giao. Khi phát hiện yêu cầu lệch, nêu milestone, nguồn xung đột, tác động và quyết định cần có trước phần phụ thuộc. Tiếp tục hạng mục có ủy quyền độc lập. Chỉ ghi quyết định khi đã được phê duyệt.
-
-## Readiness, implementation và handoff
-
-- **Ready.** Xác định requirement ID/nguồn, scope, acceptance, dependencies, thiết kế/contract, kế hoạch test và quyền. Đối chiếu SRS/ADR/ROADMAP trước khi sửa. Chọn mức đặc tả tương xứng với thay đổi.
-- **Implementation.** Giữ stable UUID, chain migrations, synthetic/public-private scope, guards và hợp đồng runtime. Chỉ dùng database disposable với guard xác nhận danh tính. Giữ ảnh thô, credentials, dữ liệu định danh và database thật ngoài Git/evidence. Giữ thay đổi user-local và bí mật vault.
-- **Done kỹ thuật.** Đạt tiêu chí, chạy test phù hợp đúng HEAD, giải thích mọi regression hoặc SKIP, sửa nguồn tài liệu có thẩm quyền và RTM, kiểm bằng chứng và giới hạn. Không tự chuyển ACCEPTED. Kết quả synthetic/emulator không thay khảo sát, quyền, phần cứng và KPI thực địa.
-- **Review và cập nhật.** Giao exact HEAD, PR/base, CI, raw evidence và blocker. Independent review ghi PASS/PARTIAL/FAIL/BLOCKED. Đồng bộ ROADMAP và PROJECT_STATUS kể cả khi review thất bại; phân biệt main, branch và review HEAD. Chủ dự án quyết định bước tiếp theo hoặc cấp quyền merge riêng. Codex không tự merge, force push, close, retarget, xóa branch hay triển khai.
-- **GitHub.** Trước khi ghi kiểm root, remote, branch, working tree, diff/secret và remote HEAD. Push chỉ khi được giao đúng branch và fast-forward. Không cấu hình Git global. Kiểm CI SHA theo run, phân biệt head PR và merge ref.
-- **Nợ kỹ thuật và tài liệu.** Một nguồn chính thức mỗi contract. Cập nhật tài liệu đang có khi có checkpoint mới. Khi retire, giữ commit, test coverage có giá trị và provenance. Không lưu output có thể tái tạo hoặc nhiều baseline runtime sản phẩm. [Quy trình](docs/README.md#quy-trình-thay-đổi).
-
-## Kiểm tra nhanh và đọc tiến độ
-
-Chạy `python tools/verify_repository.py`, `git diff --check` và test tương xứng. [Web](apps/web/README.md) · [API](apps/api/README.md) · [D08 Test Plan](docs/testing/D08-TEST-RTM.md) · [D09 vận hành](docs/deployment/D09-OPERATIONS.md).
-
-Khi được yêu cầu kiểm tra tiến độ, đọc README/AGENTS/ROADMAP/PROJECT_STATUS/KPI trên default branch rồi truy vấn GitHub live. Xác minh main, PR mở/merge, HEAD/base/CI và issue; báo nhóm đã merge, đang review, đề xuất và blocker còn mở. Task chỉ đọc giữ nguyên repository. Khi thiếu quyền, ghi rõ phần chưa thể xác minh.
+Khi kiểm tra tiến độ, đối chiếu trạng thái trên nhánh mặc định với GitHub live, gồm main, PR, HEAD/base, CI và issue liên quan. Giữ lượt kiểm tra ở chế độ chỉ đọc và ghi rõ phần chưa xác minh được.

@@ -19,4 +19,4 @@ risks: docs/03-risk-register.md
 architecture_options: docs/09-architecture-options.md
 acceptance: docs/ROADMAP.md
 status_document: docs/PROJECT_STATUS.md
-next_gate: independent-review-pr35-exact-head-and-evidence
+next_gate: simplify-website-startup-before-owner-p507-walkthrough

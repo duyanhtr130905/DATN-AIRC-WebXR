@@ -1,26 +1,21 @@
 # Trạng thái dự án · 01/12/2026
 
-**Ứng viên P507 R5 Compact · IN_REVIEW.** Draft PR #35 là ứng viên bàn giao kỹ thuật. Bản rà soát độc lập tại review base còn yêu cầu chỉnh hồ sơ. Lượt hoàn thiện đã xác nhận 92/92 PostgreSQL Windows trên review base và bổ sung hồ sơ D01–D09. [Checkpoint, phạm vi bằng chứng và nguồn xuất bản](evidence/RESTRUCTURE.md#checkpoint-và-nguồn-xuất-bản) · [Draft PR #35](https://github.com/duyanhtr130905/DATN-AIRC-WebXR/pull/35).
+## Baseline và các PR
 
-**Hoàn thiện AIRC local/synthetic · IN_PROGRESS.** Nhánh `feat/airc-product-completion` kế thừa exact HEAD `f5528c7` của Draft PR #35. Migration 0008–0010 bổ sung lifecycle Room Package, Visitor v2, Questions và Feedback. Product preview có consent độc lập và màn hình operator để xử lý câu hỏi, xem phiên, phân tích và xuất báo cáo. Oracle local đối chiếu 50 phiên, 100 Room Visit và 1.000 client event ID. Fixture thứ hai kiểm ở API/DB. P507 hiện là adapter duy nhất có trong build Viewer. [D04](design/D04-SDD.md) · [D08](testing/D08-TEST-RTM.md) · [D09](deployment/D09-OPERATIONS.md).
-
-| Milestone | Trạng thái và điều kiện còn lại |
+| Nhóm | Trạng thái đã đối chiếu |
 | --- | --- |
-| M0 | DONE / MERGED theo nghiệm thu nền tảng. PoC A/B lịch sử phục hồi từ commit nghiên cứu. |
-| M1 | DONE / MERGED theo phạm vi synthetic. Catalog/State/Realtime giữ regression. |
-| M2 | DONE / MERGED cho functional prototype R4 cũ. R5 là ứng viên phát triển, visual sign-off còn chờ. Issue #22 là hạng mục vault R4 lịch sử. |
-| M3 | Technical Admin/manual-first đã merge #25 và closure #32. R5 Catalog 150 trong Draft #35. Field #2/#3 vẫn BLOCKED. |
-| M4 | Technical M4 synthetic và correction #32 đã merge. Visitor P507/Feedback thật còn BLOCKED do policy và quyền. |
-| M5 | WebXR kỹ thuật có trong main qua #32; R5 và full IWER trên Draft #35. Thiết bị AR #4/HMD #5 chưa nghiệm thu. |
-| M6 | Có Room Package readiness trong #37 → #35. Mở rộng ≥3 phòng, nguồn thật, test đại diện và nghiệm thu MT1–MT3 BLOCKED. |
-| M7 | Theo Roadmap 2.0. Bộ hồ sơ hỗ trợ viết luận văn đang trong Draft PR để review. |
+| Baseline ổn định | `main` tại [`bd2d0ba`](https://github.com/duyanhtr130905/DATN-AIRC-WebXR/commit/bd2d0baf4a593e73dfe1c6e8d8a5e74fd45ae3be) đã tích hợp closure kỹ thuật M0–M5 qua [PR #32](https://github.com/duyanhtr130905/DATN-AIRC-WebXR/pull/32). Đây là tổ tiên của ứng viên. |
+| Baseline phát triển duy nhất | `feat/airc-product-completion`, [Draft PR #39](https://github.com/duyanhtr130905/DATN-AIRC-WebXR/pull/39), **IN_REVIEW**. Bằng chứng sản phẩm gắn với [`711627f`](https://github.com/duyanhtr130905/DATN-AIRC-WebXR/commit/711627f49185ab797e91a6d1b53b0fa56c6705ee). Base trực tiếp là `feat/p507-product-ui-integration` tại [`f5528c7`](https://github.com/duyanhtr130905/DATN-AIRC-WebXR/commit/f5528c7add67d9360a60d865486b28ddc2adc371), head của [Draft PR #35](https://github.com/duyanhtr130905/DATN-AIRC-WebXR/pull/35). |
+| Tiền nhiệm đã có trong ứng viên | R5 [#34](https://github.com/duyanhtr130905/DATN-AIRC-WebXR/pull/34), UI và hồ sơ [#35](https://github.com/duyanhtr130905/DATN-AIRC-WebXR/pull/35), dữ liệu synthetic [#36](https://github.com/duyanhtr130905/DATN-AIRC-WebXR/pull/36), Room Package [#37](https://github.com/duyanhtr130905/DATN-AIRC-WebXR/pull/37) và hội tụ P507 [#38](https://github.com/duyanhtr130905/DATN-AIRC-WebXR/pull/38) đều còn Draft. Các head đã có trong Git ancestry của #39. G1/G2 R4 [#14](https://github.com/duyanhtr130905/DATN-AIRC-WebXR/pull/14) và E0/E1 [#15](https://github.com/duyanhtr130905/DATN-AIRC-WebXR/pull/15) cũng còn Draft, với head đã nằm trong lịch sử tích hợp R4 trên main. |
+| Nhánh có commit riêng | `docs/project-roadmap-source-of-truth` giữ đề xuất cũ. Các nhánh `docs/m0-foundation`, `feat/m0-b1-renderer-poc`, `feat/m0-b2-app-foundation`, `feat/m1-a-catalog`, `feat/m1-b-state-realtime` và `feat/m1-c-digital-twin-vertical-slice` giữ commit nguồn riêng của các phần đã tích hợp trong #6–#11. Giữ refs để truy xuất lịch sử và bằng chứng. |
 
-MT1–MT3 giữ nguyên [ngưỡng và protocol gốc](02-requirements-kpi.md). Kết quả local R5, R4 prototype, synthetic Oracle và IWER giữ phạm vi kỹ thuật riêng. [Field blockers](closure/FIELD-AND-KPI-PROTOCOL.md) · [Visitor policy](closure/VISITOR-POLICY.md) · [Docs chính thức](README.md).
+Sau khi chủ dự án nghiệm thu P507 và chốt phương án tích hợp, đề xuất xử lý #39 cùng base trực tiếp #35 như một chuỗi. Đối chiếu phạm vi, bằng chứng và khả năng phục hồi trước khi đưa #34–#38 về lịch sử với liên kết tới baseline tích hợp. Giữ #14–#15 làm hồ sơ R4. Mọi thao tác lên PR hoặc nhánh cần quyết định riêng của chủ dự án.
 
-## Hành động tiếp theo
+## Sản phẩm và mức kiểm chứng
 
-1. Independent review exact HEAD, bản demo loopback, bộ D01–D09 và ZIP evidence. Owner quyết định cách xử lý các Draft PR phụ thuộc sau review.
-2. Chốt visual R5 và các issue layout #20/#33, Visitor/Feedback policy, quyền dữ liệu #2/#3 và số phòng #1.
-3. Chốt thiết bị #4/#5 và protocol giảng viên trước phép đo chính thức. Dùng [Roadmap](ROADMAP.md) để chọn công việc có quyền tiếp tục.
+- **Implementation.** P507 R5 Compact là Viewer đang dùng. Bản synthetic của #39 có Room Package lifecycle, Visitor v2, Questions/Feedback và Admin báo cáo/export. Fixture phòng thứ hai kiểm A → B → A ở API/PostgreSQL. [D08](testing/D08-TEST-RTM.md) · [D09](deployment/D09-OPERATIONS.md).
+- **Kiểm chứng kỹ thuật tại `711627f`.** PR #39 ghi nhận 74 web unit, 79 API unit, 103 PostgreSQL, 9 Chrome product preview và 9 Chrome R5/IWER đạt trên Windows. Một fixture chỉ dành cho DEV được bỏ qua trong preview và đã chạy trong bộ PostgreSQL. Oracle đối chiếu 50 phiên, 100 lượt ghé, 1.000 client event ID và 200 bản ghi lifecycle. CI M0, Application và M6 thành công trên SHA này. Review mã nguồn độc lập và nghiệm thu kỹ thuật tổng thể vẫn mở. [Bằng chứng và ma trận PR #39](https://github.com/duyanhtr130905/DATN-AIRC-WebXR/pull/39).
+- **Findings còn mở trong #39.** Viewer và chuyển giữa hai phòng (G04/G05), mất ACK sau commit và recovery khi có hai tab, mất Web Locks hoặc lỗi storage (G09/G10), chuyển lượt sát giới hạn (G11), revoke/xóa/replay khi browser bị gián đoạn (G14), fault injection và review bảo mật/mã nguồn độc lập (G18), các form mới trên mobile và thiết bị thật (G23), xác nhận tổng thể bằng chứng tích hợp (G26). Giữ các hàng này ở **PARTIAL** theo phạm vi đã ghi, kể cả khi CI xanh.
+- **Nghiệm thu thực địa.** Còn chờ visual R5 (#20/#33), khảo sát và quyền nguồn AIRC (#1–#3), chính sách Visitor/Feedback thật, AR/HMD (#4/#5), quyền CI vault (#22) và nghiệm thu MT1–MT3. [Protocol thực địa](closure/FIELD-AND-KPI-PROTOCOL.md) · [Visitor policy](closure/VISITOR-POLICY.md) · [13 KPI gốc](02-requirements-kpi.md).
 
-Các snapshot trước hợp nhất truy xuất từ [PROJECT_STATUS ở baseline](https://github.com/duyanhtr130905/DATN-AIRC-WebXR/blob/11d83a71fa2fca5e1bbd2ca252fb0d45bec879ec/docs/PROJECT_STATUS.md).
+Các mốc và DoD nằm trong [Roadmap](ROADMAP.md). Hồ sơ [D01–D09](README.md) là nguồn chính thức. Bằng chứng #35 và hồ sơ xuất bản trước đó nằm tại [checkpoint `f5528c7`](https://github.com/duyanhtr130905/DATN-AIRC-WebXR/blob/f5528c7add67d9360a60d865486b28ddc2adc371/docs/evidence/RESTRUCTURE.md). [Snapshot trạng thái trước hội tụ R5](https://github.com/duyanhtr130905/DATN-AIRC-WebXR/blob/11d83a71fa2fca5e1bbd2ca252fb0d45bec879ec/docs/PROJECT_STATUS.md) lưu lại lịch sử trước đó. Xem [thứ tự thực hiện](ROADMAP.md#thứ-tự-thực-hiện) để tiếp tục.

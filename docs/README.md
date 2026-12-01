@@ -17,19 +17,15 @@
 [Chỉ số MT1–MT3 nguyên bản](02-requirements-kpi.md) · [Roadmap 2.0](ROADMAP.md) · [PROJECT_STATUS](PROJECT_STATUS.md) · [ADR](decisions/) · [Biểu đồ](design/DIAGRAMS.md) · [Report tái cấu trúc](evidence/RESTRUCTURE.md).
 
 - **Nguồn thực thi.** Schema là chuỗi Alembic, đối chiếu database disposable trong D05. REST phát OpenAPI theo feature flags. D06 mô tả WS/CLI. Room Package R5 và asset lock giữ identity/hash. [Migrations](../apps/api/alembic/versions) · [Package](m6/p507-r5-room-package.json) · [Asset lock](../experiments/p507-r5/asset-lock.json).
-- **Quyết định đang mở.** Visitor/Feedback là TO-BE, dữ liệu/AIRC/hardware/KPI còn các điều kiện riêng. [Policy draft](closure/VISITOR-POLICY.md) · [Field protocol](closure/FIELD-AND-KPI-PROTOCOL.md) · [Backlog](backlog/README.md).
+- **Quyết định đang mở.** Visitor/Feedback có bản synthetic trong #39. Chính sách dữ liệu thật, quyền AIRC, thiết bị và KPI còn chờ nghiệm thu. [Policy draft](closure/VISITOR-POLICY.md) · [Field protocol](closure/FIELD-AND-KPI-PROTOCOL.md) · [Backlog](backlog/README.md).
 - **Lịch sử và khả năng tái lập.** Acceptance report có ngày và exact HEAD trong thư mục milestone, 3d-production hoặc closure giữ phạm vi tại thời điểm ghi. PoC renderer và R4 dùng cho nghiên cứu, khôi phục và so sánh. [PoC](11-renderer-poc-comparison.md) · [Experiment index](../experiments/README.md) · [R4 preservation](3d-production/P507-R4-PRESERVATION.md).
 
 ## Quy trình thay đổi
 
-1. Nêu requirement ID hoặc nguồn, phạm vi, acceptance, dependency, thiết kế/interface, test strategy và quyền cần có. Đây là Definition of Ready. Sửa lỗi nhỏ và maintenance dùng mức tài liệu tương xứng.
-2. Phân tích nghiệp vụ và thiết kế trong D03–D07 bị ảnh hưởng. Xin owner phê duyệt đổi phạm vi, dữ liệu, contract hoặc quyết định kiến trúc. Giữ ADR có ngày, rationale và người phê duyệt.
-3. Implement, kiểm các lối vào thực và dựa vào RTM để chọn test, kể cả regression của behavior liền kề. Cập nhật nguồn chính thay vì tạo checkpoint mới. Khi retire file, ghi source commit, coverage và cách phục hồi.
-4. Definition of Done kỹ thuật yêu cầu acceptance criteria, checks đúng HEAD, tài liệu và RTM hiện hành, không có regression chưa giải thích, evidence truy xuất được, giới hạn công bố rõ. Ghi PR ở trạng thái IN_REVIEW.
-5. Independent review trên exact HEAD. Owner quyết định nghiệm thu và merge. Sau mỗi kết luận, đồng bộ Roadmap và PROJECT_STATUS với evidence và blocker. Chỉ định baseline tiếp theo nếu có quyết định.
-
-Chạy `python tools/verify_repository.py --test-system-docs` để kiểm link, truy vết và các fixture sai. Kiểm SVG Mermaid và PlantUML bằng bộ công cụ xuất bản và làm theo [hướng dẫn render](design/DIAGRAMS.md#xuất-cho-luận-văn).
-
+1. Chốt kết quả người dùng cần, nguồn yêu cầu, phạm vi, ràng buộc, tiêu chí nghiệm thu và bàn giao. Mở phần source và tài liệu liên quan theo bảng D01–D09. Dùng ADR hiện có để đối chiếu quyết định. Khi có thay đổi cần phê duyệt, ghi lý do, ngày và người duyệt.
+2. Làm từng phần chạy được từ điểm vào thực của sản phẩm. Kiểm luồng bằng dữ liệu synthetic hoặc dữ liệu đã được phép, lấy phản hồi trực tiếp và giữ checkpoint phục hồi trước phần kế tiếp.
+3. Chọn test theo phạm vi, rủi ro và RTM. Đối chiếu kết quả với tiêu chí nghiệm thu, giải thích regression hoặc SKIP và cập nhật tài liệu chịu ảnh hưởng. Khi đổi hồ sơ, chạy `python tools/verify_repository.py --test-system-docs`. Chỉ xuất năm PDF khi có nhu cầu xuất bản.
+4. Bàn giao theo [AGENTS](../AGENTS.md), kèm cách kiểm lại và việc còn mở. Review độc lập cho thay đổi quan trọng. Ghi kết quả vào nguồn trạng thái có thẩm quyền và dẫn link trong bàn giao.
 
 ## Xuất bản trên Windows
 
