@@ -34,7 +34,7 @@ import {
 } from "../components/StatusBadge.tsx";
 import { useToast } from "../components/ToastRegion.tsx";
 import { ProductVisitPanel } from "../components/ProductVisitPanel.tsx";
-import { ProductSubmissionsPanel } from "../components/ProductSubmissionsPanel.tsx";
+import { ProductSubmissionsPanel, type SubmissionDraft } from "../components/ProductSubmissionsPanel.tsx";
 import { VisitorFeedbackPanel } from "../components/VisitorFeedbackPanel.tsx";
 import { VisitorSessionPanel } from "../components/VisitorSessionPanel.tsx";
 import {
@@ -155,28 +155,37 @@ export function ViewerPage({ room, search, onNavigate }: ViewerPageProps) {
   const twin = useP507DigitalTwin();
   const visitor = useVisitor();
   const productVisitor = useProductVisitor(room);
-  const priorXR = useRef(runtime.xr.active);
-  const xrLifecycle = useRef<string | null>(null);
+  const submissionDraft = useRef<SubmissionDraft | null>(null);
+  const xrTracking = useRef<{
+    mode: "immersive-ar" | "immersive-vr";
+    visitId: string;
+    lifecycleId: string;
+    queued: Promise<boolean>;
+  } | null>(null);
   const sendProductEvent = useRef(productVisitor.record);
   const sendSelectionEvents = useRef(productVisitor.recordMany);
   useEffect(() => { sendProductEvent.current = productVisitor.record; }, [productVisitor.record]);
   useEffect(() => { sendSelectionEvents.current = productVisitor.recordMany; }, [productVisitor.recordMany]);
+  const trackedVisitId = !productVisitor.proofLost && !productVisitor.deleting
+    ? productVisitor.session?.room_visit?.id : undefined;
   useEffect(() => {
-    const previous = priorXR.current;
-    const current = runtime.xr.active;
-    if (previous === current) return;
-    priorXR.current = current;
-    const previousId = xrLifecycle.current;
-    if (previous && previousId) {
-      void sendProductEvent.current("xr_exit", { xr_mode: previous, xr_lifecycle_id: previousId });
-    }
-    xrLifecycle.current = current ? crypto.randomUUID() : null;
-    if (current && xrLifecycle.current) {
-      void sendProductEvent.current("xr_enter", {
-        xr_mode: current, xr_lifecycle_id: xrLifecycle.current,
+    const previous = xrTracking.current;
+    if (previous?.mode === runtime.xr.active && previous?.visitId === trackedVisitId) return;
+    xrTracking.current = null;
+    const record = sendProductEvent.current;
+    if (previous && previous.visitId === trackedVisitId) {
+      void previous.queued.then((queued) => {
+        if (queued) void record("xr_exit", { xr_mode: previous.mode, xr_lifecycle_id: previous.lifecycleId });
       });
     }
-  }, [runtime.xr.active]);
+    if (runtime.xr.active && trackedVisitId) {
+      const lifecycleId = crypto.randomUUID();
+      xrTracking.current = {
+        mode: runtime.xr.active, visitId: trackedVisitId, lifecycleId,
+        queued: record("xr_enter", { xr_mode: runtime.xr.active, xr_lifecycle_id: lifecycleId }),
+      };
+    }
+  }, [runtime.xr.active, trackedVisitId]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -264,8 +273,11 @@ export function ViewerPage({ room, search, onNavigate }: ViewerPageProps) {
     const logicalId = twin.reconciledCatalog.uuidToLogicalId.get(latest.object_id);
     if (!logicalId) return;
     restoredRoomVisit.current = roomVisit.id;
-    if (latest.event_type !== "info_close") setSelectedId((current) => current ?? logicalId);
-  }, [productVisitor.session, roomSlug, twin.reconciledCatalog]);
+    if (!params.has("obj") && !selectedId) {
+      setSelectedId(logicalId);
+      if (latest.event_type === "info_close") setRightTab((current) => current === "info" ? "session" : current);
+    }
+  }, [params, productVisitor.session, roomSlug, selectedId, twin.reconciledCatalog]);
 
   const selectLogicalId = useCallback(
     (id: string | null, fromScene = false) => {
@@ -928,9 +940,9 @@ export function ViewerPage({ room, search, onNavigate }: ViewerPageProps) {
           </button>
         </div>
 
-        {showRightPane && (
           <aside
             className="viewer-sidebar-right"
+            style={showRightPane ? undefined : { display: "none" }}
             aria-label="Bảng thông tin Digital Twin và phiên tham quan"
             data-mobile-hidden={mobilePane !== "inspector"}
           >
@@ -1254,22 +1266,24 @@ export function ViewerPage({ room, search, onNavigate }: ViewerPageProps) {
                 />
               ))}
 
-              {rightTab === "qa" && (productVisitor.submissions.questions || productVisitor.submissions.feedback ? (
-                <ProductSubmissionsPanel
-                  enabled={productVisitor.submissions}
-                  room={room}
-                  object={selectedEntry?.catalogUuid ? { id: selectedEntry.catalogUuid, label: selectedEntry.label } : null}
-                />
-              ) : (
+              {(productVisitor.submissions.questions || productVisitor.submissions.feedback) ? (
+                <div hidden={rightTab !== "qa"}>
+                  <ProductSubmissionsPanel
+                    enabled={productVisitor.submissions}
+                    room={room}
+                    draft={submissionDraft}
+                    object={selectedEntry?.catalogUuid ? { id: selectedEntry.catalogUuid, label: selectedEntry.label } : null}
+                  />
+                </div>
+              ) : rightTab === "qa" && (
                 <VisitorFeedbackPanel
                   capabilities={visitorCaps}
                   selectedLogicalId={selectedEntry?.logicalId ?? null}
                   selectedLabel={selectedEntry?.label ?? null}
                 />
-              ))}
+              )}
             </div>
           </aside>
-        )}
       </div>
 
       {helpOpen && (

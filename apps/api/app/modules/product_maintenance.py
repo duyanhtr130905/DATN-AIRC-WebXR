@@ -51,12 +51,18 @@ def maintain(db: Session, settings: Settings, now: datetime, *, apply: bool = Fa
         SubmissionIntent.delete_expires_at <= now,
         SubmissionIntent.delete_digest != CLEARED_DIGEST,
     )
+    expired_visitor_deletions = select(VisitorStartAttempt).where(
+        VisitorStartAttempt.schema_version == 2,
+        VisitorStartAttempt.delete_expires_at <= now,
+        VisitorStartAttempt.delete_digest != CLEARED_DIGEST,
+    )
     queries = {
         "sessions": sessions,
         "submissions": submissions,
         "pending_submissions": pending_submissions,
         "pending_visitor": pending_visitor,
         "expired_proofs": expired_proofs,
+        "expired_visitor_deletions": expired_visitor_deletions,
     }
     eligible = {
         label: db.scalar(select(func.count()).select_from(query.subquery()))
@@ -85,6 +91,10 @@ def maintain(db: Session, settings: Settings, now: datetime, *, apply: bool = Fa
             intent.delete_digest = CLEARED_DIGEST
     for attempt in batches["pending_visitor"]:
         attempt.pending_digest = None
+        attempt.delete_digest = None
+    for attempt in batches["expired_visitor_deletions"]:
+        attempt.delete_digest = CLEARED_DIGEST
+        attempt.cleared_session_id = None
     for intent in batches["expired_proofs"]:
         intent.delete_digest = CLEARED_DIGEST
     return {

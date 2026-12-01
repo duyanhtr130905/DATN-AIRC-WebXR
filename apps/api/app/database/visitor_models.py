@@ -188,6 +188,7 @@ class VisitorStartAttempt(Base):
             "AND request_digest ~ '^[0-9a-f]{64}$')",
             name="ck_visitor_attempt_schema",
         ),
+        UniqueConstraint("cleared_session_id", name="uq_visitor_attempt_cleared_session"),
         Index(
             "ix_product_visitor_intent_expiry", "expires_at",
             postgresql_where=text("schema_version = 2"),
@@ -202,3 +203,6 @@ class VisitorStartAttempt(Base):
     session_id: Mapped[UUID | None] = mapped_column(
         ForeignKey("visitor_sessions.id", ondelete="SET NULL"), unique=True
     )
+    delete_digest: Mapped[str | None] = mapped_column(String(64))
+    delete_expires_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    cleared_session_id: Mapped[UUID | None]

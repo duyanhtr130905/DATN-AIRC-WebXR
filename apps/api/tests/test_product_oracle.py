@@ -65,7 +65,12 @@ def test_product_oracle_reconciles_50_sessions_and_1000_client_events():
                 }
                 base = PATH + "/sessions"
                 ready = client.post(
-                    base + "/intent", json={**start, "proof": secrets.token_urlsafe(32)}
+                    base + "/intent",
+                    json={
+                        **start,
+                        "proof": secrets.token_urlsafe(32),
+                        "delete_proof": secrets.token_urlsafe(32),
+                    }
                 )
                 assert ready.status_code == 200
                 opened = client.post(base, json=start)

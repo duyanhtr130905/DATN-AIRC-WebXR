@@ -99,6 +99,11 @@ export function AdminProductReports({ csrf, onAuthExpired }: Props) {
 
   function apply(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    const duration = Date.parse(draft.until) - Date.parse(draft.start);
+    if (!(duration > 0 && duration <= 31 * 86_400_000)) {
+      setMessage("Chọn ngày kết thúc sau ngày bắt đầu, trong khoảng tối đa 31 ngày (UTC).");
+      return;
+    }
     setMessage("");
     setDetailId("");
     setDetail(null);

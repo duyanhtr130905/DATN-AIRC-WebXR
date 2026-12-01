@@ -17,7 +17,7 @@ DIA-14 biểu diễn các FK và bảng quản lý migration. Với `visitor_sta
 Dữ liệu đọc sau upgrade head trên PostgreSQL 18 disposable. Dấu — trong cột mặc định biểu thị PostgreSQL không đặt server default. Service hoặc ORM có thể cung cấp giá trị. Đợt hoàn thiện đọc trực tiếp PostgreSQL 18 qua `format_type`, `pg_get_expr`, `pg_get_constraintdef`, `pg_get_indexdef` và `pg_get_triggerdef`. Evidence có bản metadata đầy đủ và chỉ chứa định nghĩa.
 
 
-**Alembic head** `0010_product_submissions`.
+**Alembic head** `0011_visitor_delete_proof`.
 
 ### alembic_version · Alembic
 
@@ -280,6 +280,9 @@ Dữ liệu đọc sau upgrade head trên PostgreSQL 18 disposable. Dấu — tr
 | `pending_digest` | `VARCHAR(64)` | Có | — | Digest proof intent chưa tiêu thụ. |
 | `expires_at` | `TIMESTAMP WITH TIME ZONE` | Không | — | Hạn sử dụng của session hoặc attempt. |
 | `session_id` | `UUID` | Có | — | Khóa phiên liên kết đến intent/sự kiện. |
+| `delete_digest` | `VARCHAR(64)` | Có | — | Digest quyền xóa độc lập của Visitor v2; phiên cũ có thể để trống. |
+| `delete_expires_at` | `TIMESTAMP WITH TIME ZONE` | Có | — | Hạn xóa của phiên v2, tính 24 giờ từ lúc tạo phiên. |
+| `cleared_session_id` | `UUID` | Có | — | ID biên nhận xóa, duy nhất trong `uq_visitor_attempt_cleared_session`; không có FK tới phiên đã xóa. |
 
 - PK `id`.
 - FK `session_id` → `visitor_sessions` (`id`). ON DELETE SET NULL.
@@ -370,7 +373,7 @@ Dữ liệu đọc sau upgrade head trên PostgreSQL 18 disposable. Dấu — tr
 - FK ghép buộc object thuộc đúng phòng. Constraint khác phân biệt room-state với object-state. Audience phân tách scope, version history không trùng trên cùng state ID.
 - Service khóa mục tiêu/cursor, kiểm CAS, ghi current/history/outbox public cùng giao dịch. Private invalidation có cursor riêng. Replay kiểm lại visibility; outbox lease có retry và exhausted. Snapshot phục hồi gap.
 - Visitor khóa phiên khi ghi. Unique event ID và ordinal kiểm idempotency/thứ tự. Scope v1 giữ chuỗi fixture. V2 resolve room/revision từ Room Visit và kiểm object cùng package.
-- Migration 0008 thêm Room Package. 0009 mở rộng Visitor để giữ cả v1 và v2. 0010 thêm Questions và Feedback. Các migration mới chỉ áp dụng trên database disposable đã xác minh. [D09](../deployment/D09-OPERATIONS.md)
+- Migration 0008 thêm Room Package. 0009 mở rộng Visitor để giữ cả v1 và v2. 0010 thêm Questions và Feedback. 0011 thêm digest, hạn và ID biên nhận cho quyền xóa Visitor v2. Các migration mới chỉ áp dụng trên database disposable đã xác minh. [D09](../deployment/D09-OPERATIONS.md)
 
 Trigger `history_append_only` chạy trước DELETE hoặc UPDATE trên `state_history` và gọi `reject_history_mutation()`. Lịch sử được thêm cùng ghi state. Database catalog trích được một trigger user-defined; các trigger nội bộ do PostgreSQL triển khai khóa ngoại được loại khỏi kết quả đó.
 

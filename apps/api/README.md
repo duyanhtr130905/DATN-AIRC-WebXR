@@ -25,6 +25,6 @@ Push-Location apps/api
 Pop-Location
 ```
 
-Startup không chạy migration hay seed. Revision 0008–0010 chỉ nhận database disposable `airc_test_catalog_<32 hex>` đã xác minh. Chạy checkout baseline 0007 nếu cần dùng môi trường legacy `airc_foundation` hoặc `airc_visitor_local`. Dùng một Uvicorn process cho broker. D09 mô tả cờ sản phẩm, readiness và thủ tục bảo trì.
+Startup không chạy migration hay seed. Revision 0008–0011 chỉ nhận database disposable `airc_test_catalog_<32 hex>` đã xác minh. Chạy checkout baseline 0007 nếu cần dùng môi trường legacy `airc_foundation` hoặc `airc_visitor_local`. Dùng một Uvicorn process cho broker. D09 mô tả cờ sản phẩm, readiness và thủ tục bảo trì.
 
 [Runbook lịch sử Catalog/State/vertical slice và ví dụ CLI](https://github.com/duyanhtr130905/DATN-AIRC-WebXR/blob/11d83a71fa2fca5e1bbd2ca252fb0d45bec879ec/apps/api/README.md)

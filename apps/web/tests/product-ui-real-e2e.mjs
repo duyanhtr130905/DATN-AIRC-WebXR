@@ -60,7 +60,7 @@ const productSubmissions = process.argv.includes("--product-submissions");
 const productReports = process.argv.includes("--product-reports");
 const axeSource = await readFile(resolve(web, "node_modules/axe-core/axe.min.js"), "utf8");
 const nativeRenderer = process.argv.includes("--native");
-const webPort = preview ? 4173 : await freePort();
+const webPort = await freePort();
 const dbName = `airc_test_catalog_${randomUUID().replace(/-/g, "")}`;
 const pgUser = "ui_e2e_user";
 const adminDbUrl = `postgresql+psycopg://${pgUser}@127.0.0.1:${pgPort}/postgres`;
@@ -143,8 +143,10 @@ function attachListeners(page, label = "page") {
     const urlPath = new URL(res.url()).pathname;
     const isInitialAdminProbe = urlPath === "/api/v1/admin/session" && status === 401;
     const isUnregisteredRoom = urlPath === "/api/v1/room-contexts/p507" && status === 404;
+    const isInitialVisitorProbe = urlPath === "/api/v1/visitor/product/sessions/current"
+      && (status === 401 || status === 409);
     const isExpected = expectedResponseRule && expectedResponseRule(urlPath, status);
-    if (isInitialAdminProbe || isUnregisteredRoom || isExpected) {
+    if (isInitialAdminProbe || isUnregisteredRoom || isInitialVisitorProbe || isExpected) {
       pendingHttpErrors.push({ url: res.url(), status });
       report.expectedNegativeHttpEvents.push({ urlPath, status });
     } else {
@@ -165,7 +167,7 @@ function attachListeners(page, label = "page") {
         }
       }
       if (expectedResponseRule && expectedResponseRule("console", txt)) return;
-      report.consoleErrors.push(`${label}: ${txt}`);
+      report.consoleErrors.push(`${label}: ${txt} (${msg.location().url})`);
     }
   });
 }
@@ -684,10 +686,28 @@ db.close()
     const panel = page.getByTestId("product-visitor");
     await panel.getByRole("status").filter({ hasText: "tham quan tự do" }).waitFor();
     assert.equal((await readSession()).status(), 401);
-    await panel.getByRole("checkbox").check();
-    await panel.getByRole("button", { name: "Bắt đầu ghi phiên" }).click();
+    const lostStarts = [];
+    const startUrl = `${origin}/api/v1/visitor/product/sessions`;
+    const dropStart = async (route) => {
+      const upstream = await route.fetch();
+      assert.equal(upstream.status(), 201);
+      lostStarts.push((await upstream.json()).id);
+      await route.abort("failed");
+    };
+    await page.route(startUrl, dropStart);
+    await withExpectedHttpErrors((path, status) => path === "console" && status.includes("ERR_FAILED"), async () => {
+      await panel.getByRole("checkbox").check();
+      await panel.getByRole("button", { name: "Bắt đầu ghi phiên" }).click();
+      await panel.getByRole("alert").filter({ hasText: "Chưa đồng bộ" }).waitFor();
+    });
+    await page.unroute(startUrl, dropStart);
+    assert.equal(lostStarts.length, 3);
+    assert.equal(new Set(lostStarts).size, 1);
+    await page.reload({ waitUntil: "domcontentloaded" });
+    await page.locator("#tab-btn-session").click();
     await panel.getByRole("status").filter({ hasText: "Đang ghi phiên" }).waitFor();
     const session = await (await readSession()).json();
+    assert.equal(session.id, lostStarts[0]);
     assert.equal(session.remaining_events, 498);
     const cookies = await ctx.cookies();
     const proof = cookies.find((cookie) => cookie.name === "airc_product_visit");
@@ -696,8 +716,26 @@ db.close()
     const accessibility = await auditPanel(page, '[data-testid="product-visitor"]');
     await page.screenshot({ path: resolve(out, "viewer-product-visitor.png") });
 
-    await page.locator("#tab-btn-info").click();
-    await page.locator('[data-object-logical-id="P507-COMPUTER-03"]').click();
+    const eventUrl = `${origin}/api/v1/visitor/product/sessions/${session.id}/events`;
+    const eventReceipts = [];
+    const dropEvent = async (route) => {
+      const upstream = await route.fetch();
+      assert.equal(upstream.status(), 200);
+      eventReceipts.push((await upstream.json()).receipts);
+      if (eventReceipts.length === 1) await route.abort("failed");
+      else await route.fulfill({ response: upstream });
+    };
+    await page.route(eventUrl, dropEvent);
+    await withExpectedHttpErrors((path, status) => path === "console" && status.includes("ERR_FAILED"), async () => {
+      const acknowledged = page.waitForResponse((response) => response.url() === eventUrl && response.ok());
+      await page.locator("#tab-btn-info").click();
+      await page.locator('[data-object-logical-id="P507-COMPUTER-03"]').click();
+      await acknowledged;
+      await page.waitForFunction(() => JSON.parse(localStorage.getItem("airc-product-visitor-v2")).pending.length === 0);
+      assert.equal(eventReceipts.length, 2);
+    });
+    await page.unroute(eventUrl, dropEvent);
+    assert.deepEqual(eventReceipts[1], eventReceipts[0].map((event) => ({ ...event, status: "duplicate" })));
     await page.waitForFunction(async (objectId) => {
       const r = await fetch("/api/v1/visitor/product/sessions/current", { headers: { "X-AIRC-Visitor": "1" } });
       if (!r.ok) return false;
@@ -712,17 +750,105 @@ db.close()
     assert.equal(resumed.id, session.id);
     assert.equal(resumed.room_visit.id, session.room_visit.id);
     assert.equal(resumed.remaining_events, 496);
+    // Remove only the metadata of this isolated browser context; HttpOnly proof remains.
+    await page.evaluate(() => localStorage.removeItem("airc-product-visitor-v2"));
+    const otherTab = await ctx.newPage();
+    await otherTab.goto(`${origin}/visit/p507?webgl=off`);
+    await otherTab.locator("#tab-btn-session").click();
+    await otherTab.getByTestId("product-visitor").getByRole("status").filter({ hasText: "Đang ghi phiên" }).waitFor();
+    assert.equal(await otherTab.evaluate(() => JSON.parse(localStorage.getItem("airc-product-visitor-v2")).session.id), session.id);
     await page.locator("#tab-btn-session").click();
     await panel.getByRole("status").filter({ hasText: "Đang ghi phiên" }).waitFor();
+    await page.waitForFunction(async () => {
+      const response = await fetch("/api/v1/visitor/product/sessions/current", {
+        headers: { "X-AIRC-Visitor": "1" },
+      });
+      return response.ok && (await response.json()).latest_interaction?.event_type === "info_close";
+    }, null, { polling: 250 });
+    const beforeQueue = (await (await readSession()).json()).remaining_events;
+    // Fill the ordinary outbox slots in this isolated browser. Ending may use the reserved slot.
+    await page.evaluate((objectId) => {
+      const key = "airc-product-visitor-v2";
+      const stored = JSON.parse(localStorage.getItem(key));
+      stored.pending = Array.from({ length: 127 }, () => ({
+        id: crypto.randomUUID(), schema_version: 2, event_type: "object_select",
+        room_visit_id: stored.session.room_visit.id, object_id: objectId,
+        occurred_at: new Date().toISOString(),
+      }));
+      localStorage.setItem(key, JSON.stringify(stored));
+    }, pkg.catalog["P507-COMPUTER-03"]);
     await panel.getByRole("button", { name: "Kết thúc phiên" }).click();
     await panel.getByRole("status").filter({ hasText: "Đã kết thúc phiên" }).waitFor();
-    await panel.getByRole("button", { name: "Xóa dữ liệu phiên" }).click();
-    await panel.getByRole("button", { name: "Xác nhận xóa phiên" }).click();
-    await panel.getByRole("status").filter({ hasText: "tham quan tự do" }).waitFor();
+    assert.equal((await (await readSession()).json()).remaining_events, beforeQueue - 128);
+    await otherTab.getByTestId("product-visitor").getByRole("status").filter({ hasText: "Đã kết thúc phiên" }).waitFor();
+    await otherTab.close();
+    const deleteUrl = `${origin}/api/v1/visitor/product/sessions/${session.id}`;
+    const deleteReceipts = [];
+    const dropDelete = async (route) => {
+      const upstream = await route.fetch();
+      assert.equal(upstream.status(), 200);
+      deleteReceipts.push(await upstream.json());
+      if (deleteReceipts.length === 1) await route.abort("failed");
+      else await route.fulfill({ response: upstream });
+    };
+    await page.route(deleteUrl, dropDelete);
+    await withExpectedHttpErrors((path, status) => path === "console" && status.includes("ERR_FAILED"), async () => {
+      await panel.getByRole("button", { name: "Xóa dữ liệu phiên" }).click();
+      await panel.getByRole("button", { name: "Xác nhận xóa phiên" }).click();
+      await panel.getByRole("status").filter({ hasText: "tham quan tự do" }).waitFor();
+    });
+    assert.deepEqual(deleteReceipts, [
+      { id: session.id, cleared: true }, { id: session.id, cleared: true },
+    ]);
+    await page.unroute(deleteUrl, dropDelete);
     assert.equal((await readSession()).status(), 401);
     await page.close();
-    return { noConsent: true, pinnedRoom: pkg.room.id, reload: true, recordedInteractions: 2, removed: true, accessibility };
+    return { noConsent: true, pinnedRoom: pkg.room.id, reload: true, startAckLoss: true,
+      eventAckLoss: true, metadataRecoveryAndOtherTab: true, fullQueueTerminal: true,
+      deleteAckLoss: true, recordedInteractions: 2, removed: true, accessibility };
   });
+
+  if (!preview && productVisitor && productReports && process.argv.includes("--visitor-xr")) {
+    await runCheck("Visitor start during IWER VR and matched XR exit", async () => {
+      const page = await ctx.newPage();
+      attachListeners(page, "product-visitor-xr");
+      try {
+        await page.goto(origin + "/tests/m5-iwer.html?route=/visit/p507&evidence=1");
+        await page.locator('[data-testid="asset-status"][data-result="E0_SCENE_PASS"]').waitFor();
+        const enter = page.getByTestId("xr-enter-immersive-vr");
+        await page.waitForFunction(() =>
+          document.querySelector('[data-testid="xr-enter-immersive-vr"]')?.getAttribute("data-support") === "supported");
+        await enter.click();
+        await page.waitForFunction(() => window.__P507_M5__?.events.includes("session:active:immersive-vr"));
+        await page.locator("#tab-btn-session").dispatchEvent("click");
+        const panel = page.getByTestId("product-visitor");
+        // IWER's full-screen overlay intercepts physical pointer events.
+        await panel.getByRole("checkbox").evaluate((checkbox) => checkbox.click());
+        await panel.getByRole("button", { name: "Bắt đầu ghi phiên" }).dispatchEvent("click");
+        await page.waitForFunction(async () => {
+          const response = await fetch("/api/v1/visitor/product/sessions/current", {
+            headers: { "X-AIRC-Visitor": "1" },
+          });
+          return response.ok && (await response.json()).remaining_events === 497;
+        }, null, { polling: 300 });
+        await page.getByRole("button", { name: "Thoát XR" }).dispatchEvent("click");
+        await page.waitForFunction(async () => {
+          const response = await fetch("/api/v1/visitor/product/sessions/current", {
+            headers: { "X-AIRC-Visitor": "1" },
+          });
+          return response.ok && (await response.json()).remaining_events === 496;
+        }, null, { polling: 300 });
+        await panel.getByRole("button", { name: "Kết thúc phiên" }).click();
+        await panel.getByRole("status").filter({ hasText: "Đã kết thúc phiên" }).waitFor();
+        await panel.getByRole("button", { name: "Xóa dữ liệu phiên" }).click();
+        await panel.getByRole("button", { name: "Xác nhận xóa phiên" }).click();
+        await panel.getByRole("status").filter({ hasText: "tham quan tự do" }).waitFor();
+        return { emulateOnly: "IWER", startedDuringXR: true, matchedExit: true, ended: true };
+      } finally {
+        await page.close();
+      }
+    });
+  }
 
   if (productSubmissions) await runCheck("Independent Questions and Feedback with operator review", async () => {
     const page = await ctx.newPage();
@@ -734,9 +860,32 @@ db.close()
     assert.equal(await panel.getByLabel("Về không gian").inputValue(), "object");
     const question = "Bản mô phỏng hiển thị trạng thái máy tính theo nguồn nào?";
     await panel.getByLabel("Câu hỏi", { exact: true }).fill(question);
-    await panel.getByRole("checkbox").check();
-    await panel.getByRole("button", { name: "Gửi câu hỏi", exact: true }).click();
+    const questionUrl = /\/api\/v1\/submissions\/questions\/[\da-f-]+$/;
+    const lostQuestions = [];
+    const dropQuestion = async (route) => {
+      if (route.request().method() === "GET") return route.fulfill({ status: 503, json: {} });
+      const upstream = await route.fetch();
+      assert.equal(upstream.status(), 201);
+      lostQuestions.push((await upstream.json()).id);
+      await route.abort("failed");
+    };
+    await page.route(questionUrl, dropQuestion);
+    await withExpectedHttpErrors((path, status) =>
+      (path === "console" && status.includes("ERR_FAILED")) || (questionUrl.test(path) && status === 503),
+    async () => {
+      await panel.getByRole("checkbox").check();
+      await panel.getByRole("button", { name: "Gửi câu hỏi", exact: true }).click();
+      await panel.getByRole("alert").filter({ hasText: "Chưa đọc được trạng thái" }).waitFor();
+    });
+    await page.locator("#tab-btn-info").click();
+    await page.locator("#tab-btn-qa").click();
+    await panel.getByRole("button", { name: "Thử gửi lại" }).waitFor();
+    assert.equal(lostQuestions.length, 1);
+    await page.unroute(questionUrl, dropQuestion);
+    await page.reload({ waitUntil: "domcontentloaded" });
+    await page.locator("#tab-btn-qa").click();
     await panel.getByRole("status").filter({ hasText: "đã ghi nhận câu hỏi" }).waitFor();
+    assert.equal(await page.evaluate(() => localStorage.getItem("airc-submission-pending-v1")), null);
     assert.equal(await page.evaluate((message) => JSON.stringify(localStorage).includes(message), question), false);
     await page.screenshot({ path: resolve(out, "viewer-product-question.png") });
 
@@ -770,7 +919,8 @@ db.close()
     await panel.getByRole("button", { name: /^Xóa câu hỏi / }).click();
     await panel.getByRole("status").filter({ hasText: "đã xác nhận xóa" }).waitFor();
     await page.close();
-    return { objectScope: true, questionTextStoredInBrowser: false, trackingRequired: false, questionReopened: true, feedbackNA: true, deleted: true, accessibility };
+    return { objectScope: true, submissionAckLoss: true, questionTextStoredInBrowser: false,
+      trackingRequired: false, questionReopened: true, feedbackNA: true, deleted: true, accessibility };
   });
 
   if (productReports && productVisitor) await runCheck("Product analytics, session detail and audited exports", async () => {
@@ -789,6 +939,18 @@ db.close()
     await adminPage.goto(`${origin}/admin?tab=reports`, { waitUntil: "domcontentloaded" });
     const reports = adminPage.getByTestId("admin-product-reports");
     await reports.getByText("Phiên phân biệt", { exact: true }).waitFor();
+    const invalidCalls = [];
+    const onFilterRequest = (request) => {
+      if (request.url().includes("/api/v1/admin/product-reports/analytics")) invalidCalls.push(request.url());
+    };
+    adminPage.on("request", onFilterRequest);
+    const dates = reports.locator('input[type="date"]');
+    await dates.nth(0).fill("2026-11-12");
+    await dates.nth(1).fill("2026-11-11");
+    await reports.getByRole("button", { name: "Áp dụng" }).click();
+    await reports.getByRole("alert").filter({ hasText: "31 ngày" }).waitFor();
+    adminPage.off("request", onFilterRequest);
+    assert.deepEqual(invalidCalls, []);
     const accessibility = await auditPanel(adminPage, '[data-testid="admin-product-reports"]');
     await adminPage.screenshot({ path: resolve(out, "admin-product-analytics.png") });
     await reports.getByRole("button", { name: "Phiên tham quan", exact: true }).click();

@@ -60,6 +60,11 @@ export function AdminFeedbackTab({ csrf, onAuthExpired }: { csrf: string; onAuth
 
   function applyFilters(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    const duration = Date.parse(draft.until) - Date.parse(draft.start);
+    if ((draft.start || draft.until) && !(duration > 0 && duration <= 31 * 86_400_000)) {
+      setMessage("Chọn cả hai ngày theo thứ tự tăng dần, cách nhau tối đa 31 ngày (UTC).");
+      return;
+    }
     setMessage("");
     setDetail(null);
     setOffset(0);

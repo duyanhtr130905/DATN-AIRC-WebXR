@@ -21,7 +21,7 @@ Biểu đồ đọc cùng [D03](../analysis/D03-USE-CASES.md), [D04](D04-SDD.md)
 | DIA-11 | Domain model | AS-IS | D03/D05 · identity, observation và phiên |
 | DIA-12 | Class diagram tương tác phòng | AS-IS | D04 · runtime/p507/navigation.ts và chairs.ts |
 | DIA-13 | Triển khai local và preview | AS-IS | D04/D09 · địa chỉ loopback |
-| DIA-14 | ERD vật lý tổng quan | AS-IS | D05 · PostgreSQL 18, head 0010 |
+| DIA-14 | ERD vật lý tổng quan | AS-IS | D05 · PostgreSQL 18, head 0011 |
 | DIA-15 | Startup và readiness | AS-IS | D04/D06 · factory và status router |
 | DIA-16 | Room Package onboarding | AS-IS | D06 · registry và p507_cli |
 | DIA-17 | Vòng đời tải và xác minh GLB | AS-IS | D04 · load.ts và roomAsset.ts |
@@ -380,7 +380,7 @@ V -->|Bundle trong profile DEV| B
 
 ## DIA-14 · ERD vật lý
 
-AS-IS · ERD vật lý tổng quan · D05 và PostgreSQL 18, Alembic head 0010. Vòng tròn biểu thị tùy chọn, vạch đơn biểu thị một, chân quạ biểu thị nhiều. DIA-34 và DIA-35 phóng chi tiết các quan hệ mới.
+AS-IS · ERD vật lý tổng quan · D05 và PostgreSQL 18, Alembic head 0011. Vòng tròn biểu thị tùy chọn, vạch đơn biểu thị một, chân quạ biểu thị nhiều. DIA-34 và DIA-35 phóng chi tiết các quan hệ mới.
 
 ```mermaid
 erDiagram

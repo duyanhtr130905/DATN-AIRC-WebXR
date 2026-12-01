@@ -82,6 +82,7 @@ def test_product_visitor_intent_quota_counts_new_ids_without_blocking_retries():
             "attempt_id": str(uuid4()), "room_slug": "p507",
             "package_revision": "fixture-v1", "manifest_digest": "f" * 64,
             "consent": "product_tracking_v1", "proof": secrets.token_urlsafe(32),
+            "delete_proof": secrets.token_urlsafe(32),
         }
         assert client.post(path, json=body).status_code == 200
         assert client.post(path, json=body).status_code == 200
@@ -147,7 +148,11 @@ def test_product_visitor_room_round_trip_retry_and_clear():
                 "consent": "product_tracking_v1",
                 **p507_context,
             }
-            prepare = {**payload, "proof": secrets.token_urlsafe(32)}
+            prepare = {
+                **payload,
+                "proof": secrets.token_urlsafe(32),
+                "delete_proof": secrets.token_urlsafe(32),
+            }
             assert client.get(base + "/current").status_code == 401
             assert client.post(base, json=payload).status_code == 401
             assert client.post(base + "/intent", json=prepare).status_code == 200
@@ -240,7 +245,8 @@ def test_product_visitor_room_round_trip_retry_and_clear():
             end = interaction(current["room_visit"]["id"], kind="session_end")
             assert client.post(event_path, json={"events": [end]}).status_code == 200
             assert client.get(base + "/current").json()["status"] == "ended"
-            assert client.delete(path).json() == {"cleared": True}
+            assert client.delete(path).json() == {"id": visit["id"], "cleared": True}
+            assert client.delete(path).json() == {"id": visit["id"], "cleared": True}
             assert client.post(base + "/intent", json=prepare).status_code == 401
             assert client.post(base, json=payload).status_code == 401
         with Session(database.engine) as db:

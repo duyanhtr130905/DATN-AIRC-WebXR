@@ -1,16 +1,26 @@
-import { useRef, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent, type RefObject } from "react";
 import type { RoomIdentity } from "../features/rooms/registry.ts";
 import { browserProof } from "../features/visitor/browserProof.ts";
 
 type Kind = "questions" | "feedback";
 type Target = "airc" | "room" | "object";
 type Receipt = { kind: Kind; id: string };
-interface Draft extends Receipt {
+interface SubmissionTarget {
+  scope: Target;
+  room: string;
+  revision: string;
+  object: { id: string; label: string } | null;
+}
+interface PendingSubmission extends Receipt {
+  target: SubmissionTarget;
+}
+export interface SubmissionDraft extends PendingSubmission {
   preparation: { proof: string; delete_proof: string } | null;
   content: object;
 }
 const PATH = "/api/v1/submissions";
 const STORAGE = "airc-submission-receipts-v1";
+const PENDING = "airc-submission-pending-v1";
 const RECEIPT_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
 export const feedbackCriteria = [
   ["overall_satisfaction", "Hài lòng chung"],
@@ -35,48 +45,127 @@ async function request<T>(path: string, method: string, data?: object): Promise<
   return reply.json() as Promise<T>;
 }
 
-function readReceipts(): Receipt[] {
+function readReceipts(strict = false): Receipt[] {
   try {
     const value: unknown = JSON.parse(localStorage.getItem(STORAGE) ?? "[]");
-    if (!Array.isArray(value)) return [];
+    if (!Array.isArray(value)) throw new Error("Invalid local receipts");
     return value.filter((entry): entry is Receipt =>
       (entry?.kind === "questions" || entry?.kind === "feedback")
       && typeof entry.id === "string" && RECEIPT_ID.test(entry.id)).slice(0, 60);
-  } catch {
+  } catch (error) {
+    if (strict) throw error;
     return [];
   }
+}
+
+function readPending(): PendingSubmission | null {
+  const raw = localStorage.getItem(PENDING);
+  if (raw === null) return null;
+  const value = JSON.parse(raw) as PendingSubmission;
+  const target = value?.target;
+  if ((value?.kind !== "questions" && value?.kind !== "feedback") || !RECEIPT_ID.test(value.id)
+      || !target || !["airc", "room", "object"].includes(target.scope)
+      || typeof target.room !== "string" || typeof target.revision !== "string"
+      || (target.scope === "object"
+        ? value.kind !== "questions" || !target.object || typeof target.object.id !== "string"
+          || typeof target.object.label !== "string"
+        : target.object !== null)) throw new Error("Invalid pending submission");
+  return value;
 }
 
 interface Props {
   enabled: Record<Kind, boolean>;
   room: RoomIdentity;
   object: { id: string; label: string } | null;
+  draft: RefObject<SubmissionDraft | null>;
 }
 
-export function ProductSubmissionsPanel({ enabled, room, object }: Props) {
-  const [objectTarget] = useState(object);
-  const [kind, setKind] = useState<Kind>(enabled.questions ? "questions" : "feedback");
-  const [target, setTarget] = useState<Target>(enabled.questions && objectTarget ? "object" : "room");
-  const [consent, setConsent] = useState(false);
+export function ProductSubmissionsPanel({ enabled, room, object, draft }: Props) {
+  const [pending, setPending] = useState<PendingSubmission | null>(() => {
+    try { return readPending(); } catch { return null; }
+  });
+  const [kind, setKind] = useState<Kind>(pending?.kind ?? (enabled.questions ? "questions" : "feedback"));
+  const [target, setTarget] = useState<Target | null>(null);
+  const [consent, setConsent] = useState(draft.current !== null);
   const [busy, setBusy] = useState(false);
-  const [receipts, setReceipts] = useState(readReceipts);
+  const [receipts, setReceipts] = useState(() => readReceipts());
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
-  const pending = useRef<Draft | null>(null);
   const processing = useRef(false);
-  const isQuestion = kind === "questions";
+  const activeKind = pending?.kind ?? kind;
+  const isQuestion = activeKind === "questions";
+  const objectTarget = pending ? pending.target.object : object;
+  const chosenTarget = target ?? (isQuestion && objectTarget ? "object" : "room");
+  const selectedTarget = pending?.target.scope ?? (chosenTarget === "object" && !objectTarget ? "room" : chosenTarget);
+  const inMemory = !!pending && draft.current?.id === pending.id;
+  const canLock = typeof navigator.locks?.request === "function";
 
-  function saveReceiptList(values: Receipt[]) {
+  useEffect(() => {
+    const sync = (event: StorageEvent) => {
+      if (event.key === STORAGE) setReceipts(readReceipts());
+      if (event.key !== PENDING && event.key !== null) return;
+      try {
+        const current = readPending();
+        if (draft.current?.id !== current?.id) draft.current = null;
+        setPending(current);
+        setConsent(false);
+      } catch {
+        setError("Không đọc được lượt gửi trên trình duyệt. Dữ liệu hiện có được giữ lại.");
+      }
+    };
+    window.addEventListener("storage", sync);
+    return () => window.removeEventListener("storage", sync);
+  }, [draft]);
+
+  const saveReceiptList = useCallback((values: Receipt[]) => {
     const bounded = values.slice(0, 60);
+    localStorage.setItem(STORAGE, JSON.stringify(bounded));
     setReceipts(bounded);
-    try { localStorage.setItem(STORAGE, JSON.stringify(bounded)); } catch {
-      // The scoped receipt remains available in this page if storage is denied.
+  }, []);
+
+  const checkStatus = useCallback(async () => {
+    if (!canLock) return;
+    try {
+      await navigator.locks.request(PENDING, async () => {
+        const entry = readPending();
+        if (!entry) return;
+        const state = await request<Receipt & { status: string }>(`/${entry.kind}/${entry.id}`, "GET");
+        if (state.id !== entry.id || state.kind !== entry.kind
+            || !["prepared", "submitted", "deleted"].includes(state.status)) {
+          throw new Error("Invalid submission status");
+        }
+        if (state.status === "prepared") {
+          setError("");
+          setMessage("Máy chủ chưa ghi nhận lượt gửi. Có thể thử lại với cùng mã.");
+          return;
+        }
+        const remaining = readReceipts(true).filter((saved) => saved.id !== entry.id);
+        saveReceiptList(state.status === "submitted" ? [{ id: entry.id, kind: entry.kind }, ...remaining] : remaining);
+        localStorage.removeItem(PENDING);
+        draft.current = null;
+        setPending(null);
+        setConsent(false);
+        setError("");
+        setMessage(state.status === "deleted" ? "Máy chủ đã xác nhận xóa lượt gửi."
+          : entry.kind === "questions" ? "Máy chủ đã ghi nhận câu hỏi." : "Máy chủ đã ghi nhận đánh giá.");
+      });
+    } catch {
+      setError("Chưa đọc được trạng thái lượt gửi. Mã yêu cầu vẫn được giữ lại.");
     }
-  }
+  }, [canLock, draft, saveReceiptList]);
+
+  const pendingId = pending?.id;
+  useEffect(() => {
+    if (!pendingId) return;
+    void checkStatus();
+    const online = () => { void checkStatus(); };
+    window.addEventListener("online", online);
+    return () => window.removeEventListener("online", online);
+  }, [checkStatus, pendingId]);
 
   function changeKind(value: Kind) {
     setKind(value);
-    setTarget(value === "questions" && objectTarget ? "object" : "room");
+    setTarget(null);
     setConsent(false);
     setMessage("");
     setError("");
@@ -84,58 +173,75 @@ export function ProductSubmissionsPanel({ enabled, room, object }: Props) {
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (processing.current || !consent || !enabled[kind]) return;
+    if (processing.current || !consent || !enabled[activeKind] || !canLock) return;
     const form = event.currentTarget;
-    if (!pending.current) {
-      const formData = new FormData(form);
-      if (target === "object" && !objectTarget) return;
-      const context = target === "airc" ? { target_type: target } : {
-        target_type: target, room_slug: room.slug, package_revision: room.packageRevision,
-        ...(target === "object" && objectTarget ? { object_id: objectTarget.id } : {}),
-      };
-      const content = isQuestion
-        ? { ...context, consent: "question_synthetic_v1", message: String(formData.get("message") ?? "").trim() }
-        : {
-            ...context, consent: "feedback_synthetic_v1", questionnaire_version: "airc-experience-v1",
-            answers: Object.fromEntries(feedbackCriteria.flatMap(([key]) => {
-              const value = formData.get(key);
-              return value ? [[key, value === "not_applicable" ? value : Number(value)]] : [];
-            })),
-          };
-      pending.current = {
-        kind, id: crypto.randomUUID(), content,
-        preparation: { proof: browserProof(), delete_proof: browserProof() },
-      };
-      const existing = readReceipts();
-      saveReceiptList([{ kind, id: pending.current.id }, ...existing, ...receipts.filter(
-        (entry) => !existing.some((saved) => saved.id === entry.id),
-      )]);
-    }
-    const draft = pending.current;
-    const path = `/${draft.kind}/${draft.id}`;
+    const data = new FormData(form);
     processing.current = true;
     setBusy(true);
     setMessage("");
     setError("");
     try {
-      if (draft.preparation) {
-        const intent = await request<{ id?: string }>(path + "/intent", "POST", draft.preparation);
-        if (intent?.id !== draft.id) throw new Error("Invalid intent receipt");
-        draft.preparation = null;
-      }
-      const result = await request<Receipt>(path, "POST", draft.content);
-      if (result?.id !== draft.id || result.kind !== draft.kind) throw new Error("Invalid submission receipt");
-      pending.current = null;
-      setConsent(false);
-      form.reset();
-      setMessage(isQuestion ? "Máy chủ đã ghi nhận câu hỏi." : "Máy chủ đã ghi nhận đánh giá.");
+      await navigator.locks.request(PENDING, async () => {
+        let saved = readPending();
+        if (saved?.id !== pending?.id) {
+          setPending(saved);
+          setConsent(false);
+          throw new Error("Another tab changed the submission");
+        }
+        if (!saved) {
+          saved = {
+            kind: activeKind, id: crypto.randomUUID(),
+            target: {
+              scope: selectedTarget, room: room.slug, revision: room.packageRevision,
+              object: selectedTarget === "object" ? objectTarget : null,
+            },
+          };
+        }
+        const { scope, room: slug, revision, object: objectChoice } = saved.target;
+        const context = scope === "airc" ? { target_type: scope } : {
+          target_type: scope, room_slug: slug, package_revision: revision,
+          ...(objectChoice ? { object_id: objectChoice.id } : {}),
+        };
+        if (draft.current?.id !== saved.id) {
+          const content = saved.kind === "questions"
+            ? { ...context, consent: "question_synthetic_v1", message: String(data.get("message") ?? "").trim() }
+            : {
+                ...context, consent: "feedback_synthetic_v1", questionnaire_version: "airc-experience-v1",
+                answers: Object.fromEntries(feedbackCriteria.flatMap(([key]) => {
+                  const value = data.get(key);
+                  return value ? [[key, value === "not_applicable" ? value : Number(value)]] : [];
+                })),
+              };
+          const preparation = pending ? null : { proof: browserProof(), delete_proof: browserProof() };
+          // Persist identity and context only, before making any request.
+          localStorage.setItem(PENDING, JSON.stringify(saved));
+          draft.current = { ...saved, preparation, content };
+          setPending(saved);
+        }
+        const active = draft.current;
+        const path = `/${active.kind}/${active.id}`;
+        if (active.preparation) {
+          const intent = await request<{ id?: string }>(path + "/intent", "POST", active.preparation);
+          if (intent?.id !== active.id) throw new Error("Invalid intent receipt");
+          active.preparation = null;
+        }
+        const result = await request<Receipt>(path, "POST", active.content);
+        if (result?.id !== active.id || result.kind !== active.kind) throw new Error("Invalid submission receipt");
+        saveReceiptList([{ id: active.id, kind: active.kind }, ...readReceipts(true).filter((entry) => entry.id !== active.id)]);
+        localStorage.removeItem(PENDING);
+        draft.current = null;
+        setPending(null);
+        setConsent(false);
+        form.reset();
+        setMessage(active.kind === "questions" ? "Máy chủ đã ghi nhận câu hỏi." : "Máy chủ đã ghi nhận đánh giá.");
+      });
     } catch (failure) {
-      if (failure instanceof SubmissionError && failure.status === 422) {
-        pending.current = null;
-        setError("Nội dung hoặc ngữ cảnh gửi chưa hợp lệ. Kiểm tra và gửi lại.");
-      } else {
-        setError("Chưa xác nhận được lượt gửi. Thử gửi lại để sử dụng cùng mã yêu cầu.");
+      if (failure instanceof SubmissionError && (failure.status === 422 || failure.status === 409)
+          && draft.current && !draft.current.preparation) {
+        draft.current = null;
+        setConsent(false);
       }
+      setError("Chưa xác nhận được lượt gửi. Kiểm tra nội dung hoặc thử lại với cùng mã yêu cầu.");
     } finally {
       processing.current = false;
       setBusy(false);
@@ -143,17 +249,24 @@ export function ProductSubmissionsPanel({ enabled, room, object }: Props) {
   }
 
   async function remove(receipt: Receipt) {
-    if (processing.current || !window.confirm("Xóa lượt gửi này khỏi máy chủ demo?")) return;
+    if (!canLock || processing.current || !window.confirm("Xóa lượt gửi này khỏi máy chủ demo?")) return;
     processing.current = true;
     setBusy(true);
     setMessage("");
     setError("");
     try {
-      const result = await request<{ id?: string; deleted?: boolean }>(`/${receipt.kind}/${receipt.id}`, "DELETE");
-      if (result?.id !== receipt.id || result.deleted !== true) throw new Error("Invalid deletion receipt");
-      if (pending.current?.id === receipt.id) pending.current = null;
-      saveReceiptList(receipts.filter((entry) => entry.id !== receipt.id));
-      setMessage("Máy chủ đã xác nhận xóa lượt gửi.");
+      await navigator.locks.request(PENDING, async () => {
+        const result = await request<{ id?: string; deleted?: boolean }>(`/${receipt.kind}/${receipt.id}`, "DELETE");
+        if (result?.id !== receipt.id || result.deleted !== true) throw new Error("Invalid deletion receipt");
+        if (readPending()?.id === receipt.id) {
+          localStorage.removeItem(PENDING);
+          draft.current = null;
+          setPending(null);
+          setConsent(false);
+        }
+        saveReceiptList(readReceipts(true).filter((entry) => entry.id !== receipt.id));
+        setMessage("Máy chủ đã xác nhận xóa lượt gửi.");
+      });
     } catch {
       setError("Máy chủ chưa xác nhận xóa. Quyền xóa có thể không còn hiệu lực.");
     } finally {
@@ -162,24 +275,36 @@ export function ProductSubmissionsPanel({ enabled, room, object }: Props) {
     }
   }
 
+  const listed = useMemo(() => pending
+    ? [pending, ...receipts.filter((receipt) => receipt.id !== pending.id)]
+    : receipts, [pending, receipts]);
+
   return (
     <div id="tabpanel-qa" role="tabpanel" aria-labelledby="tab-btn-qa"
       data-testid="product-submissions" style={{ display: "grid", gap: "12px" }}>
       {enabled.questions && enabled.feedback && (
         <div role="group" aria-label="Loại lượt gửi">
           <button type="button" className="btn btn-ghost btn-sm" aria-pressed={isQuestion}
-            disabled={busy || pending.current !== null} onClick={() => changeKind("questions")}>Câu hỏi</button>
+            disabled={busy || pending !== null} onClick={() => changeKind("questions")}>Câu hỏi</button>
           <button type="button" className="btn btn-ghost btn-sm" aria-pressed={!isQuestion}
-            disabled={busy || pending.current !== null} onClick={() => changeKind("feedback")}>Đánh giá</button>
+            disabled={busy || pending !== null} onClick={() => changeKind("feedback")}>Đánh giá</button>
         </div>
       )}
-      <form key={kind} onSubmit={(event) => { void submit(event); }}>
-        <fieldset disabled={busy || pending.current !== null} style={{ border: 0, padding: 0, margin: "0 0 12px" }}>
+      {!canLock && <p role="status">Trình duyệt này chưa hỗ trợ gửi phản hồi an toàn giữa các tab.</p>}
+      {pending && <div>
+        <p role="status">Lượt gửi {pending.id.slice(0, 8)} đang chờ xác nhận.
+          {!inMemory && " Có thể nhập lại cùng nội dung với mã cũ."}</p>
+        <button type="button" className="btn btn-ghost btn-sm" disabled={busy || !canLock}
+          onClick={() => { void checkStatus(); }}>Kiểm tra lượt gửi</button>
+      </div>}
+      <form key={activeKind} onSubmit={(event) => { void submit(event); }}>
+        <fieldset disabled={busy || inMemory} style={{ border: 0, padding: 0, margin: "0 0 12px" }}>
           <label className="field">Về không gian
-            <select className="select" value={target} onChange={(event) => setTarget(event.target.value as Target)}>
+            <select className="select" value={selectedTarget} disabled={!!pending}
+              onChange={(event) => setTarget(event.target.value as Target)}>
               <option value="airc">Toàn AIRC</option>
-              <option value="room">Phòng {room.packageCode}</option>
-              {isQuestion && objectTarget && <option value="object">{objectTarget.label}</option>}
+              <option value="room">Phòng {pending?.target.room.toUpperCase() ?? room.packageCode}</option>
+              {isQuestion && objectTarget && <option value="object">Đối tượng: {objectTarget.label}</option>}
             </select>
           </label>
           {isQuestion ? (
@@ -200,15 +325,15 @@ export function ProductSubmissionsPanel({ enabled, room, object }: Props) {
             <span>Đồng ý gửi {isQuestion ? "câu hỏi" : "đánh giá"} đến người vận hành bản demo.</span>
           </label>
         </fieldset>
-        <button type="submit" className="btn btn-primary btn-sm" disabled={!consent || busy}>
-          {pending.current ? "Thử gửi lại" : isQuestion ? "Gửi câu hỏi" : "Gửi đánh giá"}
+        <button type="submit" className="btn btn-primary btn-sm" disabled={!consent || busy || !canLock}>
+          {pending ? "Thử gửi lại" : isQuestion ? "Gửi câu hỏi" : "Gửi đánh giá"}
         </button>
       </form>
       {message && <p role="status">{message}</p>}
       {error && <p role="alert">{error}</p>}
-      {receipts.length > 0 && (
+      {listed.length > 0 && (
         <ul aria-label="Lượt gửi trên trình duyệt này">
-          {receipts.map((receipt) => (
+          {listed.map((receipt) => (
             <li key={receipt.id}>
               <button type="button" className="btn btn-ghost btn-sm" disabled={busy} onClick={() => { void remove(receipt); }}>
                 Xóa {receipt.kind === "questions" ? "câu hỏi" : "đánh giá"} {receipt.id.slice(0, 8)}

@@ -42,6 +42,8 @@ interface Session {
   expires_at: string;
   room_visit: Visit | null;
   remaining_events: number;
+  delete_expires_at?: string | null;
+
   latest_interaction: { object_id: string; event_type: string } | null;
 }
 interface RoomTarget {
@@ -63,11 +65,14 @@ interface Store {
   intent?: Intent;
   transition?: Transition;
   proofLost?: boolean;
+  deleting?: boolean;
+  capacityBlocked?: boolean;
   unrecorded?: Interaction[];
+  removable?: Array<{ id: string; expiresAt: string }>;
 }
 
 class RequestError extends Error {
-  constructor(readonly status: number) {
+  constructor(readonly status: number, readonly pendingAttempt?: string) {
     super("Product visitor request failed");
   }
 }
@@ -106,6 +111,7 @@ function sessionView(data: unknown): Session {
   const value = data as Session;
   const visit = value?.room_visit;
   if (!validId(value?.id) || !validDate(value.expires_at)
+      || (value.delete_expires_at != null && !validDate(value.delete_expires_at))
       || !Number.isInteger(value.remaining_events) || value.remaining_events < 0 || value.remaining_events > 500
       || (value.status === "active"
         ? !visit || !validId(visit.id) || !validId(visit.room_id) || !validTarget(visit)
@@ -136,7 +142,11 @@ function readStore(): Store {
         || stored.unrecorded.length >= MAX_PENDING
         || !stored.unrecorded.every((item) => item?.event_type !== "session_end"
           && validId(item?.room_visit_id) && validEvent(item, item.room_visit_id))))
-      || (stored.proofLost !== undefined && typeof stored.proofLost !== "boolean")) {
+      || (stored.proofLost !== undefined && typeof stored.proofLost !== "boolean")
+      || (stored.deleting !== undefined && (typeof stored.deleting !== "boolean" || !session))
+      || (stored.capacityBlocked !== undefined && typeof stored.capacityBlocked !== "boolean")
+      || (stored.removable !== undefined && (!Array.isArray(stored.removable)
+        || !stored.removable.every((entry) => validId(entry?.id) && validDate(entry?.expiresAt))))) {
     throw new Error("Invalid stored visit");
   }
   return stored;
@@ -155,7 +165,10 @@ async function api(path: string, method = "GET", body?: unknown): Promise<unknow
         headers: { "X-AIRC-Visitor": "1", ...(body ? { "Content-Type": "application/json" } : {}) },
         body: body ? JSON.stringify(body) : undefined,
       });
-      if (!response.ok) throw new RequestError(response.status);
+      if (!response.ok) {
+        const pendingAttempt = response.headers.get("X-AIRC-Pending-Attempt");
+        throw new RequestError(response.status, validId(pendingAttempt) ? pendingAttempt : undefined);
+      }
       return await response.json();
     } catch (error) {
       if (attempt >= 2 || !navigator.onLine || (error instanceof RequestError && error.status < 500)) throw error;
@@ -180,14 +193,47 @@ async function move(sessionId: string, operation: Transition) {
   return sessionView(result);
 }
 
+async function currentSession(): Promise<Session | null> {
+  try {
+    return sessionView(await api("/sessions/current"));
+  } catch (error) {
+    if (error instanceof RequestError && error.status === 401) return null;
+    throw error;
+  }
+}
+
+async function deleteSession(id: string, independent: boolean) {
+  const result = await api("/sessions/" + id, "DELETE") as { cleared?: boolean; id?: string };
+  if (result?.cleared !== true || (independent && result.id !== id)) throw new RequestError(422);
+}
+
+async function confirmDeletion(stored: Store) {
+  if (!stored.session) throw new RequestError(409);
+  await deleteSession(stored.session.id, !!stored.session.delete_expires_at);
+  return save({ session: null, pending: [], removable: stored.removable, unrecorded: stored.unrecorded });
+}
+
 async function flush(stored: Store) {
   if (!stored.session || stored.pending.length === 0 || !navigator.onLine) return stored;
   let remaining = stored.pending;
+  let size = 16;
   while (remaining.length > 0) {
-    const batch = remaining.slice(0, 16);
-    const receipt = await api(`/sessions/${stored.session.id}/events`, "POST", {
-      events: batch,
-    }) as { receipts?: Array<{ id: string; status: string; ordinal: number; received_at: string }>; remaining_events?: number };
+    const batch = remaining.slice(0, size);
+    let receipt;
+    try {
+      receipt = await api(`/sessions/${stored.session.id}/events`, "POST", {
+        events: batch,
+      }) as { receipts?: Array<{ id: string; status: string; ordinal: number; received_at: string }>; remaining_events?: number };
+    } catch (error) {
+      if (!(error instanceof RequestError) || error.status !== 413) throw error;
+      if (batch.length === 1) {
+        save({ ...stored, capacityBlocked: true });
+        throw error;
+      }
+      // A 413 rolls back the whole batch. Keep order and retry a smaller prefix.
+      size = Math.floor(batch.length / 2);
+      continue;
+    }
     if (!Array.isArray(receipt?.receipts) || receipt.receipts.length !== batch.length
         || !receipt.receipts.every((line, index) => line.id === batch[index].id
           && (line.status === "accepted" || line.status === "duplicate")
@@ -198,6 +244,7 @@ async function flush(stored: Store) {
     remaining = remaining.slice(batch.length);
     stored.session.remaining_events = receipt.remaining_events!;
     stored.pending = remaining;
+    delete stored.capacityBlocked;
     save(stored);
   }
   return stored;
@@ -211,25 +258,35 @@ export function useProductVisitor(room: RoomIdentity) {
   const [state, setState] = useState<Store>({ session: null, pending: [] });
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
-  const secret = useRef<{ attemptId: string; value: string } | null>(null);
+  const secret = useRef<{ attemptId: string; write: string; remove: string } | null>(null);
   const supported = typeof navigator !== "undefined" && typeof navigator.locks?.request === "function";
 
   useEffect(() => {
     const controller = new AbortController();
-    getJson(`/api/v1/room-contexts/${room.slug}`, controller.signal).then((value) => {
-      const context = value as Record<string, unknown>;
-      if (!controller.signal.aborted) {
-        const verified = context?.mapping === "ready"
-          && context.room_id === room.roomId && context.package_revision === room.packageRevision
-          && context.manifest_digest === room.manifestDigest && context.route_slug === room.slug;
-        setEnabled(verified && context.visitor_enabled === true);
-        setSubmissions({
-          questions: verified && context.questions_enabled === true,
-          feedback: verified && context.feedback_enabled === true,
-        });
-      }
-    }).catch(() => {});
-    return () => controller.abort();
+    let retry: number | undefined;
+    function probe() {
+      window.clearTimeout(retry);
+      void getJson(`/api/v1/room-contexts/${room.slug}`, controller.signal).then((value) => {
+        const context = value as Record<string, unknown>;
+        if (!controller.signal.aborted) {
+          const verified = context?.mapping === "ready"
+            && context.room_id === room.roomId && context.package_revision === room.packageRevision
+            && context.manifest_digest === room.manifestDigest && context.route_slug === room.slug;
+          setEnabled(verified && context.visitor_enabled === true);
+          setSubmissions({
+            questions: verified && context.questions_enabled === true,
+            feedback: verified && context.feedback_enabled === true,
+          });
+        }
+      }).catch(() => {
+        if (!controller.signal.aborted) retry = window.setTimeout(probe, 5000);
+      });
+    }
+    probe();
+    return () => {
+      controller.abort();
+      window.clearTimeout(retry);
+    };
   }, [room]);
 
   const run = useCallback(async (operation: (stored: Store) => Promise<Store>, showBusy = true) => {
@@ -240,20 +297,24 @@ export function useProductVisitor(room: RoomIdentity) {
         const stored = readStore();
         setState(stored);
         try {
-          setState(await operation(stored));
+          const next = await operation(stored);
+          setState(next);
+          setMessage(stored.deleting && !next.session ? "Máy chủ đã xác nhận xóa phiên." : "");
         } catch (error) {
-          if (error instanceof RequestError && error.status === 401 && stored.session) {
+          if (error instanceof RequestError && error.status === 401) {
             const current = readStore();
-            save({ ...current, proofLost: true });
+            if (current.session && !current.intent) save({ ...current, proofLost: true });
           }
           throw error;
         }
-        setMessage("");
       });
       return true;
     } catch (error) {
-      try { setState(readStore()); } catch { setState({ session: null, pending: [] }); }
-      setMessage(error instanceof RequestError && error.status === 401 ? expired
+      let latest: Store | undefined;
+      try { latest = readStore(); setState(latest); } catch { /* Keep the last readable state. */ }
+      setMessage(latest?.deleting ? "Máy chủ chưa xác nhận xóa phiên. Thử đồng bộ để kiểm lại."
+        : error instanceof RequestError && error.status === 401
+          ? (latest?.intent ? "Chưa xác nhận được lần bắt đầu phiên trước đó." : expired)
         : error instanceof RequestError && error.status === 409
           ? "Ngữ cảnh phiên đã thay đổi. Thử đồng bộ trước khi tiếp tục."
           : error instanceof RequestError && error.status === 413
@@ -265,16 +326,51 @@ export function useProductVisitor(room: RoomIdentity) {
     }
   }, [enabled, supported]);
 
+  const finishIntent = useCallback(async (intent: Intent, stored: Store) => {
+    if (secret.current?.attemptId === intent.attempt_id) {
+      try {
+        const reply = await api("/sessions/intent", "POST", {
+          ...intent, proof: secret.current.write, delete_proof: secret.current.remove,
+        }) as { prepared?: boolean };
+        if (reply?.prepared !== true) throw new RequestError(422);
+      } catch (error) {
+        // Another tab may have consumed the same prepared intent while this tab was suspended.
+        if (!(error instanceof RequestError) || error.status !== 401) throw error;
+      }
+    }
+    const session = sessionView(await api("/sessions", "POST", intent));
+    secret.current = null;
+    const removable = (stored.removable ?? []).filter((entry) => Date.parse(entry.expiresAt) > Date.now());
+    if (stored.session?.delete_expires_at && stored.session.id !== session.id
+        && Date.parse(stored.session.delete_expires_at) > Date.now()) {
+      removable.push({ id: stored.session.id, expiresAt: stored.session.delete_expires_at });
+    }
+    return save({ session, pending: [], removable, unrecorded: stored.unrecorded });
+  }, []);
+
+  const restoreCurrent = useCallback(async (stored: Store) => {
+    try {
+      const current = await currentSession();
+      return current ? save({ ...stored, session: current }) : stored;
+    } catch (error) {
+      if (!(error instanceof RequestError) || error.status !== 409 || !error.pendingAttempt) throw error;
+      const intent: Intent = { attempt_id: error.pendingAttempt, ...target(room), consent: CONSENT };
+      // The server already validated the intent's cookie. Its stored fingerprint
+      // will reject a replay if this Viewer is showing a different context.
+      return finishIntent(intent, save({ ...stored, intent }));
+    }
+  }, [finishIntent, room]);
+
   const recover = useCallback(() => run(async (stored) => {
     if (!navigator.onLine) return stored;
-    if (stored.intent) {
-      stored = save({ session: sessionView(await api("/sessions", "POST", stored.intent)), pending: [] });
-      secret.current = null;
+    if (stored.deleting) return confirmDeletion(stored);
+    if (stored.intent) stored = await finishIntent(stored.intent, stored);
+    if (!stored.session || (stored.session.status === "ended" && !stored.pending.length)) {
+      return restoreCurrent(stored);
     }
-    if (!stored.session) return stored;
     if (stored.pending.length > 0) await flush(stored);
-    const current = sessionView(await api("/sessions/current"));
-    if (current.id !== stored.session.id) throw new RequestError(401);
+    const current = await currentSession();
+    if (current?.id !== stored.session.id) throw new RequestError(401);
     if (stored.transition) {
       stored.session = await move(current.id, stored.transition);
       delete stored.transition;
@@ -293,15 +389,21 @@ export function useProductVisitor(room: RoomIdentity) {
     }
     delete stored.proofLost;
     return save(stored);
-  }), [room, run]);
+  }), [finishIntent, restoreCurrent, room, run]);
 
   useEffect(() => {
     if (!enabled || !supported) return;
     void recover();
     const onOnline = () => { void recover(); };
     const onStorage = (event: StorageEvent) => {
-      if (event.key !== STORAGE) return;
-      try { setState(readStore()); } catch { setState({ session: null, pending: [] }); }
+      if (event.key !== STORAGE && event.key !== null) return;
+      try {
+        const stored = readStore();
+        setState(stored);
+        if (!stored.session && !stored.intent) void recover();
+      } catch {
+        setMessage("Không đọc được thông tin phiên trên trình duyệt.");
+      }
     };
     window.addEventListener("online", onOnline);
     window.addEventListener("storage", onStorage);
@@ -312,34 +414,33 @@ export function useProductVisitor(room: RoomIdentity) {
   }, [enabled, recover, supported]);
 
   const start = () => run(async (stored) => {
+    if (stored.deleting || stored.pending.length > 0) throw new RequestError(409);
     if (stored.session?.status === "active") return stored;
-    if (stored.pending.length > 0) throw new RequestError(409);
+    if (!stored.intent) {
+      stored = await restoreCurrent(stored);
+      if (stored.session?.status === "active") return stored;
+    }
     const intent = stored.intent ?? { attempt_id: crypto.randomUUID(), ...target(room), consent: CONSENT };
     if (intent.room_slug !== room.slug || intent.package_revision !== room.packageRevision
         || intent.manifest_digest !== room.manifestDigest) throw new RequestError(409);
     if (!stored.intent) {
       // The random proof lives in memory until the server sets the scoped HttpOnly cookie.
-      secret.current = { attemptId: intent.attempt_id, value: browserProof() };
+      secret.current = { attemptId: intent.attempt_id, write: browserProof(), remove: browserProof() };
       save({ ...stored, intent });
     }
-    if (secret.current?.attemptId === intent.attempt_id) {
-      await api("/sessions/intent", "POST", { ...intent, proof: secret.current.value });
-      secret.current = null;
-    }
-    const session = sessionView(await api("/sessions", "POST", intent));
-    secret.current = null;
-    return save({ session, pending: [] });
+    return finishIntent(intent, stored);
   });
 
-  const recordMany = (events: ProductInteraction[]) => {
+  const recordMany = async (events: ProductInteraction[]) => {
     const visibleVisit = state.session?.room_visit;
-    if (!matches(visibleVisit, room) || !visibleVisit || events.length === 0) return;
+    if (!matches(visibleVisit, room) || !visibleVisit || events.length === 0) return false;
     const occurred = new Date().toISOString();
     const terminal = events.length === 1 && events[0].event_type === "session_end";
-    return run(async (stored) => {
+    let enqueued = false;
+    await run(async (stored) => {
       const session = stored.session;
       if (!session || session.status !== "active" || !matches(session.room_visit, room)
-          || visibleVisit.id !== session.room_visit?.id || stored.transition || stored.proofLost
+          || visibleVisit.id !== session.room_visit?.id || stored.transition || stored.proofLost || stored.deleting
           || stored.pending.some((event) => event.event_type === "session_end")
           || Date.parse(session.expires_at) <= Date.now()) return stored;
       if (!terminal && stored.pending.length + events.length > Math.min(MAX_PENDING - 1, session.remaining_events)) {
@@ -350,6 +451,7 @@ export function useProductVisitor(room: RoomIdentity) {
         room_visit_id: visibleVisit.id, occurred_at: occurred, ...event,
       })));
       save(stored);
+      enqueued = true;
       setState({ ...stored, pending: [...stored.pending] });
       await flush(stored);
       if (terminal && stored.pending.length === 0) {
@@ -357,6 +459,7 @@ export function useProductVisitor(room: RoomIdentity) {
       }
       return save(stored);
     }, terminal);
+    return enqueued;
   };
 
   const record = (eventType: EventType, fields: Omit<ProductInteraction, "event_type"> = {}) =>
@@ -364,38 +467,55 @@ export function useProductVisitor(room: RoomIdentity) {
 
   const finishWithUnrecorded = () => run(async (stored) => {
     const last = stored.pending.at(-1);
-    if (!stored.session || stored.proofLost || last?.event_type !== "session_end"
+    if (!stored.session || stored.proofLost || stored.deleting || !stored.capacityBlocked || last?.event_type !== "session_end"
         || stored.pending.length < 2 || !matches(stored.session.room_visit, room)) {
       throw new RequestError(409);
     }
     const retained = stored.pending.slice(0, -1);
     // Persist the visitor's explicit decision and the stable terminal ID together.
-    stored = save({ ...stored, unrecorded: retained, pending: [last] });
+    const unrecorded = [...(stored.unrecorded ?? []), ...retained];
+    if (unrecorded.length >= MAX_PENDING) throw new RequestError(413);
+    stored = save({ ...stored, unrecorded, pending: [last] });
     await flush(stored);
     stored.session = sessionView(await api("/sessions/current"));
     return save(stored);
   });
 
   const forget = () => run(async (stored) => {
-    if (stored.session) {
-      const result = await api(`/sessions/${stored.session.id}`, "DELETE") as { cleared?: boolean };
-      if (result?.cleared !== true) throw new RequestError(422);
-    }
-    secret.current = null;
-    return save({ session: null, pending: [] });
+    if (!stored.session || stored.intent) throw new RequestError(409);
+    return confirmDeletion(save({ ...stored, deleting: true }));
+  }).then((confirmed) => {
+    if (confirmed) setMessage("Máy chủ đã xác nhận xóa phiên.");
+    return confirmed;
+  });
+
+  const forgetPast = (id: string) => run(async (stored) => {
+    if (!stored.removable?.some((entry) => entry.id === id)) throw new RequestError(409);
+    await deleteSession(id, true);
+    return save({ ...stored, removable: stored.removable.filter((entry) => entry.id !== id) });
+  }).then((confirmed) => {
+    setMessage(confirmed ? "Máy chủ đã xác nhận xóa phiên trước." : "Máy chủ chưa xác nhận xóa phiên trước.");
+    return confirmed;
   });
 
   const clearLocal = () => run(async (stored) => {
-    if (!stored.proofLost && stored.session) throw new RequestError(409);
-    secret.current = null;
-    return save({ session: null, pending: [] });
+    if (stored.intent || !stored.proofLost || stored.deleting || stored.pending.length || stored.unrecorded?.length) {
+      throw new RequestError(409);
+    }
+    return save({ session: null, pending: [], removable: stored.removable });
   }).then((cleared) => {
     if (cleared) setMessage("Đã xóa thông tin trên trình duyệt. Máy chủ chưa xác nhận xóa phiên.");
   });
 
   return { enabled, submissions, supported, session: state.session, pending: state.pending.length,
     busy, message, start, recover, record, recordMany, forget, clearLocal, finishWithUnrecorded,
-    canFinishWithUnrecorded: state.pending.at(-1)?.event_type === "session_end" && state.pending.length > 1,
+    canFinishWithUnrecorded: state.capacityBlocked && state.pending.at(-1)?.event_type === "session_end" && state.pending.length > 1,
+    deleting: state.deleting === true,
+    canDelete: !!state.session && (!state.proofLost || Date.parse(state.session.delete_expires_at ?? "") > Date.now()),
+    ending: state.pending.at(-1)?.event_type === "session_end",
+    removable: state.removable?.filter((entry) => Date.parse(entry.expiresAt) > Date.now()) ?? [],
+    forgetPast,
+    canClearLocal: state.proofLost === true && !state.intent && !state.deleting && !state.pending.length && !state.unrecorded?.length,
     unrecorded: state.unrecorded?.length ?? 0,
     proofLost: state.proofLost === true, hasPendingStart: state.intent !== undefined };
 }

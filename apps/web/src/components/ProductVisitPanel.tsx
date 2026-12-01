@@ -5,12 +5,15 @@ export function ProductVisitPanel({ visitor }: { visitor: ReturnType<typeof useP
   const [consent, setConsent] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const { busy, session, message, pending, supported, proofLost } = visitor;
-  const canStart = !session || session.status === "ended";
+  const active = session?.status === "active";
+  const canStart = !active && !visitor.hasPendingStart && !visitor.deleting;
   return (
     <div id="tabpanel-session" role="tabpanel" aria-labelledby="tab-btn-session"
       data-testid="product-visitor" style={{ display: "grid", gap: "12px" }}>
       <p role="status">
         {!supported ? "Trình duyệt này chưa hỗ trợ đồng bộ phiên an toàn."
+          : visitor.deleting ? "Đang chờ xác nhận xóa phiên."
+          : visitor.hasPendingStart ? "Đang chờ xác nhận bắt đầu phiên."
           : proofLost ? "Đã dừng ghi phiên."
           : session?.status === "ended" ? "Đã kết thúc phiên."
           : session?.status === "active" ? "Đang ghi phiên tham quan." : "Bạn đang tham quan tự do."}
@@ -34,13 +37,13 @@ export function ProductVisitPanel({ visitor }: { visitor: ReturnType<typeof useP
           </button>
         </>
       )}
-      {!canStart && supported && (
-        <button type="button" className="btn btn-secondary btn-sm" disabled={busy || proofLost}
+      {active && supported && !visitor.deleting && (
+        <button type="button" className="btn btn-secondary btn-sm" disabled={busy || proofLost || visitor.ending}
           onClick={() => { void visitor.record("session_end"); }}>
           Kết thúc phiên
         </button>
       )}
-      {supported && (message || pending > 0) && (
+      {supported && (message || pending > 0 || visitor.hasPendingStart || visitor.deleting) && (
         <button type="button" className="btn btn-secondary btn-sm" disabled={busy}
           onClick={() => { void visitor.recover(); }}>Thử đồng bộ</button>
       )}
@@ -52,7 +55,7 @@ export function ProductVisitPanel({ visitor }: { visitor: ReturnType<typeof useP
             }
           }}>Kết thúc và giữ thao tác chưa gửi trên máy</button>
       )}
-      {supported && (proofLost || (visitor.hasPendingStart && message)) && (
+      {supported && visitor.canClearLocal && (
         <button type="button" className="btn btn-ghost btn-sm" disabled={busy}
           onClick={() => {
             if (window.confirm("Xóa thông tin phiên đang lưu trên trình duyệt?")) {
@@ -60,10 +63,10 @@ export function ProductVisitPanel({ visitor }: { visitor: ReturnType<typeof useP
             }
           }}>Xóa thông tin trên trình duyệt</button>
       )}
-      {session && supported && (
+      {session && supported && !visitor.deleting && !visitor.hasPendingStart && (
         <>
           {confirmDelete && <p>Xóa phiên và các thao tác đã ghi của phiên này khỏi máy chủ demo?</p>}
-          <button type="button" className="btn btn-ghost btn-sm" disabled={busy || proofLost}
+          <button type="button" className="btn btn-ghost btn-sm" disabled={busy || !visitor.canDelete}
             onClick={() => {
               if (confirmDelete) void visitor.forget();
               setConfirmDelete(!confirmDelete);
@@ -73,6 +76,20 @@ export function ProductVisitPanel({ visitor }: { visitor: ReturnType<typeof useP
           {confirmDelete && <button type="button" className="btn btn-ghost btn-sm"
             onClick={() => setConfirmDelete(false)}>Hủy xóa</button>}
         </>
+      )}
+      {supported && visitor.removable.length > 0 && (
+        <ul aria-label="Quyền xóa các phiên trước">
+          {visitor.removable.map((entry) => (
+            <li key={entry.id}>
+              <button type="button" className="btn btn-ghost btn-sm" disabled={busy}
+                onClick={() => {
+                  if (window.confirm("Xóa phiên trước và các thao tác đã ghi trên máy chủ demo?")) {
+                    void visitor.forgetPast(entry.id);
+                  }
+                }}>Xóa phiên trước {entry.id.slice(0, 8)}</button>
+            </li>
+          ))}
+        </ul>
       )}
     </div>
   );

@@ -141,7 +141,10 @@ def database(kind: Kind, request: Request, response: Response):
     local_read(request, response)
     if (
         request.headers.get("x-airc-submission") != "1"
-        or request.headers.get("origin") != request.app.state.admin_config.admin_origin
+        or (
+            request.method != "GET"
+            and request.headers.get("origin") != request.app.state.admin_config.admin_origin
+        )
     ):
         raise HTTPException(403)
     engine = request.app.state.database.engine
@@ -348,14 +351,27 @@ def submit(
     return {"id": id, "kind": kind, "submitted_at": intent.submitted_at.astimezone(UTC)}
 
 
-@router.delete("/{kind}/{id}")
-def remove(kind: Kind, id: UUID4, request: Request, db: DB):
+def deletion_right(kind: Kind, id: UUID, request: Request, db: Session) -> SubmissionIntent:
     intent = locked_intent(db, kind, id)
     if not proved(kind, id, "delete", request.cookies.get(DELETE_COOKIE, ""), intent.delete_digest):
         raise HTTPException(401)
     now = datetime.now(UTC)
     if intent.delete_expires_at <= now:
         raise HTTPException(409)
+    return intent
+
+
+@router.get("/{kind}/{id}")
+def submission_state(kind: Kind, id: UUID4, request: Request, db: DB):
+    intent = deletion_right(kind, id, request, db)
+    state = "deleted" if intent.deleted_at else "submitted" if intent.submitted_at else "prepared"
+    return {"id": id, "kind": kind, "status": state}
+
+
+@router.delete("/{kind}/{id}")
+def remove(kind: Kind, id: UUID4, request: Request, db: DB):
+    intent = deletion_right(kind, id, request, db)
+    now = datetime.now(UTC)
     if intent.deleted_at is None:
         model = VisitorQuestion if kind == "questions" else FeedbackSubmission
         row = db.get(model, id)

@@ -56,6 +56,8 @@ Kịch bản preview có capture Home, Spaces, Viewer và các panel Viewer/Admi
 - Loading, empty, unavailable, stale và mapping invalid có tín hiệu riêng. Retry, focus và aria-live kiểm trong browser với viewport desktop/mobile. Axe bắt vi phạm tự động, các node incomplete còn cần đánh giá context và nền thực tế.
 - Admin dùng đăng nhập, menu tab và thông báo lỗi tại form. Khi realtime báo xung đột, người dùng quyết định nạp bản mới hoặc giữ draft. Export hiển thị phạm vi synthetic. [Test Browser](../../apps/web/tests/product-ui-browser.mjs) · [D08](../testing/D08-TEST-RTM.md)
 
+Viewer khôi phục phiên theo cookie và trạng thái đã commit. Metadata chờ lưu ID và context. Questions/Feedback giữ nội dung chưa gửi và raw proof trong bộ nhớ trang, chỉ ghi ID/context an toàn trên trình duyệt. Khi reload, đọc trạng thái theo cookie xóa. Nếu chưa xác nhận được kết quả, dùng lại mã cũ. Đối tượng đích hiển thị bằng tên trước khi gửi. Bộ lọc ngày báo cáo Admin kiểm khoảng UTC trước khi gửi.
+
 ## TO-BE · đề xuất cần duyệt
 
 Xác nhận khả năng đọc trên nền cảnh GLB động, hỗ trợ mobile thật và thông báo trong XR vật lý. Trước thu thập thật, chốt UI consent/revoke theo policy và quyền báo cáo thực địa.

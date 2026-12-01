@@ -5,7 +5,7 @@
 ## Phạm vi thử nghiệm local
 
 - Viewer dùng được khi từ chối tracking. Consent ghi phiên, gửi câu hỏi và đánh giá độc lập. Questions/Feedback được gửi riêng, không lưu liên kết session.
-- Proof phiên có hạn 8 giờ, proof gửi 15 phút và proof xóa lượt gửi 24 giờ. Cookie HttpOnly ghim endpoint, digest ở PostgreSQL. Local storage chỉ giữ trạng thái đồng bộ và ID, không lưu nội dung câu hỏi hoặc credential.
+- Proof ghi phiên có hạn 8 giờ và proof gửi có hạn 15 phút. Quyền xóa phiên v2 mới và quyền xóa lượt gửi là các proof HttpOnly riêng, ghim đường dẫn và có hạn 24 giờ. PostgreSQL giữ digest. Quyền xóa Visitor được cấp cùng lượt quota intent hiện có. Phiên legacy giữ quyền cũ đến hạn. Local storage giữ ID, context và trạng thái đồng bộ. Nội dung câu hỏi và raw proof chỉ nằm trong bộ nhớ lúc gửi.
 - Admin dùng tài khoản có tên. Status mutation và export được kiểm quyền ở backend và ghi audit. Không xuất nội dung câu hỏi hoặc proof. Phạm vi file export là dữ liệu demo.
 - Xóa phiên hoặc lượt gửi xóa nội dung trong database đang chạy sau khi chứng minh ownership. Khi mất proof, UI phân biệt việc dọn local với biên nhận xóa từ server. Backup và bản export cần quyết định riêng nếu dùng dữ liệu thật. [D06](../design/D06-INTERFACES.md) · [D09](../deployment/D09-OPERATIONS.md).
 
@@ -28,7 +28,7 @@
 | Mất proof để lại hàng trên máy chủ | Client báo thiếu xác nhận xóa server. Quy trình xử lý thật chờ phê duyệt. | Mất proof rồi xóa local, giữ bằng chứng xóa server ở trạng thái chưa xác nhận. Không trả dữ liệu phiên từ đường hỗ trợ chưa thẩm định. |
 | Report làm lộ dữ liệu | Named Admin và local synthetic gate; giới hạn schema, filter/date/size, CSV chỉ giá trị typed. | Visitor/unauthenticated request bị từ chối, báo cáo không có cookie/proof/PII; xác minh quyền export bằng cả CSV và JSON. |
 
-Sau lỗi ghi, giữ các ID chưa được ACK. Hàng đợi cũ đã vượt số slot còn lại, hoặc bị một writer API ngoài browser lấp chỗ, vẫn chịu 413 nguyên batch và báo rõ chưa đồng bộ. Thao tác xóa là lựa chọn rõ ràng của người giữ proof. Tài liệu này cần chữ ký của chủ dự án, người có thẩm quyền về dữ liệu và người duyệt protocol trước khi triển khai bất kỳ phương án mới nào.
+Sau lỗi ghi, giữ các ID chưa được ACK. Máy chủ rollback nguyên batch vượt giới hạn với 413. Client thử tiền tố nhỏ hơn và giữ các ID chưa ACK. Nếu chạm giới hạn và còn terminal, người tham quan có thể chọn giữ thao tác chưa ghi trên máy và kết thúc phiên. Thao tác xóa là lựa chọn rõ ràng của người giữ proof. Tài liệu này cần chữ ký của chủ dự án, người có thẩm quyền về dữ liệu và người duyệt protocol trước khi triển khai bất kỳ phương án mới nào.
 
 ## Điều kiện dữ liệu thật để duyệt
 
