@@ -2,7 +2,26 @@
 
 **Phiên bản 1.1 · 01/12/2026 · IN_REVIEW** · [Baseline và phạm vi bằng chứng](../evidence/RESTRUCTURE.md#checkpoint-và-nguồn-xuất-bản)
 
-## AS-IS — Demo P507 R5 Compact trên Windows
+## Khởi chạy Windows bằng launcher
+
+Chuẩn bị một lần từ root `D:\Code\DATN`. Dùng Python 3.13, Node 22.12–22.x, PostgreSQL 18 và trình duyệt hỗ trợ WebGL. Cài [môi trường API](../../apps/api/README.md#cài-và-kiểm-thử) tại `.local/api-venv` và chạy `npm.cmd ci --ignore-scripts --no-fund --prefix apps/web`. Đặt hai tệp đã được cấp quyền `P507_R5_PROPOSAL.glb` và `asset-manifest.json` trong `.local/p507-r5/served`. Launcher nhận PostgreSQL 18 từ bản cài chuẩn, bundle portable hiện có hoặc PATH. Đặt `PG_BIN_DIR` trỏ tới thư mục bin nếu dùng đường dẫn khác.
+
+```powershell
+python tools/airc_demo.py start
+python tools/airc_demo.py stop
+```
+
+Lệnh start mở http://127.0.0.1:4173/ sau khi API, proxy và P507 sẵn sàng. Dùng `--no-browser` cho phiên kiểm tự động. Chạy start lần nữa khi đang chạy sẽ dùng lại cùng phiên. Cổng PostgreSQL 55497, API 8000 và website 4173 đều bind 127.0.0.1. Nếu cổng bận, xem thông báo và kiểm tiến trình đang chiếm cổng trước khi chạy lại.
+
+Để tạo tài khoản Admin lần đầu, giữ demo đang chạy và nhập mật khẩu riêng 14–256 ký tự tại prompt. Sau đó đăng nhập `demo_operator` tại http://127.0.0.1:4173/admin. Có thể chọn tên mới bằng `--username` nếu tên mặc định đã dùng. Launcher giữ tài khoản và dữ liệu giữa các phiên chạy.
+
+```powershell
+python tools/airc_demo.py admin
+```
+
+Launcher giữ cụm demo và các log tại `.local/airc-demo`. Mật khẩu PostgreSQL của cụm demo được bảo vệ bằng Windows DPAPI theo tài khoản đã tạo. Giữ thư mục và cấu hình database cùng nhau. Launcher báo lỗi khi nhận diện cụm thất bại hoặc dữ liệu đã tạo bị thiếu. Xem `launcher.log`, `frontend.log` và `postgres.log` trong thư mục đó. Các bước bên dưới phục vụ chạy thủ công và diagnostics trên cụm riêng.
+
+## AS-IS — Chạy P507 R5 Compact thủ công trên Windows
 
 Dùng checkout `D:\Code\DATN`, Node 22.12–22.x, Python 3.13, Chrome, Vite và PostgreSQL 18. Chuẩn bị môi trường Python theo [runbook API](../../apps/api/README.md). Chạy với bundle R5 owner-local đã được cấp quyền.
 
