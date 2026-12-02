@@ -98,19 +98,19 @@ Bảng dưới đây giữ nguyên ngưỡng và phép đối chiếu của đ�
 
 | Mã | Chỉ tiêu | Cách kiểm và bằng chứng |
 | --- | --- | --- |
-| MT1-01 | ≥3 phòng | danh sách ≥3 phòng thực được AIRC xác nhận; sơ đồ, ảnh có quyền, mapping room ID ↔ scene; đi đủ từng phòng trong build |
-| MT1-02 | ≥20 đối tượng tương tác | ≥20 object ID duy nhất có đối chiếu thực địa; kiểm thử mở thông tin/tương tác từng ID, không đếm nhiều mesh của một thiết bị thành nhiều đối tượng |
-| MT1-03 | ≥3 loại trạng thái | lịch phòng, tình trạng thiết bị, thông tin trưng bày; test cập nhật từng loại từ nguồn đã xác nhận đến UI, kèm provenance |
-| MT1-04 | độ trễ hiển thị ≤5 giây | trace từ thời điểm thay đổi được ghi tại nguồn đến frame UI áp dụng; mọi mẫu đo hợp lệ ≤5s trong workload đã duyệt; lưu raw timestamp, clock offset, cấu hình mạng, log lỗi |
-| MT2-01 | tham quan Web 3D | mở/chuyển phòng/điều hướng/xem object bằng desktop và mobile; ghi video, task log, build SHA |
-| MT2-02 | hỗ trợ VR và AR trên thiết bị tương thích | requestSession thật với user gesture, tương tác/thoát/khôi phục theo test script trên thiết bị đã chọn; capability chỉ là preflight |
-| MT2-03 | Web 3D ≥30 FPS | đo frame time ở scene đại diện ≥3 phòng/≥20 object, ghi render resolution, CPU/GPU, OS/browser, chất lượng, cache, mạng, nhiệt độ nếu đo được |
-| MT2-04 | mục tiêu VR ≥72 FPS trên kính được lựa chọn | chọn kính/refresh rate được duyệt; đo frame timing XR runtime và dropped frames trên kính thật; emulator không thay thế |
-| MT2-05 | ≥90% tác vụ hoàn thành, ≥15 người | ít nhất 15 người đồng thuận; script tác vụ cố định, đánh dấu thành công/thất bại/bỏ cuộc; tỷ lệ = số lượt tác vụ thành công / tổng lượt tác vụ được giao ×100%; không bỏ người thất bại khỏi mẫu |
-| MT3-01 | lưu phiên và sự kiện | kiểm tra session ID, event ID, object ID, thời điểm, thứ tự và persistence; đối chiếu hành vi với log/DB |
-| MT3-02 | khôi phục sau reload | reload giữa phiên, xác minh cùng phiên, phòng/view và trạng thái tương tác có thể phục hồi; retry không trùng event; kiểm tra token hết hạn/storage bị chặn |
-| MT3-03 | ghi nhận ≥99% sự kiện bộ kiểm thử | tập event ID kỳ vọng độc lập; tỷ lệ = unique event ID hợp lệ đã lưu / unique event ID phát sinh kỳ vọng ×100%; log duplicate riêng, không dùng tổng hàng để thổi tỷ lệ |
-| MT3-04 | xuất báo cáo ≥50 phiên mẫu | ≥50 session ID phân biệt, tái tính số sự kiện và thống kê từ raw đối chiếu CSV/JSON; nếu synthetic phải gắn nhãn, không gọi là 50 người thật |
+| MT1-01 | ≥3 phòng | Dùng danh sách ít nhất 3 phòng thực do AIRC xác nhận. Đối chiếu sơ đồ, ảnh được phép sử dụng và mã phòng với cảnh tương ứng. Tham quan từng phòng trong bản chạy. |
+| MT1-02 | ≥20 đối tượng tương tác | Đối chiếu ít nhất 20 mã đối tượng riêng biệt với thực địa. Mở thông tin hoặc tương tác với từng mã. Mỗi thiết bị chỉ được tính một lần dù mô hình có nhiều phần hình học. |
+| MT1-03 | ≥3 loại trạng thái | Cập nhật lịch phòng, tình trạng thiết bị và thông tin trưng bày. Theo dõi từng thay đổi từ nguồn đã xác nhận đến giao diện và lưu thông tin về nguồn. |
+| MT1-04 | độ trễ hiển thị ≤5 giây | Đo từ thời điểm nguồn ghi thay đổi đến khung hình đầu tiên áp dụng thay đổi. Mọi mẫu hợp lệ trong tải thử đã duyệt phải đạt ≤5 giây. Lưu thời điểm gốc, độ lệch đồng hồ, cấu hình mạng và nhật ký lỗi. |
+| MT2-01 | tham quan Web 3D | Trên máy tính và thiết bị di động, mở phòng, chuyển phòng, di chuyển và xem đối tượng. Lưu video, nhật ký tác vụ và mã commit của bản chạy. |
+| MT2-02 | hỗ trợ VR và AR trên thiết bị tương thích | Trên thiết bị đã chọn, người dùng chủ động yêu cầu mở phiên WebXR thật, sau đó tương tác, thoát và khôi phục theo kịch bản. Bước phát hiện khả năng thiết bị dùng để sàng lọc trước. |
+| MT2-03 | Web 3D ≥30 FPS | Đo thời gian khung hình trên cảnh đại diện cho ít nhất 3 phòng và 20 đối tượng. Ghi độ phân giải dựng hình, CPU/GPU, hệ điều hành, trình duyệt, chất lượng hiển thị, bộ nhớ đệm, mạng và nhiệt độ nếu đo được. |
+| MT2-04 | mục tiêu VR ≥72 FPS trên kính được lựa chọn | Đo thời gian khung hình và số khung bị rớt do môi trường WebXR ghi nhận trên kính thật, theo mẫu kính và tần số làm tươi đã duyệt. Kết quả mô phỏng được ghi riêng. |
+| MT2-05 | ≥90% tác vụ hoàn thành, ≥15 người | Dùng cùng kịch bản tác vụ cho ít nhất 15 người đồng thuận. Ghi từng lượt thành công, thất bại hoặc bỏ cuộc và giữ tất cả người tham gia trong mẫu. Tỷ lệ bằng số lượt thành công chia tổng lượt đã giao, nhân 100%. |
+| MT3-01 | lưu phiên và sự kiện | Đối chiếu mã phiên, mã sự kiện, mã đối tượng, thời điểm, thứ tự và khả năng lưu bền với hành vi quan sát được, nhật ký và cơ sở dữ liệu. |
+| MT3-02 | khôi phục sau reload | Tải lại trang giữa phiên và kiểm tra mã phiên, phòng, góc nhìn và trạng thái tương tác có thể khôi phục. Kiểm tra gửi lại không tạo sự kiện trùng, mã phiên hết hạn và trình duyệt chặn bộ nhớ. |
+| MT3-03 | ghi nhận ≥99% sự kiện bộ kiểm thử | Lập tập mã sự kiện kỳ vọng độc lập. Chia số mã sự kiện hợp lệ, phân biệt đã lưu cho số mã sự kiện phân biệt kỳ vọng, rồi nhân 100%. Ghi các lần trùng riêng. |
+| MT3-04 | xuất báo cáo ≥50 phiên mẫu | Dùng ít nhất 50 mã phiên phân biệt. Tính lại số sự kiện và thống kê từ dữ liệu gốc để đối chiếu CSV/JSON. Gắn nhãn dữ liệu tổng hợp khi dùng. |
 
 Nguồn đầy đủ gồm workload, cách tính độ trễ và FPS, quy tắc lấy mẫu và điều kiện thu bằng chứng. [Yêu cầu và KPI gốc](../02-requirements-kpi.md) · [Kịch bản kiểm thử](../testing/D08-TEST-RTM.md).
 

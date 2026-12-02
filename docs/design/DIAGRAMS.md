@@ -25,7 +25,7 @@ Biểu đồ đọc cùng [D03](../analysis/D03-USE-CASES.md), [D04](D04-SDD.md)
 | DIA-15 | Startup và readiness | AS-IS | D04/D06 · factory và status router |
 | DIA-16 | Room Package onboarding | AS-IS | D06 · registry và p507_cli |
 | DIA-17 | Vòng đời tải và xác minh GLB | AS-IS | D04 · load.ts và roomAsset.ts |
-| DIA-18 | Catalog mapping | AS-IS | D04 · adapter và Digital Twin hook |
+| DIA-18 | Ánh xạ giữa cảnh và danh mục | AS-IS | D04 · adapter và Digital Twin hook |
 | DIA-19 | Chọn và mở inspector | AS-IS | D03 · UC-03 |
 | DIA-20 | Admin authentication | AS-IS | D06 · admin_auth |
 | DIA-21 | CAS và private history | AS-IS | D05/D06 · State service và Admin |
@@ -38,9 +38,9 @@ Biểu đồ đọc cùng [D03](../analysis/D03-USE-CASES.md), [D04](D04-SDD.md)
 | DIA-28 | Vòng đời XR | AS-IS | D04 · runtime session |
 | DIA-29 | Vòng đời Visitor synthetic | AS-IS | D03 · UC-13 đến UC-15 |
 | DIA-30 | Vòng đời đồng bộ | AS-IS | D04 · Digital Twin hook |
-| DIA-31 | Pipeline asset | AS-IS | D01/D04 · survey, Blender, registry và Viewer |
-| DIA-32 | Sitemap và layout Viewer | AS-IS | D07 · AppShell, Viewer và Admin |
-| DIA-33 | Consent và capability Visitor | AS-IS local | D02/D03 · FR-16 và FR-17 |
+| DIA-31 | Từ khảo sát đến mô hình trình duyệt | AS-IS | D01/D04 · survey, Blender, registry và Viewer |
+| DIA-32 | Cấu trúc trang và khu vực tham quan | AS-IS | D07 · AppShell, Viewer và Admin |
+| DIA-33 | Đồng thuận khi dùng chức năng dành cho khách | AS-IS local | D02/D03 · FR-16 và FR-17 |
 | DIA-34 | ERD Room Package và Visitor | AS-IS local | D05 · FK ghép, lượt ghé và event |
 | DIA-35 | ERD Questions và Feedback | AS-IS local | D05 · intent, nội dung và câu trả lời |
 | DIA-36 | Quản lý danh mục và gói phòng | Hiện hành · Use Case | D03 · UC-09, UC-19 |
@@ -493,7 +493,7 @@ Ready --> [*]: Rời route và dispose
 Loading --> [*]: Rời route và abort
 ```
 
-## DIA-18 · Catalog mapping
+## DIA-18 · Ánh xạ giữa cảnh và danh mục
 
 Trang tham quan tìm bản ghi danh mục theo các trang và kiểm tập định danh trước khi báo đối chiếu thành công.
 
@@ -743,21 +743,21 @@ InvalidMapping --> Loading: Retry
 Unavailable --> Loading: Retry
 ```
 
-## DIA-31 · Pipeline asset
+## DIA-31 · Từ khảo sát đến mô hình trình duyệt
 
 Thông tin khảo sát được chuyển thành mô hình, kiểm định danh và ánh xạ với danh mục trước khi dùng trong trình duyệt.
 
 ```mermaid
 flowchart TD
-A["Khảo sát P507 · provisional"] --> B["Blender · bố trí R5"]
-B --> C["Export GLB và manifest"]
-C --> D["Kiểm hình học, byte size và SHA-256"]
-D --> E["Room Package · descriptor và revision"]
-E --> F["Catalog · đối chiếu 150 mapping"]
-F --> G["Viewer · verify trước khi tải"]
+A["Khảo sát P507 với số đo sơ bộ"] --> B["Blender · bố trí R5"]
+B --> C["Xuất GLB và tệp mô tả"]
+C --> D["Kiểm hình học, kích thước tệp và mã băm"]
+D --> E["Đăng ký gói phòng và bản sửa đổi"]
+E --> F["Đối chiếu 150 ánh xạ danh mục"]
+F --> G["Kiểm tra gói trước khi mở mô hình"]
 ```
 
-## DIA-32 · Sitemap và layout Viewer
+## DIA-32 · Cấu trúc trang và khu vực tham quan
 
 Khách đi từ trang chủ tới danh mục và trang tham quan. Quản trị viên có lối vào riêng yêu cầu xác thực.
 
@@ -771,18 +771,18 @@ V --> Inspector[Danh sách, inspector hoặc drawer]
 Admin --> Login[Login hoặc tabs có quyền]
 ```
 
-## DIA-33 · Consent và capability Visitor
+## DIA-33 · Đồng thuận khi dùng chức năng dành cho khách
 
 Khách có thể tham quan tự do. Đồng thuận được hỏi riêng khi ghi phiên, gửi câu hỏi hoặc đánh giá.
 
 ```mermaid
 flowchart TD
-A[Viewer có thể tham quan tự do] --> B{Backend bật capability local?}
+A[Viewer có thể tham quan tự do] --> B{Máy chủ cục bộ có bật chức năng dành cho khách?}
 B -->|Tắt hoặc thiếu mapping| C[Giữ luồng chỉ tham quan]
 B -->|Bật| D{Khách chọn đồng thuận riêng}
 D -->|Ghi phiên| E[Intent và Room Visit]
 D -->|Câu hỏi| F[Intent và câu hỏi]
-D -->|Đánh giá| G[Intent và bảng điểm]
+D -->|Đánh giá| G[Xác nhận đồng thuận và mở biểu mẫu đánh giá]
 ```
 
 ## DIA-34 · ERD Room Package và Visitor

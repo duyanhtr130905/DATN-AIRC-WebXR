@@ -262,7 +262,9 @@ try {
           item.className = className;
           const link = document.createElement("a");
           link.href = "#" + href;
-          link.textContent = label;
+          const text = document.createElement("span");
+          text.textContent = label;
+          link.append(text);
           item.append(link);
           list.append(item);
         }
