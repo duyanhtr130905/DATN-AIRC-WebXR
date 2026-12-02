@@ -2,6 +2,8 @@
 
 ## Baseline và các PR
 
+Hồ sơ 1.4 đang thẩm định trên nhánh tài liệu hiện hành. Nội dung báo cáo sản phẩm được tổ chức theo chức năng, vai trò và cách sử dụng. Mốc kỹ thuật P507 cùng các điều kiện dữ liệu, thiết bị và nghiệm thu KPI tiếp tục áp dụng. [Chỉ mục hồ sơ](README.md) · [Hồ sơ nội bộ](evidence/RESTRUCTURE.md#biên-tập-hồ-sơ-14).
+
 | Nhóm | Trạng thái đã đối chiếu |
 | --- | --- |
 | Checkpoint tích hợp | `main` đã tích hợp P507 synthetic tại [`1f8f67d`](https://github.com/duyanhtr130905/DATN-AIRC-WebXR/commit/1f8f67d1309589cda8e0484e4b7b2cae0875645b) qua [PR #39](https://github.com/duyanhtr130905/DATN-AIRC-WebXR/pull/39), **MERGED**. Baseline asset đang dùng là [P507 R5 Compact](decisions/P507-R5-ACTIVE-BASELINE.md). R4 phục vụ tái lập và khôi phục. |

@@ -59,16 +59,24 @@ def main(manifest_path):
                         assert len(target) >= 2, (pdf, target)
         text = "\n".join(pages)
         assert links and "Mục lục" in text and "Tài liệu tham khảo" in text and "Xây dựng bản sao số" in text
-        assert manifest["source_commit"] in text, f"Wrong source commit in {pdf}"
+        product = manifest.get("presentation") == "product"
+        if product:
+            assert re.search(r"Ấn bản\s+" + re.escape(manifest["content"]["version"]), text), pdf
+            assert not re.search(r"\b[0-9a-f]{40,64}\b|\bPR\s*#\d+", text), f"Internal provenance in {pdf}"
+        else:
+            assert manifest["source_commit"] in text, f"Wrong source commit in {pdf}"
         assert font_report and all(font_report.values()), (pdf, font_report)
         assert any("TimesNewRoman" in font or "LiberationSerif" in font for font in font_report), (pdf, font_report)
         expected_ids = set(record["diagrams"])
         for source in record["sources"]:
-            expected_ids.update(ID.findall((ROOT / source).read_text(encoding="utf-8-sig")))
+            source_text = (ROOT / source).read_text(encoding="utf-8-sig")
+            if product:
+                source_text = source_text.split("<!-- publication:internal -->", 1)[0]
+            expected_ids.update(ID.findall(source_text))
         missing = expected_ids.difference(ID.findall(text))
         assert not missing, f"Missing IDs in {pdf}: {sorted(missing)}"
         assert all(doc in text for doc in record["expected_text"]), pdf
-        if manifest["technical_checkpoint"]:
+        if manifest["technical_checkpoint"] and not product:
             assert manifest["technical_checkpoint"] in text, f"Wrong technical checkpoint in {pdf}"
         record["pages"] = len(reader.pages)
         (manifest_path.parent / (pdf.stem + ".txt")).write_text(text, encoding="utf-8")

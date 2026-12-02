@@ -1,34 +1,103 @@
-# D08 — Test Plan, Test Cases và Requirements Traceability Matrix
+# D08 — Kế hoạch, kịch bản và kết quả kiểm thử
 
-**Phiên bản 1.3 · 03/12/2026 · IN_REVIEW**
+**Phiên bản 1.4 · 03/12/2026 · IN_REVIEW**
 
-[Baseline hiện hành](../PROJECT_STATUS.md) · [Checkpoint hồ sơ](../evidence/RESTRUCTURE.md#checkpoint-và-nguồn-xuất-bản)
+## Mục đích và phạm vi
 
-## Chiến lược và điều kiện
+Kế hoạch đánh giá việc khách mở và tham quan phòng, quản trị viên duy trì thông tin, và hệ thống giữ đúng dữ liệu khi kết nối gián đoạn. Phép thử được thiết kế để quan sát hành vi, kiểm tra quyền và đối chiếu các bản ghi có thể phục hồi. Kịch bản chạy với phòng hoặc thiết bị thật có điều kiện riêng.
 
-Unit kiểm parsing, validation, cursor, assets, chairs và queue. Integration dùng PostgreSQL disposable và FastAPI thật qua TCP, chạy migration trước fixture. Browser tách contract mocks, full R5/IWER, Vite dev + backend thật và bản build preview + backend thật. Dữ liệu test synthetic, unique ID, reset trong môi trường có guard. Chạy registry trước khi dùng bundle được cấp quyền. Máy chạy, toolchain, exact HEAD, build flags, viewport và raw evidence ghi trong [báo cáo kỹ thuật](../evidence/RESTRUCTURE.md).
+## Môi trường, dữ liệu và phương pháp
 
-PASS cần đủ bước và expected result, không có lỗi chưa giải thích. FAIL giữ log và nhận diện lỗi theo requirement, test và environment. SKIP dùng khi một mode test cố ý không chứa fixture tương ứng. BLOCKED dùng khi quyền, thiết bị hoặc dữ liệu chưa đạt. Quyết định nghiệm thu độc lập thuộc chủ dự án/giảng viên. Không áp số liệu synthetic, emulation hoặc desktop software WebGL cho KPI thực địa.
+Bài thử đơn vị xác minh logic nhỏ như kiểm dữ liệu đầu vào, định danh và hàng chờ. Bài tích hợp chạy ứng dụng và PostgreSQL trên cơ sở dữ liệu thử riêng. Bài trình duyệt chạy ở môi trường phát triển hoặc bản trình diễn, ghi kích thước màn hình và khả năng WebGL. IWER là công cụ giả lập để kiểm vòng đời phiên AR/VR. Đo trên thiết bị thật cần dùng thiết bị và quy trình được duyệt.
 
-| ID | Điều kiện và cách kiểm | Expected result / oracle |
+Mỗi lần chạy ghi điều kiện, dữ liệu, bước thực hiện, kết quả mong đợi và kết quả quan sát. Kết luận đạt áp dụng khi đủ bước, kết quả khớp và không còn lỗi chưa giải thích trong phạm vi đó. Trường hợp thiếu quyền, dữ liệu hoặc thiết bị được ghi riêng. Với phép thử ghi sự kiện và báo cáo, người kiểm tạo trước tập đối chiếu độc lập và kiểm định danh, thứ tự, số lượng lẫn bản ghi trùng.
+
+## Kịch bản kiểm thử
+
+Bảng mô tả điều kiện chuẩn bị, thao tác cần thực hiện và dấu hiệu để kết luận. Mỗi mã dẫn đến các mục tương ứng trong ma trận truy vết. Kết quả thực tế được tổng hợp ở chương kế tiếp.
+
+| Mã | Điều kiện và dữ liệu | Bước thực hiện | Kết quả mong đợi |
+| --- | --- | --- | --- |
+| TC-01 | Chrome desktop và viewport mobile; P507 cùng hai vị trí chưa khảo sát. | Mở trang chủ, chọn Không gian, mở P507 rồi thử chọn các vị trí đang khóa. | P507 mở đúng phòng; các vị trí chưa khảo sát nêu lý do chưa mở được. |
+| TC-02 | P507 đã dựng cảnh; có bàn phím và chuột. | Di chuyển, đổi hướng, chọn đối tượng, đặt lại, rồi gây mất ngữ cảnh WebGL trong môi trường kiểm thử. | Đổi đối tượng giữ góc nhìn; đặt lại về vị trí đầu; sau lỗi thấy cảnh phục hồi hoặc danh sách thay thế. |
+| TC-03 | Bản thử có cơ sở dữ liệu trống, bộ 121 và bộ 150 đối tượng tương ứng. | Mở phòng ở mỗi trạng thái, thử một trang đọc quá 4 giây và chọn cùng đối tượng từ danh sách rồi từ cảnh. | Trang phân biệt chưa có danh mục, ánh xạ sai và đã xác minh; UUID của cùng đối tượng nhất quán. |
+| TC-04 | Bản P507 có 34 ghế tương tác; có trường hợp đường kéo bị cản. | Kéo, ngồi, đứng dậy và cất ghế; lặp khi có vật cản. | Trạng thái và vùng va chạm đồng nhất; thao tác bị chặn khi không an toàn. |
+| TC-05 | Có tài khoản quản trị và ba loại trạng thái mẫu. | Lưu một bản riêng, công bố một quan sát hợp lệ qua công cụ bảo trì và đọc trang khách. | Khách chỉ thấy bản được công bố cùng loại trạng thái và nguồn. |
+| TC-06 | Có môi trường XR giả lập cho AR/VR và chế độ web. | Chọn từng chế độ, nhập vai, tương tác, thoát rồi gây lỗi để kiểm phục hồi. | Chế độ được mở đúng yêu cầu và trả khách về web. Thiết bị thật cần chạy riêng theo quy trình. |
+| TC-07 | Bản sao kiểm thử có tệp thiếu hoặc tệp sai toàn vẹn. | Mở phòng, thử lại khi lỗi còn tồn tại, cung cấp tệp hợp lệ rồi thử lại. | Thông báo rõ, danh sách còn dùng được; cảnh chỉ mở khi đã xác minh tệp. |
+| TC-08 | Máy cục bộ, API có xác thực và một tài khoản mẫu hợp lệ. | Đăng nhập, thử ghi từ nguồn sai hoặc thiếu CSRF, đăng xuất và thử dùng phiên cũ. | Yêu cầu hợp lệ thành công; yêu cầu sai quyền nhận 401/403; giao diện yêu cầu đăng nhập lại khi phù hợp. |
+| TC-09 | Quản trị viên có quyền và một bản ghi mẫu. | Tạo, sửa rồi lưu trữ bản ghi; đọc lại bằng cả giao diện riêng và công khai. | Phiên bản tăng theo ghi hợp lệ; bản ẩn không xuất hiện công khai và đọc theo ID trả 404. |
+| TC-10 | Có quan sát mẫu cho ba loại trạng thái và một phiên bản cũ. | Lưu giá trị mới, gửi lần ghi dựa trên bản cũ, đối chiếu lịch sử và thông báo sau ghi. | Nhận 409 cho bản cũ, nháp còn giữ; lịch sử và thông báo phản ánh đúng bản đã lưu. |
+| TC-11 | Trang khách đã đồng bộ, có quyền công bố quan sát mẫu. | Cập nhật trạng thái, dừng rồi mở lại API; thử trường hợp thiếu bản tin trong môi trường kiểm thử. | Trang đánh dấu dữ liệu cũ, nhận trạng thái mới khi nối lại và chỉ nhận nội dung công khai. |
+| TC-12 | Phiên mẫu có đồng thuận; bộ tham chiếu ghi trước mã sự kiện. | Bắt đầu rồi tải lại hoặc mở hai tab. Ghi 128 tương tác ngoại tuyến, kết thúc, phục hồi mạng và gửi lại mục mất xác nhận. | Một lần bắt đầu, kết thúc vẫn được ghi; thứ tự và tập mã hợp lệ khớp, không có bản ghi trùng. |
+| TC-13 | Bản trình diễn và PostgreSQL thử riêng; có cấu hình bật và tắt chức năng. | Thử mở hoặc từ chối ghi phiên, tải lại rồi kết thúc. Gửi câu hỏi và đánh giá riêng. Quản trị viên đọc và cập nhật câu hỏi. | Giao diện phản ánh đúng cấu hình; từng yêu cầu có xác nhận phù hợp; quản trị viên chỉ xem nội dung theo quyền. |
+| TC-14 | Có tập phiên và sự kiện mẫu đã tính trước; có quyền xuất. | Lọc theo UTC và phòng, mở chi tiết, xuất JSON và CSV rồi đối chiếu với tập tham chiếu. | Số liệu, mã và thứ tự sự kiện khớp với tập chuẩn theo phạm vi lọc. |
+| TC-15 | Có gói R5 hợp lệ, bản đã sửa tệp và cơ sở dữ liệu kiểm thử có bảo vệ. | Kiểm và kích hoạt gói, thử chạy lại, rồi thử phiên bản, tệp hoặc đích sai; đối chiếu lịch sử. | 150 mã đúng, không mất lịch sử hoặc thông báo; biến thể sai bị từ chối trước khi ghi. |
+| TC-16 | Chrome desktop và mobile giả lập; dùng bàn phím và công cụ khả năng tiếp cận. | Duyệt vùng điều khiển, mở và đóng bảng thông tin, thay viewport, đọc kết quả tự động rồi kiểm thủ công các mục chưa kết luận. | Tiêu điểm rõ và quay lại đúng vị trí; báo cáo ghi lỗi tự động và các mục cần đánh giá thủ công. |
+| TC-17 | Có phòng, dữ liệu được phép, thiết bị và người tham gia theo quy trình được duyệt. | Thực hiện kịch bản và phép đo MT1–MT3 theo quy trình thực địa đã duyệt; lưu kết quả theo từng chỉ tiêu. | Đánh giá theo ngưỡng gốc. Chưa thực thi nếu thiếu điều kiện thực địa. |
+
+## Kết quả và giới hạn
+
+| Nhóm | Kết quả có bằng chứng | Phạm vi còn thiếu |
 | --- | --- | --- |
-| TC-01 | Chrome desktop/mobile, mở Home/Spaces và chọn P507, thử các placeholder. | Route đúng và các phòng chưa khảo sát khóa. |
-| TC-02 | Cảnh R5 có WebGL, dùng WASD, raycast, reset, đổi selection; thử sau context loss. | Camera/pose đúng, không reset khi chọn, phục hồi hoặc list fallback. |
-| TC-03 | DB trống, thử seed 121 với một trang Catalog vượt deadline 4 giây, sau đó onboard 150; chọn đối tượng từ list/ray. | Unseeded → invalid mapping → verified. UUID inspector khớp. |
-| TC-04 | Browser R5 và unit chair runtime; kéo, ngồi, rời, cất và thử ghế có va chạm. | 34 ghế được đối chiếu, trạng thái/đường đi và collider nhất quán. |
-| TC-05 | Admin ghi bản private, CLI ghi public rồi quan sát Viewer. | Public cập nhật state/type/provenance; private không xuất hiện. |
-| TC-06 | Probe capability, IWER AR/VR và lifecycle, thao tác thoát, mô phỏng lỗi. | Group session đúng, teardown và fallback. AR/HMD thật chờ #4/#5. |
-| TC-07 | Asset thiếu, corrupt bytes, retry, recovery và list. | Unavailable và list còn sử dụng; phục hồi chỉ sau verify. |
-| TC-08 | Preview loopback và FastAPI auth thật, login, thiếu CSRF, logout, incorrect host. | 401/403 đúng, request hợp lệ thành công, session hết hạn rõ. |
-| TC-09 | Tạo/sửa/archive private Catalog, đọc public theo ID. | Revision đúng, record ẩn trả 404 và private vẫn đối chiếu được. |
-| TC-10 | Tạo quan sát ba loại, giữ stale expected_version, đọc history/outbox. | Conflict 409 giữ draft, transactions/history đúng, không leak. |
-| TC-11 | Kết nối WS, ghi CLI, dừng API rồi bật lại; PG snapshot/delta với gap. | Stale và resync đúng, cursor/visibility đúng. |
-| TC-12 | Opt-in M4, reload/tabs, offline 128+terminal, ACK loss/retry; đối chiếu oracle ID. | Một start mỗi phiên, persist các ID kỳ vọng, đúng thứ tự, không duplicate. |
-| TC-13 | Bật/tắt capability, opt-in, reload, kết thúc, gửi câu hỏi và đánh giá độc lập, Admin xử lý và xem kết quả. | Chrome built preview và PostgreSQL disposable. Các phép thử người dùng thật vẫn chờ quyền. |
-| TC-14 | Chạy oracle với cả v1 fixture và v2 product, lọc UTC và phòng, đối chiếu PostgreSQL, JSON, CSV. | Counts, identity, revision, event ordinal và feedback khớp tập tham chiếu độc lập. |
-| TC-15 | Verify registry, layout và upgrade R5; descriptor, tamper, sai DB/revision, rollback/concurrency. | Đúng 150 IDs và preserve history/outbox, reject package sai hoặc bytes đổi. |
-| TC-16 | Product UI Browser, axe, keyboard, responsive và xem node incomplete. | Không có lỗi tự động nghiêm trọng, có bảng kết quả manual theo trạng thái kiểm. |
-| TC-17 | Field protocol, phòng thật, thiết bị đặc tả, workload và participant consent. | Kết quả đánh giá theo ngưỡng và protocol gốc. BLOCKED điều kiện field. |
+| Mở phòng, đối tượng và điều khiển | Các lượt thử trình duyệt kiểm chọn phòng, 150 mã đối tượng đã đối chiếu, thao tác ghế, mất WebGL và chức năng dự phòng. | Khả năng sử dụng và tốc độ hiển thị trên thiết bị mục tiêu cần đo theo quy trình. |
+| Danh mục, quan sát và phân quyền | Các lượt thử trên cơ sở dữ liệu riêng kiểm ghi đồng thời, quyền xem công khai và riêng, đối chiếu lịch sử và đồng bộ lại khi API khởi động. | Nguồn trạng thái AIRC và quy trình công bố thật chưa được xác nhận. |
+| Ghi phiên, phản hồi và báo cáo | Các lượt thử mẫu kiểm tải lại, gửi lại, quyền xóa, câu hỏi, đánh giá và xuất báo cáo. Tập đối chiếu có 50 phiên phân biệt, 100 lượt ghé và 1.000 mã sự kiện. | Còn tổ hợp gián đoạn, lỗi lưu trữ trình duyệt và chuyển lượt sát giới hạn. Chưa thực hiện đánh giá với khách thật. |
+| Gỡ lỗi và phục hồi dữ liệu | Đã thử nâng cấu trúc và phục hồi trên PostgreSQL dùng riêng cho kiểm thử. Dữ liệu sau phục hồi được đối chiếu với schema và báo cáo. | Môi trường vận hành chính thức cần kịch bản và điều kiện được duyệt riêng. |
+
+Kết quả thử nghiệm trên máy cục bộ giúp đánh giá chức năng và các đường xử lý lỗi. Các phép kiểm này chưa xác nhận khả năng đạt ngưỡng độ trễ, tốc độ hiển thị hoặc tỷ lệ hoàn thành tác vụ ngoài thực địa. Xem [KPI gốc](../02-requirements-kpi.md) và [quy trình thực địa](../closure/FIELD-AND-KPI-PROTOCOL.md).
+
+## Ma trận truy vết yêu cầu
+
+Ma trận nối yêu cầu với nghiệp vụ, nơi thiết kế được mô tả, thành phần thực thi và kịch bản kiểm. Phiếu kỹ thuật nội bộ giữ bản chạy, phiên bản và kết quả chi tiết cho các mã bằng chứng.
+
+| Yêu cầu | Nghiệp vụ | Thiết kế | Thành phần | Kiểm thử | Bằng chứng và giới hạn |
+| --- | --- | --- | --- | --- | --- |
+| FR-01 | UC-01 | D07 | [Product routing](../../apps/web/src/app/App.tsx) | TC-01 | E-preview, E-ui · kỹ thuật |
+| FR-02 | UC-02 | D04 | [Desktop](../../apps/web/src/runtime/p507/Desktop.tsx) | TC-02 | E-r5, E-preview · kỹ thuật |
+| FR-03 | UC-03 | D04 | [Adapter](../../apps/web/src/features/p507/mappingAdapter.ts) | TC-03 | E-preview, E-web · kỹ thuật |
+| FR-04 | UC-04 | D04 | [Chair runtime](../../apps/web/src/runtime/p507/chairs.ts) | TC-04 | E-r5, E-web · kỹ thuật |
+| FR-05 | UC-05 | D04 | [Digital Twin hook](../../apps/web/src/features/p507/useP507DigitalTwin.ts) | TC-05 | E-preview, E-pg · kỹ thuật |
+| FR-06 | UC-06 | D04 | [XR session](../../apps/web/src/runtime/p507/session.ts) | TC-06 | E-r5 · emulation, chờ thiết bị |
+| FR-07 | UC-07 | D04 | [R5 loader](../../apps/web/src/runtime/p507/load.ts) | TC-07 | E-r5 · kỹ thuật |
+| FR-08 | UC-08 | D06 | [Admin auth](../../apps/api/app/modules/admin_auth.py) | TC-08 | E-preview, E-api · kỹ thuật local |
+| FR-09 | UC-09 | D06 | [Catalog manual](../../apps/api/app/modules/admin_catalog.py) | TC-09 | E-preview, E-pg · kỹ thuật |
+| FR-10 | UC-10 | D05 | [State service](../../apps/api/app/modules/state/service.py) | TC-10 | E-preview, E-pg · kỹ thuật |
+| FR-11 | UC-11 | D05 | [State reads](../../apps/api/app/modules/state/read.py) | TC-10 | E-preview, E-pg · kỹ thuật |
+| FR-12 | UC-12 | D06 | [Realtime](../../apps/api/app/modules/realtime) | TC-11 | E-preview, E-pg · kỹ thuật |
+| FR-13 | UC-13 | D06 | [Visitor synthetic](../../apps/api/app/modules/visitor.py) | TC-12 | E-dev, E-pg · bài thử mẫu |
+| FR-14 | UC-14 | D04 | [Visitor hook](../../apps/web/src/features/visitor/useVisitor.ts) | TC-12 | E-pg · bài thử mẫu |
+| FR-15 | UC-15 | D06 | [Visitor client](../../apps/web/src/features/visitor/session.ts) | TC-12 | E-pg, E-web · bài thử mẫu |
+| FR-16 | UC-16 | D06 | [Visitor v2](../../apps/api/app/modules/product_visitor.py) | TC-13 | Trình diễn dữ liệu mẫu, chờ quyền dữ liệu thực |
+| FR-17 | UC-17 | D07 | [Questions và Feedback](../../apps/api/app/modules/submissions.py) | TC-13 | Trình diễn dữ liệu mẫu, chờ quyền dữ liệu thực |
+| FR-18 | UC-18 | D06 | [Báo cáo sản phẩm](../../apps/api/app/modules/product_reports.py) | TC-14 | Oracle local/synthetic v1 và v2 |
+| DR-01 | UC-19 | D05 | [Onboarding CLI](../../apps/api/app/modules/p507_cli.py) | TC-15 | E-package, E-pg · kỹ thuật |
+| NFR-01 | UC-01 | D07 | [Components](../../apps/web/src/components) | TC-16 | E-ui · auto và manual theo report |
+| NFR-02 | UC-08 | D04 | [Preview guard](../../apps/web/p507-r5-server.ts) | TC-08 | E-preview, E-api · kỹ thuật |
+| NFR-03 | UC-19 | D04 | [Registry](../../tools/room_packages/registry.py) | TC-17 | E-package · chờ hiện trường |
+| NFR-04 | UC-19 | D01 | [Protocol](../closure/FIELD-AND-KPI-PROTOCOL.md) | TC-17 | Field/KPI chờ điều kiện |
+| FR-19 | UC-20 | D03 | [Stop/delete client](../../apps/web/src/features/visitor/useVisitor.ts), [Visitor API](../../apps/api/app/modules/visitor.py) | TC-12 | E-pg, E-web · bài thử mẫu |
+| DR-02 | UC-10 / UC-15 | D05 | [State](../../apps/api/app/modules/state/service.py), [Visitor](../../apps/api/app/modules/visitor.py) | TC-10 / TC-12 | E-pg · kỹ thuật |
+| NFR-05 | UC-02 / UC-06 | D04 | [XR](../../apps/web/src/runtime/p507/session.ts) | TC-06 / TC-17 | E-r5 · emulator, chờ hiện trường |
+| NFR-06 | UC-19 | D04 | [Registry](../../tools/room_packages/registry.py) | TC-15 | E-package · kỹ thuật |
+| FR-20 | UC-21 | D06 | [CLI publication](../../apps/api/app/modules/p507_cli.py) | TC-05 / TC-10 | E-preview, E-pg · synthetic |
+| MT1-01 | UC-19 | D01 | Registry, một room P507 | TC-17 | chờ đủ ≥3 phòng thực |
+| MT1-02 | UC-03 | D01 | FR-03/DR-01 ánh xạ kỹ thuật | TC-03 / TC-17 | E-preview, chờ kiểm kê thực |
+| MT1-03 | UC-10 | D05 | FR-10 trạng thái mẫu | TC-10 / TC-17 | E-pg, chờ nguồn thực |
+| MT1-04 | UC-12 | D06 | FR-12 realtime | TC-11 / TC-17 | E-preview, quy trình đo source-to-frame chờ |
+| MT2-01 | UC-02 | D04 | FR-02 Web3D | TC-02 / TC-17 | E-r5, field mobile chờ |
+| MT2-02 | UC-06 | D04 | FR-06 XR | TC-06 / TC-17 | IWER, thiết bị thật BLOCKED |
+| MT2-03 | UC-02 | D04 | FR-02 Web3D | TC-17 | GPU P507 riêng, workload KPI chờ điều kiện |
+| MT2-04 | UC-06 | D04 | FR-06 XR | TC-17 | chờ kính VR thật |
+| MT2-05 | UC-01 | D07 | NFR-01 UI | TC-17 | Đồng thuận, 15 người và quy trình BLOCKED |
+| MT3-01 | UC-13 | D05 | FR-13 bài thử mẫu, FR-16 product synthetic | TC-12 / TC-13 | Kiểm kỹ thuật local, KPI chính thức chờ nghiệm thu |
+| MT3-02 | UC-14 | D06 | FR-14/15 bài thử mẫu | TC-12 | E-pg synthetic, policy BLOCKED |
+| MT3-03 | UC-15 | D06 | FR-15 bài thử mẫu | TC-12 / TC-17 | E-pg oracle synthetic, KPI chưa nghiệm thu |
+| MT3-04 | UC-18 | D06 | FR-18 bài thử mẫu | TC-14 / TC-17 | E-dev/E-pg, KPI chưa nghiệm thu |
+
+<!-- publication:internal -->
+
+## Phụ lục nội bộ về thực thi
 
 ### Thủ tục, thực thi và evidence
 
@@ -57,59 +126,6 @@ PASS cần đủ bước và expected result, không có lỗi chưa giải thí
 Các chuỗi sau `::` nhận diện hàm Python hoặc tiền tố tên kịch bản browser trong file. Một nhóm có thể gồm phép thử tự động và bước kiểm thủ công. JUnit và report ghi phạm vi từng lần chạy. Coverage truy vết được đánh giá ở cấp requirement, executable check và evidence. 13 KPI giữ ở nguồn gốc.
 
 Đối với lượt tinh chỉnh P507, runner Chrome R5 kiểm lại TC-02/04/06/07 với GLB đã khóa. Đối chiếu trực quan dùng bảy cặp render có cùng vị trí camera, điểm nhìn, FOV và viewport. Tỷ lệ giống phòng thực do người nghiệm thu đánh giá từ ảnh đã được cấp quyền.
-
-## RTM — truy vết thuận và ngược
-
-Mỗi requirement có một dòng. Dùng cột UC, thiết kế, implementation hoặc Test ID để kiểm chiều ngược. `E` sau đây trỏ đến log, JSON hoặc JUnit trong [bằng chứng](../evidence/RESTRUCTURE.md). “Kỹ thuật” ghi phạm vi test, không biểu thị accepted. File code và test thuộc technical HEAD nêu trên.
-
-| Requirement | UC | Thiết kế | Implementation | Test | Evidence và trạng thái |
-| --- | --- | --- | --- | --- | --- |
-| FR-01 | UC-01 | D07 | [Product routing](../../apps/web/src/app/App.tsx) | TC-01 | E-preview, E-ui · kỹ thuật |
-| FR-02 | UC-02 | D04 | [Desktop](../../apps/web/src/runtime/p507/Desktop.tsx) | TC-02 | E-r5, E-preview · kỹ thuật |
-| FR-03 | UC-03 | D04 | [Adapter](../../apps/web/src/features/p507/mappingAdapter.ts) | TC-03 | E-preview, E-web · kỹ thuật |
-| FR-04 | UC-04 | D04 | [Chair runtime](../../apps/web/src/runtime/p507/chairs.ts) | TC-04 | E-r5, E-web · kỹ thuật |
-| FR-05 | UC-05 | D04 | [Digital Twin hook](../../apps/web/src/features/p507/useP507DigitalTwin.ts) | TC-05 | E-preview, E-pg · kỹ thuật |
-| FR-06 | UC-06 | D04 | [XR session](../../apps/web/src/runtime/p507/session.ts) | TC-06 | E-r5 · emulation, thiết bị BLOCKED |
-| FR-07 | UC-07 | D04 | [R5 loader](../../apps/web/src/runtime/p507/load.ts) | TC-07 | E-r5 · kỹ thuật |
-| FR-08 | UC-08 | D06 | [Admin auth](../../apps/api/app/modules/admin_auth.py) | TC-08 | E-preview, E-api · kỹ thuật local |
-| FR-09 | UC-09 | D06 | [Catalog manual](../../apps/api/app/modules/admin_catalog.py) | TC-09 | E-preview, E-pg · kỹ thuật |
-| FR-10 | UC-10 | D05 | [State service](../../apps/api/app/modules/state/service.py) | TC-10 | E-preview, E-pg · kỹ thuật |
-| FR-11 | UC-11 | D05 | [State reads](../../apps/api/app/modules/state/read.py) | TC-10 | E-preview, E-pg · kỹ thuật |
-| FR-12 | UC-12 | D06 | [Realtime](../../apps/api/app/modules/realtime) | TC-11 | E-preview, E-pg · kỹ thuật |
-| FR-13 | UC-13 | D06 | [Visitor synthetic](../../apps/api/app/modules/visitor.py) | TC-12 | E-dev, E-pg · fixture |
-| FR-14 | UC-14 | D04 | [Visitor hook](../../apps/web/src/features/visitor/useVisitor.ts) | TC-12 | E-pg · fixture |
-| FR-15 | UC-15 | D06 | [Visitor client](../../apps/web/src/features/visitor/session.ts) | TC-12 | E-pg, E-web · fixture |
-| FR-16 | UC-16 | D06 | [Visitor v2](../../apps/api/app/modules/product_visitor.py) | TC-13 | Local synthetic, quyền dữ liệu thật BLOCKED |
-| FR-17 | UC-17 | D07 | [Questions và Feedback](../../apps/api/app/modules/submissions.py) | TC-13 | Local synthetic, quyền dữ liệu thật BLOCKED |
-| FR-18 | UC-18 | D06 | [Báo cáo sản phẩm](../../apps/api/app/modules/product_reports.py) | TC-14 | Oracle local/synthetic v1 và v2 |
-| DR-01 | UC-19 | D05 | [Onboarding CLI](../../apps/api/app/modules/p507_cli.py) | TC-15 | E-package, E-pg · kỹ thuật |
-| NFR-01 | UC-01 | D07 | [Components](../../apps/web/src/components) | TC-16 | E-ui · auto và manual theo report |
-| NFR-02 | UC-08 | D04 | [Preview guard](../../apps/web/p507-r5-server.ts) | TC-08 | E-preview, E-api · kỹ thuật |
-| NFR-03 | UC-19 | D04 | [Registry](../../tools/room_packages/registry.py) | TC-17 | E-package · field BLOCKED |
-| NFR-04 | UC-19 | D01 | [Protocol](../closure/FIELD-AND-KPI-PROTOCOL.md) | TC-17 | Field/KPI BLOCKED |
-| FR-19 | UC-20 | D03 | [Stop/delete client](../../apps/web/src/features/visitor/useVisitor.ts), [Visitor API](../../apps/api/app/modules/visitor.py) | TC-12 | E-pg, E-web · fixture |
-| DR-02 | UC-10 / UC-15 | D05 | [State](../../apps/api/app/modules/state/service.py), [Visitor](../../apps/api/app/modules/visitor.py) | TC-10 / TC-12 | E-pg · kỹ thuật |
-| NFR-05 | UC-02 / UC-06 | D04 | [XR](../../apps/web/src/runtime/p507/session.ts) | TC-06 / TC-17 | E-r5 · emulator, field BLOCKED |
-| NFR-06 | UC-19 | D04 | [Registry](../../tools/room_packages/registry.py) | TC-15 | E-package · kỹ thuật |
-| FR-20 | UC-21 | D06 | [CLI publication](../../apps/api/app/modules/p507_cli.py) | TC-05 / TC-10 | E-preview, E-pg · synthetic |
-| MT1-01 | UC-19 | D01 | Registry, một room P507 | TC-17 | ≥3 phòng BLOCKED |
-| MT1-02 | UC-03 | D01 | FR-03/DR-01 technical mapping | TC-03 / TC-17 | E-preview, inventory thật BLOCKED |
-| MT1-03 | UC-10 | D05 | FR-10 synthetic states | TC-10 / TC-17 | E-pg, nguồn thật BLOCKED |
-| MT1-04 | UC-12 | D06 | FR-12 realtime | TC-11 / TC-17 | E-preview, protocol đo source-to-frame chờ |
-| MT2-01 | UC-02 | D04 | FR-02 Web3D | TC-02 / TC-17 | E-r5, field mobile chờ |
-| MT2-02 | UC-06 | D04 | FR-06 XR | TC-06 / TC-17 | IWER, thiết bị thật BLOCKED |
-| MT2-03 | UC-02 | D04 | FR-02 Web3D | TC-17 | GPU P507 riêng, workload KPI BLOCKED |
-| MT2-04 | UC-06 | D04 | FR-06 XR | TC-17 | HMD thật BLOCKED |
-| MT2-05 | UC-01 | D07 | NFR-01 UI | TC-17 | Đồng thuận, 15 người và protocol BLOCKED |
-| MT3-01 | UC-13 | D05 | FR-13 fixture, FR-16 product synthetic | TC-12 / TC-13 | Kiểm kỹ thuật local, KPI chính thức chờ nghiệm thu |
-| MT3-02 | UC-14 | D06 | FR-14/15 fixture | TC-12 | E-pg synthetic, policy BLOCKED |
-| MT3-03 | UC-15 | D06 | FR-15 fixture | TC-12 / TC-17 | E-pg oracle synthetic, KPI chưa nghiệm thu |
-| MT3-04 | UC-18 | D06 | FR-18 fixture | TC-14 / TC-17 | E-dev/E-pg, KPI chưa nghiệm thu |
-
-### Bao phủ và retire
-
-Bộ [KPI gốc](../02-requirements-kpi.md) định nghĩa ngưỡng và workload. TC-17 theo dõi khoảng trống trường hợp chưa có dữ liệu hoặc quyền. Smoke PoC A/B bị retire cùng prototype. Browser App/Product và R5 giữ mục tiêu có giá trị chuyển tiếp như chọn vật, fallback, viewport và renderer. So sánh A/B, adapter IWSDK và 5 cube giữ để tái lập từ commit lịch sử. [Ma trận retire](../evidence/RESTRUCTURE.md) · [Nghiên cứu so sánh](../11-renderer-poc-comparison.md).
-
 
 ## Báo cáo thực thi theo checkpoint
 

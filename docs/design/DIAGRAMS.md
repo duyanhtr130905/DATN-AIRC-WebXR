@@ -1,6 +1,6 @@
 # Biểu đồ hệ thống
 
-**Phiên bản 1.1 · 01/12/2026 · Tích hợp qua PR #39** · [Baseline hiện hành](../PROJECT_STATUS.md) · [Checkpoint hồ sơ](../evidence/RESTRUCTURE.md#checkpoint-và-nguồn-xuất-bản)
+**Ấn bản 1.4 · 03/12/2026**
 
 Biểu đồ đọc cùng [D03](../analysis/D03-USE-CASES.md), [D04](D04-SDD.md), [D05](D05-DATABASE.md), [D06](D06-INTERFACES.md) và [D07](../ui-ux/D07-INTERACTION.md). Use Case và Activity dùng PlantUML. Các dạng khác dùng Mermaid theo mục đích trong danh mục. Bảng dữ liệu D05 xác định field và constraint đầy đủ. Các node chỉ nêu trách nhiệm chính trong từng góc nhìn.
 
@@ -43,10 +43,13 @@ Biểu đồ đọc cùng [D03](../analysis/D03-USE-CASES.md), [D04](D04-SDD.md)
 | DIA-33 | Consent và capability Visitor | AS-IS local | D02/D03 · FR-16 và FR-17 |
 | DIA-34 | ERD Room Package và Visitor | AS-IS local | D05 · FK ghép, lượt ghé và event |
 | DIA-35 | ERD Questions và Feedback | AS-IS local | D05 · intent, nội dung và câu trả lời |
+| DIA-36 | Quản lý danh mục và gói phòng | Hiện hành · Use Case | D03 · UC-09, UC-19 |
+| DIA-37 | Ghi phiên tham quan và báo cáo | Hiện hành · Use Case | D03 · UC-16, UC-18 |
+| DIA-38 | Gửi và xử lý câu hỏi hoặc đánh giá | Hiện hành · Use Case | D03 · UC-17 |
 
 ## DIA-01 · Context hệ thống
 
-AS-IS · C4 Context · D01/D04. Actor là vai trò bên ngoài. Node hệ thống ghi mục đích; mũi tên mô tả hướng tương tác. Nguồn khảo sát và runtime XR nằm ngoài hệ thống.
+Khách dùng trình duyệt để tham quan. Quản trị viên duy trì thông tin, còn người bảo trì đưa gói phòng đã kiểm tra vào sử dụng.
 
 ```mermaid
 flowchart TD
@@ -59,7 +62,7 @@ AIRC[AIRC / chủ dữ liệu] -. Quyền và nguồn khảo sát .-> Maintainer
 
 ## DIA-02 · Container kiểu C4
 
-AS-IS · C4 Container · D04. Hình chữ nhật là phần mềm, hình trụ là data store, khung là AIRC WebXR, mũi tên chỉ chiều dùng giao diện. Vite phục vụ SPA/asset và proxy API trong topology local.
+Trình duyệt dựng cảnh và gọi máy chủ qua cùng địa chỉ truy cập. Máy chủ xử lý quyền và giao dịch với PostgreSQL.
 
 ```mermaid
 flowchart TD
@@ -79,7 +82,7 @@ V -->|Đọc GLB và manifest đã khóa| F[("R5 filesystem owner-local")]
 
 ## DIA-03 · Use case tổng thể
 
-AS-IS · UML Use Case · D03. Vai trò ngoài khung truy cập các mục tiêu trong phạm vi local. Các đường liền biểu diễn association. Hình tổng thể chọn các mục tiêu đại diện, chi tiết ở DIA-04–06.
+Sơ đồ tổng quan cho biết chức năng nào thuộc khách, quản trị viên, người kiểm thử hoặc người bảo trì.
 
 ```plantuml
 @startuml
@@ -123,7 +126,7 @@ A8 -- U19
 
 ## DIA-04 · Use case khách tham quan
 
-AS-IS · UML Use Case · D03. Người thử fixture có cổng DEV riêng. Association thể hiện quyền tương tác theo vai trò.
+Khách mở phòng, thao tác trong cảnh và chủ động chọn chức năng ghi phiên hoặc phản hồi khi được bật.
 
 ```plantuml
 @startuml
@@ -167,7 +170,7 @@ A6 -- U20
 
 ## DIA-05 · Use case Digital Twin
 
-AS-IS · UML Use Case · D03. Khách đọc dữ liệu công khai. Operator đọc lịch sử và ghi private. Maintainer thực hiện công bố synthetic đã được giới hạn qua CLI. Đường liền là association.
+Khách chỉ đọc thông tin công khai. Quyền ghi riêng và công bố quan sát mẫu thuộc các vai trò khác nhau.
 
 ```plantuml
 @startuml
@@ -198,7 +201,7 @@ A7 -- U21
 
 ## DIA-06 · Use case Admin
 
-AS-IS · UML Use Case · D03. Phiên hợp lệ là điều kiện trước của các nghiệp vụ bảo vệ. Association nối Operator với từng mục tiêu.
+Quản trị viên phải có phiên đăng nhập để thao tác với danh mục, tình trạng, lịch sử và báo cáo.
 
 ```plantuml
 @startuml
@@ -227,7 +230,7 @@ A5 -- U18
 
 ## DIA-07 · Hoạt động mở phòng và asset fallback
 
-AS-IS · UML Activity · UC-01, UC-07. Swimlane phân trách nhiệm. Nhãn trên nhánh ghi điều kiện kiểm trước khi tiếp tục.
+Luồng bắt đầu từ danh mục phòng. Nếu tệp mô hình không hợp lệ, hệ thống giữ danh sách và cho thử lại.
 
 ```plantuml
 @startuml
@@ -259,7 +262,7 @@ stop
 
 ## DIA-08 · Hoạt động tương tác ghế
 
-AS-IS · UML Activity · UC-04. Quyết định kiểm trạng thái và collider. Khi bị chặn, runtime giữ pose và occupancy trước thao tác.
+Trước khi di chuyển ghế, hệ thống kiểm trạng thái ghế và vùng trống. Thao tác ngồi, đứng dậy và cất có điều kiện riêng.
 
 ```plantuml
 @startuml
@@ -300,7 +303,7 @@ stop
 
 ## DIA-09 · Thành phần frontend
 
-AS-IS · D04 · router, feature và runtime.
+Giao diện và bộ dựng cảnh có vòng đời riêng. Các bộ phận lấy ngữ cảnh phòng và dữ liệu theo định danh đã đối chiếu.
 
 ```mermaid
 flowchart LR
@@ -319,7 +322,7 @@ Diag --> Asset
 
 ## DIA-10 · Thành phần backend
 
-AS-IS · D04 · factory và Modular Monolith.
+Các mô-đun dùng chung máy chủ và cơ sở dữ liệu. Bộ phát thông báo phụ trách đưa bản ghi đã lưu tới các kết nối phù hợp.
 
 ```mermaid
 flowchart LR
@@ -336,7 +339,7 @@ D --> DB
 
 ## DIA-11 · Domain model
 
-AS-IS · D03/D05 · identity, observation và phiên.
+Phòng, đối tượng và quan sát gắn với danh mục. Phiên và sự kiện ghi nhận hành vi theo phạm vi riêng.
 
 ```mermaid
 flowchart LR
@@ -351,7 +354,7 @@ VS[VisitorSession synthetic] --> VE[VisitorEvent]
 
 ## DIA-12 · Class diagram tương tác phòng
 
-AS-IS · UML Class Diagram · D04. Ba class và kiểu Collider có thật. 1 đến nhiều là cấu trúc đối tượng runtime. Các entry React gọi class qua hàm và hook.
+Bộ điều hướng, trạng thái đầu vào và mô hình ghế chịu trách nhiệm cho các quyết định di chuyển và tương tác.
 
 ```mermaid
 classDiagram
@@ -376,7 +379,7 @@ Navigation "1" --> "0..*" Collider : kiểm quỹ đạo
 
 ## DIA-13 · Triển khai local và preview
 
-AS-IS · D04/D09. Phạm vi là máy demo Windows. Các mũi tên qua loopback dùng cổng thực tế được cấu hình. R5 served đặt trong thư mục owner-local có kiểm bundle.
+Trên máy trình diễn, trình duyệt và dịch vụ kết nối qua địa chỉ cục bộ. Tệp mô hình được phục vụ theo cấu hình đã kiểm tra.
 
 ```mermaid
 flowchart TD
@@ -391,7 +394,7 @@ V -->|Bundle trong profile DEV| B
 
 ## DIA-14 · ERD vật lý
 
-AS-IS · ERD vật lý tổng quan · D05 và PostgreSQL 18, Alembic head 0011. Vòng tròn biểu thị tùy chọn, vạch đơn biểu thị một, chân quạ biểu thị nhiều. DIA-34 và DIA-35 phóng chi tiết các quan hệ mới.
+Sơ đồ cho biết thực thể nào phụ thuộc vào phòng, đối tượng, phiên và lượt gửi. Hai góc nhìn chi tiết làm rõ các khóa ghép.
 
 ```mermaid
 erDiagram
@@ -424,7 +427,7 @@ alembic_version {
 
 ## DIA-15 · Startup và readiness
 
-AS-IS · D04/D06 · factory và status router.
+Khi khởi động, máy chủ khởi tạo kết nối và trả trạng thái sẵn sàng để người vận hành biết khi nào có thể mở giao diện.
 
 ```mermaid
 sequenceDiagram
@@ -447,7 +450,7 @@ U->>A: Shutdown dispatcher và pool
 
 ## DIA-16 · Room Package onboarding
 
-AS-IS · D06 · registry, CLI synthetic và adapter P507 R5.
+Gói phòng chỉ được ghi nhận sau khi tệp và định danh được đối chiếu. Kích hoạt chọn phiên bản sử dụng khi mở phòng.
 
 ```mermaid
 sequenceDiagram
@@ -471,7 +474,7 @@ end
 
 ## DIA-17 · Vòng đời tải và xác minh GLB
 
-AS-IS · State machine · D04, UC-07. P507 áp Visual Alignment sau khi kiểm tra geometry gốc. Viewer dùng mesh, layout và collider đã căn chỉnh khi chuyển sang Ready. Giữ DIA-17 khi chuyển từ sequence sang vòng đời asset. Hủy tác vụ và teardown chuyển về kết thúc vòng đời.
+Trình duyệt kiểm tra kích thước, mã băm, định danh và hình học. Cảnh P507 được căn chỉnh sau kiểm tra và mới chuyển sang sẵn sàng.
 
 ```mermaid
 stateDiagram-v2
@@ -492,7 +495,7 @@ Loading --> [*]: Rời route và abort
 
 ## DIA-18 · Catalog mapping
 
-AS-IS · D04 · adapter và Digital Twin hook.
+Trang tham quan tìm bản ghi danh mục theo các trang và kiểm tập định danh trước khi báo đối chiếu thành công.
 
 ```mermaid
 sequenceDiagram
@@ -512,7 +515,7 @@ end
 
 ## DIA-19 · Chọn và mở inspector
 
-AS-IS · D03 · UC-03.
+Cả lựa chọn từ cảnh lẫn danh sách đều dẫn đến một mã đối tượng. Bảng thông tin dùng mã đó và giữ nguyên góc nhìn.
 
 ```mermaid
 sequenceDiagram
@@ -530,7 +533,7 @@ V-->>U: Inspector với pose hiện tại
 
 ## DIA-20 · Admin authentication
 
-AS-IS · D06 · admin_auth.
+Đăng nhập cấp phiên. Các thao tác ghi sau đó cần đúng phiên, nguồn yêu cầu và mã chống giả mạo.
 
 ```mermaid
 sequenceDiagram
@@ -550,7 +553,7 @@ end
 
 ## DIA-21 · CAS và private history
 
-AS-IS · D05/D06 · State service và Admin.
+Khi ghi quan sát, máy chủ so sánh phiên bản, ghi trạng thái và lịch sử cùng lúc hoặc trả xung đột.
 
 ```mermaid
 sequenceDiagram
@@ -569,7 +572,7 @@ end
 
 ## DIA-22 · Quan sát public tới Viewer
 
-AS-IS · D04/D06 · CLI, transaction và outbox.
+Quan sát công khai chỉ tới khách sau khi hoàn tất giao dịch và bộ phát kiểm lại phạm vi xem.
 
 ```mermaid
 sequenceDiagram
@@ -590,7 +593,7 @@ V->>V: Áp delta vào Replica đã kiểm mapping
 
 ## DIA-23 · Snapshot, delta và reconnect
 
-AS-IS · D06 · protocol 2.
+Giao diện nhận trạng thái đầy đủ trước các cập nhật kế tiếp. Khi thiếu bản tin, giao diện giữ bản gần nhất và đồng bộ lại.
 
 ```mermaid
 sequenceDiagram
@@ -611,7 +614,7 @@ end
 
 ## DIA-24 · Tạo phiên M4
 
-AS-IS · D03/D06 · synthetic Visitor.
+Khách đồng ý trước khi trang chuẩn bị lần bắt đầu. Máy chủ tạo phiên và sự kiện bắt đầu trong cùng giao dịch.
 
 ```mermaid
 sequenceDiagram
@@ -627,7 +630,7 @@ A-->>V: Session view và proof cookie
 
 ## DIA-25 · Event queue, ACK và retry
 
-AS-IS · D03/D06 · visitor session client.
+Trang giữ sự kiện đã tạo cho đến khi máy chủ xác nhận đúng mã. Gửi lại cùng mã tránh tạo bản ghi trùng.
 
 ```mermaid
 sequenceDiagram
@@ -647,7 +650,7 @@ end
 
 ## DIA-26 · Reload và recovery
 
-AS-IS · D03 · UC-14.
+Khi tải lại, trang đối chiếu quyền và trạng thái máy chủ rồi giữ lại các sự kiện chưa được xác nhận.
 
 ```mermaid
 sequenceDiagram
@@ -667,7 +670,7 @@ end
 
 ## DIA-27 · Báo cáo và export
 
-AS-IS · D06 · visitor_reports.
+Báo cáo có bộ lọc thời gian. Yêu cầu xuất kiểm quyền và giới hạn dữ liệu trước khi trả tệp.
 
 ```mermaid
 sequenceDiagram
@@ -684,7 +687,7 @@ A-->>O: CSV hoặc JSON synthetic_local
 
 ## DIA-28 · Vòng đời XR
 
-AS-IS · D04 · runtime session.
+Trình duyệt chỉ mở chế độ nhập vai sau thao tác của người dùng. Khi phiên kết thúc hoặc gặp lỗi, trang phục hồi chế độ web.
 
 ```mermaid
 stateDiagram-v2
@@ -700,7 +703,7 @@ Recovering --> Web: Resource cleanup
 
 ## DIA-29 · Vòng đời Visitor synthetic
 
-AS-IS · D03 · UC-13 đến UC-15.
+Sơ đồ trạng thái cho thấy cách phiên bắt đầu, khôi phục, kết thúc hoặc bị xóa khi người dùng có quyền.
 
 ```mermaid
 stateDiagram-v2
@@ -720,7 +723,7 @@ Ended --> Idle: DELETE thành công
 
 ## DIA-30 · Vòng đời đồng bộ
 
-AS-IS · D04 · Digital Twin hook.
+Trang tham quan phân biệt chưa có danh mục, đã kết nối và dữ liệu cũ. Thử lại danh mục và nối lại luồng dữ liệu có mục đích khác nhau.
 
 ```mermaid
 stateDiagram-v2
@@ -742,7 +745,7 @@ Unavailable --> Loading: Retry
 
 ## DIA-31 · Pipeline asset
 
-AS-IS · Pipeline R5 · D01/D04. Các bước dùng đầu vào hiện có cho P507, từ dữ liệu do người dùng cung cấp đến mapping và Viewer. Phòng mới cần survey, quyền, kiểm asset riêng và tích hợp được duyệt.
+Thông tin khảo sát được chuyển thành mô hình, kiểm định danh và ánh xạ với danh mục trước khi dùng trong trình duyệt.
 
 ```mermaid
 flowchart TD
@@ -756,7 +759,7 @@ F --> G["Viewer · verify trước khi tải"]
 
 ## DIA-32 · Sitemap và layout Viewer
 
-AS-IS · D07 · AppShell, Viewer và Admin.
+Khách đi từ trang chủ tới danh mục và trang tham quan. Quản trị viên có lối vào riêng yêu cầu xác thực.
 
 ```mermaid
 flowchart TD
@@ -770,7 +773,7 @@ Admin --> Login[Login hoặc tabs có quyền]
 
 ## DIA-33 · Consent và capability Visitor
 
-AS-IS · local/synthetic · D02/D03. Quyền thu thập thật xử lý qua Visitor Policy.
+Khách có thể tham quan tự do. Đồng thuận được hỏi riêng khi ghi phiên, gửi câu hỏi hoặc đánh giá.
 
 ```mermaid
 flowchart TD
@@ -784,7 +787,7 @@ D -->|Đánh giá| G[Intent và bảng điểm]
 
 ## DIA-34 · ERD Room Package và Visitor
 
-AS-IS · D05 · Partial unique giới hạn một revision active mỗi phòng/profile và một lượt ghé active mỗi phiên. Quan hệ Room Visit đến revision giữ Context lịch sử.
+Lượt ghé giữ phiên bản gói đã dùng trong lúc tham quan. Các khóa ghép bảo đảm sự kiện thuộc đúng lượt, phòng và đối tượng.
 
 ```mermaid
 erDiagram
@@ -829,7 +832,7 @@ visitor_events {
 
 ## DIA-35 · ERD Questions và Feedback
 
-AS-IS · D05 · Intent dùng kind để phân biệt entity. Một Feedback hợp lệ có đúng một answer hài lòng chung, được PostgreSQL kiểm lúc commit.
+Câu hỏi và đánh giá cùng kiểm mã lượt gửi nhưng giữ dữ liệu riêng. Mỗi đánh giá hợp lệ phải có mục hài lòng chung khi ghi.
 
 ```mermaid
 erDiagram
@@ -865,6 +868,68 @@ feedback_answers {
   varchar criterion PK
   smallint rating
 }
+```
+
+## DIA-36 · Quản lý danh mục và gói phòng
+
+Quản trị viên sửa hồ sơ. Người bảo trì kiểm tra và kích hoạt gói để phòng hiển thị đúng danh mục.
+
+```plantuml
+@startuml
+!pragma layout smetana
+left to right direction
+skinparam shadowing false
+skinparam defaultFontName Arial
+actor "Quản trị viên" as A0
+actor "Người bảo trì" as A1
+rectangle "AIRC WebXR" {
+  usecase "UC-09 · Duy trì danh mục" as U0
+  usecase "UC-19 · Kích hoạt gói phòng" as U1
+}
+A0 -- U0
+A1 -- U1
+@enduml
+```
+
+## DIA-37 · Ghi phiên tham quan và báo cáo
+
+Khách chủ động bật ghi phiên trong bản trình diễn. Quản trị viên chỉ xem hoặc xuất theo quyền. Các chức năng thử riêng được đặc tả trong nhóm này.
+
+```plantuml
+@startuml
+!pragma layout smetana
+left to right direction
+skinparam shadowing false
+skinparam defaultFontName Arial
+actor "Khách" as A0
+actor "Quản trị viên" as A1
+rectangle "AIRC WebXR" {
+  usecase "UC-16 · Ghi phiên tham quan" as U0
+  usecase "UC-18 · Đọc và xuất báo cáo" as U1
+}
+A0 -- U0
+A1 -- U1
+@enduml
+```
+
+## DIA-38 · Gửi và xử lý câu hỏi hoặc đánh giá
+
+Khách gửi nội dung sau khi đồng ý. Quản trị viên tiếp nhận câu hỏi và cập nhật tình trạng xử lý theo quyền.
+
+```plantuml
+@startuml
+!pragma layout smetana
+left to right direction
+skinparam shadowing false
+skinparam defaultFontName Arial
+actor "Khách" as A0
+actor "Quản trị viên" as A1
+rectangle "AIRC WebXR" {
+  usecase "UC-17 · Gửi câu hỏi hoặc đánh giá" as U0
+}
+A0 -- U0
+A1 -- U0
+@enduml
 ```
 
 ## Xuất cho luận văn

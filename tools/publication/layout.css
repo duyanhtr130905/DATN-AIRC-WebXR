@@ -17,6 +17,7 @@ pre { break-inside: avoid; }
 .cover .project { border-top: 1.5pt solid #27476a; padding-top: 6mm; max-width: 150mm; font-size: 16pt; }
 .cover dl { display: grid; grid-template-columns: 36mm 1fr; margin: 18mm 0 0; font-size: 11pt; gap: 3mm 2mm; }
 .cover dd { margin: 0; }
+.edition { margin-top: 18mm; font-size: 11pt; }
 .control { break-after: page; }
 .contents { break-after: page; }
 .contents ol { padding: 0; list-style: none; }
@@ -24,6 +25,7 @@ pre { break-inside: avoid; }
 .contents a { display: flex; align-items: baseline; gap: 5pt; justify-content: space-between; text-decoration: none; color: #20232a; }
 .toc-page { font-variant-numeric: tabular-nums; min-width: 3ch; text-align: right; }
 .contents .sub { padding-left: 7mm; font-size: 11pt; }
+.contents .sub-sub { padding-left: 13mm; font-size: 10.5pt; }
 .contents .list-content { column-count: 2; column-gap: 9mm; font-size: 11pt; }
 .contents .list-content li { break-inside: avoid; }
 .section + .section { break-before: page; }

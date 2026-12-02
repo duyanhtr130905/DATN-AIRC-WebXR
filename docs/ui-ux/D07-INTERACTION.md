@@ -1,69 +1,110 @@
-# D07 — Thiết kế UI/UX và tương tác
+# D07 — Thiết kế giao diện và tương tác
 
-**Phiên bản 1.3 · 03/12/2026 · IN_REVIEW**
+**Phiên bản 1.4 · 03/12/2026 · IN_REVIEW**
 
-[Baseline hiện hành](../PROJECT_STATUS.md) · [Checkpoint hồ sơ](../evidence/RESTRUCTURE.md#checkpoint-và-nguồn-xuất-bản)
+## Nguyên tắc thiết kế
+
+Khách cần biết mình đang ở đâu, có thể làm gì và hệ thống đang hiển thị dữ liệu ở mức xác minh nào. Giao diện duy trì lối về Không gian và cho khách sử dụng danh sách khi cảnh không khả dụng. Khu vực quản trị tách rõ dữ liệu riêng, trạng thái thay đổi và tác vụ cần xác nhận.
 
 ## Sơ đồ điều hướng và bố cục
 
-| Route | Bố cục và mục tiêu | Trạng thái |
-| --- | --- | --- |
-| / | AppShell, điều hướng và lối vào giới thiệu/duyệt không gian | Home product trên local product và DEV. Foundation mặc định có đường live riêng theo App. |
-| /spaces | Danh mục không gian, CTA P507 và hai vị trí chưa khảo sát | P507 truy cập được. Placeholder khóa và nêu lý do. |
-| /visit/:roomSlug | Thanh trạng thái, viewport, danh sách tìm/chọn vật thể và inspector | Viewer dùng chung cho Room Package synthetic đã kích hoạt. P507 dùng adapter R5 cho ghế và WebXR. TESTROOM dùng Web3D để kiểm kỹ thuật. Asset và Catalog có trạng thái riêng. Tab Phiên và Câu hỏi/Đánh giá lấy capability từ Room Context. |
-| /admin | Login hoặc Admin shell với tổng quan, Catalog, state/history, phiên M4, Questions, Feedback và báo cáo sản phẩm | Có phân trang, lọc ngày/phòng, status, chi tiết phiên, tổng hợp và xuất dữ liệu khi được bật. |
-| Route lạ | Hướng dẫn quay về Home hoặc Spaces | Phục hồi điều hướng bằng link chuẩn. |
+Trang Tổng quan dẫn tới Không gian. Từ đó khách mở phòng có thể tham quan. Giao diện quản trị có lối vào riêng và yêu cầu đăng nhập trước khi hiển thị các chức năng được cấp quyền. Sơ đồ thể hiện những lối đi chính và nơi người đọc tìm thấy danh sách, mô hình hoặc thông tin chi tiết.
 
-Điều hướng desktop từ header, menu responsive, pane Viewer và drawer ở màn hẹp. Trang giữ URL khi chuyển item hoặc dùng phím điều hướng browser. Bố cục Viewer sử dụng canvas cùng inspector, panel chuyển vị trí khi căn theo viewport. Không gian AR tabletop có indicator hit-test và trạng thái khả dụng; VR dùng controller. Lỗi capability, asset và mất kết nối có đường trở về cảnh web hoặc danh sách. [UI shell](../../apps/web/src/components/AppShell.tsx) · [Viewer](../../apps/web/src/pages/ViewerPage.tsx) · [Admin](../../apps/web/src/pages/AdminPage.tsx) · [Sitemap và layout](../design/DIAGRAMS.md).
+<!-- publication:diagram DIA-32 -->
 
-### Screen catalog
+## Hệ thống thành phần giao diện
 
-Các mục con Viewer và Admin dùng cùng route với màn hình chính. Mã màn hình dùng để tra thiết kế và test.
+Các màn hình dùng chung điều hướng, nút thao tác, thông báo và cách đặt tiêu điểm. Màu trạng thái luôn đi kèm chữ nhận biết để người dùng hiểu khi dữ liệu đang tải, có lỗi hoặc cần làm mới. Bản trình diễn dùng Be Vietnam Pro cho văn bản và JetBrains Mono cho mã, số liệu. Điều khiển và thông báo dùng cùng hệ khoảng cách và cỡ nút trên các màn hình. [Định nghĩa giao diện](../../apps/web/src/styles/tokens.css).
 
-| Màn hình | Actor và đường vào/ra | Hành vi chính, phụ thuộc và trạng thái |
-| --- | --- | --- |
-| UI-01 Home | Khách, /, đến Spaces | AppShell, CTA và văn bản định hướng. Header co gọn và hỗ trợ keyboard. UC-01. |
-| UI-02 Spaces | Khách, /spaces, mở P507 hoặc quay lại Home | Cards, Catalog summary và camera route. Loading, chưa seed, lỗi mapping và hai vị trí khóa được phân biệt. UC-01/05. |
-| UI-03 Viewer | Khách, /visit/p507, về Spaces | Toolbar, canvas, list và mode theo capability. Asset lỗi giữ list. Catalog stale giữ cảnh local. UC-02/06/07. |
-| UI-04 Inspector | Khách, chọn từ list/raycast rồi đóng hoặc đổi vật | Dữ liệu logical ID, mapping, provenance, age và phần thông tin. Đổi vật giữ pose. UI báo invalid/stale theo nguồn. UC-03/05. |
-| UI-05 Viewer mobile | Khách, cùng route, chọn drawer | Bố cục dọc theo viewport. Tap chọn và điều hướng touch. Drawer trả focus khi đóng; availability phụ thuộc thiết bị. UC-02/03/06. |
-| UI-06 Admin Login | Operator, /admin khi chưa có session | Nhãn form, trạng thái request, lỗi auth và unavailable khi backend tắt. Logout/expiry quay về login. UC-08. |
-| UI-07 Admin Overview | Operator đã xác thực | Tổng quan snapshot, tab, trạng thái stale/refresh. WS private chỉ báo invalidation. UC-08/12. |
-| UI-08 Catalog | Operator, tab Catalog | Tạo/sửa/archive có xác nhận. Conflict giữ draft, origin/CSRF áp cho ghi. UC-09. |
-| UI-09 State/History | Operator, tab trạng thái | Chọn đối tượng/loại, nhập private, xem history và dữ liệu public riêng. CAS và lỗi đọc có thông báo. UC-10/11/12. |
-| UI-10 Reporting | Operator, tab báo cáo, cả gate active | Lọc UTC, bảng và export. Empty, lỗi, vượt giới hạn và disabled thể hiện riêng. UC-18. |
-| UI-11 Unavailable | Khách/Operator, lỗi route, asset hoặc API | Lối quay về route hợp lệ, retry và list khi canvas lỗi. Tooltip hoặc thông báo đi kèm trạng thái. UC-07/12. |
-
-### Ảnh giao diện từ bản chạy kiểm chứng
-
-Ảnh được chụp trên bản chạy Chrome ở checkpoint kỹ thuật của hồ sơ. Manifest ghi phiên bản mã nguồn, profile, kích thước viewport, chế độ render và SHA-256 từng ảnh. Bản desktop dùng dữ liệu mẫu của ứng dụng. Mobile dùng Chrome emulation. Màn capability và fallback mô tả trạng thái trình duyệt khi chụp. Bằng chứng XR giả lập và kiểm nghiệm phần cứng được theo dõi theo D08.
-
-## Hệ thống thiết kế
-
-Kịch bản preview có capture Home, Spaces, Viewer và các panel Viewer/Admin của Visitor, Questions, Feedback và Analytics. Report browser ghi source HEAD, profile, viewport và điều kiện dữ liệu synthetic. Các ảnh xuất trong thư mục evidence của lượt chạy preview.
-
-| Token/domain | Giá trị hoặc component triển khai |
+| Thành phần | Vai trò |
 | --- | --- |
-| Nền và chữ | Stone 100 #f4f5f2, stone 900 #121c1a, canvas slate 900 #131a1d. |
-| Tương tác | Teal 600 #0e5a4f, terracotta 600 #a5430f cho focus, semantic ok/warn/danger/info có màu nền, viền và chữ. |
-| Typography | Be Vietnam Pro 400/500/600/700, JetBrains Mono 400/600 cho định danh và số liệu. |
-| Space | 4, 8, 12, 16, 20, 24, 32, 40, 48, 64 px; button 36/42/48 px; header 64 px. |
-| Breakpoints | Bộ breakpoint trang 1120, 1040, 960, 900, 820, 767 px, navigation component 860 px, style nền 760 px. |
-| Components | AppShell, StatusBadge, ConfirmDialog, ToastRegion, ErrorBoundary, VisitorSessionPanel, VisitorFeedbackPanel. |
+| Thanh điều hướng | Cho biết khu vực hiện hành và cung cấp đường sang Không gian hoặc Quản trị. |
+| Nút thao tác | Nêu hành động cụ thể như Đặt lại, thử tải lại, lưu hoặc xuất. |
+| Trạng thái | Phân biệt đang tải, chưa có dữ liệu, dữ liệu cũ, lỗi và chức năng chưa khả dụng. |
+| Hộp xác nhận | Cho người dùng xem lại trước thao tác như lưu trữ bản ghi. Khi đóng, tiêu điểm quay về điều khiển mở hộp. |
+| Thông báo | Giúp đọc phản hồi của thao tác tại chỗ. Giao diện hỗ trợ thông báo cho trình đọc màn hình và giảm chuyển động khi được yêu cầu. |
 
-[Tokens](../../apps/web/src/styles/tokens.css) · [Page layout](../../apps/web/src/styles/pages.css) · [Component styles](../../apps/web/src/styles/components.css).
+## Trang chủ và danh mục không gian
 
-## Điều khiển và khả năng tiếp cận
+Trang chủ giới thiệu mục đích dự án và dẫn khách tới nơi chọn phòng. Danh mục trình bày các không gian theo mức khả dụng. P507 có lối mở mô hình. Các vị trí chưa khảo sát nêu lý do đang khóa.
 
-- Skip link, focus-visible và label giúp điều hướng bàn phím. Overlay dùng focus trap và trả focus cho trigger. ConfirmDialog xác nhận thao tác archive. Reduced motion bỏ chuyển động không thiết yếu.
-- Viewer lấy focus ở canvas trước WASD và có list cho keyboard; tránh giữ canvas focus khi mở drawer. Xử lý pointer thô trên màn hình mobile và cung cấp tiêu đề/nhãn tiêu điểm khi chọn vật.
-- Loading, empty, unavailable, stale và mapping invalid có tín hiệu riêng. Retry, focus và aria-live kiểm trong browser với viewport desktop/mobile. Axe bắt vi phạm tự động, các node incomplete còn cần đánh giá context và nền thực tế.
-- Admin dùng đăng nhập, menu tab và thông báo lỗi tại form. Khi realtime báo xung đột, người dùng quyết định nạp bản mới hoặc giữ draft. Export hiển thị phạm vi synthetic. [Test Browser](../../apps/web/tests/product-ui-browser.mjs) · [D08](../testing/D08-TEST-RTM.md)
+<!-- publication:photo 01-home.png -->
 
-Viewer khôi phục phiên theo cookie và trạng thái đã commit. Metadata chờ lưu ID và context. Questions/Feedback giữ nội dung chưa gửi và raw proof trong bộ nhớ trang, chỉ ghi ID/context an toàn trên trình duyệt. Khi reload, đọc trạng thái theo cookie xóa. Sau reload trước prepare, Visitor dùng lại attempt ID cũ và chỉ thử prepare khi máy chủ chưa xác thực được lần bắt đầu. Nếu chưa thể xác nhận, khách có thể chủ động bỏ theo dõi lần bắt đầu hoặc lượt gửi trên máy này. Questions/Feedback chỉ hiện gửi lại khi quyền gửi còn hiệu lực. Dữ liệu thao tác chưa ghi có thể được xóa riêng trên trình duyệt; quyền ghi phiên hiện tại độc lập với kết quả xóa phiên trước. Đối tượng đích hiển thị bằng tên trước khi gửi. Bộ lọc ngày báo cáo Admin kiểm khoảng UTC trước khi gửi.
+<!-- publication:photo 02-spaces.png -->
 
-## TO-BE · đề xuất cần duyệt
+| Thành phần | Hành vi |
+| --- | --- |
+| Không gian | Mở danh mục phòng từ thanh điều hướng. |
+| Thẻ P507 | Hiển thị thông tin phòng và nút mở mô hình. |
+| Thẻ phòng khóa | Giữ thông tin giới thiệu và lý do khách chưa thể mở. |
 
-Xác nhận khả năng đọc trên nền cảnh GLB động, hỗ trợ mobile thật và thông báo trong XR vật lý. Trước thu thập thật, chốt UI consent/revoke theo policy và quyền báo cáo thực địa.
+## Trang tham quan và thông tin đối tượng
 
-[Contract Visitor/Feedback](../closure/VISITOR-POLICY.md) · [Protocol field](../closure/FIELD-AND-KPI-PROTOCOL.md)
+Ở màn hình rộng, vùng cảnh nằm giữa danh sách đối tượng và bảng thông tin. Khách có thể chọn từ cả cảnh và danh sách. Khi đổi đối tượng, góc nhìn giữ nguyên. Bảng Thông tin thể hiện tên, trạng thái và nguồn có sẵn. Dữ liệu chưa đối chiếu được ghi rõ.
+
+<!-- publication:photo 03-viewer.png -->
+
+<!-- publication:photo 04-inspector.png -->
+
+| Thành phần | Hành vi |
+| --- | --- |
+| Danh mục đối tượng | Tìm theo tên hoặc mã, chọn đối tượng và mở thông tin ngay cả khi cảnh gặp lỗi. |
+| Thanh điều khiển cảnh | Di chuyển, xoay, đặt lại và mở toàn màn hình. AR/VR hiện theo khả năng của thiết bị. |
+| Thông tin | Tách thông tin mô hình, danh mục xác minh và tình trạng được công bố. |
+
+## Phiên tham quan, câu hỏi và đánh giá
+
+Các bảng bên cạnh cảnh giữ khách tại phòng đang xem. Tab Phiên giải thích mục đích, yêu cầu đồng thuận trước khi ghi và hiển thị trạng thái ghi hay đã kết thúc. Tab Hỏi & Phản hồi có lựa chọn câu hỏi và đánh giá. Mỗi lượt gửi có đồng thuận riêng. Khi gửi theo một đối tượng, tên đối tượng hiện trước bước gửi.
+
+<!-- publication:photo 05-visitor.png -->
+
+<!-- publication:photo 06-questions.png -->
+
+<!-- publication:photo 07-feedback.png -->
+
+| Thành phần | Hành vi |
+| --- | --- |
+| Phiên | Bắt đầu hoặc kết thúc ghi. Sau tải lại, trang báo phiên được khôi phục hoặc nêu lý do chưa xác nhận được. |
+| Câu hỏi | Cho nhập văn bản, chọn phạm vi nhận và xác nhận trước khi gửi. |
+| Đánh giá | Trình bày các tiêu chí chấm điểm và lựa chọn XR không áp dụng. |
+| Phản hồi sau gửi | Hiển thị khi máy chủ xác nhận. Khi chưa xác nhận được, giao diện cho biết thao tác nào còn chờ hoặc quyền nào đã hết. |
+
+## Khu vực quản trị
+
+Sau khi đăng nhập, quản trị viên sử dụng các mục điều hướng bên cạnh nội dung. Danh mục, ghi nhận tình trạng và lịch sử là các màn hình riêng để phân biệt thao tác chỉnh sửa với tra cứu. Phân tích sản phẩm hiển thị phạm vi lọc, số liệu mẫu và lựa chọn xuất khi có quyền.
+
+<!-- publication:photo 08-admin-catalog.png -->
+
+<!-- publication:photo 09-admin-state.png -->
+
+<!-- publication:photo 10-admin-history.png -->
+
+<!-- publication:photo 11-admin-analytics.png -->
+
+| Mục | Công việc |
+| --- | --- |
+| Quản lý đối tượng | Tìm, thêm, sửa và lưu trữ hồ sơ. Khi xung đột, kiểm bản mới trước khi lưu lại. |
+| Trạng thái & Lịch | Chọn chủ thể, nhập tình trạng, nguồn và thời điểm. |
+| Lịch sử thay đổi | Đọc thao tác đã ghi để đối chiếu thay đổi. |
+| Câu hỏi & Phản hồi | Xem lượt gửi mẫu và cập nhật trạng thái câu hỏi theo quyền. |
+| Phân tích sản phẩm | Lọc theo ngày UTC và phòng, xem số liệu và xuất trong phạm vi quyền. |
+
+## Điều khiển và bố cục thích ứng
+
+Trên máy tính, khách dùng chuột hoặc bàn phím sau khi chọn vùng cảnh. Trên màn hình hẹp, danh mục và thông tin chuyển sang các bảng thu gọn để dành chỗ cho cảnh. Khi đóng bảng, tiêu điểm quay về điều khiển trước đó. Hình mobile minh họa bố cục trong trình duyệt giả lập.
+
+Khi AR hoặc VR khả dụng, người dùng bấm nút của chế độ tương ứng. AR cần tìm bề mặt phù hợp để đặt mô hình. VR dùng thiết bị điều khiển của phiên. Khi thoát hoặc thiếu hỗ trợ, khách trở về chế độ web. Nếu WebGL cũng không khả dụng, danh mục vẫn mở được.
+
+<!-- publication:photo 12-viewer-mobile.png -->
+
+<!-- publication:photo 13-viewer-fallback.png -->
+
+## Minh họa mô hình P507
+
+Hai hình dựng cùng góc nhìn minh họa thay đổi ở mảng nhận diện và khu bàn làm việc. Bố cục đã được chủ dự án chấp nhận về mặt trực quan. Kích thước và nhóm đối tượng cần đối chiếu với khảo sát tại D01.
+
+<!-- publication:photo comparison-before.png -->
+
+<!-- publication:photo comparison-after.png -->
+
+[Hướng dẫn thao tác](../deployment/D09-OPERATIONS.md) · [Kiểm thử giao diện](../testing/D08-TEST-RTM.md) · [Khảo sát P507](../analysis/D01-SURVEY.md).

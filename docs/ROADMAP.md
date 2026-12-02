@@ -6,6 +6,8 @@ Mốc áp dụng của hồ sơ 1.3 là [main sau PR #41](PROJECT_STATUS.md) t�
 
 ## Thứ tự thực hiện
 
+Hồ sơ 1.4 phục vụ đọc, kiểm thử và tiếp quản theo các mốc bên dưới. Phạm vi nghiệm thu tiếp tục căn cứ tám milestone và quy trình KPI ban đầu. [Chỉ mục hồ sơ](README.md).
+
 1. Chuẩn hóa repository.
 2. Đơn giản hóa khởi chạy website.
 3. Chủ dự án trải nghiệm P507.
