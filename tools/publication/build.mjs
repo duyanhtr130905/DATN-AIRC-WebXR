@@ -119,8 +119,10 @@ if (captureDirectory) {
   if (report.testScriptSha256) {
     const runner = "apps/web/tests/product-ui-real-e2e.mjs";
     const observed = execFileSync("git", ["show", report.head + ":" + runner], { cwd: root });
-    const checkpointHash = createHash("sha256").update(observed).digest("hex");
-    assert.equal(checkpointHash, report.testScriptSha256, "Screenshot runner differs from its Git checkpoint");
+    const windowsCheckout = observed.toString("utf8").replace(/\r?\n/g, "\r\n");
+    const allowedHashes = [observed, windowsCheckout].map(source =>
+      createHash("sha256").update(source).digest("hex"));
+    assert.ok(allowedHashes.includes(report.testScriptSha256), "Screenshot runner differs from its Git checkpoint");
   }
   for (const [file, title, gate] of [
     ["product-viewer.png", "Viewer P507 R5 và Catalog", "Real PG Catalog gates:"],
