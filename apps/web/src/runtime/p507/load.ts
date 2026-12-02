@@ -4,6 +4,7 @@ import { validateEmbeddedGlb, fetchVerifiedRoomAsset, parseVerifiedRoom } from "
 import { check, logicalId, type Manifest } from "./navigation.ts";
 import { p507Ids, p507Package } from "../p507Package.ts";
 import { type ChairRoom, type Layout, type Part, type SurveyCollider, type XYZ } from "./chairs.ts";
+import { alignP507Visuals } from "./visualAlignment.ts";
 
 const names = ["P507_R5_PROPOSAL.glb", "asset-manifest.json"] as const;
 type Name = typeof names[number];
@@ -151,7 +152,8 @@ export async function loadR5(signal?: AbortSignal) {
             }
         });
         const geometry = validateActualScene(gltf.scene, manifest, ids);
-        return { revision: "R5" as const, gltf, manifest, geometry, hash, ids };
+        const layout = alignP507Visuals(gltf.scene, manifest.layout);
+        return { revision: "R5" as const, gltf, manifest, geometry, hash, ids, layout };
     });
 }
 

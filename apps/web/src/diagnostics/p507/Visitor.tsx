@@ -73,7 +73,7 @@ export default function Visitor() {
     }, [xr.renderer]);
     const record = useEvidence();
     const chairRoom = useMemo(() => asset
-        ? new ChairRoom(asset.manifest.layout, asset.manifest.starting_pose.feet_survey, () => chairUpdate(n => n + 1))
+        ? new ChairRoom(asset.layout, asset.manifest.starting_pose.feet_survey, () => chairUpdate(n => n + 1))
         : undefined, [asset]);
     const nav = chairRoom;
     const footprint = useMemo<Point | undefined>(() => asset

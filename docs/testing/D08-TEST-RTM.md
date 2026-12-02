@@ -54,6 +54,8 @@ PASS cần đủ bước và expected result, không có lỗi chưa giải thí
 
 Các chuỗi sau `::` nhận diện hàm Python hoặc tiền tố tên kịch bản browser trong file. Một nhóm có thể gồm phép thử tự động và bước kiểm thủ công. JUnit và report ghi phạm vi từng lần chạy. Coverage truy vết được đánh giá ở cấp requirement, executable check và evidence. 13 KPI giữ ở nguồn gốc.
 
+Đối với lượt tinh chỉnh P507, runner Chrome R5 kiểm lại TC-02/04/06/07 với GLB đã khóa. Đối chiếu trực quan dùng bảy cặp render có cùng vị trí camera, điểm nhìn, FOV và viewport. Tỷ lệ giống phòng thực do người nghiệm thu đánh giá từ ảnh đã được cấp quyền.
+
 ## RTM — truy vết thuận và ngược
 
 Mỗi requirement có một dòng. Dùng cột UC, thiết kế, implementation hoặc Test ID để kiểm chiều ngược. `E` sau đây trỏ đến log, JSON hoặc JUnit trong [bằng chứng](../evidence/RESTRUCTURE.md). “Kỹ thuật” ghi phạm vi test, không biểu thị accepted. File code và test thuộc technical HEAD nêu trên.
