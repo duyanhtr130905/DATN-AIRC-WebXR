@@ -1,6 +1,6 @@
 # D04 — Software Design Description (SDD)
 
-**Phiên bản 1.3 · 02/12/2026 · IN_REVIEW**
+**Phiên bản 1.3 · 03/12/2026 · IN_REVIEW**
 
 [Baseline hiện hành](../PROJECT_STATUS.md) · [Checkpoint hồ sơ](../evidence/RESTRUCTURE.md#checkpoint-và-nguồn-xuất-bản)
 

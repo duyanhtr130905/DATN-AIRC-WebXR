@@ -1,6 +1,6 @@
 # D05 — Thiết kế cơ sở dữ liệu
 
-**Phiên bản 1.3 · 02/12/2026 · IN_REVIEW**
+**Phiên bản 1.3 · 03/12/2026 · IN_REVIEW**
 
 [Baseline hiện hành](../PROJECT_STATUS.md) · [Checkpoint hồ sơ](../evidence/RESTRUCTURE.md#checkpoint-và-nguồn-xuất-bản)
 
@@ -85,9 +85,14 @@ Dữ liệu đọc sau upgrade head trên PostgreSQL 18 disposable. Dấu — tr
 | Cột | Kiểu | Nullable | Mặc định | Ý nghĩa |
 | --- | --- | --- | --- | --- |
 | `room_id` | `UUID` | Không | — | FK đến Catalog Room. |
-| `revision`, `asset_revision`, `package_code` | `VARCHAR(96)` | Không | — | Revision gói, revision asset và mã trong descriptor. |
-| `profile`, `route_slug` | `VARCHAR(16)`, `VARCHAR(64)` | Không | — | Profile resolve và slug. |
-| `manifest_digest`, `descriptor_digest`, `mapping_digest` | `VARCHAR(64)` | Không | — | SHA-256 manifest, descriptor và mapping chuẩn hóa. |
+| `revision` | `VARCHAR(96)` | Không | — | Revision gói, revision asset và mã trong descriptor. |
+| `asset_revision` | `VARCHAR(96)` | Không | — | Revision gói, revision asset và mã trong descriptor. |
+| `package_code` | `VARCHAR(96)` | Không | — | Revision gói, revision asset và mã trong descriptor. |
+| `profile` | `VARCHAR(16)` | Không | — | Profile resolve và slug. |
+| `route_slug` | `VARCHAR(64)` | Không | — | Profile resolve và slug. |
+| `manifest_digest` | `VARCHAR(64)` | Không | — | SHA-256 manifest, descriptor và mapping chuẩn hóa. |
+| `descriptor_digest` | `VARCHAR(64)` | Không | — | SHA-256 manifest, descriptor và mapping chuẩn hóa. |
+| `mapping_digest` | `VARCHAR(64)` | Không | — | SHA-256 manifest, descriptor và mapping chuẩn hóa. |
 | `active` | `BOOLEAN` | Không | `false` | Revision được chọn trong profile. |
 | `registered_at` | `TIMESTAMP WITH TIME ZONE` | Không | `now()` | Thời điểm đăng ký. |
 | `retired_at` | `TIMESTAMP WITH TIME ZONE` | Có | — | Thời điểm dừng dùng revision. |
@@ -99,8 +104,10 @@ Dữ liệu đọc sau upgrade head trên PostgreSQL 18 disposable. Dấu — tr
 
 | Cột | Kiểu | Nullable | Mặc định | Ý nghĩa |
 | --- | --- | --- | --- | --- |
-| `room_id`, `object_id` | `UUID` | Không | — | Catalog Room và Object cùng phòng. |
-| `revision`, `logical_id` | `VARCHAR(96)` | Không | — | Revision gói và ID trong manifest. |
+| `room_id` | `UUID` | Không | — | Catalog Room và Object cùng phòng. |
+| `object_id` | `UUID` | Không | — | Catalog Room và Object cùng phòng. |
+| `revision` | `VARCHAR(96)` | Không | — | Revision gói và ID trong manifest. |
+| `logical_id` | `VARCHAR(96)` | Không | — | Revision gói và ID trong manifest. |
 
 - PK `(room_id, revision, object_id)`. UNIQUE `(room_id, revision, logical_id)`.
 - FK ghép `(room_id, revision)` đến revision. FK ghép `(object_id, room_id)` đến Catalog Object, có index phục vụ kiểm tra. Các khóa đều không nullable.
@@ -297,11 +304,15 @@ Dữ liệu đọc sau upgrade head trên PostgreSQL 18 disposable. Dấu — tr
 
 | Cột | Kiểu | Nullable | Mặc định | Ý nghĩa |
 | --- | --- | --- | --- | --- |
-| `id`, `session_id`, `room_id` | `UUID` | Không | — | Lượt ghé, phiên sở hữu và phòng. |
+| `id` | `UUID` | Không | — | Lượt ghé, phiên sở hữu và phòng. |
+| `session_id` | `UUID` | Không | — | Lượt ghé, phiên sở hữu và phòng. |
+| `room_id` | `UUID` | Không | — | Lượt ghé, phiên sở hữu và phòng. |
 | `schema_version` | `INTEGER` | Không | `2` | Chỉ session v2. |
-| `package_revision`, `route_slug` | `VARCHAR(96)`, `VARCHAR(64)` | Không | — | Ghim revision và slug đã resolve. |
+| `package_revision` | `VARCHAR(96)` | Không | — | Ghim revision và slug đã resolve. |
+| `route_slug` | `VARCHAR(64)` | Không | — | Ghim revision và slug đã resolve. |
 | `previous_visit_id` | `UUID` | Có | — | Lượt ghé trước trong cùng session. |
-| `entered_at`, `left_at` | `TIMESTAMP WITH TIME ZONE` | Vào: không, rời: có | — | Khoảng lượt ghé, `left_at` null khi đang mở. |
+| `entered_at` | `TIMESTAMP WITH TIME ZONE` | Không | — | Khoảng lượt ghé, `left_at` null khi đang mở. |
+| `left_at` | `TIMESTAMP WITH TIME ZONE` | Có | — | Khoảng lượt ghé, `left_at` null khi đang mở. |
 
 - PK `id`. UNIQUE `(id, session_id)` và `(id, session_id, room_id, package_revision)` cho quan hệ ghép. Partial UNIQUE `(session_id) WHERE left_at IS NULL`.
 - FK ghép `(session_id, schema_version)` đến session và cascade khi xóa. FK ghép `(room_id, package_revision)` giữ mapping lịch sử. FK ghép `(previous_visit_id, session_id)` giữ cùng session.
@@ -316,8 +327,11 @@ Dữ liệu đọc sau upgrade head trên PostgreSQL 18 disposable. Dấu — tr
 | `ordinal` | `INTEGER` | Không | — | Thứ tự event trong một phiên. |
 | `schema_version` | `INTEGER` | Không | — | Phiên bản hình dạng event. |
 | `event_type` | `VARCHAR(16)` | Không | — | Loại tương tác theo allowlist. |
-| `room_id`, `object_id` | `VARCHAR(32)` | Có | — | Phòng fixture và đối tượng legacy v1. |
-| `room_visit_id`, `catalog_room_id`, `catalog_object_id` | `UUID` | Có | — | Context v2. Chỉ sự kiện đối tượng có `catalog_object_id`. |
+| `room_id` | `VARCHAR(32)` | Có | — | Phòng fixture và đối tượng legacy v1. |
+| `object_id` | `VARCHAR(32)` | Có | — | Phòng fixture và đối tượng legacy v1. |
+| `room_visit_id` | `UUID` | Có | — | Context v2. Chỉ sự kiện đối tượng có `catalog_object_id`. |
+| `catalog_room_id` | `UUID` | Có | — | Context v2. Chỉ sự kiện đối tượng có `catalog_object_id`. |
+| `catalog_object_id` | `UUID` | Có | — | Context v2. Chỉ sự kiện đối tượng có `catalog_object_id`. |
 | `package_revision` | `VARCHAR(96)` | Có | — | Revision v2 được ghim theo lượt ghé. |
 | `xr_mode` | `VARCHAR(16)` | Có | — | Mode chỉ dành cho XR lifecycle v2. |
 | `xr_lifecycle_id` | `UUID` | Có | — | Nhận diện lần vào/ra XR từ browser, tách các lượt XR sau reload. |
@@ -337,10 +351,14 @@ Dữ liệu đọc sau upgrade head trên PostgreSQL 18 disposable. Dấu — tr
 | --- | --- | --- | --- | --- |
 | `id` | `UUID` | Không | — | ID lượt gửi, dùng chung với nội dung đã commit. |
 | `kind` | `VARCHAR(12)` | Không | — | questions hoặc feedback. |
-| `issued_at`, `intent_expires_at`, `delete_expires_at` | `TIMESTAMP WITH TIME ZONE` | Không | — | Cấp intent, hết hạn gửi và hết hạn xóa. |
-| `intent_digest`, `payload_digest` | `VARCHAR(64)` | Có | — | Digest proof gửi và nội dung chuẩn hóa. Xóa sau khi tombstone. |
+| `issued_at` | `TIMESTAMP WITH TIME ZONE` | Không | — | Cấp intent, hết hạn gửi và hết hạn xóa. |
+| `intent_expires_at` | `TIMESTAMP WITH TIME ZONE` | Không | — | Cấp intent, hết hạn gửi và hết hạn xóa. |
+| `delete_expires_at` | `TIMESTAMP WITH TIME ZONE` | Không | — | Cấp intent, hết hạn gửi và hết hạn xóa. |
+| `intent_digest` | `VARCHAR(64)` | Có | — | Digest proof gửi và nội dung chuẩn hóa. Xóa sau khi tombstone. |
+| `payload_digest` | `VARCHAR(64)` | Có | — | Digest proof gửi và nội dung chuẩn hóa. Xóa sau khi tombstone. |
 | `delete_digest` | `VARCHAR(64)` | Không | — | Digest proof xóa. Dọn giá trị hết hạn bằng CLI giữ identity. |
-| `submitted_at`, `deleted_at` | `TIMESTAMP WITH TIME ZONE` | Có | — | Xác nhận commit hoặc đánh dấu tombstone. |
+| `submitted_at` | `TIMESTAMP WITH TIME ZONE` | Có | — | Xác nhận commit hoặc đánh dấu tombstone. |
+| `deleted_at` | `TIMESTAMP WITH TIME ZONE` | Có | — | Xác nhận commit hoặc đánh dấu tombstone. |
 
 - PK `id`, UNIQUE `(id, kind)`. CHECK state bảo đảm tombstone không mang payload digest hoặc proof gửi. Index theo `issued_at` và `delete_expires_at` phục vụ quota.
 
@@ -349,12 +367,20 @@ Dữ liệu đọc sau upgrade head trên PostgreSQL 18 disposable. Dấu — tr
 | Cột | Kiểu | Nullable | Mặc định | Ý nghĩa |
 | --- | --- | --- | --- | --- |
 | `id` | `UUID` | Không | — | ID lượt gửi. |
-| `kind`, `scope`, `consent`, `target_type` | `VARCHAR(12/16/24/8)` | Không | — | Loại, phạm vi, phiên bản consent và kiểu target. |
-| `room_id`, `object_id`, `operator_id` | `UUID` | Có | — | Context Catalog và operator đã cập nhật trạng thái. |
+| `kind` | `VARCHAR(12)` | Không | — | Loại, phạm vi, phiên bản consent và kiểu target. |
+| `scope` | `VARCHAR(16)` | Không | — | Loại, phạm vi, phiên bản consent và kiểu target. |
+| `consent` | `VARCHAR(24)` | Không | — | Loại, phạm vi, phiên bản consent và kiểu target. |
+| `target_type` | `VARCHAR(8)` | Không | — | Loại, phạm vi, phiên bản consent và kiểu target. |
+| `room_id` | `UUID` | Có | — | Context Catalog và operator đã cập nhật trạng thái. |
+| `object_id` | `UUID` | Có | — | Context Catalog và operator đã cập nhật trạng thái. |
+| `operator_id` | `UUID` | Có | — | Context Catalog và operator đã cập nhật trạng thái. |
 | `package_revision` | `VARCHAR(96)` | Có | — | Revision của target room hoặc object. |
 | `message` | `TEXT` | Không | — | Câu hỏi plain text tối đa 1.000 ký tự sau trim. |
-| `status`, `revision` | `VARCHAR(8)`, `BIGINT` | Không | — | open/reviewed/resolved và phiên bản CAS. |
-| `submitted_at`, `updated_at`, `resolved_at` | `TIMESTAMP WITH TIME ZONE` | Gửi/cập nhật: không, xử lý: có | — | Mốc server của lượt gửi và workflow. |
+| `status` | `VARCHAR(8)` | Không | — | open/reviewed/resolved và phiên bản CAS. |
+| `revision` | `BIGINT` | Không | — | open/reviewed/resolved và phiên bản CAS. |
+| `submitted_at` | `TIMESTAMP WITH TIME ZONE` | Không | — | Mốc server của lượt gửi và workflow. |
+| `updated_at` | `TIMESTAMP WITH TIME ZONE` | Không | — | Mốc server của lượt gửi và workflow. |
+| `resolved_at` | `TIMESTAMP WITH TIME ZONE` | Có | — | Mốc server của lượt gửi và workflow. |
 
 - PK `id`, FK `(id, kind)` đến intent, `(room_id, package_revision)` đến Room Package với MATCH FULL, `(room_id, package_revision, object_id)` đến mapping. CHECK chọn target AIRC/phòng/đối tượng. FK operator đến AdminAccount. Index theo thời điểm gửi và ID.
 
@@ -362,13 +388,19 @@ Dữ liệu đọc sau upgrade head trên PostgreSQL 18 disposable. Dấu — tr
 
 | Bảng/cột | Kiểu | Nullable | Mặc định | Ý nghĩa |
 | --- | --- | --- | --- | --- |
-| submissions `id` | `UUID` | Không | — | ID lượt gửi. |
-| submissions `kind`, `scope`, `consent`, `target_type` | `VARCHAR(12/16/24/8)` | Không | — | Scope và consent độc lập Questions và Visitor. |
-| submissions `room_id`, `package_revision` | `UUID`, `VARCHAR(96)` | Có | — | Context nếu chấm theo phòng. |
-| submissions `questionnaire_version`, `overall_criterion` | `VARCHAR(24)` | Không | `overall_satisfaction` chỉ ở cột thứ hai | Phiên bản questionnaire và khóa answer bắt buộc. |
-| submissions `submitted_at` | `TIMESTAMP WITH TIME ZONE` | Không | — | Mốc nhận lượt gửi. |
-| answers `feedback_id`, `criterion` | `UUID`, `VARCHAR(24)` | Không | — | PK ghép, một câu trả lời cho mỗi tiêu chí. |
-| answers `rating` | `SMALLINT` | Có | — | 1–5. Null chỉ có nghĩa là không áp dụng cho XR. Bỏ qua tạo 0 hàng. |
+| `feedback_submissions.id` | `UUID` | Không | — | ID lượt gửi. |
+| `feedback_submissions.kind` | `VARCHAR(12)` | Không | — | Scope và consent độc lập Questions và Visitor. |
+| `feedback_submissions.scope` | `VARCHAR(16)` | Không | — | Scope và consent độc lập Questions và Visitor. |
+| `feedback_submissions.consent` | `VARCHAR(24)` | Không | — | Scope và consent độc lập Questions và Visitor. |
+| `feedback_submissions.target_type` | `VARCHAR(8)` | Không | — | Scope và consent độc lập Questions và Visitor. |
+| `feedback_submissions.room_id` | `UUID` | Có | — | Context nếu chấm theo phòng. |
+| `feedback_submissions.package_revision` | `VARCHAR(96)` | Có | — | Context nếu chấm theo phòng. |
+| `feedback_submissions.questionnaire_version` | `VARCHAR(24)` | Không | — | Phiên bản questionnaire và khóa answer bắt buộc. |
+| `feedback_submissions.overall_criterion` | `VARCHAR(24)` | Không | `'overall_satisfaction'::character varying` | Phiên bản questionnaire và khóa answer bắt buộc. |
+| `feedback_submissions.submitted_at` | `TIMESTAMP WITH TIME ZONE` | Không | — | Mốc nhận lượt gửi. |
+| `feedback_answers.feedback_id` | `UUID` | Không | — | PK ghép, một câu trả lời cho mỗi tiêu chí. |
+| `feedback_answers.criterion` | `VARCHAR(24)` | Không | — | PK ghép, một câu trả lời cho mỗi tiêu chí. |
+| `feedback_answers.rating` | `SMALLINT` | Có | — | 1–5. Null chỉ có nghĩa là không áp dụng cho XR. Bỏ qua tạo 0 hàng. |
 
 - FK `(id, kind)` đến intent, FK Room Package MATCH FULL và FK deferred `(id, overall_criterion)` buộc có answer tổng thể lúc commit. Answer cascade khi xóa Feedback. Không liên kết với Visitor Session.
 
