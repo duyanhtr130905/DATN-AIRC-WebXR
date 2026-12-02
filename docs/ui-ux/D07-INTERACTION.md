@@ -1,8 +1,10 @@
 # D07 — Thiết kế UI/UX và tương tác
 
-**Phiên bản 1.2 · 02/12/2026 · Tích hợp qua PR #39** · [Baseline hiện hành](../PROJECT_STATUS.md) · [Checkpoint hồ sơ](../evidence/RESTRUCTURE.md#checkpoint-và-nguồn-xuất-bản)
+**Phiên bản 1.3 · 02/12/2026 · IN_REVIEW**
 
-## AS-IS — Sitemap và layout Antigravity
+[Baseline hiện hành](../PROJECT_STATUS.md) · [Checkpoint hồ sơ](../evidence/RESTRUCTURE.md#checkpoint-và-nguồn-xuất-bản)
+
+## Sơ đồ điều hướng và bố cục
 
 | Route | Bố cục và mục tiêu | Trạng thái |
 | --- | --- | --- |
@@ -32,13 +34,11 @@ Các mục con Viewer và Admin dùng cùng route với màn hình chính. Mã m
 | UI-10 Reporting | Operator, tab báo cáo, cả gate active | Lọc UTC, bảng và export. Empty, lỗi, vượt giới hạn và disabled thể hiện riêng. UC-18. |
 | UI-11 Unavailable | Khách/Operator, lỗi route, asset hoặc API | Lối quay về route hợp lệ, retry và list khi canvas lỗi. Tooltip hoặc thông báo đi kèm trạng thái. UC-07/12. |
 
-Ảnh Viewer lịch sử dùng local preview, viewport 1280 × 800 và mô hình R5 synthetic ở trạng thái Web3D local khi Catalog/State API không khả dụng. Capture thuộc review base `429dd87`. Bản chụp nằm trong gói bổ sung cùng report. Contact sheet `broad-a3a6e0a/product-browser/contact-sheet.png` trong gói tái cấu trúc ghi màn hình AS-IS ở checkpoint broad; truy viewport và trạng thái từng ảnh qua report browser cùng thư mục. Bố cục và trạng thái đề xuất theo Visitor policy.
+### Ảnh giao diện từ bản chạy kiểm chứng
 
-### Ảnh chụp kiểm thử Windows
+Ảnh được chụp trên bản chạy Chrome ở checkpoint kỹ thuật của hồ sơ. Manifest ghi phiên bản mã nguồn, profile, kích thước viewport, chế độ render và SHA-256 từng ảnh. Bản desktop dùng dữ liệu mẫu của ứng dụng. Mobile dùng Chrome emulation. Màn capability và fallback mô tả trạng thái trình duyệt khi chụp. Bằng chứng XR giả lập và kiểm nghiệm phần cứng được theo dõi theo D08.
 
-Bản xuất kèm ảnh Chrome local preview của P507, TESTROOM và Admin Analytics. Manifest ghi checkpoint ảnh, kích thước và SHA-256. Dữ liệu trên ảnh là synthetic. Mobile kiểm ở viewport mô phỏng của Chrome.
-
-## Design System
+## Hệ thống thiết kế
 
 Kịch bản preview có capture Home, Spaces, Viewer và các panel Viewer/Admin của Visitor, Questions, Feedback và Analytics. Report browser ghi source HEAD, profile, viewport và điều kiện dữ liệu synthetic. Các ảnh xuất trong thư mục evidence của lượt chạy preview.
 
@@ -53,7 +53,7 @@ Kịch bản preview có capture Home, Spaces, Viewer và các panel Viewer/Admi
 
 [Tokens](../../apps/web/src/styles/tokens.css) · [Page layout](../../apps/web/src/styles/pages.css) · [Component styles](../../apps/web/src/styles/components.css).
 
-## Tương tác và accessibility
+## Điều khiển và khả năng tiếp cận
 
 - Skip link, focus-visible và label giúp điều hướng bàn phím. Overlay dùng focus trap và trả focus cho trigger. ConfirmDialog xác nhận thao tác archive. Reduced motion bỏ chuyển động không thiết yếu.
 - Viewer lấy focus ở canvas trước WASD và có list cho keyboard; tránh giữ canvas focus khi mở drawer. Xử lý pointer thô trên màn hình mobile và cung cấp tiêu đề/nhãn tiêu điểm khi chọn vật.

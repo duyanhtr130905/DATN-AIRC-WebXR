@@ -1,6 +1,8 @@
 # D04 — Software Design Description (SDD)
 
-**Phiên bản 1.2 · 02/12/2026 · Tích hợp qua PR #39** · [Baseline hiện hành](../PROJECT_STATUS.md) · [Checkpoint hồ sơ](../evidence/RESTRUCTURE.md#checkpoint-và-nguồn-xuất-bản)
+**Phiên bản 1.3 · 02/12/2026 · IN_REVIEW**
+
+[Baseline hiện hành](../PROJECT_STATUS.md) · [Checkpoint hồ sơ](../evidence/RESTRUCTURE.md#checkpoint-và-nguồn-xuất-bản)
 
 ## AS-IS — Context và ranh giới
 
@@ -58,6 +60,16 @@ Registry xác minh descriptor và bundle. Onboarding lưu projection của revis
 3. `AdminPage` dùng invalidation trên private WS, rồi đọc snapshot Admin bằng REST. `AdminStatesTab` quan sát sequence public để tải lại dữ liệu cho tab.
 
 [Viewer hook](../../apps/web/src/features/p507/useP507DigitalTwin.ts) · [Replica](../../apps/web/src/features/realtime/reducer.ts) · [Admin](../../apps/web/src/pages/AdminPage.tsx) · [Tab trạng thái](../../apps/web/src/pages/admin/AdminStatesTab.tsx).
+
+### Hình học nguồn và Visual Alignment
+
+P507 nạp GLB và manifest R5 Compact đã khóa. `load.ts` đối chiếu Room Package với khóa asset, xác minh số byte và SHA-256, kiểm manifest, logical ID và bounds của scene gốc. Sau khi scene vượt kiểm tra, `visualAlignment.ts` áp phép biến đổi lên các mesh liên quan, tạo props mô phỏng và trả về layout runtime. Các collider đi bộ và tương tác của hai cụm nội thất được cập nhật từ cùng phép biến đổi. Viewer dùng layout runtime để kiểm điều hướng và tương tác Web3D/WebXR.
+
+`visualArtwork.ts` sinh chữ AIRC và chất liệu minh họa tổng hợp dùng trong scene. Kho ảnh khảo sát và dữ liệu hiển thị trên màn hình làm việc thực tế nằm ngoài pipeline. Geometry được ghi nhận khi xác minh là geometry nguồn trước Visual Alignment. Bounds, mesh và collider sau biến đổi phục vụ phiên render tại runtime. GLB, manifest, Room Package và checksum R5 tiếp tục là nguồn kiểm chứng và khôi phục.
+
+Đối tượng có logical ID trong manifest và Catalog UUID sau mapping có thể tham gia inspector, trạng thái và luồng truy vết hiện hành. Props trang trí có thể nằm trong cụm hình học của đối tượng nhưng không có identity tương tác riêng. Lớp căn chỉnh hiện phục vụ bố cục mô phỏng. Digital Twin nâng cao sẽ cần phạm vi và contract được duyệt riêng cho identity, nguồn trạng thái và đối tượng có vòng đời.
+
+[Nạp và xác minh R5](../../apps/web/src/runtime/p507/load.ts) · [Visual Alignment](../../apps/web/src/runtime/p507/visualAlignment.ts) · [Minh họa tổng hợp](../../apps/web/src/runtime/p507/visualArtwork.ts)
 
 ## WebXR và vòng đời asset
 

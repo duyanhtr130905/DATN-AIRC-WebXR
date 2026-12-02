@@ -20,13 +20,14 @@ pre code { font-size: 9.3pt; }
 .contents { break-after: page; }
 .contents ol { padding: 0; list-style: none; }
 .contents li { margin: 0 0 3pt; }
-.contents a { text-decoration: none; color: #20232a; }
+.contents a { display: flex; align-items: baseline; gap: 5pt; justify-content: space-between; text-decoration: none; color: #20232a; }
+.toc-page { font-variant-numeric: tabular-nums; min-width: 3ch; text-align: right; }
 .contents .sub { padding-left: 7mm; font-size: 11pt; }
 .contents .list-content { column-count: 2; column-gap: 9mm; font-size: 11pt; }
 .contents .list-content li { break-inside: avoid; }
 .section + .section { break-before: page; }
-table { border-collapse: collapse; margin: 9pt 0 12pt; width: 100%; font-size: 10pt; line-height: 1.23; table-layout: auto; }
-table.dense { font-size: 9.5pt; line-height: 1.22; }
+table { border-collapse: collapse; margin: 9pt 0 12pt; width: 100%; font-size: 10.5pt; line-height: 1.23; table-layout: auto; }
+table.dense { font-size: 10pt; line-height: 1.22; }
 @page { size: A4 portrait; }
 @page wide { size: A4 landscape; }
 .wide { page: wide; }

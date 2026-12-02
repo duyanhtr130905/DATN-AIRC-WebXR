@@ -1,10 +1,14 @@
-# D09 — Deployment, User Guide và Maintenance
+# D09 — Triển khai, hướng dẫn sử dụng và bảo trì
 
-**Phiên bản 1.2 · 02/12/2026 · Tích hợp qua PR #39** · [Baseline hiện hành](../PROJECT_STATUS.md) · [Checkpoint hồ sơ](../evidence/RESTRUCTURE.md#checkpoint-và-nguồn-xuất-bản)
+**Phiên bản 1.3 · 02/12/2026 · IN_REVIEW**
 
-## Khởi chạy Windows bằng launcher
+[Baseline hiện hành](../PROJECT_STATUS.md) · [Checkpoint hồ sơ](../evidence/RESTRUCTURE.md#checkpoint-và-nguồn-xuất-bản)
 
-Chuẩn bị một lần từ root `D:\Code\DATN`. Dùng Python 3.13, Node 22.12–22.x, PostgreSQL 18 và trình duyệt hỗ trợ WebGL. Cài [môi trường API](../../apps/api/README.md#cài-và-kiểm-thử) tại `.local/api-venv` và chạy `npm.cmd ci --ignore-scripts --no-fund --prefix apps/web`. Đặt hai tệp đã được cấp quyền `P507_R5_PROPOSAL.glb` và `asset-manifest.json` trong `.local/p507-r5/served`. Launcher nhận PostgreSQL 18 từ bản cài chuẩn, bundle portable hiện có hoặc PATH. Đặt `PG_BIN_DIR` trỏ tới thư mục bin nếu dùng đường dẫn khác.
+## Cài đặt và khởi chạy cho người vận hành
+
+### Khởi chạy Windows bằng launcher
+
+Chuẩn bị một lần từ thư mục repository. Các lệnh bên dưới dùng `D:\Code\DATN` làm ví dụ trên máy phát triển. Dùng Python 3.13, Node 22.12–22.x, PostgreSQL 18 và trình duyệt hỗ trợ WebGL. Cài [môi trường API](../../apps/api/README.md#cài-và-kiểm-thử) tại `.local/api-venv` và chạy `npm.cmd ci --ignore-scripts --no-fund --prefix apps/web`. Đặt hai tệp đã được cấp quyền `P507_R5_PROPOSAL.glb` và `asset-manifest.json` trong `.local/p507-r5/served`. Launcher nhận PostgreSQL 18 từ bản cài chuẩn, bundle portable hiện có hoặc PATH. Đặt `PG_BIN_DIR` trỏ tới thư mục bin nếu dùng đường dẫn khác.
 
 ```powershell
 python tools/airc_demo.py start
@@ -21,11 +25,23 @@ python tools/airc_demo.py admin
 
 Launcher giữ cụm demo và các log tại `.local/airc-demo`. Mật khẩu PostgreSQL của cụm demo được bảo vệ bằng Windows DPAPI theo tài khoản đã tạo. Giữ thư mục và cấu hình database cùng nhau. Launcher báo lỗi khi nhận diện cụm thất bại hoặc dữ liệu đã tạo bị thiếu. Xem `launcher.log`, `frontend.log` và `postgres.log` trong thư mục đó. Các bước bên dưới phục vụ chạy thủ công và diagnostics trên cụm riêng.
 
-## AS-IS — Chạy P507 R5 Compact thủ công trên Windows
+## Hướng dẫn sử dụng cho khách và Admin
+
+**Khách.** Mở bản preview loopback cổng 4173, đi từ Home tới Spaces và chọn P507. Chọn từ danh sách hoặc raycast để đọc inspector. Chọn AR/VR khi nút capability hiện sẵn sàng. Khi canvas lỗi, dùng danh sách hoặc thử tải lại asset. Nếu dữ liệu stale, chờ reconnect hoặc dùng nút làm mới Catalog.
+
+**Operator.** Mở /admin, đăng nhập bằng tài khoản local đã bootstrap. Dùng tab Catalog để sửa hoặc archive, dùng State/History để ghi manual private và đọc version. Khi 409, xem phiên bản mới trước khi áp lại draft. Báo cáo/CSV/JSON chỉ phục vụ fixture synthetic. Thoát bằng logout.
+
+**Developer.** Chạy guard DB, migration, onboarding và readiness trước khi mở frontend. Dùng từng terminal cho PostgreSQL, FastAPI và Vite. Khi đổi từ DEV sang built preview, đặt lại origin theo cổng 4173 và build theo lệnh ở trên. Dừng Vite và API trước, xác nhận đúng thư mục khi dừng cụm test.
+
+**Kiểm thử.** Chạy theo D08 với một DB disposable riêng và lưu JUnit. Các query mode `/?mode=offline`, `/?mode=p507`, `/?mode=p507-visit`, `/?mode=admin` là điểm vào diagnostics. Chỉ dùng fixture synthetic cho test Visitor, ghi rõ DEV hoặc preview và HEAD trong evidence.
+
+## Vận hành nâng cao cho developer
+
+### Chạy P507 R5 Compact thủ công trên Windows
 
 Dùng checkout `D:\Code\DATN`, Node 22.12–22.x, Python 3.13, Chrome, Vite và PostgreSQL 18. Chuẩn bị môi trường Python theo [runbook API](../../apps/api/README.md). Chạy với bundle R5 owner-local đã được cấp quyền.
 
-## Dependencies và kiểm bundle
+### Phụ thuộc và kiểm bundle
 
 ```powershell
 Set-Location D:\Code\DATN
@@ -37,7 +53,7 @@ $r5Bundle = (Resolve-Path .local/p507-r5/served).Path
 if ($LASTEXITCODE) { throw 'R5 package verification failed' }
 ```
 
-## PostgreSQL riêng và migration
+### PostgreSQL riêng và migration
 
 Dùng PostgreSQL 18 dành riêng cho demo. Chọn cổng trống, chỉ bind 127.0.0.1, và xác minh đúng cụm PostgreSQL trước khi tạo database. Nếu cần tạo cụm mới, dùng `initdb -D <thư-mục-mới> -U airc_demo -A scram-sha-256 -W`, rồi `pg_ctl -D <thư-mục-mới> -l <log-riêng> -o "-h 127.0.0.1 -p 55497" -w start`. Ghi lại thư mục để dừng đúng tiến trình. Nhập mật khẩu demo tại prompt. Ví dụ dưới dùng `createdb` của cụm demo trên cổng 55497 và role `airc_demo`. `createdb` phải thành công trước migration hoặc seed.
 
@@ -74,7 +90,7 @@ if ($LASTEXITCODE) { throw 'R5 Catalog onboarding failed' }
 
 Receipt sau commit ghi `matched: 150` và `package_active: true`. Với database demo cũ có 121 ID, áp dụng migration 0008 trên database disposable rồi chạy onboarding. Transaction bổ sung ID thiếu và ghi projection. Mặc định CLI chỉ register. Dùng `--package-action retire` cùng descriptor để rút revision khỏi Room Context và giữ lịch sử. Viewer cục bộ còn có thể mở bundle R5 đã cài qua adapter riêng.
 
-## Frontend và readiness
+### Frontend và readiness
 
 Trong PowerShell riêng, chỉ proxy tới backend loopback đã khởi động.
 
@@ -147,17 +163,7 @@ Kết thúc buổi demo, đăng xuất Admin và Ctrl+C ở cửa sổ Vite/API.
 
 Chrome/IWER kiểm kỹ thuật qua XR mô phỏng. SwiftShader là render phần mềm. Phép thử Galaxy A17/HMD và KPI Web3D 30 FPS/VR 72 FPS cần thiết bị và protocol riêng. [Hồ sơ thiết bị và vault lịch sử](../closure/SECURE-DEVICE-AND-VAULT.md)
 
-## Hướng dẫn theo vai trò
-
-**Khách.** Mở bản preview loopback cổng 4173, đi từ Home tới Spaces và chọn P507. Chọn từ danh sách hoặc raycast để đọc inspector. Chọn AR/VR khi nút capability hiện sẵn sàng. Khi canvas lỗi, dùng danh sách hoặc thử tải lại asset. Nếu dữ liệu stale, chờ reconnect hoặc dùng nút làm mới Catalog.
-
-**Operator.** Mở /admin, đăng nhập bằng tài khoản local đã bootstrap. Dùng tab Catalog để sửa hoặc archive, dùng State/History để ghi manual private và đọc version. Khi 409, xem phiên bản mới trước khi áp lại draft. Báo cáo/CSV/JSON chỉ phục vụ fixture synthetic. Thoát bằng logout.
-
-**Developer.** Chạy guard DB, migration, onboarding và readiness trước khi mở frontend. Dùng từng terminal cho PostgreSQL, FastAPI và Vite. Khi đổi từ DEV sang built preview, đặt lại origin theo cổng 4173 và build theo lệnh ở trên. Dừng Vite và API trước, xác nhận đúng thư mục khi dừng cụm test.
-
-**Kiểm thử.** Chạy theo D08 với một DB disposable riêng và lưu JUnit. Các query mode `/?mode=offline`, `/?mode=p507`, `/?mode=p507-visit`, `/?mode=admin` là điểm vào diagnostics. Chỉ dùng fixture synthetic cho test Visitor, ghi rõ DEV hoặc preview và HEAD trong evidence.
-
-## Bảo trì và phục hồi
+## Bảo trì và phục hồi cho developer
 
 - Xem topology AS-IS trong [D04](../design/D04-SDD.md). Build foundation dùng npm run build, preview local product dùng npm run preview:p507-local với DB/API/R5 đủ điều kiện. Cổng 4173 dùng origin tương ứng.
 - Operator xác thực lại khi 401. Khi 409, xem phiên bản mới trước khi áp lại thay đổi. Chọn đúng tab báo cáo sản phẩm hoặc scope M4 khi đối chiếu dữ liệu.

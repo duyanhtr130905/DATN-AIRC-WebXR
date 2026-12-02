@@ -2,6 +2,8 @@
 
 **Roadmap 2.0 · APPROVED.** Chủ dự án phê duyệt kế hoạch M0–M7 ngày 18/11/2026 qua trao đổi ChatGPT. Phạm vi phê duyệt là kế hoạch và quy tắc quản lý tiến độ. Các task và feature vẫn cần quyền tương ứng. Roadmap đã được nghiệm thu và tích hợp qua [PR #16](https://github.com/duyanhtr130905/DATN-AIRC-WebXR/pull/16). Đọc [PROJECT_STATUS](PROJECT_STATUS.md) để biết trạng thái triển khai, baseline P507 synthetic đã tích hợp qua PR #39 và các điều kiện nghiệm thu.
 
+Mốc áp dụng của hồ sơ 1.3 là [main sau PR #41](PROJECT_STATUS.md) tại `9d11cb8`. #39 hợp nhất luồng P507 local/synthetic, #40 đồng bộ hồ sơ, #41 chốt hình thức và bố cục mô phỏng P507 R5 Compact cùng Visual Alignment. Digital Twin nâng cao và tương tác đồ vật kiểu game tạm hoãn. Quyền dữ liệu, Visitor policy, thiết bị AR/VR thật và nghiệm thu KPI thực địa tiếp tục theo các điều kiện M3–M7 dưới đây.
+
 ## Thứ tự thực hiện
 
 1. Chuẩn hóa repository.
@@ -237,11 +239,11 @@ M3 manual-first Admin được chủ dự án duyệt 2026-11-19 trong PR #25. X
 
 **Quyết định cập nhật:** a7acadc9 đã được [review](https://github.com/duyanhtr130905/DATN-AIRC-WebXR/pull/25#pullrequestreview-5971384295) và [merge PR #25](https://github.com/duyanhtr130905/DATN-AIRC-WebXR/pull/25) tại `ba5139d34de1454029d9b71958123f2d5aec1375`; M3 giữ IN_PROGRESS/BLOCKED thực địa. Chỉ chủ dự án/người có thẩm quyền mới xác nhận các bản ghi AIRC và phạm vi công bố; merge kỹ thuật không đóng #2/#3.
 
-### 28/11/2026 · P507 R5 (IN_REVIEW — Compact Layout & Visual Polish)
+### AS-OF 28/11/2026 · P507 R5 (IN_REVIEW — Compact Layout & Visual Polish)
 
 Công việc được chủ dự án giao cho các hạng mục fidelity/circulation M2 và trải nghiệm DEV WebXR M5 theo #33/#20 sau merge PR #32, đang review trên nhánh `feat/p507-r5-fidelity-circulation-chair-interaction` ([Draft PR #34](https://github.com/duyanhtr130905/DATN-AIRC-WebXR/pull/34)). Ngày 28/11/2026 chủ dự án bác kích thước R5 cũ `80b5d6f` (`8,63 × 15,55 × 3,50 m`) vì quá rộng; phương án compact mới thu gọn phòng về `7,26 × 10,76 × 3,50 m` (giữ nguyên 34 ghế, 150 ID bố trí / 2 UNPLACED, capsule `0,30 × 1,80 m`, lối đi occupied `A–B = 0,902 m` / `B–C = 0,907 m` >= `0,90 m`), đồng thời nâng cấp ánh sáng/PBR/silhouette, mở rộng E2E WASD + raycast `Enter` và bổ sung 22 góc ảnh + contact sheet 3 cột + video walkthrough Chrome. Giữ `OWNER_VISUAL_APPROVAL=PENDING`, `PHOTO_REFERENCE_UNAVAILABLE`; chưa merge PR #34, chưa chứng nhận hardware KPI. [Phạm vi và trạng thái ứng viên](3d-production/P507-R5-REVISION-PROPOSAL.md)
 
-### 29/11/2026 · P507 R5 compact (IN_REVIEW)
+### AS-OF 29/11/2026 · P507 R5 compact (IN_REVIEW)
 
 Draft PR #34 tại `ae126f2`. Lenovo LOQ RTX 3050 ghi nhận 142,78–143,93 FPS ở ba góc Web3D và 143,91 FPS khi ghế đang di chuyển trong phép đo kỹ thuật một phòng. Windows PostgreSQL 18.6 đạt 89/89 và frozen Admin/P507 đạt 2/2. Asset lock, renderer và frozen R4 giữ nguyên. Poster còn che khuất ở hai góc. Owner visual, thẩm tra độc lập nguồn/restore và vault #22 còn mở. Archive R5 owner-local đã kiểm hash. D10 còn chờ reviewer tái lập và nguồn backup độc lập. [Hồ sơ chốt kỹ thuật](3d-production/P507-R5-CLOSURE-2026-11-29.md)
 

@@ -5,6 +5,7 @@ import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { join, relative, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { chromium } from "../../apps/web/node_modules/playwright/index.mjs";
+import { publicationMetadata } from "./metadata.mjs";
 
 const root = fileURLToPath(new URL("../../", import.meta.url));
 const [toolsArg, outputArg, plantumlArg] = process.argv.slice(2);
@@ -18,6 +19,8 @@ const git = (...args) => execFileSync("git", args, { cwd: root, encoding: "utf8"
 const commit = git("rev-parse", "HEAD");
 const dirty = Boolean(git("status", "--porcelain", "--untracked-files=no"));
 const technicalCheckpoint = process.env.PUBLICATION_TECHNICAL_HEAD ?? null;
+assert.ok(!dirty, "Publication requires a clean tracked source commit");
+assert.ok(technicalCheckpoint, "Set PUBLICATION_TECHNICAL_HEAD to the verified product SHA");
 if (technicalCheckpoint) {
   assert.match(technicalCheckpoint, /^[0-9a-f]{40}$/, "Use a full verified technical SHA");
   git("merge-base", "--is-ancestor", technicalCheckpoint, commit);
@@ -33,11 +36,6 @@ assert.equal(await toolPackage("marked"), "15.0.12");
 assert.equal(await toolPackage("mermaid"), "12.4.0");
 const javaInfo = execFileSync("java", ["-jar", plantuml, "-version"], { encoding: "utf8" });
 assert.match(javaInfo, /PlantUML version 1\.2025\.10\b/);
-execFileSync(python, ["tools/verify_repository.py", "--test-system-docs"], { cwd: root, stdio: "inherit" });
-await mkdir(output, { recursive: true });
-execFileSync(process.execPath, ["tools/render_system_diagrams.mjs", join(tools, "node_modules/mermaid/dist/mermaid.min.js"), diagrams, plantuml], {
-  cwd: root, stdio: "inherit",
-});
 
 const volumes = [
   ["01", "Báo cáo khảo sát và đặc tả yêu cầu phần mềm", "01-khao-sat-va-dac-ta-yeu-cau", ["D01", "D02"], ["SWEBOK", "SRS"]],
@@ -64,7 +62,7 @@ const placements = {
   D04: [["AS-IS — Context và ranh giới", [1, 2, 9, 10, 13]], ["WebXR và vòng đời asset", [12, 17, 28]], ["Luồng Viewer và Admin", [18, 30]]],
   D05: [["Từ khái niệm đến lược đồ logic", [14]], ["Transactions, lịch sử và phục hồi", [34, 35]]],
   D06: [["Quyền, dữ liệu trả về và các lỗi tại runtime", [20, 21, 24, 25, 26, 27, 29]], ["Vòng đời stream và giao dịch CLI", [15, 16, 22, 23]]],
-  D07: [["AS-IS — Sitemap và layout Antigravity", [32]]],
+  D07: [["Sơ đồ điều hướng và bố cục", [32]]],
 };
 const terms = {
   SRS: "Software Requirements Specification, đặc tả yêu cầu phần mềm",
@@ -88,13 +86,12 @@ const sources = Object.fromEntries([...index.matchAll(/^\| (D0[1-9]) \| \[[^\]]+
 const documents = Object.fromEntries(await Promise.all(
   Object.entries(sources).map(async ([id, path]) => [id, await load(path)]),
 ));
-const headers = Object.entries(documents).map(([id, text]) => {
-  const header = /^\*\*Phiên bản ([0-9.]+) · (\d{2}\/\d{2}\/\d{4}) · ([A-Z_]+)\*\*/m.exec(text);
-  assert.ok(header, `Missing version, date or status in ${id}`);
-  return header.slice(1);
+const { version, date: contentDate, status } = publicationMetadata(documents);
+execFileSync(python, ["tools/verify_repository.py", "--test-system-docs"], { cwd: root, stdio: "inherit" });
+await mkdir(output, { recursive: true });
+execFileSync(process.execPath, ["tools/render_system_diagrams.mjs", join(tools, "node_modules/mermaid/dist/mermaid.min.js"), diagrams, plantuml], {
+  cwd: root, stdio: "inherit",
 });
-const [version, contentDate, status] = headers[0];
-assert.ok(headers.every((header) => header.join() === headers[0].join()), "D01–D09 publication headers differ");
 const diagramSource = await load("docs/design/DIAGRAMS.md");
 const diagramCatalog = Object.fromEntries([...diagramSource.matchAll(/^## (DIA-\d+) · (.+?)\r?\n\s*([^\r\n]+)/gm)].map(([, id, title, explanation]) => [id, { title, explanation }]));
 const css = await readFile(new URL("./layout.css", import.meta.url), "utf8");
@@ -105,6 +102,21 @@ let captureProvenance;
 if (captureDirectory) {
   const reportBytes = await readFile(resolve(captureDirectory, "report.json"));
   const report = JSON.parse(reportBytes);
+  if (report.format === "airc-publication-ui-v1") {
+    assert.equal(report.technical_checkpoint, technicalCheckpoint);
+    assert.ok(Array.isArray(report.screenshots) && report.screenshots.length);
+    for (const entry of report.screenshots) {
+      assert.match(entry.file, /^[a-z0-9-]+\.png$/);
+      assert.match(entry.source_commit, /^[0-9a-f]{40}$/);
+      git("merge-base", "--is-ancestor", entry.source_commit, technicalCheckpoint);
+      assert.ok(entry.title && entry.profile && entry.renderer && entry.captured_at);
+      const image = await readFile(resolve(captureDirectory, entry.file));
+      assert.equal(image.subarray(0, 8).toString("hex"), "89504e470d0a1a0a", entry.file);
+      assert.equal(createHash("sha256").update(image).digest("hex"), entry.sha256, entry.file);
+      captures.push({ ...entry, image, width: image.readUInt32BE(16), height: image.readUInt32BE(20) });
+    }
+    captureProvenance = { report_sha256: createHash("sha256").update(reportBytes).digest("hex") };
+  } else {
   assert.match(report.head, /^[0-9a-f]{40}$/);
   git("merge-base", "--is-ancestor", report.head, commit);
   assert.equal(report.frontend, "vite-preview:p507-local");
@@ -137,6 +149,7 @@ if (captureDirectory) {
       width: image.readUInt32BE(16), height: image.readUInt32BE(20),
     });
   }
+  }
 }
 
 const browser = await chromium.launch({ ...(process.env.CHROME_BIN ? { executablePath: process.env.CHROME_BIN } : {}) });
@@ -146,6 +159,7 @@ const manifest = {
   technical_checkpoint: technicalCheckpoint,
   content: { version, date: contentDate, status },
   build_date: buildDate,
+  publication_date: date,
   toolchain: { node: process.version, chromium: browser.version(), mermaid: "12.4.0", marked: "15.0.12", plantuml: "1.2025.10" },
   ...(captureProvenance && { ui_evidence: { ...captureProvenance, screenshots: captures.map(({ image, ...info }) => info) } }),
   documents: [],
@@ -173,8 +187,10 @@ try {
       for (const token of tokens) {
         if (token.type === "heading") {
           insertFigures(sections.get(previous));
-          if (doc === "D07" && previous === "Ảnh chụp kiểm thử Windows") {
-            items.push(...captures.map((capture, index) => ({ capture, screenshotId: `UI-capture-${index + 1}` })));
+          if ((doc === "D07" && previous === "Ảnh giao diện từ bản chạy kiểm chứng") ||
+              (doc === "D09" && previous === "Hướng dẫn sử dụng cho khách và Admin")) {
+            const selected = doc === "D07" ? captures : captures.filter(capture => capture.user_guide);
+            items.push(...selected.map((capture, index) => ({ capture, screenshotId: `UI-capture-${index + 1}` })));
           }
           sections.delete(previous);
           previous = token.text;
@@ -201,8 +217,10 @@ try {
       for (const item of items) {
         if (item.capture) {
           flush();
-          const { image, title, file } = item.capture;
-          body.push(`<figure id="${item.screenshotId}"><img src="data:image/png;base64,${image.toString("base64")}" alt="${esc(title)}"><figcaption>${esc(`Hình ${++figureNo}. ${title}`)}</figcaption><p>${esc(`Chrome Windows · ${captureProvenance.renderer} · ${file} · ${captureProvenance.source_commit.slice(0, 7)}${captureProvenance.tracked_changes ? " + thay đổi kiểm thử trong working tree" : ""}`)}</p></figure>`);
+          const { image, title, file, width, height } = item.capture;
+          const { renderer, source_commit: sourceCommit, profile } = { ...captureProvenance, ...item.capture };
+          const caption = `Chrome Windows · ${width} × ${height} · ${profile ?? "local preview"} · ${renderer} · ${sourceCommit.slice(0, 7)} · ${file}`;
+          body.push(`<figure class="capture" id="${item.screenshotId}"><img src="data:image/png;base64,${image.toString("base64")}" alt="${esc(title)}"><figcaption>${esc(`Hình ${++figureNo}. ${title}`)}</figcaption><p>${esc(caption)}</p></figure>`);
           continue;
         }
         if (!item.dia) {
@@ -228,7 +246,9 @@ try {
       <section class="control"><h1>Thông tin tài liệu</h1><p><strong>Nguồn xuất bản.</strong> <code>${commit}</code></p>
       ${technicalCheckpoint ? `<p><strong>Checkpoint kỹ thuật.</strong> <code>${technicalCheckpoint}</code></p>` : ""}
       <p><strong>Nguồn nội dung.</strong> ${docs.join(", ")}.</p>
-      <p>Quy cách trình bày hồ sơ kỹ thuật A4 cho đề tài.</p>
+      <p><strong>Phạm vi áp dụng.</strong> P507 R5 Compact, Visual Alignment và các luồng local/synthetic có trong baseline kỹ thuật.</p>
+      <p><strong>Lịch sử sửa đổi.</strong> 1.1 lập bộ hồ sơ canonical. 1.2 đồng bộ tích hợp P507 qua PR #39. 1.3 đối chiếu PR #40–#41 và chuẩn hóa quy trình xuất bản.</p>
+      <p><strong>Quy cách.</strong> A4, Times New Roman hoặc Liberation Serif khi môi trường dùng font thay thế.</p>
       ${glossary ? `<h2>Thuật ngữ và viết tắt</h2><ul>${glossary}</ul>` : ""}</section>
       <nav class="contents" aria-label="Mục lục"><h1>Mục lục</h1><ol id="toc"></ol><div id="lists"></div></nav>
       ${body.join("\n")}
@@ -312,7 +332,7 @@ try {
           for (const item of values) append(list, item.id, item.querySelector(selector).textContent);
           document.querySelector("#lists").append(title, list);
         }
-        return { figures: figures.length, tables: tables.length, typefaces: document.fonts.check('13pt "Times New Roman"') };
+        return { figures: figures.length, tables: tables.length };
       }, { branchUrl });
       await page.evaluate(async () => {
         await document.fonts.ready;
@@ -323,18 +343,46 @@ try {
         return [...document.querySelectorAll("table, pre, figure")].filter((element) => element.getBoundingClientRect().right > width + 1).map((element) => element.id || element.tagName);
       });
       assert.deepEqual(overflow, [], stem + " horizontal overflow");
-      assert.equal(check.figures, usedFigures.length + (docs.includes("D07") ? captures.length : 0));
+      const captureCount = records.flatMap(record => record.items).filter(item => item.capture).length;
+      assert.equal(check.figures, usedFigures.length + captureCount);
       const filename = stem + ".pdf";
-      const buffer = await page.pdf({
-        path: join(output, filename), format: "A4", preferCSSPageSize: true, printBackground: true, outline: true, tagged: true,
+      const pdfOptions = {
+        format: "A4", preferCSSPageSize: true, printBackground: true, outline: true, tagged: true,
         displayHeaderFooter: true,
         headerTemplate: "<div></div>",
         footerTemplate: `<div style="font:9px Arial;color:#49556a;width:100%;margin:0 19mm;display:flex;justify-content:space-between"><span>AIRC WebXR · Tập ${id}</span><span><span class="pageNumber"></span> / <span class="totalPages"></span></span></div>`,
         margin: { top: "17mm", right: "16mm", bottom: "18mm", left: "20mm" },
-      });
+      };
+      const pdfPath = join(output, filename);
+      await page.pdf({ ...pdfOptions, path: pdfPath });
+      const destinationPages = () => JSON.parse(execFileSync(python, ["tools/publication/verify_pdf.py", "--destinations", pdfPath], { cwd: root, encoding: "utf8" }));
+      let destinations = destinationPages();
+      let stable = false;
+      let buffer;
+      for (let attempt = 0; attempt < 4; attempt++) {
+        await page.evaluate((pages) => {
+          for (const link of document.querySelectorAll(".contents a")) {
+            const destination = link.getAttribute("href").slice(1);
+            if (!pages[destination]) throw new Error(`Missing PDF destination: ${destination}`);
+            let number = link.querySelector(".toc-page");
+            if (!number) {
+              number = document.createElement("span");
+              number.className = "toc-page";
+              link.append(number);
+            }
+            number.textContent = String(pages[destination]);
+          }
+        }, destinations);
+        buffer = await page.pdf({ ...pdfOptions, path: pdfPath });
+        const observed = destinationPages();
+        stable = Object.entries(destinations).every(([key, value]) => observed[key] === value);
+        if (stable) break;
+        destinations = observed;
+      }
+      assert.ok(stable, `${stem}: table of contents did not converge`);
       manifest.documents.push({
         document_id: "PDF-" + id, filename, title, sources: docs.map((doc) => sources[doc]),
-        diagrams: usedFigures, tables: check.tables, bytes: buffer.length,
+        diagrams: usedFigures, figures: check.figures, tables: check.tables, bytes: buffer.length,
         sha256: createHash("sha256").update(buffer).digest("hex"),
         expected_text: docs,
       });

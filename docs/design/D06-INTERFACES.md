@@ -1,6 +1,10 @@
 # D06 — Thiết kế API và luồng dữ liệu
 
-**Phiên bản 1.2 · 02/12/2026 · Tích hợp qua PR #39** · [Baseline hiện hành](../PROJECT_STATUS.md) · [Checkpoint hồ sơ](../evidence/RESTRUCTURE.md#checkpoint-và-nguồn-xuất-bản)
+**Phiên bản 1.3 · 02/12/2026 · IN_REVIEW**
+
+[Baseline hiện hành](../PROJECT_STATUS.md) · [Checkpoint hồ sơ](../evidence/RESTRUCTURE.md#checkpoint-và-nguồn-xuất-bản)
+
+Các bảng sau mô tả giao diện tại checkpoint 1.3. REST được đối chiếu theo ba profile OpenAPI. Wire contract WebSocket xem theo route và frame runtime, còn CLI xem theo lệnh, điều kiện định danh đích và mã thoát. Các khả năng của profile local/synthetic phụ thuộc cờ bật và quyền tương ứng.
 
 ## AS-IS — REST
 
@@ -156,7 +160,7 @@ CLI `p507_cli` nhận đúng một trong `--onboard-bundle`, `--seed-manifest`, 
 
 ### Đối chiếu
 
-Evidence schema ghi hai OpenAPI sinh mới và response Catalog trên DB trống sau migration. Suite Windows 92/92 tại review base kiểm validation, provenance, CAS, runtime REST, WebSocket, Visitor và export theo các test liên kết ở D08. Evidence DEV và preview cổng 4173 giữ checkpoint từng lượt.
+Lượt đối chiếu 1.3 xuất OpenAPI của ba profile và kiểm phản hồi Catalog trên DB disposable sau migration. Suite Windows 92/92 tại review base kiểm validation, provenance, CAS, runtime REST, WebSocket, Visitor và export theo các test liên kết ở D08. Evidence DEV và preview cổng 4173 giữ checkpoint từng lượt.
 
 ## TO-BE — Visitor và Feedback với dữ liệu thực địa
 

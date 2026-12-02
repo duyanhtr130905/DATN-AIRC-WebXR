@@ -1,6 +1,8 @@
 # D08 — Test Plan, Test Cases và Requirements Traceability Matrix
 
-**Phiên bản 1.2 · 02/12/2026 · Tích hợp qua PR #39** · [Baseline hiện hành](../PROJECT_STATUS.md) · [Checkpoint hồ sơ](../evidence/RESTRUCTURE.md#checkpoint-và-nguồn-xuất-bản)
+**Phiên bản 1.3 · 02/12/2026 · IN_REVIEW**
+
+[Baseline hiện hành](../PROJECT_STATUS.md) · [Checkpoint hồ sơ](../evidence/RESTRUCTURE.md#checkpoint-và-nguồn-xuất-bản)
 
 ## Chiến lược và điều kiện
 
@@ -108,6 +110,17 @@ Mỗi requirement có một dòng. Dùng cột UC, thiết kế, implementation 
 
 Bộ [KPI gốc](../02-requirements-kpi.md) định nghĩa ngưỡng và workload. TC-17 theo dõi khoảng trống trường hợp chưa có dữ liệu hoặc quyền. Smoke PoC A/B bị retire cùng prototype. Browser App/Product và R5 giữ mục tiêu có giá trị chuyển tiếp như chọn vật, fallback, viewport và renderer. So sánh A/B, adapter IWSDK và 5 cube giữ để tái lập từ commit lịch sử. [Ma trận retire](../evidence/RESTRUCTURE.md) · [Nghiên cứu so sánh](../11-renderer-poc-comparison.md).
 
+
+## Báo cáo thực thi theo checkpoint
+
+| Mốc | Bằng chứng GitHub xác minh trực tiếp | Phạm vi |
+| --- | --- | --- |
+| PR #39 · `fcf8aaf` | [5 kiểm tra thành công](https://github.com/duyanhtr130905/DATN-AIRC-WebXR/pull/39/checks) | Ứng viên hợp nhất local/synthetic. |
+| PR #40 · `f78c8fb` | [4 kiểm tra thành công](https://github.com/duyanhtr130905/DATN-AIRC-WebXR/pull/40/checks) | Đồng bộ hồ sơ và kiểm baseline. |
+| PR #41 · `bfec4f7` | [4 kiểm tra thành công](https://github.com/duyanhtr130905/DATN-AIRC-WebXR/pull/41/checks) | Tinh chỉnh trực quan trên R5 Compact. |
+| Hậu merge · `9d11cb8` | [M0, Application và M6 thành công](../PROJECT_STATUS.md) | Ba workflow của main theo SHA merge. |
+
+Report Windows lưu cho `bfec4f7` có luồng Chrome product, WebGL và IWER. Kết quả phản ánh mô hình R5 khóa và vòng đời phiên XR giả lập. Xác nhận của chủ dự án dựa trên bảy cặp ảnh so sánh hình thức và bố cục. Kiểm tra trên AR di động, HMD VR, thiết bị đại diện và người dùng thực địa vẫn theo protocol gốc. Bảng G01–G26 bên dưới giữ kết quả theo checkpoint đã review và nguồn đánh giá ghi tại từng hàng.
 
 ## Ma trận chốt baseline P507 G01–G26
 

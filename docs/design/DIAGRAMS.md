@@ -463,7 +463,7 @@ end
 
 ## DIA-17 · Vòng đời tải và xác minh GLB
 
-AS-IS · State machine · D04, UC-07. Các cạnh mô tả trigger và điều kiện qua từng giai đoạn tải. Giữ DIA-17 khi chuyển từ sequence sang vòng đời asset. Hủy tác vụ và teardown chuyển về kết thúc vòng đời.
+AS-IS · State machine · D04, UC-07. P507 áp Visual Alignment sau khi kiểm tra geometry gốc. Viewer dùng mesh, layout và collider đã căn chỉnh khi chuyển sang Ready. Giữ DIA-17 khi chuyển từ sequence sang vòng đời asset. Hủy tác vụ và teardown chuyển về kết thúc vòng đời.
 
 ```mermaid
 stateDiagram-v2
@@ -472,7 +472,8 @@ Loading --> Verifying: Đã nhận GLB và manifest
 Loading --> Unavailable: Mạng lỗi hoặc timeout
 Verifying --> Parsing: Hash, size và contract đúng
 Verifying --> Unavailable: Sai hash hoặc manifest
-Parsing --> Ready: Scene qua kiểm tra identity
+Parsing --> Aligned: Identity và bounds hợp lệ
+Aligned --> Ready: Mesh và layout runtime sẵn sàng
 Parsing --> Unavailable: Parse hoặc scene lỗi
 Unavailable --> Loading: Retry
 Ready --> Unavailable: Context mất

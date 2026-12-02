@@ -1,6 +1,8 @@
 # D05 — Thiết kế cơ sở dữ liệu
 
-**Phiên bản 1.2 · 02/12/2026 · Tích hợp qua PR #39** · [Baseline hiện hành](../PROJECT_STATUS.md) · [Checkpoint hồ sơ](../evidence/RESTRUCTURE.md#checkpoint-và-nguồn-xuất-bản)
+**Phiên bản 1.3 · 02/12/2026 · IN_REVIEW**
+
+[Baseline hiện hành](../PROJECT_STATUS.md) · [Checkpoint hồ sơ](../evidence/RESTRUCTURE.md#checkpoint-và-nguồn-xuất-bản)
 
 ## AS-IS — Mô hình và ownership
 
@@ -11,6 +13,8 @@ Room chứa Object có identity ổn định. CurrentState biểu diễn giá tr
 Room và Object là catalog identity. Đối tượng có một room; một room có thể chưa có đối tượng. Quan sát gồm chủ thể, loại, visibility, phiên bản, giá trị và provenance. State history theo khóa state và phiên bản. Outbox giữ sự kiện phát sinh cùng giao dịch public; bộ đếm cursor gắn với phòng. Operator account và session tách khỏi phiên khách synthetic. Session khách sở hữu event, còn intent là yêu cầu idempotency có thể chưa gắn phiên.
 
 DIA-14 biểu diễn các FK và bảng quản lý migration. Với `visitor_start_attempts.session_id`, nullable cho phép intent chưa gắn phiên, UNIQUE giới hạn mỗi phiên tối đa một attempt đang liên kết. FK dùng SET NULL khi xóa phiên; lịch sử tiêu thụ intent theo contract D06. FK ghép `(object_id, room_id)` bảo đảm đối tượng thuộc phòng; hai target trong `current_states` có thể null theo loại, với CHECK ràng buộc chọn đúng nhánh. Quan hệ PK/FK của cursor và admin_catalog là tối đa một theo khóa duy nhất.
+
+Cơ sở đối chiếu tại checkpoint 1.3 là chuỗi Alembic đến `0011`, định nghĩa ràng buộc và chỉ mục trong migration, cùng metadata PostgreSQL disposable. ERD tổng quan trình bày quan hệ chính. Các góc nhìn DIA-34 và DIA-35 bổ sung revision, lượt ghé, intent gửi và câu trả lời. Khi tái lập, chỉ xuất metadata cấu trúc.
 
 ## Data dictionary vật lý
 
