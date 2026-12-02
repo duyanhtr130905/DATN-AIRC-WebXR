@@ -4,7 +4,8 @@ import type { LiveConnectionState } from "../../components/StatusBadge.tsx";
 import type { CatalogObject, Room, TwinState } from "../live/contracts.ts";
 import { subscribe } from "../realtime/client.ts";
 import type { Replica } from "../realtime/reducer.ts";
-import { P507_ROOM_CODE, P507_ROOM_ID } from "./catalogMetadata.ts";
+import { p507RoomIdentity, type RoomIdentity } from "../rooms/registry.ts";
+import { P507_ROOM_CODE, P507_ROOM_ID, P507_UNPLACED_SET } from "./catalogMetadata.ts";
 import {
   CatalogMappingError,
   reconcileP507CatalogRows,
@@ -29,7 +30,7 @@ export interface P507DigitalTwinState {
   reload: () => void;
 }
 
-function describeCatalogError(error: unknown): string {
+function describeCatalogError(error: unknown, name = "P507"): string {
   if (error instanceof CatalogMappingError) {
     return `Mapping Catalog không hợp lệ: ${error.message}`;
   }
@@ -38,13 +39,34 @@ function describeCatalogError(error: unknown): string {
     if (error.kind === "network" || error.kind === "timeout") {
       return "Máy chủ backend chưa kết nối hoặc quá thời gian phản hồi.";
     }
-    if (error.kind === "not_found") return "Không tìm thấy phòng P507 trong Catalog công khai.";
+    if (error.kind === "not_found") return `Không tìm thấy phòng ${name} trong Catalog công khai.`;
     if (error.kind === "contract") return "Phản hồi Catalog không khớp hợp đồng.";
   }
-  return "Không thể xác minh Catalog P507; giữ chế độ xem 3D cục bộ.";
+  return `Không thể xác minh Catalog ${name}; giữ chế độ xem 3D cục bộ.`;
 }
 
+export interface RoomCatalogProfile {
+  room: RoomIdentity;
+  name: string;
+  unplaced: ReadonlySet<string>;
+  expectedCount: number;
+  reconcile: (rows: CatalogObject[]) => ReconciledCatalog;
+}
+
+const p507Profile: RoomCatalogProfile = {
+  room: p507RoomIdentity,
+  name: "P507",
+  unplaced: P507_UNPLACED_SET,
+  expectedCount: 150,
+  reconcile: reconcileP507CatalogRows,
+};
+
 export function useP507DigitalTwin(): P507DigitalTwinState {
+  return useRoomDigitalTwin(p507Profile);
+}
+
+export function useRoomDigitalTwin(profile: RoomCatalogProfile): P507DigitalTwinState {
+  const { room: { roomId, catalogCode, packageRevision }, name, expectedCount, reconcile, unplaced } = profile;
   const [revision, setRevision] = useState(0);
   const [phase, setPhase] = useState<DigitalTwinCatalogPhase>("loading");
   const [errorMessage, setErrorMessage] = useState("");
@@ -70,32 +92,32 @@ export function useP507DigitalTwin(): P507DigitalTwinState {
       .then(async (allRooms) => {
         if (!active) return;
         setRooms(allRooms);
-        const found = allRooms.find((r) => r.id === P507_ROOM_ID && r.code === P507_ROOM_CODE) ?? null;
+        const found = allRooms.find((r) => r.id === roomId && r.code === catalogCode) ?? null;
         if (!found) {
-          setErrorMessage("Catalog backend đang hoạt động nhưng chưa seed phòng DEMO-P507.");
+          setErrorMessage(`Catalog backend đang hoạt động nhưng chưa seed phòng ${catalogCode}.`);
           setPhase("unseeded");
           return;
         }
         if (found.source_kind !== "synthetic") {
-          setErrorMessage("Nguồn phòng DEMO-P507 không khớp hợp đồng synthetic.");
+          setErrorMessage(`Nguồn phòng ${catalogCode} không khớp hợp đồng synthetic.`);
           setPhase("invalid_mapping");
           return;
         }
         setP507Room(found);
-        const rows = await readObjects(P507_ROOM_ID, controller.signal);
+        const rows = await readObjects(roomId, controller.signal);
         if (!active) return;
         if (rows.length === 0) {
-          setErrorMessage("Phòng DEMO-P507 đã tạo nhưng chưa onboarding 150 đối tượng R5.");
+          setErrorMessage(`Phòng ${catalogCode} đã tạo nhưng chưa onboarding ${expectedCount} đối tượng ${packageRevision}.`);
           setPhase("unseeded");
           return;
         }
-        const reconciled = reconcileP507CatalogRows(rows);
+        const reconciled = reconcile(rows);
         setReconciledCatalog(reconciled);
         setPhase("ready");
       })
       .catch((error) => {
         if (!active || controller.signal.aborted) return;
-        setErrorMessage(describeCatalogError(error));
+        setErrorMessage(describeCatalogError(error, name));
         if (
           error instanceof CatalogMappingError ||
           (error instanceof CatalogError && error.kind === "contract")
@@ -110,7 +132,7 @@ export function useP507DigitalTwin(): P507DigitalTwinState {
       active = false;
       controller.abort();
     };
-  }, [revision]);
+  }, [revision, roomId, catalogCode, packageRevision, name, expectedCount, reconcile]);
 
   const objectsByLogicalId = useMemo(
     () => reconciledCatalog?.objectsByLogicalId ?? new Map<string, CatalogObject>(),
@@ -120,10 +142,10 @@ export function useP507DigitalTwin(): P507DigitalTwinState {
   useEffect(() => {
     if (phase !== "ready" || objectsByLogicalId.size === 0) return;
     const objectIds = new Set(Array.from(objectsByLogicalId.values(), (o) => o.id));
-    return subscribe(P507_ROOM_ID, objectIds, setReplica);
-  }, [phase, objectsByLogicalId]);
+    return subscribe(roomId, objectIds, setReplica);
+  }, [phase, objectsByLogicalId, roomId]);
 
-  const scopedReplica = replica?.roomId === P507_ROOM_ID ? replica : null;
+  const scopedReplica = replica?.roomId === roomId ? replica : null;
 
   const connectionStatus: LiveConnectionState = useMemo(() => {
     if (phase === "offline") return "offline-only";
@@ -139,7 +161,7 @@ export function useP507DigitalTwin(): P507DigitalTwinState {
     const byLogical = new Map<string, TwinState[]>();
 
     for (const s of allStates) {
-      if (s.target_kind === "room" && s.target_id === P507_ROOM_ID && s.state_type === "room_schedule") {
+      if (s.target_kind === "room" && s.target_id === roomId && s.state_type === "room_schedule") {
         schedule = s;
       } else if (s.target_kind === "object") {
         const logical = reconciledCatalog?.uuidToLogicalId.get(s.target_id);
@@ -150,11 +172,11 @@ export function useP507DigitalTwin(): P507DigitalTwinState {
       }
     }
     return { roomSchedule: schedule, statesByLogicalId: byLogical };
-  }, [scopedReplica, reconciledCatalog]);
+  }, [scopedReplica, reconciledCatalog, roomId]);
 
   const resolveMapping = useCallback(
-    (logicalId: string) => resolveLogicalMapping(logicalId, reconciledCatalog, phase),
-    [reconciledCatalog, phase],
+    (logicalId: string) => resolveLogicalMapping(logicalId, reconciledCatalog, phase, packageRevision, unplaced),
+    [reconciledCatalog, phase, packageRevision, unplaced],
   );
 
   return useMemo(

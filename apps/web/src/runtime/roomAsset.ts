@@ -91,3 +91,20 @@ export async function parseVerifiedRoom<T>(
     throw error
   }
 }
+
+function requireGlb(value: unknown, message: string): asserts value {
+  if (!value) throw new Error(message);
+}
+
+export function validateEmbeddedGlb(bytes: ArrayBuffer, label: string) {
+    requireGlb(bytes.byteLength >= 20, `${label} GLB is truncated`);
+    const header = new DataView(bytes);
+    const jsonLength = header.getUint32(12, true);
+    requireGlb(header.getUint32(0, true) === 0x46546c67 && header.getUint32(4, true) === 2 &&
+        header.getUint32(8, true) === bytes.byteLength && header.getUint32(16, true) === 0x4e4f534a &&
+        jsonLength <= bytes.byteLength - 20, `Invalid ${label} GLB header`);
+    const content = JSON.parse(new TextDecoder().decode(new Uint8Array(bytes, 20, jsonLength)));
+    for (const embedded of [...(content.buffers ?? []), ...(content.images ?? [])]) {
+        requireGlb(embedded.uri === undefined, `${label} GLB declares an external or URI resource`);
+    }
+}

@@ -12,7 +12,7 @@ PASS cần đủ bước và expected result, không có lỗi chưa giải thí
 | --- | --- | --- |
 | TC-01 | Chrome desktop/mobile, mở Home/Spaces và chọn P507, thử các placeholder. | Route đúng và các phòng chưa khảo sát khóa. |
 | TC-02 | Cảnh R5 có WebGL, dùng WASD, raycast, reset, đổi selection; thử sau context loss. | Camera/pose đúng, không reset khi chọn, phục hồi hoặc list fallback. |
-| TC-03 | DB trống, thử seed 121, sau đó onboard 150; chọn đối tượng từ list/ray. | Unseeded → invalid mapping → verified. UUID inspector khớp. |
+| TC-03 | DB trống, thử seed 121 với một trang Catalog vượt deadline 4 giây, sau đó onboard 150; chọn đối tượng từ list/ray. | Unseeded → invalid mapping → verified. UUID inspector khớp. |
 | TC-04 | Browser R5 và unit chair runtime; kéo, ngồi, rời, cất và thử ghế có va chạm. | 34 ghế được đối chiếu, trạng thái/đường đi và collider nhất quán. |
 | TC-05 | Admin ghi bản private, CLI ghi public rồi quan sát Viewer. | Public cập nhật state/type/provenance; private không xuất hiện. |
 | TC-06 | Probe capability, IWER AR/VR và lifecycle, thao tác thoát, mô phỏng lỗi. | Group session đúng, teardown và fallback. AR/HMD thật chờ #4/#5. |
@@ -36,7 +36,7 @@ PASS cần đủ bước và expected result, không có lỗi chưa giải thí
 | --- | --- | --- |
 | **TC-01** | `apps/web/tests/product-ui-browser.mjs::SpacesPage (1440x900), R5-only P507 card` | E-ui · route và phòng khóa. |
 | **TC-02** | `apps/web/tests/product-ui-browser.mjs::ViewerPage R5-only runtime, camera non-reset` | E-ui · selection, pose và mapping. |
-| **TC-03** | `apps/web/tests/product-ui-real-e2e.mjs::Real PG Catalog gates` | E-preview · unseeded, 121 ID, 150 ID. |
+| **TC-03** | `apps/web/tests/product-ui-real-e2e.mjs::Real PG Catalog gates` | E-preview · unseeded, một retry GET sau timeout, reject 121/150, verify 150/150. |
 | **TC-04** | `apps/web/tests/product-ui-browser.mjs::ViewerPage R5 29 additions, chair cycle` | E-ui và E-r5 · fixture và asset thật; owner visual mở. |
 | **TC-05** | `apps/api/tests/test_p507.py::test_p507_browser_three_types` | E-pg và E-win · ba type, public. |
 | **TC-06** | `apps/web/tests/product-ui-browser.mjs::IWER WebXR VR & AR lifecycle` | E-ui và E-r5 · emulator; phần cứng BLOCKED. |
@@ -46,7 +46,7 @@ PASS cần đủ bước và expected result, không có lỗi chưa giải thí
 | **TC-10** | `apps/api/tests/test_admin.py::test_private_state_concurrency_and_transaction_rollback`, `apps/api/tests/test_p507.py::test_p507_transactions_and_conflicts` | E-win · rollback, CAS và public/private. |
 | **TC-11** | `apps/api/tests/test_snapshot_postgres.py::test_tcp_writer_between_chunks_replayed_after_atomic_snapshot`, `apps/web/tests/product-ui-real-e2e.mjs::Real PG Session expiry` | E-win và E-preview · replay/reconnect. |
 | **TC-12** | `apps/api/tests/test_visitor_postgres.py::test_receipts_collisions_bounds_reversed_events_and_revocation`, `apps/api/tests/test_visitor_postgres.py::test_chrome_fixture_uses_real_api_and_postgres` | E-win · proof, ACK và queue fixture. |
-| **TC-13** | `apps/web/tests/product-ui-real-e2e.mjs::Product Visitor consent, interaction, reload, end and delete`, `apps/web/tests/product-ui-real-e2e.mjs::Independent Questions and Feedback with operator review`, `apps/api/tests/test_product_visitor.py::test_product_visitor_room_round_trip_retry_and_clear`, `apps/api/tests/test_product_recovery.py` | Chrome mất ACK sau commit, reload, hai tab và PostgreSQL với trigger deferred kiểm rollback ở commit. `node apps/web/tests/p507-final-recovery.mjs` chạy với launcher Windows để kiểm F13–F15 trong browser context riêng. A → B → A kiểm qua API và fixture. |
+| **TC-13** | `apps/web/tests/product-ui-real-e2e.mjs::Product Visitor consent, interaction, reload, end and delete`, `apps/web/tests/product-ui-real-e2e.mjs::Independent Questions and Feedback with operator review`, `apps/api/tests/test_product_visitor.py::test_product_visitor_room_round_trip_retry_and_clear`, `apps/api/tests/test_product_recovery.py` | Chrome mất ACK sau commit, reload, hai tab và PostgreSQL với trigger deferred kiểm rollback ở commit. `node apps/web/tests/p507-final-recovery.mjs` chạy với launcher Windows để kiểm F13–F15 trong browser context riêng. A → B → A kiểm qua API và Chrome với `--room-viewer`. Fixture kiểm WebGL, raycast, collider, đóng WS và tháo canvas cũ, cùng một phiên với ba Room Visit và event đúng object UUID theo Admin. |
 | **TC-14** | `apps/api/tests/test_visitor_postgres.py::test_oracle_reconciles_50_sessions_1000_ids_database_report_and_exports`, `apps/api/tests/test_product_oracle.py::test_product_oracle_reconciles_50_sessions_and_1000_client_events` | Oracle synthetic theo từng scope. V2 đối chiếu 50 session, 100 Room Visit và 1.000 client ID. |
 | **TC-15** | `apps/api/tests/test_p507.py::test_p507_operator_upgrades_to_pinned_r5`, `tools/room_packages/test_registry.py`, `apps/api/tests/test_room_packages.py::test_p507_and_fixture_isolation_revision_swap_and_retire` | E-win và E-package cho baseline. Kiểm lifecycle trên PostgreSQL disposable với bundle R5 và fixture M6, gồm profile isolation, conflict và FK chéo phòng. |
 | **TC-16** | `apps/web/tests/product-ui-browser.mjs::Multi-viewport checks` | E-ui · viewport, axe và manual contrast có phạm vi. |

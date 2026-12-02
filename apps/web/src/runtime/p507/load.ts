@@ -1,6 +1,6 @@
 import { Box3, Mesh, Vector3, type Object3D } from "three";
 import lock from "../../../../../experiments/p507-r5/asset-lock.json";
-import { fetchVerifiedRoomAsset, parseVerifiedRoom } from "../roomAsset.ts";
+import { validateEmbeddedGlb, fetchVerifiedRoomAsset, parseVerifiedRoom } from "../roomAsset.ts";
 import { check, logicalId, type Manifest } from "./navigation.ts";
 import { p507Ids, p507Package } from "../p507Package.ts";
 import { type ChairRoom, type Layout, type Part, type SurveyCollider, type XYZ } from "./chairs.ts";
@@ -73,19 +73,6 @@ async function fetchPinned(name: Name, signal?: AbortSignal) {
     return fetchVerifiedRoomAsset(new URL(directory, location.origin), { file: name, ...expected }, signal);
 }
 
-function validateEmbeddedGlb(bytes: ArrayBuffer) {
-    check(bytes.byteLength >= 20, "R5 GLB is truncated");
-    const header = new DataView(bytes);
-    const jsonLength = header.getUint32(12, true);
-    check(header.getUint32(0, true) === 0x46546c67 && header.getUint32(4, true) === 2 &&
-        header.getUint32(8, true) === bytes.byteLength && header.getUint32(16, true) === 0x4e4f534a &&
-        jsonLength <= bytes.byteLength - 20, "Invalid R5 GLB header");
-    const content = JSON.parse(new TextDecoder().decode(new Uint8Array(bytes, 20, jsonLength)));
-    for (const embedded of [...(content.buffers ?? []), ...(content.images ?? [])]) {
-        check(embedded.uri === undefined, "R5 GLB declares an external or URI resource");
-    }
-}
-
 function validateActualScene(root: Object3D, manifest: R5Manifest, ids: Set<string>) {
     check(root.position.lengthSq() === 0 && root.quaternion.w === 1 && root.scale.toArray().every(x => x === 1),
         "R5 model must have an identity transform");
@@ -136,7 +123,7 @@ export async function loadR5(signal?: AbortSignal) {
     const bytes = await fetchPinned("P507_R5_PROPOSAL.glb", signal);
     const hash = lock.files["P507_R5_PROPOSAL.glb"].sha256;
     check(manifest.model_sha256 === hash && manifest.model_bytes === bytes.byteLength, "R5 GLB manifest identity mismatch");
-    validateEmbeddedGlb(bytes);
+    validateEmbeddedGlb(bytes, "R5");
     return parseVerifiedRoom(bytes, new URL(directory, location.origin), signal, gltf => {
         gltf.scene.traverse(node => {
             if (!(node instanceof Mesh)) return;

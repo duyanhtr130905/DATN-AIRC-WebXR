@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { execFileSync, spawn } from "node:child_process";
 import { randomUUID } from "node:crypto";
 import { existsSync } from "node:fs";
-import { mkdir, readFile, realpath, rm, writeFile } from "node:fs/promises";
+import { copyFile, mkdir, readFile, realpath, rm, writeFile } from "node:fs/promises";
 import { request } from "node:http";
 import { createServer } from "node:net";
 import { resolve } from "node:path";
@@ -58,6 +58,13 @@ const preview = process.argv.includes("--preview");
 const productVisitor = process.argv.includes("--product-visitor");
 const productSubmissions = process.argv.includes("--product-submissions");
 const productReports = process.argv.includes("--product-reports");
+const roomViewer = process.argv.includes("--room-viewer");
+const fixtureRoot = resolve(out, `room-packages-${clusterId}`);
+const fixtureSource = process.env.AIRC_ROOM_TEST_BUNDLE;
+if (roomViewer) {
+  assert.ok(productVisitor && productReports && fixtureSource,
+    "--room-viewer requires --product-visitor --product-reports and AIRC_ROOM_TEST_BUNDLE");
+}
 const axeSource = await readFile(resolve(web, "node_modules/axe-core/axe.min.js"), "utf8");
 const nativeRenderer = process.argv.includes("--native");
 const webPort = await freePort();
@@ -189,8 +196,13 @@ function startApi() {
   return spawn(
     python,
     [
-      "-m",
-      "uvicorn",
+      ...(roomViewer ? ["-c", `
+from pathlib import Path
+from app.modules import room_packages
+room_packages.PACKAGE_BUNDLES = Path(${JSON.stringify(fixtureRoot)})
+import uvicorn
+uvicorn.main()
+`] : ["-m", "uvicorn"]),
       "app.main:create_app",
       "--factory",
       "--app-dir",
@@ -418,9 +430,24 @@ db.close()
       ],
       { cwd: root, env: baseEnv, stdio: "pipe" },
     );
+    let delayedCatalogPage = false;
+    await twinPage.route("**/api/v1/rooms?limit=25", async (route) => {
+      delayedCatalogPage = true;
+      // Cross the production page deadline. The automatic retry goes to real PostgreSQL.
+      await new Promise((resolve) => setTimeout(resolve, 4500));
+      await route.continue().catch(() => {});
+    }, { times: 1 });
     await twinPage.getByTestId("twin-status-banner").getByRole("button", { name: "Thử đồng bộ lại" }).click();
-    await twinPage.locator('[data-testid="sync-badge"][data-status="invalid-mapping"]').waitFor({ timeout: 25000 });
+    try {
+      await twinPage.locator('[data-testid="sync-badge"][data-status="invalid-mapping"]').waitFor({ timeout: 25000 });
+    } catch (error) {
+      const observed = await twinPage.locator(".viewer-shell").getAttribute("data-twin-status");
+      const banner = await twinPage.getByTestId("twin-status-banner").allTextContents();
+      throw new Error(`121-ID gate: observed ${observed}; delay injected=${delayedCatalogPage}; ${banner.join(" ")}`, { cause: error });
+    }
     await twinPage.getByTestId("invalid-mapping-badge").waitFor();
+    assert.ok(delayedCatalogPage);
+    assert.match(await twinPage.getByTestId("twin-status-banner").innerText(), /121\/150/);
     assert.equal(await twinPage.getByTestId("inspector-mapping-badge").count(), 0);
 
     const roomContextUrl = `${origin}/api/v1/room-contexts/${pkg.routing.slug}`;
@@ -459,6 +486,7 @@ db.close()
     await twinPage.getByTestId("twin-status-banner").getByRole("button", { name: "Thử đồng bộ lại" }).click();
     await twinPage.locator('[data-testid="sync-badge"][data-status="connected"]').waitFor({ timeout: 25000 });
     await twinPage.getByTestId("inspector-mapping-badge").waitFor();
+    assert.match(await twinPage.getByRole("complementary", { name: "Danh mục đối tượng P507" }).innerText(), /150 ID/);
     if (preview) await twinPage.screenshot({ path: resolve(out, "product-viewer.png") });
     await twinPage.locator("summary", { hasText: "Định danh kỹ thuật" }).click();
     assert.match(await twinPage.locator("main").innerText(), new RegExp(pkg.catalog["P507-COMPUTER-03"]));
@@ -973,6 +1001,165 @@ db.close()
     assert.ok(csv.includes(json.events[0].event_id));
     assert.ok(csv.includes(json.events.at(-1).event_id));
     return { sessions: 1, visits: 1, events: 3, exportFormats: ["json", "csv"], accessibility };
+  });
+
+  if (roomViewer) await runCheck("Shared Viewer: P507 → TESTROOM → P507 in one PostgreSQL session", async () => {
+    const fixture = JSON.parse(await readFile(resolve(fixtureSource, "room-package.json"), "utf8"));
+    const survey = JSON.parse(await readFile(resolve(root, "tools/room_packages/test-survey.json"), "utf8"));
+    fixture.routing = { ...survey.package.routing, profile: "local-synthetic" };
+    const fixtureDirectory = resolve(fixtureRoot, fixture.routing.slug, fixture.revision);
+    await mkdir(fixtureDirectory, { recursive: true });
+    for (const entry of [fixture.model, fixture.manifest]) {
+      assert.match(entry.file, /^[A-Za-z0-9][A-Za-z0-9_.-]{0,95}$/);
+      await copyFile(resolve(fixtureSource, entry.file), resolve(fixtureDirectory, entry.file));
+    }
+    await writeFile(resolve(fixtureDirectory, "room-package.json"), JSON.stringify(fixture));
+    const fixturePath = `${origin}/api/v1/room-contexts/testroom/bundle/${fixture.revision}`;
+    assert.equal((await fetch(`${fixturePath}/room-package.json`)).status, 404);
+    execFileSync(python, ["-c", `
+from pathlib import Path
+from app.modules import room_package_cli
+room_package_cli.PACKAGE_BUNDLES = Path(${JSON.stringify(fixtureRoot)})
+room_package_cli.main()
+`, "--confirm-database", dbName, "--slug", "testroom", "--authorize-synthetic",
+    fixture.revision, "--seed-catalog"], {
+      cwd: root, env: { ...baseEnv, DATABASE_URL: targetDbUrl }, stdio: "pipe",
+    });
+
+    let response = await fetch(`${fixturePath}/room-package.json`);
+    assert.equal(response.status, 200);
+    assert.deepEqual(await response.json(), fixture);
+    assert.equal((await fetch(`${fixturePath}/room-package.json`, { headers: { Origin: "https://example.org" } })).status, 403);
+    assert.equal((await fetch(`${fixturePath}/unapproved.json`)).status, 404);
+    assert.equal((await fetch(`${origin}/api/v1/room-contexts/testroom/bundle/unknown/room-package.json`)).status, 404);
+    await writeFile(resolve(fixtureDirectory, "room-package.json"), JSON.stringify({
+      ...fixture, conditions: [...fixture.conditions, "unapproved edit"],
+    }));
+    assert.equal((await fetch(`${fixturePath}/room-package.json`)).status, 404);
+    await writeFile(resolve(fixtureDirectory, "room-package.json"), JSON.stringify(fixture));
+
+    const [fixtureObject, fixtureUuid] = Object.entries(fixture.catalog)[0];
+    const isolate = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+    const page = await isolate.newPage();
+    attachListeners(page, "two-room");
+    const socketRoom = (socket) => new URL(socket.url()).searchParams.get("room_id");
+    const openSocket = (roomId) => page.waitForEvent("websocket", { predicate: socket => socketRoom(socket) === roomId });
+    const stageReady = async (sha) => {
+      await page.locator(`[data-testid="asset-status"][data-sha="${sha}"]`).waitFor({ timeout: 45000 });
+      await page.locator('[data-render-calls]:not([data-render-calls="0"])').waitFor({ timeout: 45000 });
+      await page.locator('[data-testid="sync-badge"][data-status="connected"]').waitFor();
+      assert.equal(await page.locator("canvas").count(), 1);
+    };
+    const go = (path) => page.evaluate((path) => {
+      history.pushState(null, "", path);
+      dispatchEvent(new PopStateEvent("popstate"));
+    }, path);
+    const sessionIn = async ({ slug, sessionId, objectId }) => {
+      const deadline = Date.now() + 30000;
+      do {
+        const response = await isolate.request.get(`${origin}/api/v1/visitor/product/sessions/current`, {
+          headers: { "X-AIRC-Visitor": "1" }, timeout: 3500,
+        });
+        if (response.ok()) {
+          const session = await response.json();
+          if (session.room_visit?.room_slug === slug && (!sessionId || session.id === sessionId)
+              && (!objectId || session.latest_interaction?.object_id === objectId)) return session;
+        }
+        await new Promise((resolve) => setTimeout(resolve, 300));
+      } while (Date.now() < deadline);
+      throw new Error(`No committed Visitor context for ${slug}${objectId ? ` and object ${objectId}` : ""}`);
+    };
+
+    try {
+      const firstSocket = openSocket(pkg.room.id);
+      await page.goto(`${origin}/visit/p507`, { waitUntil: "domcontentloaded" });
+      await stageReady(pkg.model.sha256);
+      const p507Socket = await firstSocket;
+      assert.ok(!p507Socket.isClosed());
+      await page.locator("#tab-btn-session").click();
+      const panel = page.getByTestId("product-visitor");
+      await panel.getByRole("checkbox").check();
+      await panel.getByRole("button", { name: "Bắt đầu ghi phiên" }).click();
+      const first = await sessionIn({ slug: "p507" });
+      await page.locator("#tab-btn-info").click();
+      const firstObject = "P507-COMPUTER-03";
+      await page.getByRole("button", { name: new RegExp(firstObject) }).click();
+      await sessionIn({ slug: "p507", sessionId: first.id, objectId: pkg.catalog[firstObject] });
+      const oldCanvas = await page.locator("canvas").elementHandle();
+      assert.ok(oldCanvas);
+
+      const p507Closed = p507Socket.waitForEvent("close");
+      const enteringFixture = openSocket(fixture.room.id);
+      await go("/visit/testroom");
+      await stageReady(fixture.model.sha256);
+      assert.match(await page.getByTestId("sync-badge").innerText(), new RegExp(fixture.asset_revision));
+      await p507Closed;
+      assert.equal(await oldCanvas.evaluate((canvas) => canvas.isConnected), false);
+      assert.equal(await page.getByTestId("hud-selected-object").count(), 0);
+      assert.equal(await page.getByTestId("chair-actions").count(), 0);
+      assert.equal(await page.getByTestId("xr-enter-immersive-vr").count(), 0);
+      const second = await sessionIn({ slug: "testroom", sessionId: first.id });
+      assert.notEqual(second.room_visit.id, first.room_visit.id);
+      const fixtureSocket = await enteringFixture;
+      const canvas = page.locator("canvas");
+      const bounds = await canvas.boundingBox();
+      assert.ok(bounds);
+      // Pick the surveyed fixture mesh from the spawn camera, not the object list.
+      await canvas.click({ position: { x: bounds.width * 0.49, y: bounds.height * 0.74 } });
+      await page.getByTestId("inspector-logical-id").filter({ hasText: fixtureObject }).waitFor();
+      await page.getByTestId("inspector-mapping-badge").waitFor();
+      await sessionIn({ slug: "testroom", sessionId: first.id, objectId: fixtureUuid });
+      if (productSubmissions) {
+        await page.locator("#tab-btn-qa").click();
+        const target = page.getByTestId("product-submissions").getByLabel("Về không gian");
+        assert.equal(await target.inputValue(), "object");
+        assert.equal(await target.locator("option[value=object]").textContent(), `Đối tượng: ${fixtureObject}`);
+        await page.locator("#tab-btn-info").click();
+      }
+      await page.screenshot({ path: resolve(out, "viewer-testroom.png") });
+      await canvas.focus();
+      await page.keyboard.down("KeyW");
+      try {
+        await page.getByTestId("collision").filter({ hasText: fixtureObject }).waitFor({ timeout: 20000 });
+      } finally {
+        await page.keyboard.up("KeyW");
+      }
+      const fixtureCanvas = await canvas.elementHandle();
+      const fixtureClosed = fixtureSocket.waitForEvent("close");
+      const returningP507 = openSocket(pkg.room.id);
+      await go("/visit/p507");
+      await stageReady(pkg.model.sha256);
+      await fixtureClosed;
+      assert.ok(!(await returningP507).isClosed());
+      assert.equal(await fixtureCanvas.evaluate((node) => node.isConnected), false);
+      assert.equal(await page.getByTestId("hud-selected-object").count(), 0);
+      assert.equal(await page.getByTestId("collision").count(), 0);
+      const third = await sessionIn({ slug: "p507", sessionId: first.id });
+      assert.notEqual(third.room_visit.id, first.room_visit.id);
+      assert.notEqual(third.room_visit.id, second.room_visit.id);
+      const lastObject = "P507-COMPUTER-05";
+      await page.getByRole("button", { name: new RegExp(lastObject) }).click();
+      await sessionIn({ slug: "p507", sessionId: first.id, objectId: pkg.catalog[lastObject] });
+      await page.locator("#tab-btn-session").click();
+      await page.getByTestId("product-visitor").getByRole("button", { name: "Kết thúc phiên" }).click();
+      await page.getByTestId("product-visitor").getByRole("status").filter({ hasText: "Đã kết thúc phiên" }).waitFor();
+
+      const today = new Date().toISOString().slice(0, 10);
+      const tomorrow = new Date(Date.now() + 86400000).toISOString().slice(0, 10);
+      response = await ctx.request.get(`${origin}/api/v1/admin/product-reports/sessions/${first.id}?start=${today}&until=${tomorrow}`);
+      assert.equal(response.status(), 200);
+      const result = await response.json();
+      assert.deepEqual(result.room_visits.map(visit => visit.room_id), [pkg.room.id, fixture.room.id, pkg.room.id]);
+      assert.deepEqual(result.events.filter(event => event.event_type === "object_select")
+        .map(event => [event.room_visit_id, event.object_id]), [
+        [first.room_visit.id, pkg.catalog[firstObject]],
+        [second.room_visit.id, fixtureUuid],
+        [third.room_visit.id, pkg.catalog[lastObject]],
+      ]);
+      return { visits: ["p507", "testroom", "p507"], fixtureSelection: fixtureObject, verifiedSocketAndCanvasCleanup: true };
+    } finally {
+      await isolate.close();
+    }
   });
 
   // Check 5: Real Visitor M4 session + Reports & strict CSV/JSON export assertions

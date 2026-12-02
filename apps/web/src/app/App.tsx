@@ -15,14 +15,10 @@ const AdminApp = import.meta.env.DEV ? lazy(() => import("../diagnostics/p507/Ad
 const HomePage = lazy(() => import("../pages/HomePage.tsx").then((m) => ({ default: m.HomePage })));
 const SpacesPage = lazy(() => import("../pages/SpacesPage.tsx").then((m) => ({ default: m.SpacesPage })));
 const localProduct = import.meta.env.DEV || import.meta.env.MODE === "p507-local";
-const viewerAdapters = new Map(
-  localProduct
-    ? [[p507RoomIdentity.slug, {
-        room: p507RoomIdentity,
-        Page: lazy(() => import("../pages/ViewerPage.tsx").then((m) => ({ default: m.ViewerPage }))),
-      }]]
-    : [],
-);
+const P507Viewer = localProduct ? lazy(() => import("../runtime/p507/P507ViewerRoute.tsx")) : null;
+const PackageViewer = localProduct
+  ? lazy(() => import("../pages/PackageViewerRoute.tsx").then((m) => ({ default: m.PackageViewerRoute })))
+  : null;
 const AdminPage = localProduct
   ? lazy(() => import("../pages/AdminPage.tsx").then((m) => ({ default: m.AdminPage })))
   : null;
@@ -66,13 +62,13 @@ export default function App() {
   const isHome = normalized === "/";
   const isSpaces = normalized === "/spaces";
   const roomSlug = visitSlug(normalized);
-  const adapter = loopback && roomSlug ? viewerAdapters.get(roomSlug) : undefined;
+  const viewerSlug = localProduct && loopback ? roomSlug : null;
   const isAdmin = localProduct && loopback && normalized === "/admin" && AdminPage;
 
   return (
     <ErrorBoundary>
       <ToastProvider>
-        <AppShell pathname={normalized} onNavigate={handleLinkClick} hideFooter={Boolean(adapter)}>
+        <AppShell pathname={normalized} onNavigate={handleLinkClick} hideFooter={Boolean(viewerSlug)}>
           <Suspense
             fallback={
               <div className="container" style={{ paddingBlock: "48px" }} role="status">
@@ -80,8 +76,10 @@ export default function App() {
               </div>
             }
           >
-            {adapter ? (
-              <adapter.Page key={adapter.room.slug} room={adapter.room} search={search} onNavigate={handleLinkClick} />
+            {viewerSlug === p507RoomIdentity.slug && P507Viewer ? (
+              <P507Viewer search={search} onNavigate={handleLinkClick} />
+            ) : viewerSlug && PackageViewer ? (
+              <PackageViewer key={viewerSlug} slug={viewerSlug} search={search} onNavigate={handleLinkClick} />
             ) : isAdmin && AdminPage ? (
               <AdminPage search={search} onNavigate={handleLinkClick} />
             ) : isSpaces ? (

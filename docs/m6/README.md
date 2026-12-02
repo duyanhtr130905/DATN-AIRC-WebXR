@@ -1,6 +1,6 @@
 # Chuẩn bị M6 · Room Package v1
 
-**29/11/2026 · P507-only application.** The active synthetic P507 CLI verifies the pinned R5 package before onboarding 150 Catalog IDs into its confirmed disposable database. See the [current runbook](../deployment/D09-OPERATIONS.md). Room Package tooling remains reusable after real-room survey and rights approval.
+**02/12/2026 · Viewer local dùng chung.** P507 R5 giữ adapter riêng. Phòng synthetic đã kích hoạt có thể mở bằng Room Package chuẩn mà không sao chép Viewer hay nghiệp vụ. TESTROOM chỉ dùng làm fixture kỹ thuật. [D09](../deployment/D09-OPERATIONS.md#thêm-room-package-synthetic).
 
 **IN_REVIEW · 29/11/2026.** Công việc chuẩn bị trước M6 theo Roadmap 2.0. Mốc base cục bộ và GitHub PR #36 là `d08d3ffb9a278338338a0aa99a00dc625d874797`. Base này chứa đúng HEAD R5 của PR #34 và main `bd2d0baf4a593e73dfe1c6e8d8a5e74fd45ae3be`. Nhánh này xếp trên PR #36 để diff chỉ thể hiện công việc M6. [PR #34](https://github.com/duyanhtr130905/DATN-AIRC-WebXR/pull/34), [PR #35](https://github.com/duyanhtr130905/DATN-AIRC-WebXR/pull/35), [PR #36](https://github.com/duyanhtr130905/DATN-AIRC-WebXR/pull/36)
 
@@ -12,7 +12,7 @@
 | Realtime | REST snapshot theo room, WebSocket nhận room UUID, protocol 2 snapshot phân trang và tail theo cursor. Thử hai phòng trên TCP thật. |
 | P507 R4/R5 loader | Tên bundle, hash, mapping, spawn, navigation, layout ghế và dev allowlist được ghim theo P507. Adapter hiện hành vẫn phục vụ P507. Registry dùng manifest đã khóa và sidecar. |
 | Blender | Tái dùng factory cube/material của G1/G2 và provenance procedural. Bộ khối ghép có thể bố trí sàn, ô tường, cánh cửa, rèm, đồ nội thất, khối thiết bị và đèn. Silhouette chi tiết của bàn/ghế/tủ, thiết bị trần và prop điện tử cần chọn source generator hoặc author riêng sau khảo sát. Palette, texture, bố cục ghế, thông số capsule và art direction R5 thuộc pipeline P507 hiện hành. |
-| Viewer/WebXR | Helper xác minh bytes độc lập với React, Three và vòng đời WebXR. Tích hợp chuyển phòng, dispose, camera và capability theo Viewer do Antigravity thực hiện. |
+| Viewer/WebXR | Helper xác minh bytes độc lập với React, Three và vòng đời WebXR. Viewer dùng manifest để đặt spawn, bounds và collider cho phòng synthetic. Route theo slug tháo scene và subscription cũ. Adapter P507 giữ camera, ghế và WebXR R5. |
 
 [Kiến trúc](https://github.com/duyanhtr130905/DATN-AIRC-WebXR/blob/11d83a71fa2fca5e1bbd2ca252fb0d45bec879ec/docs/12-official-system-architecture.md), [Data model](https://github.com/duyanhtr130905/DATN-AIRC-WebXR/blob/11d83a71fa2fca5e1bbd2ca252fb0d45bec879ec/docs/13-data-model.md), [API contracts](https://github.com/duyanhtr130905/DATN-AIRC-WebXR/blob/11d83a71fa2fca5e1bbd2ca252fb0d45bec879ec/docs/14-api-contracts.md), [ADR-0001](../decisions/0001-technology-options.md)
 
@@ -30,7 +30,7 @@ Manifest lưu kích thước đo và ảo, đơn vị mét, tọa độ survey h
 2. Với mỗi nguồn schedule/equipment/exhibit ghi room/object ID, quan sát có múi giờ, vai trò, cadence, bằng chứng, phạm vi dùng và người xác nhận. Dùng quyền riêng cho lưu cục bộ, dựng, demo, luận văn, website và GitHub. Dùng [field protocol](../closure/FIELD-AND-KPI-PROTOCOL.md) để đối chiếu thiết bị thật và nguồn.
 3. Chuyển phiếu đã duyệt sang layout input theo [mẫu kỹ thuật synthetic](../../tools/room_packages/test-survey.json). Producer điền `shell`, `inventory.parts`, spawn, walkable rect, proxies, package identity và provenance. Giữ UUID Catalog đã cấp khi cập nhật model hoặc di chuyển vật. Ghi rõ mọi khác biệt kích thước đo và ảo. Với asset chi tiết đã được duyệt, author và export trong Blender theo cùng manifest/tag contract rồi chạy registry.
 4. Export vào thư mục mới. Sau khi tự kiểm manifest và model, assembler ghi room-package.json. Chạy registry với các revision cùng sử dụng để phát hiện drift và xung đột identities. Kiểm visual, đi bộ, thao tác, phần cứng và quyền theo scope trước khi trình owner.
-5. Với P507 local/synthetic, dùng CLI trong [D09](../deployment/D09-OPERATIONS.md) để đối chiếu Catalog, đăng ký projection và kích hoạt revision tường minh. Room Context chỉ resolve profile sản phẩm đã kích hoạt. Onboarding phòng thực và cấu hình adapter Viewer cho phòng mới cần dữ liệu, quyền và kiểm thử tương ứng.
+5. Với P507 local/synthetic, dùng CLI trong [D09](../deployment/D09-OPERATIONS.md) để đối chiếu Catalog, đăng ký projection và kích hoạt revision tường minh. Room Context chỉ resolve profile sản phẩm đã kích hoạt. Với phòng synthetic mới dùng CLI trong D09. Đưa phòng thật vào cần dữ liệu, quyền và kiểm thử tương ứng.
 
 ```powershell
 & .local/tools/blender-4.5.9-windows-x64/blender.exe --background --factory-startup --disable-autoexec --python-exit-code 1 --python tools/room_packages/assemble.py -- tools/room_packages/test-survey.json .local/m6/test-room
@@ -38,7 +38,7 @@ python tools/room_packages/test_registry.py
 python tools/room_packages/registry.py --room docs/m6/p507-r5-room-package.json .local/p507-r5/served --room .local/m6/test-room/room-package.json .local/m6/test-room
 ```
 
-## Contract cho Antigravity
+## Hợp đồng Viewer giữa các phòng
 
 1. Đọc Catalog có phân trang theo scope hiện hành. Tra bundle đã được operator duyệt bằng khóa `(room UUID, package revision)`. Đọc manifest đúng fingerprint rồi dùng [helper](../../apps/web/src/runtime/roomAsset.ts) để lấy GLB đã xác minh ngay trước `GLTFLoader.parse`. Chỉ nhận cấu hình URL từ nguồn tin cậy.
 2. Mỗi lần đổi phòng có generation mới và AbortController. Đóng subscription cũ, bỏ callback cũ và kết thúc immersive session đang giữ scene cũ theo lifecycle hiện hành. Nếu decode hoặc attach hoàn tất muộn, hủy scene đó. Release từng resource theo owner của renderer, gồm geometry/material/textures do scene sở hữu cùng listener, collider và input state.
@@ -55,4 +55,4 @@ python tools/room_packages/registry.py --room docs/m6/p507-r5-room-package.json 
 - **IMPLEMENTED và kiểm local** 11 bài PostgreSQL loopback gồm Catalog visibility/pagination, R5 mapping/state regression và TCP WebSocket hai phòng với cross-room target rejection, CAS conflict, hai delta độc lập và reconnect snapshot. JUnit owner-local `.local/m6/postgres.xml`. Một test cluster riêng dưới `.local/m6` chứa các DB fixture và đã dừng.
 - **Frozen identities** R4 GLB `8662ff65af012f547b062c8e5121cdf3fc7269319e5ebce9daef9cd32cf11f49`, manifest `5240cb6674fb93b7ad46205d6788fa6bd0ad7a468a2bf1eb29e255ff7e28afd3`. R5 GLB `0fab4225ea5b965798a4c345b5f78f0ca80e6da70be7bcf6f254119c62663c92`, manifest `290af961c496b7d100b607ffcc2c6a5f44729b5fbac6ca67b82c54815700b7fa`.
 - **BLOCKED** Xác nhận đủ ba phòng AIRC, khảo sát và đối chiếu ≥20 đối tượng thật, dữ liệu thực cho ba state type và quyền công bố. Galaxy AR, VR HMD và quy trình nghiệm thu vật lý vẫn chờ. [#1](https://github.com/duyanhtr130905/DATN-AIRC-WebXR/issues/1), [#2](https://github.com/duyanhtr130905/DATN-AIRC-WebXR/issues/2), [#3](https://github.com/duyanhtr130905/DATN-AIRC-WebXR/issues/3), [#4](https://github.com/duyanhtr130905/DATN-AIRC-WebXR/issues/4), [#5](https://github.com/duyanhtr130905/DATN-AIRC-WebXR/issues/5)
-- **NOT RUN** Viewer switch end-to-end, benchmark, physical XR, MT1–MT3 và sản xuất room thực. M6 và MT1-01 tiếp tục chờ bằng chứng và nghiệm thu độc lập.
+- **NOT RUN** Benchmark, physical XR, MT1–MT3 và sản xuất room thực. M6 và MT1-01 tiếp tục chờ bằng chứng và nghiệm thu độc lập.

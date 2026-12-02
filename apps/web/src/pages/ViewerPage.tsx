@@ -37,18 +37,10 @@ import { ProductVisitPanel } from "../components/ProductVisitPanel.tsx";
 import { ProductSubmissionsPanel, type SubmissionDraft } from "../components/ProductSubmissionsPanel.tsx";
 import { VisitorFeedbackPanel } from "../components/VisitorFeedbackPanel.tsx";
 import { VisitorSessionPanel } from "../components/VisitorSessionPanel.tsx";
-import {
-  categorizeLogicalId,
-  describeLogicalId,
-  P507_PACKAGE_REVISION,
-  P507_PLACED_IDS,
-  P507_ROOM_CODE,
-  P507_UNPLACED_IDS,
-  type ObjectCategory,
-} from "../features/p507/catalogMetadata.ts";
+import type { ObjectCategory } from "../features/p507/catalogMetadata.ts";
 import type { MappingResolution } from "../features/p507/mappingAdapter.ts";
 import { formatObservationAgeVi, formatTimestampVi } from "../features/p507/timeFormat.ts";
-import { useP507DigitalTwin } from "../features/p507/useP507DigitalTwin.ts";
+import { useRoomDigitalTwin } from "../features/p507/useP507DigitalTwin.ts";
 import {
   DEFAULT_FEEDBACK_BLOCKED_REASON,
   DEFAULT_SESSION_BLOCKED_REASON,
@@ -60,19 +52,13 @@ import { useVisitor } from "../features/visitor/useVisitor.ts";
 import { useProductVisitor, type ProductInteraction } from "../features/visitor/useProductVisitor.ts";
 import { useFocusTrap } from "../hooks/useFocusTrap.ts";
 import { navigateTo } from "../hooks/useRouter.ts";
-import {
-  isWebGL2Supported,
-  P507Canvas,
-  useP507Runtime,
-  XR_STATUS_LABELS,
-  XR_SUPPORT_LABELS,
-} from "../runtime/p507/P507Stage.tsx";
-import { labels as chairActionLabels } from "../runtime/p507/chairs.ts";
-import { roomHref, type RoomIdentity } from "../features/rooms/registry.ts";
+import { isWebGL2Supported } from "../runtime/RendererLifecycle.tsx";
+import { XR_STATUS_LABELS, XR_SUPPORT_LABELS } from "../runtime/p507/session.ts";
+import type { RoomViewerAdapter, ViewerRuntime } from "../runtime/viewerAdapter.ts";
+import { roomHref } from "../features/rooms/registry.ts";
 import { modes as xrModes } from "../runtime/p507/session.ts";
 
-interface ViewerPageProps {
-  room: RoomIdentity;
+export interface ViewerRouteProps {
   search: string;
   onNavigate: (event: MouseEvent<HTMLAnchorElement>, href: string) => void;
 }
@@ -106,7 +92,10 @@ const MAPPING_BADGE_INFO: Record<
   unmapped: { label: "Chưa ánh xạ", className: "badge-neutral", testId: "unmapped-mapping-badge" },
 };
 
-export function ViewerPage({ room, search, onNavigate }: ViewerPageProps) {
+export function ViewerPage<T extends ViewerRuntime>({
+  adapter, search, onNavigate,
+}: ViewerRouteProps & { adapter: RoomViewerAdapter<T> }) {
+  const { Canvas, room, name } = adapter;
   const roomSlug = room.slug;
   const { pushToast } = useToast();
   const params = useMemo(() => new URLSearchParams(search), [search]);
@@ -114,7 +103,6 @@ export function ViewerPage({ room, search, onNavigate }: ViewerPageProps) {
 
   const [selectedId, setSelectedId] = useState<string | null>(() => params.get("obj") || null);
   const [blockedReason, setBlockedReason] = useState<string | null>(null);
-  const [chairMessage, setChairMessage] = useState("");
   const [rendererReady, setRendererReady] = useState(false);
   const [renderCalls, setRenderCalls] = useState(0);
   const [webglAvailable, setWebglAvailable] = useState<boolean>(() => isWebGL2Supported());
@@ -151,9 +139,9 @@ export function ViewerPage({ room, search, onNavigate }: ViewerPageProps) {
     setSelectedId(null);
   }, []);
 
-  const runtime = useP507Runtime({ onClearSelection: clearSelection });
-  const twin = useP507DigitalTwin();
-  const visitor = useVisitor();
+  const runtime = adapter.useRuntime({ onClearSelection: clearSelection });
+  const twin = useRoomDigitalTwin(adapter.catalog);
+  const visitor = useVisitor(Boolean(adapter.legacyVisitor));
   const productVisitor = useProductVisitor(room);
   const submissionDraft = useRef<SubmissionDraft | null>(null);
   const xrTracking = useRef<{
@@ -188,21 +176,18 @@ export function ViewerPage({ room, search, onNavigate }: ViewerPageProps) {
   }, [runtime.xr.active, trackedVisitId]);
 
   useEffect(() => {
+    if (!adapter.legacyVisitor) return;
     const controller = new AbortController();
     probeP507VisitorCapabilities(controller.signal).then((caps) => {
       if (!controller.signal.aborted) setVisitorCaps(caps);
     });
     return () => controller.abort();
-  }, []);
+  }, [adapter.legacyVisitor]);
 
   useEffect(() => {
     const t = window.setInterval(() => setNowMs(Date.now()), 10_000);
     return () => window.clearInterval(t);
   }, []);
-
-  useEffect(() => {
-    setChairMessage("");
-  }, [selectedId]);
 
   useEffect(() => {
     const qObj = params.get("obj");
@@ -233,19 +218,19 @@ export function ViewerPage({ room, search, onNavigate }: ViewerPageProps) {
 
   const { resolveMapping, objectsByLogicalId } = twin;
   const allEntries = useMemo<ViewerObjectEntry[]>(() => {
-    const idSource = runtime.ids.size > 0 ? Array.from(runtime.ids) : Array.from(P507_PLACED_IDS);
+    const idSource = Array.from(runtime.ids);
     return idSource.sort().map((logicalId) => {
       const mapping = resolveMapping(logicalId);
       const apiObj = mapping.catalogObject ?? objectsByLogicalId.get(logicalId);
       return {
         logicalId,
-        label: apiObj?.metadata.label?.trim() || describeLogicalId(logicalId),
-        category: categorizeLogicalId(logicalId),
+        label: apiObj?.metadata.label?.trim() || adapter.describe(logicalId),
+        category: adapter.categorize(logicalId),
         mapping,
         catalogUuid: mapping.catalogUuid,
       };
     });
-  }, [runtime.ids, resolveMapping, objectsByLogicalId]);
+  }, [adapter, runtime.ids, resolveMapping, objectsByLogicalId]);
 
   const filteredEntries = useMemo(() => {
     const q = objQuery.trim().toLowerCase();
@@ -371,8 +356,6 @@ export function ViewerPage({ room, search, onNavigate }: ViewerPageProps) {
     runtime.xr.status === "requesting" ||
     Boolean(runtime.xr.active);
 
-  const chairState = selectedId ? runtime.chairRoom?.state(selectedId) : undefined;
-
   async function toggleFullscreen() {
     if (!stageRef.current) return;
     try {
@@ -421,10 +404,10 @@ export function ViewerPage({ room, search, onNavigate }: ViewerPageProps) {
           </a>
 
           <span className="badge badge-info" data-testid="viewer-baseline-badge">
-            P507 · R5 Compact (150 ID)
+            {adapter.heading}
           </span>
 
-          <SyncStatusBadge status={twin.connectionStatus} />
+          <SyncStatusBadge status={twin.connectionStatus} roomName={name} revision={runtime.revision} />
         </div>
 
         <div className="viewer-topbar-group">
@@ -489,9 +472,9 @@ export function ViewerPage({ room, search, onNavigate }: ViewerPageProps) {
             <div>
               <strong>
                 {twin.phase === "invalid_mapping"
-                  ? "MAPPING CATALOG R5 KHÔNG HỢP LỆ"
+                   ? `MAPPING CATALOG ${runtime.revision} KHÔNG HỢP LỆ`
                   : twin.phase === "unseeded"
-                    ? "CATALOG P507 CHƯA SEED"
+                    ? `CATALOG ${name} CHƯA SEED`
                     : `Trạng thái đồng bộ Digital Twin: ${twin.connectionStatus.toUpperCase()}`}
               </strong>
               {twin.replica ? (
@@ -516,12 +499,12 @@ export function ViewerPage({ room, search, onNavigate }: ViewerPageProps) {
         {showLeftPane && (
           <aside
             className="viewer-sidebar-left"
-            aria-label="Danh mục đối tượng P507"
+            aria-label={`Danh mục đối tượng ${name}`}
             data-mobile-hidden={mobilePane !== "list"}
           >
             <div style={{ padding: "12px 14px", borderBottom: "1px solid var(--border-hairline)", display: "flex", flexDirection: "column", gap: "8px" }}>
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-                <strong style={{ fontSize: "0.9rem" }}>Đối tượng P507 ({filteredEntries.length})</strong>
+                <strong style={{ fontSize: "0.9rem" }}>Đối tượng {name} ({filteredEntries.length})</strong>
                 <span className="mono" style={{ fontSize: "0.72rem", color: "var(--ink-muted)" }}>
                   {runtime.revision} · {allEntries.length} ID
                 </span>
@@ -596,7 +579,7 @@ export function ViewerPage({ room, search, onNavigate }: ViewerPageProps) {
                   </button>
                 </div>
               ) : (
-                <div className="object-picker-list" role="group" aria-label="Danh sách đối tượng phòng P507">
+                <div className="object-picker-list" role="group" aria-label={`Danh sách đối tượng phòng ${name}`}>
                   {filteredEntries.map((entry) => {
                     const states = twin.statesByLogicalId.get(entry.logicalId) ?? [];
                     const eq = states.find((s) => s.state_type === "equipment_status");
@@ -647,7 +630,7 @@ export function ViewerPage({ room, search, onNavigate }: ViewerPageProps) {
         <section
           className="viewer-stage"
           ref={stageRef}
-          aria-label="Không gian 3D P507"
+          aria-label={`Không gian 3D ${name}`}
           data-scene-rendered={renderCalls > 0 ? "true" : "false"}
           data-render-calls={renderCalls}
         >
@@ -656,19 +639,19 @@ export function ViewerPage({ room, search, onNavigate }: ViewerPageProps) {
               <div
                 className="stage-pill"
                 data-testid="asset-status"
-                data-result="E0_SCENE_PASS"
+                data-result={adapter.geometryHeading === "E0" ? "E0_SCENE_PASS" : "ROOM_SCENE_PASS"}
                 data-sha={runtime.asset.hash}
               >
                 <Compass size={14} aria-hidden="true" />
                 <span>
-                  P507 · {runtime.revision} · {runtime.dimensionsLabel} m
+                  {name} · {runtime.revision} · {runtime.dimensionsLabel} m
                 </span>
               </div>
             ) : (
               <div className="stage-pill">
                 <Compass size={14} aria-hidden="true" />
                 <span>
-                  P507 · {runtime.revision} · {runtime.dimensionsLabel} m
+                  {name} · {runtime.revision} · {runtime.dimensionsLabel} m
                 </span>
               </div>
             )}
@@ -763,8 +746,8 @@ export function ViewerPage({ room, search, onNavigate }: ViewerPageProps) {
                 </div>
               </div>
             </div>
-          ) : runtime.asset && runtime.ids && runtime.xr.store ? (
-            <P507Canvas
+          ) : runtime.asset && runtime.canvasAvailable ? (
+            <Canvas
               runtime={runtime}
               selectedId={selectedId}
               onSelect={(id) => selectLogicalId(id, true)}
@@ -824,7 +807,7 @@ export function ViewerPage({ room, search, onNavigate }: ViewerPageProps) {
                   <span>{isFullscreen ? "Thoát rộng" : "Toàn màn hình"}</span>
                 </button>
 
-                {xrModes.map((mode, idx) => {
+                {adapter.xrAvailable && xrModes.map((mode, idx) => {
                   const support = runtime.xr.support[idx];
                   const isVr = mode === "immersive-vr";
                   return (
@@ -836,7 +819,7 @@ export function ViewerPage({ room, search, onNavigate }: ViewerPageProps) {
                       data-support={support}
                       disabled={
                         xrDisabled ||
-                        Boolean(runtime.chairRoom?.seat || runtime.chairRoom?.moving) ||
+                        adapter.immersiveBlocked?.(runtime) === true ||
                         support !== "supported"
                       }
                       title={XR_SUPPORT_LABELS[support]}
@@ -856,7 +839,7 @@ export function ViewerPage({ room, search, onNavigate }: ViewerPageProps) {
               </button>
             )}
 
-            <button
+            {adapter.xrAvailable && <button
               type="button"
               className="hud-btn"
               aria-label="Xem trạng thái WebXR AR và VR"
@@ -864,7 +847,7 @@ export function ViewerPage({ room, search, onNavigate }: ViewerPageProps) {
               onClick={() => setXrInfoOpen((prev) => !prev)}
             >
               <Info size={14} aria-hidden="true" />
-            </button>
+            </button>}
           </div>
 
           {xrInfoOpen && (
@@ -999,9 +982,9 @@ export function ViewerPage({ room, search, onNavigate }: ViewerPageProps) {
                   data-testid="digital-twin-panel"
                   style={{ display: "flex", flexDirection: "column", gap: "14px" }}
                 >
-                  <section className="panel-subtle" style={{ padding: "12px" }} aria-label="Lịch phòng P507">
+                  <section className="panel-subtle" style={{ padding: "12px" }} aria-label={`Lịch phòng ${name}`}>
                     <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "8px", marginBottom: "4px", flexWrap: "wrap" }}>
-                      <strong style={{ fontSize: "0.84rem" }}>Lịch phòng P507</strong>
+                      <strong style={{ fontSize: "0.84rem" }}>Lịch phòng {name}</strong>
                       <RoomScheduleBadge status={scheduleVal?.status} />
                     </div>
                     <p style={{ fontSize: "0.84rem", color: "var(--ink-primary)" }} data-testid="viewer-room-activity">
@@ -1011,8 +994,8 @@ export function ViewerPage({ room, search, onNavigate }: ViewerPageProps) {
                           : twin.phase === "invalid_mapping"
                             ? twin.errorMessage
                             : twin.phase === "unseeded"
-                              ? "Backend đang chạy nhưng chưa seed dữ liệu P507."
-                              : "Chưa kết nối Catalog/State API (chế độ xem 3D R5 cục bộ).")}
+                              ? `Backend đang chạy nhưng chưa seed dữ liệu ${name}.`
+                              : `Chưa kết nối Catalog/State API (chế độ xem 3D ${runtime.revision} cục bộ).`)}
                     </p>
                     {twin.roomSchedule && (
                       <div style={{ fontSize: "0.74rem", color: "var(--ink-muted)", marginTop: "6px" }}>
@@ -1048,9 +1031,11 @@ export function ViewerPage({ room, search, onNavigate }: ViewerPageProps) {
                         Chọn một đối tượng trên cảnh 3D (nhấp chuột hoặc nhấn Enter tại tâm ngắm)
                         hoặc chọn từ danh sách để xem thông tin Digital Twin.
                       </p>
-                      <p style={{ marginTop: "8px", fontSize: "0.78rem", color: "var(--ink-muted)" }}>
-                        Hồ sơ chưa bố trí trong R5: {P507_UNPLACED_IDS.join(", ")} (UNPLACED).
-                      </p>
+                      {adapter.unplaced.size > 0 && (
+                        <p style={{ marginTop: "8px", fontSize: "0.78rem", color: "var(--ink-muted)" }}>
+                          Hồ sơ chưa bố trí trong {runtime.revision}: {[...adapter.unplaced].join(", ")} (UNPLACED).
+                        </p>
+                      )}
                     </div>
                   ) : (
                     <div style={{ display: "flex", flexDirection: "column", gap: "12px" }}>
@@ -1064,7 +1049,7 @@ export function ViewerPage({ room, search, onNavigate }: ViewerPageProps) {
                             {MAPPING_BADGE_INFO[selectedEntry.mapping.status].label}
                           </span>
                           <span className="badge badge-info">
-                            R5 Compact · Synthetic
+                            {adapter.assetLabel} · Synthetic
                           </span>
                           {wsStale && <span className="badge badge-warn">STALE</span>}
                         </div>
@@ -1091,7 +1076,7 @@ export function ViewerPage({ room, search, onNavigate }: ViewerPageProps) {
                               </>
                             ) : selectedEntry.mapping.status === "unseeded" ? (
                               <>
-                                <strong>Catalog P507 chưa seed:</strong> {twin.errorMessage}
+                                <strong>Catalog {name} chưa seed:</strong> {twin.errorMessage}
                               </>
                             ) : selectedEntry.mapping.status === "pending_verification" ? (
                               <>
@@ -1106,44 +1091,9 @@ export function ViewerPage({ room, search, onNavigate }: ViewerPageProps) {
                         </div>
                       )}
 
-                      {runtime.chairRoom && chairState && (
-                        <div
-                          className="panel-subtle"
-                          style={{ padding: "12px", display: "flex", flexDirection: "column", gap: "8px" }}
-                          data-testid="chair-actions"
-                          data-state={chairState}
-                          data-moving={runtime.chairRoom.moving === selectedEntry.logicalId}
-                        >
-                          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-                            <strong style={{ fontSize: "0.84rem" }}>Tương tác ghế R5</strong>
-                            <span className="badge badge-neutral">
-                              {runtime.chairRoom.moving === selectedEntry.logicalId
-                                ? "Đang di chuyển"
-                                : { stored: "Đã cất", "pulled-out": "Đã kéo ra", occupied: "Đang ngồi" }[chairState]}
-                            </span>
-                          </div>
-                          <div style={{ display: "flex", gap: "6px", flexWrap: "wrap" }}>
-                            {runtime.chairRoom.actions(selectedEntry.logicalId, "web").map((action) => (
-                              <button
-                                key={action}
-                                type="button"
-                                className="btn btn-secondary btn-sm"
-                                disabled={xrDisabled || Boolean(runtime.chairRoom?.moving)}
-                                onClick={() => {
-                                  const res = runtime.chairCommandRef.current?.(selectedEntry.logicalId, action);
-                                  setChairMessage(res ?? "");
-                                }}
-                              >
-                                {chairActionLabels[action]}
-                              </button>
-                            ))}
-                          </div>
-                          {chairMessage && (
-                            <p role="status" style={{ fontSize: "0.8rem", color: "var(--status-warn-fg)" }}>
-                              {chairMessage}
-                            </p>
-                          )}
-                        </div>
+                      {adapter.ObjectActions && (
+                        <adapter.ObjectActions key={selectedEntry.logicalId} runtime={runtime}
+                          id={selectedEntry.logicalId} disabled={xrDisabled} />
                       )}
 
                       <div className="panel-subtle" style={{ padding: "10px 12px" }} data-testid="inspector-equipment-status">
@@ -1207,7 +1157,7 @@ export function ViewerPage({ room, search, onNavigate }: ViewerPageProps) {
                           <div className="kv-item">
                             <dt>Mã phòng &amp; phiên bản mapping</dt>
                             <dd className="mono" style={{ fontSize: "0.76rem" }}>
-                              {P507_ROOM_CODE} · {P507_PACKAGE_REVISION}
+                              {room.catalogCode} · {room.packageRevision}
                             </dd>
                           </div>
                           <div className="kv-item">
@@ -1217,12 +1167,12 @@ export function ViewerPage({ room, search, onNavigate }: ViewerPageProps) {
                             </dd>
                           </div>
                           <div className="kv-item">
-                            <dt>Phiên bản hình học &amp; E0</dt>
+                            <dt>Phiên bản hình học{adapter.geometryHeading ? ` & ${adapter.geometryHeading}` : ""}</dt>
                             <dd>
-                              {runtime.revision} Compact (150 ID bố trí)
+                              {adapter.geometryLabel}
                               {runtime.asset && (
                                 <span className="mono" style={{ display: "block", fontSize: "0.72rem", color: "var(--ink-muted)" }}>
-                                  E0 PASS ({runtime.asset.geometry.placedIDs} IDs) · SHA {runtime.asset.hash.slice(0, 12)}…
+                                  {adapter.geometryEvidence} ({runtime.asset.geometry.placedIDs} IDs) · SHA {runtime.asset.hash.slice(0, 12)}…
                                 </span>
                               )}
                             </dd>
@@ -1254,7 +1204,7 @@ export function ViewerPage({ room, search, onNavigate }: ViewerPageProps) {
 
               {rightTab === "session" && (productVisitor.enabled ? (
                 <ProductVisitPanel visitor={productVisitor} />
-              ) : (
+              ) : adapter.legacyVisitor ? (
                 <VisitorSessionPanel
                   capabilities={visitorCaps}
                   viewedObjects={viewedObjects}
@@ -1264,7 +1214,7 @@ export function ViewerPage({ room, search, onNavigate }: ViewerPageProps) {
                   legacyMessage={visitor.message}
                   onRetryLegacy={() => visitor.actions?.retry()}
                 />
-              ))}
+              ) : <p role="status">Ghi phiên tham quan chưa khả dụng cho phòng này.</p>)}
 
               {(productVisitor.submissions.questions || productVisitor.submissions.feedback) ? (
                 <div hidden={rightTab !== "qa"}>
@@ -1275,13 +1225,13 @@ export function ViewerPage({ room, search, onNavigate }: ViewerPageProps) {
                     object={selectedEntry?.catalogUuid ? { id: selectedEntry.catalogUuid, label: selectedEntry.label } : null}
                   />
                 </div>
-              ) : rightTab === "qa" && (
+              ) : rightTab === "qa" && (adapter.legacyVisitor ? (
                 <VisitorFeedbackPanel
                   capabilities={visitorCaps}
                   selectedLogicalId={selectedEntry?.logicalId ?? null}
                   selectedLabel={selectedEntry?.label ?? null}
                 />
-              )}
+              ) : <p role="status">Hỏi đáp và phản hồi chưa khả dụng cho phòng này.</p>)}
             </div>
           </aside>
       </div>
@@ -1302,7 +1252,7 @@ export function ViewerPage({ room, search, onNavigate }: ViewerPageProps) {
             aria-labelledby="help-modal-title"
           >
             <div className="modal-header">
-              <h2 id="help-modal-title">Hướng dẫn thao tác P507 Web3D &amp; WebXR</h2>
+              <h2 id="help-modal-title">Hướng dẫn thao tác {name} Web3D{adapter.xrAvailable ? " & WebXR" : ""}</h2>
               <button
                 type="button"
                 className="btn btn-ghost btn-icon"
@@ -1316,8 +1266,8 @@ export function ViewerPage({ room, search, onNavigate }: ViewerPageProps) {
               <li><strong>Nhìn quanh:</strong> Giữ chuột trái (hoặc chạm) kéo trên khung 3D; dùng phím ← → khi canvas đang được chọn.</li>
               <li><strong>Di chuyển:</strong> Nhấp vào khung 3D rồi dùng phím WASD, hoặc dùng các nút Tiến / Lùi / Xoay ở thanh công cụ phía dưới.</li>
               <li><strong>Chọn đối tượng:</strong> Nhấp trực tiếp vào vật thể 3D, nhấn <code>Enter</code> tại tâm ngắm hoặc chọn từ danh mục bên trái.</li>
-              <li><strong>Tương tác ghế (R5):</strong> Chọn ghế <code>P507-CHAIR-*</code> để kéo ghế, ngồi thử hoặc cất ghế (34 ghế bố trí).</li>
-              <li><strong>WebXR VR/AR:</strong> Nút <em>Vào VR</em> / <em>Vào AR</em> chỉ bật khi trình duyệt và thiết bị báo hỗ trợ ngữ cảnh an toàn.</li>
+              {adapter.interactionHelp}
+              {adapter.xrAvailable && <li><strong>WebXR VR/AR:</strong> Nút <em>Vào VR</em> / <em>Vào AR</em> chỉ bật khi trình duyệt và thiết bị báo hỗ trợ ngữ cảnh an toàn.</li>}
             </ul>
             <div className="modal-actions">
               <button type="button" className="btn btn-primary" onClick={() => setHelpOpen(false)}>

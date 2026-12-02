@@ -93,12 +93,16 @@ export type LiveConnectionState =
   | "invalid-mapping"
   | "offline-only";
 
-export function SyncStatusBadge({ status }: { status: LiveConnectionState }) {
+export function SyncStatusBadge({ status, roomName, revision }: {
+  status: LiveConnectionState;
+  roomName: string;
+  revision: string;
+}) {
   if (status === "connected") {
     return (
       <span className="badge badge-ok" data-testid="sync-badge" data-status="connected">
         <Wifi size={13} aria-hidden="true" />
-        Realtime WS · Đã kết nối (synthetic R5)
+        Realtime WS · Đã kết nối (synthetic {revision})
       </span>
     );
   }
@@ -122,7 +126,7 @@ export function SyncStatusBadge({ status }: { status: LiveConnectionState }) {
     return (
       <span className="badge badge-neutral" data-testid="sync-badge" data-status="unseeded">
         <Info size={13} aria-hidden="true" />
-        Chưa seed Catalog P507
+        Chưa seed Catalog {roomName}
       </span>
     );
   }
@@ -130,7 +134,7 @@ export function SyncStatusBadge({ status }: { status: LiveConnectionState }) {
     return (
       <span className="badge badge-danger" data-testid="sync-badge" data-status="invalid-mapping">
         <AlertTriangle size={13} aria-hidden="true" />
-        Mapping Catalog R5 không hợp lệ
+        Mapping Catalog {revision} không hợp lệ
       </span>
     );
   }

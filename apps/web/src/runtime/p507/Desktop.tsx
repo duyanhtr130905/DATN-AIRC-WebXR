@@ -23,10 +23,11 @@ const directions: Partial<Record<DeskAction, Point>> = {
     forward: [1, 0], back: [-1, 0], left: [0, -1], right: [0, 1],
 };
 
-export function Desktop({ room, ids, nav, chairRoom, enabled, pick, blocked, controls, chairCommand }: {
+export function Desktop({ room, ids, nav, chairRoom, enabled, pick, blocked, controls, chairCommand, start = SPAWN, heading = -Math.PI / 2, sceneLabel = "Cảnh P507 tương tác" }: {
     room: Object3D; ids: Set<string>; nav: Pick<Navigation, "blocked" | "move">; chairRoom?: ChairRoom; enabled: boolean;
     pick(id: string | null): void; blocked(id: string | null): void;
     controls: RefObject<((action: DeskAction) => void) | null>;
+    start?: Point; heading?: number; sceneLabel?: string;
     chairCommand: RefObject<((id: string, action: Action) => string | null) | null>;
 }) {
     const { gl, get } = useThree();
@@ -37,10 +38,10 @@ export function Desktop({ room, ids, nav, chairRoom, enabled, pick, blocked, con
         const camera = get().camera;
         const input = new InputState();
         const ray = new Raycaster();
-        const spawn = chairRoom?.spawn ?? SPAWN;
+        const spawn = chairRoom?.spawn ?? start;
         let position: Point = [...spawn];
         let eye = PLAYER.eye;
-        let yaw = -Math.PI / 2;
+        let yaw = heading;
         let pitch = 0;
         let drag: { id: number; x: number; y: number; moved: boolean } | null = null;
         const sync = () => {
@@ -79,7 +80,7 @@ export function Desktop({ room, ids, nav, chairRoom, enabled, pick, blocked, con
                 chairRoom?.reset();
                 position = [...spawn];
                 eye = PLAYER.eye;
-                yaw = -Math.PI / 2;
+                yaw = heading;
                 pitch = 0;
                 pick(null);
                 blocked(null);
@@ -113,7 +114,7 @@ export function Desktop({ room, ids, nav, chairRoom, enabled, pick, blocked, con
             if (chairRoom && !chairRoom.seat && eye !== PLAYER.eye) {
                 position = [...spawn];
                 eye = PLAYER.eye;
-                yaw = -Math.PI / 2;
+                yaw = heading;
                 pitch = 0;
                 sync();
             }
@@ -203,7 +204,7 @@ export function Desktop({ room, ids, nav, chairRoom, enabled, pick, blocked, con
             listeners.signal.addEventListener("abort", () => { delete window.__P507_R5_TEST__; });
         }
         canvas.tabIndex = 0;
-        canvas.setAttribute("aria-label", "Cảnh P507 tương tác");
+        canvas.setAttribute("aria-label", sceneLabel);
         canvas.addEventListener("pointerdown", pointerDown, options);
         canvas.addEventListener("pointermove", pointerMove, options);
         canvas.addEventListener("pointerup", pointerUp, options);
@@ -226,7 +227,7 @@ export function Desktop({ room, ids, nav, chairRoom, enabled, pick, blocked, con
             chairCommand.current = null;
             step.current = null;
         };
-    }, [enabled, gl, get, room, ids, nav, chairRoom, pick, blocked, controls, chairCommand]);
+    }, [start, heading, sceneLabel, enabled, gl, get, room, ids, nav, chairRoom, pick, blocked, controls, chairCommand]);
     useFrame((_, dt) => step.current?.(dt));
     return null;
 }

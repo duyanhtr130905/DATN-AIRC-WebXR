@@ -172,8 +172,10 @@ export function resolveLogicalMapping(
   logicalId: string,
   reconciled: ReconciledCatalog | null,
   phase: DigitalTwinCatalogPhase = reconciled ? "ready" : "offline",
+  revision = P507_PACKAGE_REVISION,
+  unplaced: ReadonlySet<string> = P507_UNPLACED_SET,
 ): MappingResolution {
-  if (P507_UNPLACED_SET.has(logicalId)) {
+  if (unplaced.has(logicalId)) {
     return {
       logicalId,
       status: "unplaced",
@@ -188,7 +190,7 @@ export function resolveLogicalMapping(
     return {
       logicalId,
       status: "unmapped",
-      revision: P507_PACKAGE_REVISION,
+      revision,
       catalogUuid: null,
     };
   }
@@ -206,7 +208,7 @@ export function resolveLogicalMapping(
   return {
     logicalId,
     status,
-    revision: P507_PACKAGE_REVISION,
+    revision,
     catalogUuid: null,
   };
 }

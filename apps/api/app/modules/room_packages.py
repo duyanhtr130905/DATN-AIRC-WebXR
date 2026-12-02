@@ -11,6 +11,7 @@ from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, Request, Response
 from fastapi import Path as PathParam
+from fastapi.responses import FileResponse, JSONResponse
 from pydantic import BaseModel
 from sqlalchemy import Connection, func, select, text
 from sqlalchemy.orm import Session
@@ -32,6 +33,9 @@ router = APIRouter(
     responses={status: {"model": ErrorEnvelope} for status in (403, 404, 422, 500, 503)},
 )
 PRODUCT_PROFILE = "local-synthetic"
+PACKAGE_BUNDLES = Path(__file__).resolve().parents[4] / ".local" / "room-packages"
+RoomSlug = Annotated[str, PathParam(pattern=r"^[a-z0-9][a-z0-9-]{0,63}$")]
+BundlePart = Annotated[str, PathParam(pattern=r"^[A-Za-z0-9][A-Za-z0-9_.-]{0,95}$")]
 
 
 def is_disposable(db: Session) -> bool:
@@ -249,7 +253,7 @@ def local_read(request: Request, response: Response):
 @router.get("/{slug}", dependencies=[Depends(local_read)])
 def resolve_context(
     request: Request,
-    slug: Annotated[str, PathParam(pattern=r"^[a-z0-9][a-z0-9-]{0,63}$")],
+    slug: RoomSlug,
     db: Annotated[Session, Depends(get_session, scope="function")],
 ) -> RoomContext:
     if not is_disposable(db):
@@ -263,3 +267,61 @@ def resolve_context(
         context.questions_enabled = config.product_questions_enabled
         context.feedback_enabled = config.product_feedback_enabled
     return context
+
+
+@router.get("/{slug}/bundle/{revision}/{filename}", dependencies=[Depends(local_read)])
+def read_bundle(
+    slug: RoomSlug,
+    revision: BundlePart,
+    filename: BundlePart,
+    db: Annotated[Session, Depends(get_session, scope="function")],
+):
+    if not is_disposable(db):
+        raise HTTPException(503, "DATABASE_UNAVAILABLE")
+    digest = db.scalar(
+        select(RoomPackageRevision.descriptor_digest)
+        .join(Room)
+        .where(
+            RoomPackageRevision.route_slug == slug,
+            RoomPackageRevision.revision == revision,
+            RoomPackageRevision.profile == PRODUCT_PROFILE,
+            RoomPackageRevision.active.is_(True),
+            Room.source_kind == "synthetic",
+        )
+    )
+    missing = HTTPException(404, "ROOM_PACKAGE_UNAVAILABLE")
+    if digest is None:
+        raise missing
+    registry = import_module("tools.room_packages.registry")
+    base = PACKAGE_BUNDLES.resolve()
+    directory = base / slug / revision
+    descriptor = directory / "room-package.json"
+    try:
+        if (directory.resolve() != directory or descriptor.resolve() != descriptor
+                or descriptor.stat().st_size > 256_000):
+            raise missing
+        package = registry.read(descriptor)
+        if registry.descriptor_digest(package) != digest:
+            raise missing
+        if filename == descriptor.name:
+            return JSONResponse(
+                package,
+                headers={"Cache-Control": "no-store"},
+            )
+        entry = next(
+            (package[key] for key in ("manifest", "model") if package[key]["file"] == filename),
+            None,
+        )
+        if entry is None:
+            raise missing
+        asset = directory / filename
+        if asset.resolve() != asset:
+            raise missing
+        if registry.asset(directory, entry) != asset:
+            raise missing
+    except (OSError, RuntimeError, ValueError, KeyError, TypeError) as error:
+        raise missing from error
+    return FileResponse(
+        asset, media_type="application/octet-stream",
+        headers={"Cache-Control": "no-store", "X-Content-Type-Options": "nosniff"},
+    )

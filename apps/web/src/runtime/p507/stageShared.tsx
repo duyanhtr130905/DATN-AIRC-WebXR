@@ -53,26 +53,7 @@ declare global {
   }
 }
 
-export const XR_SUPPORT_LABELS = {
-  checking: "Đang kiểm tra",
-  supported: "Có hỗ trợ",
-  unsupported: "Thiết bị không hỗ trợ",
-  denied: "Bị chặn bởi quyền hoặc chính sách",
-  unavailable: "Không kiểm tra được runtime",
-  insecure: "Cần ngữ cảnh bảo mật (HTTPS / loopback)",
-} as const;
-
-export const XR_STATUS_LABELS = {
-  idle: "Bạn đang ở chế độ Web 3D.",
-  requesting: "Đang yêu cầu phiên XR…",
-  active: "Phiên XR đang hoạt động.",
-  ended: "Đã thoát XR và trở về Web 3D.",
-  denied: "Quyền XR bị từ chối. Bạn vẫn có thể dùng Web 3D.",
-  unsupported: "Runtime không hỗ trợ chế độ này. Bạn vẫn có thể dùng Web 3D.",
-  aborted: "Phiên XR bị hủy. Bạn có thể thử lại hoặc dùng Web 3D.",
-  failed: "Lỗi runtime XR. Bạn có thể thử lại hoặc dùng Web 3D.",
-  "context-lost": "Mất ngữ cảnh WebGL. Bạn vẫn có thể dùng danh sách đối tượng.",
-} as const;
+export { XR_STATUS_LABELS, XR_SUPPORT_LABELS } from "./session.ts";
 
 export function classifyAssetError(error: unknown): string {
   const text = error instanceof Error ? error.message : "";

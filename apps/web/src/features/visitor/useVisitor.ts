@@ -23,7 +23,7 @@ async function request(path: string, signal: AbortSignal, method = "GET", body?:
 const eligible = () => import.meta.env.DEV && ["127.0.0.1", "localhost", "[::1]"].includes(location.hostname);
 const sessionPath = (session: LocalSession) => "/sessions/" + session.view.id;
 
-export function useVisitor() {
+export function useVisitor(enabled = true) {
     const [session, setSession] = useState<LocalSession | null>(null);
     const [pending, setPending] = useState<PendingStart | null>(null);
     const [available, setAvailable] = useState(false);
@@ -37,7 +37,7 @@ export function useVisitor() {
     } | null>(null);
 
     useEffect(() => {
-        if (!eligible()) return;
+        if (!enabled || !eligible()) return;
         const controller = new AbortController();
         const { signal } = controller;
         let timer: ReturnType<typeof setTimeout> | undefined;
@@ -289,7 +289,7 @@ export function useVisitor() {
             window.removeEventListener("storage", changed);
             window.removeEventListener("online", recover);
         };
-    }, []);
+    }, [enabled]);
 
     return { session, pending, available, suspended, message, actions };
 }

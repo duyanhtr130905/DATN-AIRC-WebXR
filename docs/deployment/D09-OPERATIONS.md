@@ -88,6 +88,21 @@ Kiểm `http://127.0.0.1:8000/api/ready` và `http://127.0.0.1:5173/api/ready`. 
 
 Khi đã bật Room Context, kiểm `/api/v1/room-contexts/p507` qua proxy. HTTP 404 nghĩa là route chưa được bật hoặc phòng chưa có revision active. Với route đã bật, response `ROOM_PACKAGE_UNAVAILABLE` phân biệt trường hợp revision thiếu. HTTP 503 cho lỗi kết nối, database identity hoặc schema. Kết quả `mapping: unavailable` báo Catalog không còn khớp mapping đã đăng ký.
 
+### Thêm Room Package synthetic
+
+1. Chuẩn bị `room-package.json`, manifest và GLB self-contained có tag logical ID. Giữ room UUID và object UUID qua các revision. Kiểm quyền nguồn và chạy registry như trong [Room Package v1](../m6/README.md).
+2. Đặt bundle đã duyệt vào `.local/room-packages/<slug>/<revision>/` với routing profile `local-synthetic`. Chọn rõ DB PostgreSQL loopback disposable đã migrate qua `DATABASE_URL`. Kích hoạt bằng `python -m app.modules.room_package_cli --confirm-database <tên-DB> --slug <slug> --authorize-synthetic <revision>` từ `apps/api` bằng Python của API. Nếu cần tạo Catalog từ fixture đã duyệt, thêm `--seed-catalog` để chỉ chèn các hàng synthetic còn thiếu. P507 tiếp tục dùng CLI và R5 ghim riêng.
+3. Truy cập `/visit/<slug>` trên cùng origin với website. Viewer lấy revision đang active, xác minh hai tệp từ Room Package và dùng các API sản phẩm hiện có. Room Package chung hỗ trợ Web 3D. WebXR và tương tác ghế hiện do adapter P507 cung cấp.
+
+Chạy demo hai phòng trên Windows với cụm PostgreSQL riêng. Dùng bundle TESTROOM đã assemble theo [mẫu kỹ thuật](../m6/README.md) và đặt biến môi trường `AIRC_ROOM_TEST_BUNDLE` trỏ vào thư mục đó. Từ gốc repository chạy:
+
+```powershell
+npm.cmd --prefix apps/web run build:p507-local
+node apps/web/tests/product-ui-real-e2e.mjs --preview --product-visitor --product-submissions --product-reports --room-viewer
+```
+
+Ca Chrome mở P507, bắt đầu ghi phiên, chuyển nội bộ sang `/visit/testroom`, chọn thiết bị rồi trở lại `/visit/p507` và kết thúc. TESTROOM chỉ được kích hoạt trong DB kiểm thử, nằm ngoài danh sách Spaces và KPI. Launcher mặc định tiếp tục mở P507.
+
 ### Build sản phẩm dành cho máy demo
 
 Chuẩn bị gói R5 theo các bước kiểm hash ở trên. Khi khởi động lại FastAPI cho bản build, đặt `ADMIN_ORIGIN` và `CORS_ORIGINS` thành `http://127.0.0.1:4173`. Giữ xác thực Admin và cấu hình quyền của database demo. Chạy từ `D:\Code\DATN`.

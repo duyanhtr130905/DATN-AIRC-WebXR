@@ -22,10 +22,11 @@ export function validateManifest(m:Manifest) {
   return m;
 }
 export type Collider={id:string;polygon:Point[];bottom:number;top:number};
-export function colliders(m:Manifest):Collider[] {
+export type NavigationManifest = Pick<Manifest, "collision_proxies" | "floor"> & Partial<Pick<Manifest, "occupied_use">>;
+export function colliders(m:NavigationManifest):Collider[] {
   return m.collision_proxies.flatMap(p=>{
     const original:Collider={id:p.id,polygon:p.polygon.map(([x,y])=>[x,-y]),bottom:p.bottom_z,top:p.top_z};
-    if(p.kind!=='chair') return [original];
+    if(p.kind!=='chair' || !m.occupied_use) return [original];
     const a=p.orientation_deg*Math.PI/180,pull=m.occupied_use.chair_pullback_m;
     // Union of static and occupied envelopes conservatively covers pullback sweep.
     const shifted=original.polygon.map(([x,z])=>[x+pull*Math.sin(a),z+pull*Math.cos(a)] as Point);
@@ -56,7 +57,7 @@ export class Navigation {
   obstacles:Collider[];
   rect:number[];
   radius:number; height:number;
-  constructor(m:Manifest,radius=PLAYER.radius,height=PLAYER.height) {
+  constructor(m:NavigationManifest,radius=PLAYER.radius,height=PLAYER.height) {
     this.radius=radius;this.height=height;
     check(Number.isFinite(radius)&&radius>0&&Number.isFinite(height)&&height>0 && height<=3.5,'Invalid player dimensions');
     this.obstacles=colliders(m).filter(p=>p.bottom<height && p.top>0);
