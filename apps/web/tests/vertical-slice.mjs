@@ -23,8 +23,8 @@ async function update(room,target,version,status){
  const value=resolve(root,".local/m1-c-value.json");await writeFile(value,JSON.stringify({status}));
  const t0=now();const child=spawn(python,["-m","app.modules.state.cli","--confirm-database",database,"--room-id",room,"--target-kind","object","--target-id",target,"--state-type","equipment_status","--expected-version",String(version),"--value-file",value,"--diagnostics"],{cwd:resolve(root,"apps/api"),env:process.env,windowsHide:true,stdio:["ignore","pipe","pipe"]});children.push(child);
  let stdout="";let ack=null;child.stdout.on("data",data=>{stdout+=data;if(ack===null&&stdout.includes("\n"))ack=now();});child.stderr.resume();
- const finished=new Promise((res,rej)=>{child.on("error",rej);child.on("exit",code=>code===0?res():rej(new Error("Guarded CLI exited nonzero")));});
- let timer;try{await Promise.race([finished,new Promise((_,reject)=>{timer=setTimeout(()=>{child.kill();reject(new Error("CLI deadline"));},10000);})]);}finally{clearTimeout(timer);}
+ const finished=new Promise((res,rej)=>{child.on("error",rej);child.once("close",(code,signal)=>code===0?res():rej(new Error(`Guarded CLI version ${version} closed (code=${code}, signal=${signal})`)));});
+ let timer;try{await Promise.race([finished,new Promise((_,reject)=>{timer=setTimeout(()=>{child.kill();reject(new Error(`CLI deadline for version ${version}, elapsed=${Math.round(now()-t0)}ms, receipt=${ack!==null}`));},10000);})]);}finally{clearTimeout(timer);}
  return {t0,t1_ack:ack??now(),result:JSON.parse(stdout)};
 }
 async function calibrate(page){

@@ -1,16 +1,6 @@
 name: P507 G1 geometry and G2 source validation
 
 on:
-  pull_request:
-    paths:
-      - "experiments/p507-g1-g2/**"
-      - "apps/web/p507-g1-g2-preview.html"
-      - "apps/web/src/p507-preview.ts"
-      - ".github/workflows/p507-g1-g2.yml"
-      - ".gitignore"
-      - "docs/3d-production/P507-G1-G2*"
-      - "docs/evidence/p507*"
-      - "docs/PROJECT_STATUS.md"
   workflow_dispatch:
 
 permissions:

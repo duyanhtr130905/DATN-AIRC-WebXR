@@ -200,7 +200,7 @@ def test_migration_populated_0004_backup_restore_forward_only_and_guard():
 
         with database.engine.begin() as connection:
             config.attributes["connection"] = connection
-            command.upgrade(config, HEAD)
+            command.upgrade(config, "head")
             command.check(config)
             for name, original in snapshot.items():
                 actual = connection.execute(select(metadata.tables[name])).mappings()
@@ -261,7 +261,7 @@ def test_upgrade_retains_existing_0005_visits():
                     received_at=now,
                 )
             )
-            command.upgrade(config, HEAD)
+            command.upgrade(config, "head")
             command.check(config)
         with client_for(url) as client:
             client.cookies.set(COOKIE, proof, domain="127.0.0.1", path=PATH)
@@ -512,16 +512,40 @@ def test_migration_capacity_preserves_populated_0006_and_allows_legacy_close():
     ):
         config = Config(str(API_ROOT / "alembic.ini"))
         old = "0006_visitor_start_attempts"
-        tables = [VisitorSession.__table__, VisitorEvent.__table__, VisitorStartAttempt.__table__]
+        meta = MetaData()
+        at = datetime.now(UTC)
+        session_id = uuid4()
+        proof = secrets.token_urlsafe(32)
         with database.engine.begin() as connection:
             config.attributes["connection"] = connection
             command.upgrade(config, old)
+            names = ("visitor_sessions", "visitor_events", "visitor_start_attempts")
+            meta.reflect(connection, only=names)
+            tables = [meta.tables[name] for name in names]
+            sessions, events, attempts = tables
+            connection.execute(
+                sessions.insert().values(
+                    id=session_id, token_digest=digest(proof),
+                    token_expires_at=at + timedelta(hours=1),
+                    schema_version=1, source_kind="synthetic", scope="synthetic_local",
+                    consent_marker="synthetic_opt_in_v1", started_at=at, last_seen_at=at,
+                    event_count=500,
+                )
+            )
+            connection.execute(events.insert(), [
+                dict(
+                    id=uuid4(), session_id=session_id, ordinal=ordinal, schema_version=1,
+                    event_type="session_start" if ordinal == 1 else "room_enter",
+                    room_id=ROOM, object_id=None, occurred_at=at, received_at=at,
+                )
+                for ordinal in range(1, 501)
+            ])
+            connection.execute(attempts.insert().values(
+                id=uuid4(), expires_at=at + timedelta(hours=1), session_id=session_id,
+            ))
         with client_for(url) as client:
-            path = opt_in(client)
-            at = datetime.now(UTC)
-            interactions = [event(time=at) for _ in range(499)]
-            for offset in range(0, len(interactions), 16):
-                assert send(client, path, *interactions[offset:offset + 16]).status_code == 200
+            client.cookies.set(COOKIE, proof, domain="127.0.0.1", path=PATH)
+            path = f"{PATH}/sessions/{session_id}"
             end = event("session_end", time=at)
             with database.engine.connect() as connection:
                 backup = [
@@ -549,7 +573,7 @@ def test_migration_capacity_preserves_populated_0006_and_allows_legacy_close():
             for target in (database, restore):
                 with target.engine.begin() as connection:
                     config.attributes["connection"] = connection
-                    command.upgrade(config, HEAD)
+                    command.upgrade(config, "head")
                     command.check(config)
                     for table, rows in zip(tables, backup, strict=True):
                         actual = connection.execute(select(table)).mappings()
@@ -832,11 +856,31 @@ def test_oracle_reconciles_50_sessions_1000_ids_database_report_and_exports(
         comparison, dict(missing=0, extra=0, duplicates=0, conflicts=0)
     )
     assert replies == {"accepted": 1000, "duplicate": 1000, "conflict": 50}
-    assert (
-        {r["event_id"] for r in db_rows}
-        == {r["event_id"] for r in csv_rows}
-        == {r["event_id"] for r in exported["events"]}
-    )
+    def normalize(row):
+        return (
+            row["session_id"], row["event_id"], row["event_type"], row["room_id"],
+            row["object_id"] or None, int(row["ordinal"]),
+            datetime.fromisoformat(row["occurred_at"]),
+            datetime.fromisoformat(row["received_at"]),
+        )
+
+    starts = {row["session_id"]: row for row in db_rows if row["event_type"] == "session_start"}
+    session_order = sorted(starts, key=lambda key: (starts[key]["occurred_at"], key))
+    db_by_id = {row["event_id"]: row for row in db_rows}
+    oracle_by_session = {bindings[index]: inputs for index, inputs in oracle.items()}
+    ordered = []
+    for session_id in session_order:
+        start = starts[session_id]
+        assert start["ordinal"] == 1
+        assert start["object_id"] is None
+        assert start["room_id"] == oracle_by_session[session_id][0]["room_id"]
+        ordered.append(normalize(start))
+        for ordinal, item in enumerate(reversed(oracle_by_session[session_id]), start=2):
+            row = db_by_id[item["id"]]
+            assert row["ordinal"] == ordinal
+            ordered.append(normalize(row))
+    assert [normalize(row) for row in csv_rows] == ordered
+    assert [normalize(row) for row in exported["events"]] == ordered
     evidence = Path(os.environ.get("M4_ORACLE_OUT", ROOT / ".local/m4-visitor-evidence"))
     evidence.mkdir(parents=True, exist_ok=True)
     summary = {

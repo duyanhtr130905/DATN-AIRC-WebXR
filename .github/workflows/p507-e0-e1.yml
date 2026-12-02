@@ -1,8 +1,5 @@
 name: P507 E0 E1 isolated experiment
 on:
-  pull_request:
-  push:
-    branches: [main]
   workflow_dispatch:
 permissions:
   contents: read

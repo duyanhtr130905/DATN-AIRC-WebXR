@@ -14,7 +14,7 @@ try{
   const page=await browser.newPage({viewport:{width:1280,height:720}});await page.route('**/src/p507-webxr-e1.ts',r=>r.fulfill({contentType:'application/javascript',body:'// E0-only audit: E1 entry intentionally not executed.'}));await page.goto('http://127.0.0.1:5185/p507-webxr-e1.html');
   const report=await page.evaluate(async()=>{
     const {GLTFLoader}=await import('/node_modules/three/examples/jsm/loaders/GLTFLoader.js'),{Vector3,Raycaster,PerspectiveCamera,Vector2}=await import('/node_modules/three/build/three.module.js');
-    const {validateScene,reference}=await import('/src/p507-e1/scene-contract.ts'),{logicalId}=await import('/src/p507-e1/core.ts');
+    const {validateScene,reference}=await import('/src/diagnostics/r4/scene-contract.ts'),{logicalId}=await import('/src/runtime/p507/navigation.ts');
     const m=await(await fetch('/p507-e1-assets/asset-manifest.json')).json(),bytes=await(await fetch('/p507-e1-assets/P507_G1_G2_PROVISIONAL.glb')).arrayBuffer(),g=await new GLTFLoader().parseAsync(bytes,'/p507-e1-assets/');g.scene.updateMatrixWorld(true);
     const known=new Set(m.instances.filter(i=>i.status!=='UNPLACED').map(i=>i.id)),violations=[],meshIds=new Set();let meshCount=0,childMappings=0;
     g.scene.traverse(node=>{if(!node.isMesh)return;meshCount++;const id=logicalId(node,known);if(id){meshIds.add(id);if(!node.userData.survey_instance_id)childMappings++;}const proxy=m.collision_proxies.find(p=>p.id===id);if(!proxy)return;const pos=node.geometry.attributes.position;let maxOut=0;

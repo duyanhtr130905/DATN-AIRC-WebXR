@@ -1,15 +1,15 @@
 # 11 — So sánh renderer PoC M0-B1
 
-> Lịch sử M0-A/M0-B1 được giữ nguyên bên dưới. Cập nhật 14/11/2026: chủ dự án đã duyệt stack/kiến trúc/UI trong M0-B2; xem [ADR-0001 ACCEPTED](decisions/0001-technology-options.md) và [kiến trúc chính thức](12-official-system-architecture.md). Các phát biểu “chưa chọn/PROPOSED” về framework bên dưới mô tả thời điểm nghiên cứu, không phải trạng thái hiện tại. Schema chi tiết/auth/hosting/retention/quyền dữ liệu/KPI cuối/VR acceptance vẫn chưa duyệt.
+> Lịch sử M0-A/M0-B1 được giữ nguyên bên dưới. Cập nhật 14/11/2026: chủ dự án đã duyệt stack/kiến trúc/UI trong M0-B2; xem [ADR-0001 ACCEPTED](decisions/0001-technology-options.md) và [kiến trúc chính thức](https://github.com/duyanhtr130905/DATN-AIRC-WebXR/blob/11d83a71fa2fca5e1bbd2ca252fb0d45bec879ec/docs/12-official-system-architecture.md). Các phát biểu “chưa chọn/PROPOSED” về framework bên dưới mô tả thời điểm nghiên cứu, không phải trạng thái hiện tại. Schema chi tiết/auth/hosting/retention/quyền dữ liệu/KPI cuối/VR acceptance vẫn chưa duyệt.
 
 
 Ngày 14/11/2026. **PROPOSED — chưa chọn framework hoặc UI chính thức.** M0-A/PR #6 đã merge vào main `1a736d558f6b721921cd5f38de069d63a733721e`; task M0-B1 cho phép thực nghiệm A/B, không phải bắt đầu M1.
 
 ## Dataset và phương pháp công bằng
 
-Cả hai dùng duy nhất [shared fixture/domain](../experiments/shared-fixtures/domain.ts): 1 phòng generic 12×3×9 đơn vị thử nghiệm, 5 cube tương tác trên bệ, ba nhóm lịch phòng/tình trạng thiết bị/thông tin trưng bày. Stable room ID `demo-room-001`, object IDs `demo-object-001`…`005`; vị trí, metadata, status/value/timestamp và provenance synthetic cố định, không liên quan phòng 507 hoặc thiết bị AIRC. Banner DEMO luôn hiện, không dùng 5 object để tuyên bố đạt MT1 ≥20 hoặc ≥3 phòng.
+Cả hai dùng duy nhất [shared fixture/domain](https://github.com/duyanhtr130905/DATN-AIRC-WebXR/tree/11d83a71fa2fca5e1bbd2ca252fb0d45bec879ec/experiments/shared-fixtures/domain.ts): 1 phòng generic 12×3×9 đơn vị thử nghiệm, 5 cube tương tác trên bệ, ba nhóm lịch phòng/tình trạng thiết bị/thông tin trưng bày. Stable room ID `demo-room-001`, object IDs `demo-object-001`…`005`; vị trí, metadata, status/value/timestamp và provenance synthetic cố định, không liên quan phòng 507 hoặc thiết bị AIRC. Banner DEMO luôn hiện, không dùng 5 object để tuyên bố đạt MT1 ≥20 hoặc ≥3 phòng.
 
-Hai renderer dùng chung [Shell/CSS](../experiments/shared-ui/Shell.tsx), camera (10,9,14), FOV 50, target (0,.4,0), ambient/directional light, material, tone mapping ACES, DPR 1; same box geometry, grid/floor/two walls. B dùng đúng World/ECS của IWSDK, không thay bằng Three.js thuần. A dùng Canvas/R3F/XR store thật.
+Hai renderer dùng chung [Shell/CSS](https://github.com/duyanhtr130905/DATN-AIRC-WebXR/tree/11d83a71fa2fca5e1bbd2ca252fb0d45bec879ec/experiments/shared-ui/Shell.tsx), camera (10,9,14), FOV 50, target (0,.4,0), ambient/directional light, material, tone mapping ACES, DPR 1; same box geometry, grid/floor/two walls. B dùng đúng World/ECS của IWSDK, không thay bằng Three.js thuần. A dùng Canvas/R3F/XR store thật.
 
 Kịch bản: load → click cube bằng tọa độ chiếu từ camera thật → UI selection/metadata → đổi trạng thái → đối chiếu ECS B → kéo orbit → reset → Guided Tour/next → Scene + Panel → native AR unsupported. Mobile 390×844: touch canvas, tap danh mục, đổi trạng thái, focus và không overflow. Kiểm tra lỗi WebGL bằng nhánh forceNoWebGL có chủ đích. Emulator: user gesture vào VR, session active, inputSources >0, thoát qua UI IWER. Không mock navigator.xr để làm emulator PASS.
 
@@ -23,7 +23,7 @@ Kịch bản: load → click cube bằng tọa độ chiếu từ camera thật 
 | Emulator | IWER 2.8.0 + DevUI 2.8.0 overrides; SEM 0.2.5 không bật environment | plugin emulator theo manifest, runtime bundle tự báo IWER 2.7.0; không gọi đó là 2.8 chỉ vì metadata dependency |
 | Toolchain | Vite 7.3.8, plugin-react 5.1.1, TS 5.9.3 | cùng toolchain |
 | Runtime máy thử | Node 22.16.0 / npm 11.10.1, Windows 11 | cùng máy |
-| Lock | [A lock](../experiments/poc-a-r3f-xr/package-lock.json) | [B lock](../experiments/poc-b-iwsdk/package-lock.json) |
+| Lock | [A lock](https://github.com/duyanhtr130905/DATN-AIRC-WebXR/tree/11d83a71fa2fca5e1bbd2ca252fb0d45bec879ec/experiments/poc-a-r3f-xr/package-lock.json) | [B lock](https://github.com/duyanhtr130905/DATN-AIRC-WebXR/tree/11d83a71fa2fca5e1bbd2ca252fb0d45bec879ec/experiments/poc-b-iwsdk/package-lock.json) |
 
 Latest được kiểm tra nhưng không mặc định dùng: Vite latest 8.3.8, plugin IWSDK peer ^7 nên chọn patch 7.3.8; TS latest 7.0.2 không cần cho PoC, pin 5.9.3 đã build. R3F 9 pair React 19 và peer >=19 <19.4; XR peer rộng không đủ chứng minh emulator transitive tương thích. Node 22.16 thỏa engine IWSDK/Vite >=22.12; không cài runtime hệ thống mới.
 
@@ -54,7 +54,7 @@ License artifact đã đọc: React/Three/R3F/core/plugin là MIT; XR metadata S
 
 Draw calls/triangles là một frame đọc từ renderer.info trong môi trường đã nêu, không benchmark FPS. Gzip từ output Vite, không phải tổng byte tải runtime hoặc so sánh tốc độ mạng. Các preset emulator chunks có trong dist nhưng không là scene AIRC; không tải preset vào fixture. Cả hai có cảnh báo bundle >500 KB; B thêm worker/chunks dependency dù physics/spatial UI tắt. Chưa profiling, LOD, cold/warm trials nhiều lượt, memory hay race/performance trace. `readyMs` trong JSON là một lần chạy harness (có settle), không đủ xếp hạng hiệu năng. **Không đo FPS**, không suy từ demo nhẹ ra KPI 30/72 FPS.
 
-CI [PoC workflow](../.github/workflows/poc-validation.yml) build/test hai package bằng matrix fail-fast=false; browser job dựng lại preview, thử native/mobile/IWER và upload PNG/JSON. Không skip một PoC lỗi để lấy PASS. M0 workflow tiếp tục chạy checks cũ trên PR vào main. URL run và artifact GitHub thật được ghi ở PR/báo cáo bàn giao sau push, không coi local PASS là CI.
+CI [PoC workflow](https://github.com/duyanhtr130905/DATN-AIRC-WebXR/tree/11d83a71fa2fca5e1bbd2ca252fb0d45bec879ec/.github/workflows/poc-validation.yml) build/test hai package bằng matrix fail-fast=false; browser job dựng lại preview, thử native/mobile/IWER và upload PNG/JSON. Không skip một PoC lỗi để lấy PASS. M0 workflow tiếp tục chạy checks cũ trên PR vào main. URL run và artifact GitHub thật được ghi ở PR/báo cáo bàn giao sau push, không coi local PASS là CI.
 
 ## Lỗi đã gặp, cách xác minh và giới hạn còn lại
 

@@ -1,0 +1,30 @@
+name: M6 room packages
+on:
+  push:
+    branches: [main]
+  pull_request:
+    paths:
+      - 'tools/room_packages/**'
+      - 'docs/m6/**'
+      - 'experiments/p507-g1-g2/generate_blender.py'
+      - 'experiments/p507-webxr/tv_diagnostic_math.py'
+      - 'apps/api/tests/test_state_postgres.py'
+      - 'apps/web/src/app/roomAsset.ts'
+      - 'apps/web/tests/roomAsset.test.ts'
+      - '.github/workflows/m6-room-packages.yml'
+permissions:
+  contents: read
+jobs:
+  room-packages:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends blender python3-numpy
+      - run: blender --background --factory-startup --disable-autoexec --python-exit-code 1 --python tools/room_packages/assemble.py -- tools/room_packages/test-survey.json .local/m6/test-room
+      - run: python tools/room_packages/test_registry.py
+      # Application validation covers roomAsset.test.ts and PostgreSQL on every PR.

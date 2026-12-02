@@ -1,4 +1,4 @@
-import { isLoopback } from "../p507-m5/local.ts";
+import { isLoopback } from "../runtime/p507/local.ts";
 import { diagnostic } from "../features/live/diagnostics.ts";
 import { lazy, Suspense, useEffect, useLayoutEffect, useMemo, useState } from "react";
 import { CatalogError, readObjects, readRooms } from "../api/catalog.ts";

@@ -32,7 +32,8 @@ export async function readReadiness(fetcher: typeof fetch = fetch, timeoutMs = 4
   if (!["ready", "not_ready"].includes(ready.status)
     || !["ready", "unavailable", "not_configured"].includes(ready.database)
     || !validDate(ready.timestamp)
-    || (ready.status === "ready") !== (ready.database === "ready")
+    || (ready.schema !== undefined && !["ready", "migration_mismatch", "unavailable"].includes(ready.schema))
+    || (ready.status === "ready") !== (ready.database === "ready" && (ready.schema === undefined || ready.schema === "ready"))
     || (response.status === 200) !== (ready.status === "ready")) throw new Error("API contract không hợp lệ");
   return ready;
 }

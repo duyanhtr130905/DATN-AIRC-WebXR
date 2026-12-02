@@ -1,6 +1,13 @@
 # Đề xuất chính sách người tham quan và threat model
 
-**Đang chờ quyết định.** [ADR-0002](../decisions/0002-m4-synthetic-visitor-scope.md) đang áp dụng synthetic opt-in, loopback và báo cáo Admin. P507 chưa ghi phiên. Đề xuất này dành cho việc đánh giá với chủ dự án, AIRC và giảng viên trước bất kỳ buổi thu thập thật nào.
+**Chính sách dữ liệu thật đang chờ quyết định.** [ADR-0002](../decisions/0002-m4-synthetic-visitor-scope.md) tiếp tục áp dụng cho fixture M4. Gói hoàn thiện bổ sung các capability local/synthetic ở D06. Các điều kiện dưới đây dành cho chủ dự án, AIRC và giảng viên trước thu thập thật.
+
+## Phạm vi thử nghiệm local
+
+- Viewer dùng được khi từ chối tracking. Consent ghi phiên, gửi câu hỏi và đánh giá độc lập. Questions/Feedback được gửi riêng, không lưu liên kết session.
+- Proof ghi phiên có hạn 8 giờ và proof gửi có hạn 15 phút. Quyền xóa phiên v2 mới và quyền xóa lượt gửi là các proof HttpOnly riêng, ghim đường dẫn và có hạn 24 giờ. PostgreSQL giữ digest. Quyền xóa Visitor được cấp cùng lượt quota intent hiện có. Phiên legacy giữ quyền cũ đến hạn. Local storage giữ ID, context và trạng thái đồng bộ. Nội dung câu hỏi và raw proof chỉ nằm trong bộ nhớ lúc gửi.
+- Admin dùng tài khoản có tên. Status mutation và export được kiểm quyền ở backend và ghi audit. Không xuất nội dung câu hỏi hoặc proof. Phạm vi file export là dữ liệu demo.
+- Xóa phiên hoặc lượt gửi xóa nội dung trong database đang chạy sau khi chứng minh ownership. Khi mất proof, UI phân biệt việc dọn local với biên nhận xóa từ server. Backup và bản export cần quyết định riêng nếu dùng dữ liệu thật. [D06](../design/D06-INTERFACES.md) · [D09](../deployment/D09-OPERATIONS.md).
 
 | Quyết định cần ký | Phương án cần so sánh | Bằng chứng quyết định |
 | --- | --- | --- |
@@ -21,4 +28,19 @@
 | Mất proof để lại hàng trên máy chủ | Client báo thiếu xác nhận xóa server. Quy trình xử lý thật chờ phê duyệt. | Mất proof rồi xóa local, giữ bằng chứng xóa server ở trạng thái chưa xác nhận. Không trả dữ liệu phiên từ đường hỗ trợ chưa thẩm định. |
 | Report làm lộ dữ liệu | Named Admin và local synthetic gate; giới hạn schema, filter/date/size, CSV chỉ giá trị typed. | Visitor/unauthenticated request bị từ chối, báo cáo không có cookie/proof/PII; xác minh quyền export bằng cả CSV và JSON. |
 
-Sau lỗi ghi, giữ các ID chưa được ACK. Hàng đợi cũ đã vượt số slot còn lại, hoặc bị một writer API ngoài browser lấp chỗ, vẫn chịu 413 nguyên batch và báo rõ chưa đồng bộ. Thao tác xóa là lựa chọn rõ ràng của người giữ proof. Tài liệu này cần chữ ký của chủ dự án, người có thẩm quyền về dữ liệu và người duyệt protocol trước khi triển khai bất kỳ phương án mới nào.
+Sau lỗi ghi, giữ các ID chưa được ACK. Máy chủ rollback nguyên batch vượt giới hạn với 413. Client thử tiền tố nhỏ hơn và giữ các ID chưa ACK. Nếu chạm giới hạn và còn terminal, người tham quan có thể chọn giữ thao tác chưa ghi trên máy và kết thúc phiên. Thao tác xóa là lựa chọn rõ ràng của người giữ proof. Tài liệu này cần chữ ký của chủ dự án, người có thẩm quyền về dữ liệu và người duyệt protocol trước khi triển khai bất kỳ phương án mới nào.
+
+## Điều kiện dữ liệu thật để duyệt
+
+| Bản ghi | Trường tối thiểu và quy tắc |
+| --- | --- |
+| Consent | ID của phiên, phiên bản thông báo, phạm vi đã chọn và thời điểm theo đồng hồ máy chủ. Đồng ý riêng cho ghi phiên và gửi phản hồi. Từ chối vẫn sử dụng được Viewer. |
+| Phiên | UUID ngẫu nhiên do máy chủ cấp, scope, room ID, package revision và manifest digest đã xác minh, consent version, thời điểm mở/kết thúc/hết hạn. Proof ngẫu nhiên trong cookie HttpOnly giới hạn đường dẫn, digest ở máy chủ, có hạn và thu hồi được. Chốt TTL và cơ chế mất proof trước triển khai. |
+| Sự kiện | UUID một lần mỗi thao tác, session UUID, schema version, event type cho phép, logical ID tùy loại sự kiện, occurred-at, received-at và ordinal máy chủ. Resolve ID theo revision được ghim lúc mở phiên bằng mapping có thẩm quyền. Retry dùng nguyên UUID và nội dung. Chỉ bỏ hàng đợi sau ACK đã commit. Cùng ID khác phiên hoặc khác nội dung bị từ chối nguyên lô. |
+| Phản hồi | UUID của lượt gửi, phiên bản câu hỏi, revision của phòng và các lựa chọn có giới hạn. Đề xuất tắt văn bản tự do trong đợt đầu. Liên kết session UUID cần một quyết định riêng và consent cụ thể. Khi được duyệt, máy chủ xác nhận lưu trước khi giao diện báo thành công. |
+
+Các cờ ghi phiên, phản hồi và export mặc định tắt ở máy chủ. Duyệt từng scope và role riêng. Báo cáo mặc định đề xuất dùng tổng hợp. Export chi tiết cần named role, phạm vi, giới hạn thời gian/dung lượng và audit truy cập. Owner cần chốt thời hạn riêng cho phiên, hàng đợi, phản hồi, audit, export và backup. Quy trình xóa cần thu hồi proof, dừng ghi, xóa hoặc xử lý dữ liệu liên quan theo policy đã ký và xác nhận phạm vi đã hoàn thành. Khi restore backup, áp dụng lại các yêu cầu xóa còn hiệu lực trước khi cấp quyền đọc.
+
+Migration đề xuất theo hướng bổ sung sau duyệt, giữ scope synthetic và hợp đồng hiện hành cho phiên cũ. Kiểm upgrade trên snapshot tổng hợp đã có phiên và outbox, giữ package revision cũ để diễn giải lịch sử. Khi rollback, tắt cờ ghi trước, bảo toàn dữ liệu đã commit dưới quyền hạn chế và xác minh bản ứng dụng cũ đọc được scope cũ. Mọi downgrade có nguy cơ mất dữ liệu cần quyết định riêng và kiểm restore trước.
+
+Oracle độc lập giữ fixture phiên bản cố định với expected IDs, thứ tự nhận, package revision, mapping và phản hồi. Đối chiếu theo từng hàng với DB, JSON và CSV, gồm thao tác cấp quyền, consent riêng, rút quyền, retry sau mất ACK, sai revision, hai tab, xóa, retention và upgrade/rollback. Bằng chứng phê duyệt cần ghi rõ trường được phép, người có quyền, mục đích, TTL và quy trình xóa trước khi mở cờ.

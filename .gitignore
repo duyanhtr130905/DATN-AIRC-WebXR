@@ -13,6 +13,7 @@ artifacts/private/
 
 # Local-only PoC output
 **/dist/
+apps/web/dist-p507-local/
 **/.vite/
 **/test-results/
 **/playwright-report/

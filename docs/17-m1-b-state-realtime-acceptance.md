@@ -27,7 +27,7 @@ Ngày 14/11/2026, [PR#10](https://github.com/duyanhtr130905/DATN-AIRC-WebXR/pull
 
 ## Schema, transaction và delivery semantics
 
-[Model chi tiết](13-data-model.md), [REST/WS contracts](14-api-contracts.md), [runbook](../apps/api/README.md). Revision0002 tạo4 bảng, thêm UNIQUE objects(id,room_id) cho compositeFK scope, giữ0001 source bất biến. room_schedule→Room; equipment_status/exhibit_info→Object. Value schemas chỉbaseline thử nghiệm synthetic, không nghiệp vụ AIRC đã xác minh.
+[Model chi tiết](https://github.com/duyanhtr130905/DATN-AIRC-WebXR/blob/11d83a71fa2fca5e1bbd2ca252fb0d45bec879ec/docs/13-data-model.md), [REST/WS contracts](https://github.com/duyanhtr130905/DATN-AIRC-WebXR/blob/11d83a71fa2fca5e1bbd2ca252fb0d45bec879ec/docs/14-api-contracts.md), [runbook](../apps/api/README.md). Revision0002 tạo4 bảng, thêm UNIQUE objects(id,room_id) cho compositeFK scope, giữ0001 source bất biến. room_schedule→Room; equipment_status/exhibit_info→Object. Value schemas chỉbaseline thử nghiệm synthetic, không nghiệp vụ AIRC đã xác minh.
 
 Khóa theo Room→Object→State→Cursor, kiểm expectedversion và CAS, ghi current/history/outbox/cursor trong cùng business transaction. Caller phải dùng Session.begin; service không commit/publish. committed_at là DB mutation timestamp trong transaction, không WAL commit chính xác. SQLAlchemy version_id_col không được coi là bảo vệ bulkSQL; service kiểm version rõ ràng bằng điều kiện SQL và locks.
 

@@ -1,8 +1,5 @@
 name: P507 TV bounds read-only diagnostic
 on:
-  pull_request:
-  push:
-    branches: [main]
   workflow_dispatch:
 permissions:
   contents: read
@@ -103,7 +100,7 @@ jobs:
         run: python experiments/p507-webxr/verify_diagnostic_exit.py --artifact-dir .local/p507-e0-e1/artifact --blender-dir .local/p507-tv-diagnostic/blender-original-version --three-report .local/p507-tv-diagnostic/three-tv-report.json --output-dir .local/p507-tv-diagnostic/exit-regression
       - name: Confirm diagnostic never changed frozen lock or runtime gate
         run: |
-          git diff --exit-code -- experiments/p507-g1-g2 experiments/p507-webxr/asset-lock.json apps/web/src/p507-e1/scene-contract.ts
+          git diff --exit-code -- experiments/p507-g1-g2 experiments/p507-webxr/asset-lock.json apps/web/src/diagnostics/r4/scene-contract.ts
           git diff --check
       - name: Upload numeric diagnostic evidence (not E0 acceptance)
         if: always()

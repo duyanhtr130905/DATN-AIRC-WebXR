@@ -1,0 +1,130 @@
+/* ==========================================================================
+   AIRC WebXR Digital Twin — Design Token System (3-Layer Architecture)
+   Direction: Spatial Computing x Academic Technology
+   ========================================================================== */
+
+:root {
+  /* === LAYER 1: PRIMITIVES === */
+  --palette-stone-50: #fafbf9;
+  --palette-stone-100: #f4f5f2;
+  --palette-stone-200: #eaece7;
+  --palette-stone-300: #d4dad4;
+  --palette-stone-400: #9ba8a3;
+  --palette-stone-500: #5a6964;
+  --palette-stone-700: #43524e;
+  --palette-stone-900: #121c1a;
+
+  --palette-teal-50: #e6f0ee;
+  --palette-teal-200: #add1ca;
+  --palette-teal-600: #0e5a4f;
+  --palette-teal-700: #0a463d;
+  --palette-teal-800: #07352e;
+
+  --palette-terracotta-50: #fdf1eb;
+  --palette-terracotta-500: #c2561a;
+  --palette-terracotta-600: #a5430f;
+
+  --palette-emerald-50: #e6f4ec;
+  --palette-emerald-200: #b2dbc3;
+  --palette-emerald-700: #156e44;
+
+  --palette-amber-50: #fdf3e1;
+  --palette-amber-200: #e8c98d;
+  --palette-amber-700: #8a4f07;
+
+  --palette-crimson-50: #fcebeb;
+  --palette-crimson-200: #e8b5b5;
+  --palette-crimson-700: #b42828;
+
+  --palette-cobalt-50: #e8f2f8;
+  --palette-cobalt-200: #b5d3e6;
+  --palette-cobalt-700: #1b527a;
+
+  --palette-slate-900: #131a1d;
+  --palette-slate-800: #1d272b;
+  --palette-slate-700: #2a373d;
+
+  --space-1: 0.25rem;  /* 4px */
+  --space-2: 0.5rem;   /* 8px */
+  --space-3: 0.75rem;  /* 12px */
+  --space-4: 1rem;     /* 16px */
+  --space-5: 1.25rem;  /* 20px */
+  --space-6: 1.5rem;   /* 24px */
+  --space-8: 2rem;     /* 32px */
+  --space-10: 2.5rem;  /* 40px */
+  --space-12: 3rem;    /* 48px */
+  --space-16: 4rem;    /* 64px */
+
+  --radius-xs: 3px;
+  --radius-sm: 5px;
+  --radius-md: 8px;
+  --radius-lg: 10px;
+  --radius-full: 9999px;
+
+  --font-sans: "Be Vietnam Pro", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --font-mono: "JetBrains Mono", "Cascadia Mono", Consolas, monospace;
+
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+  --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
+
+  --duration-fast: 140ms;
+  --duration-normal: 220ms;
+  --duration-drawer: 280ms;
+
+  /* === LAYER 2: SEMANTIC === */
+  --bg-canvas: var(--palette-stone-100);
+  --bg-surface: #ffffff;
+  --bg-elevated: var(--palette-stone-50);
+  --bg-subtle: var(--palette-stone-200);
+  --bg-viewport: var(--palette-slate-900);
+  --bg-viewport-chrome: rgba(19, 26, 29, 0.92);
+
+  --ink-primary: var(--palette-stone-900);
+  --ink-secondary: var(--palette-stone-700);
+  --ink-muted: var(--palette-stone-500);
+  --ink-inverse: #f7f9f8;
+
+  --border-hairline: var(--palette-stone-300);
+  --border-strong: var(--palette-stone-400);
+
+  --accent-primary: var(--palette-teal-600);
+  --accent-primary-hover: var(--palette-teal-700);
+  --accent-primary-active: var(--palette-teal-800);
+  --accent-primary-tint: var(--palette-teal-50);
+  --accent-primary-border: var(--palette-teal-200);
+
+  --accent-signal: var(--palette-terracotta-500);
+  --accent-signal-hover: var(--palette-terracotta-600);
+  --accent-signal-tint: var(--palette-terracotta-50);
+
+  --status-ok-fg: var(--palette-emerald-700);
+  --status-ok-bg: var(--palette-emerald-50);
+  --status-ok-border: var(--palette-emerald-200);
+
+  --status-warn-fg: var(--palette-amber-700);
+  --status-warn-bg: var(--palette-amber-50);
+  --status-warn-border: var(--palette-amber-200);
+
+  --status-danger-fg: var(--palette-crimson-700);
+  --status-danger-bg: var(--palette-crimson-50);
+  --status-danger-border: var(--palette-crimson-200);
+
+  --status-info-fg: var(--palette-cobalt-700);
+  --status-info-bg: var(--palette-cobalt-50);
+  --status-info-border: var(--palette-cobalt-200);
+
+  --shadow-sm: 0 1px 2px rgba(18, 28, 26, 0.05);
+  --shadow-md: 0 4px 12px rgba(18, 28, 26, 0.08);
+  --shadow-lg: 0 12px 28px rgba(18, 28, 26, 0.14);
+
+  --focus-ring-color: var(--palette-terracotta-600);
+
+  /* === LAYER 3: COMPONENT TOKENS === */
+  --header-height: 64px;
+  --button-height-sm: 36px;
+  --button-height-md: 42px;
+  --button-height-lg: 48px;
+  --input-height: 42px;
+  --container-max: 1360px;
+}

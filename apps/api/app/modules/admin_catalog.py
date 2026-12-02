@@ -97,7 +97,7 @@ def catalog_row(
         "version": details.revision if details else 0,
         "name": details.name if details else obj.name,
         "kind": details.kind if details else obj.type,
-        "group_name": details.group_name if details else "R4",
+        "group_name": details.group_name if details else "P507",
         "description": details.description if details else "",
         "location": details.location if details else "",
         "archived": details.archived if details else False,

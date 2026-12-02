@@ -10,14 +10,21 @@ export async function getJson(path: string, signal?: AbortSignal, fetcher: typeo
     let reader: ReadableStreamDefaultReader<Uint8Array> | undefined;
     let rejectDeadline: (reason: CatalogError) => void = () => { };
     const deadline = new Promise<never>((_resolve, reject) => { rejectDeadline = reject; });
-    const stop = (kind: FailureKind) => { controller.abort(); void reader?.cancel().catch(() => { }); rejectDeadline(new CatalogError(kind)); };
+    let stopped: CatalogError | undefined;
+    const stop = (kind: FailureKind) => {
+        if (stopped) return;
+        stopped = new CatalogError(kind);
+        rejectDeadline(stopped);
+        controller.abort();
+        void reader?.cancel().catch(() => { });
+    };
     const abort = () => stop("cancelled");
     signal?.addEventListener("abort", abort, { once: true });
     const timer = setTimeout(() => stop("timeout"), timeoutMs);
     if (signal?.aborted)
         abort();
     const work = async () => {
-        const response = await fetcher(path, { signal: controller.signal, credentials: "omit" });
+        const response = await fetcher(path, { signal: controller.signal, credentials: "omit", cache: "no-store" });
         if (!response.ok)
             throw new CatalogError(response.status === 503 ? "unavailable" : response.status >= 500 ? "network" : response.status === 404 ? "not_found" : "contract");
         reader = response.body?.getReader();
@@ -54,6 +61,7 @@ export async function getJson(path: string, signal?: AbortSignal, fetcher: typeo
         return await Promise.race([work(), deadline]);
     }
     catch (error) {
+        if (stopped) throw stopped;
         if (error instanceof CatalogError)
             throw error;
         throw new CatalogError(signal?.aborted ? "cancelled" : error instanceof SyntaxError ? "contract" : "network");
@@ -73,7 +81,13 @@ async function pages<T extends {
         const cursors = new Set<string>();
         let cursor: string | null = null;
         for (let page = 0; page < 32; page++) {
-            const raw = record(await getJson(path + "?limit=25" + (cursor ? "&cursor=" + encodeURIComponent(cursor) : ""), signal, fetcher));
+            const url = path + "?limit=25" + (cursor ? "&cursor=" + encodeURIComponent(cursor) : "");
+            // Retry a timed-out idempotent page once without restarting the Catalog traversal.
+            const pageData = await getJson(url, signal, fetcher).catch((error: unknown) => {
+                if (!(error instanceof CatalogError) || error.kind !== "timeout" || signal?.aborted) throw error;
+                return getJson(url, signal, fetcher);
+            });
+            const raw = record(pageData);
             const meta = record(raw.meta);
             if (meta.schema_version !== 1 || !Array.isArray(raw.data) || raw.data.length > 25)
                 throw new CatalogError("contract");

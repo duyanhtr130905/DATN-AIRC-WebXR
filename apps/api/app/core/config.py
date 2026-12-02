@@ -1,6 +1,6 @@
 from urllib.parse import urlsplit
 
-from pydantic import SecretStr, field_validator
+from pydantic import Field, SecretStr, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 from sqlalchemy.engine import make_url
 
@@ -9,6 +9,15 @@ class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file=".env", extra="ignore", hide_input_in_errors=True)
 
     visitor_synthetic_enabled: bool = False
+    room_packages_local_enabled: bool = False
+    product_visitor_enabled: bool = False
+    product_visitor_intents_per_window: int = Field(default=120, ge=1, le=1000)
+    product_questions_enabled: bool = False
+    product_feedback_enabled: bool = False
+    product_reports_enabled: bool = False
+    product_reports_export_enabled: bool = False
+    product_session_retention_days: int = Field(default=30, ge=1, le=365)
+    product_submission_retention_days: int = Field(default=90, ge=1, le=365)
     admin_enabled: bool = False
     admin_origin: str = "http://127.0.0.1:5173"
 

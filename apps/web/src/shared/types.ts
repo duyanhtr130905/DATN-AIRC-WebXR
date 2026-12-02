@@ -26,5 +26,6 @@ export interface Health {
 export interface Readiness {
     status: "ready" | "not_ready";
     database: "ready" | "unavailable" | "not_configured";
+    schema?: "ready" | "migration_mismatch" | "unavailable";
     timestamp: string;
 }

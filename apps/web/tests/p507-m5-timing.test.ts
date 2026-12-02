@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { sampleTiming, startTiming } from "../src/p507-m5/timing.ts";
+import { sampleTiming, startTiming } from "../src/runtime/p507/timing.ts";
 
 test("timing records every callback interval for the requested mode and stops at duration", () => {
     const capture = startTiming("vr", 1000);

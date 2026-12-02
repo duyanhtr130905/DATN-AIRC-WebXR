@@ -100,6 +100,35 @@ async def json_body(request: Request, schema: type[VisitorBody]):
         raise HTTPException(422) from None
 
 
+def documented_body(*models: type[VisitorBody]) -> dict:
+    """Describe bodies that are read through the bounded request stream."""
+    schemas = []
+    for model in models:
+        root = model.model_json_schema()
+        definitions = root.pop("$defs", {})
+
+        def inline(node):
+            if isinstance(node, list):
+                return [inline(item) for item in node]
+            if isinstance(node, dict):
+                if ref := node.get("$ref"):
+                    return inline(definitions[ref.rsplit("/", 1)[-1]])
+                return {key: inline(value) for key, value in node.items()}
+            return node
+
+        schemas.append(inline(root))
+    return {
+        "requestBody": {
+            "required": True,
+            "content": {
+                "application/json": {
+                    "schema": schemas[0] if len(schemas) == 1 else {"oneOf": schemas},
+                },
+            },
+        }
+    }
+
+
 def enabled(request: Request, response: Response) -> None:
     config = request.app.state.admin_config
     engine = request.app.state.database.engine
@@ -164,7 +193,7 @@ def current_proof(request: Request, db: Session) -> VisitorSession | None:
     token = request.cookies.get(COOKIE)
     if not token or not TOKEN.fullmatch(token):
         return None
-    session = lock_session(db, token_digest=digest(token))
+    session = lock_session(db, token_digest=digest(token), schema_version=1)
     return session if session and session.token_expires_at > datetime.now(UTC) else None
 
 
@@ -235,7 +264,7 @@ def intent_proof(request: Request, attempt_id: UUID) -> str | None:
 
 def attempt_or_error(db: Session, attempt_id: UUID, *, lock=False) -> VisitorStartAttempt:
     attempt = db.get(VisitorStartAttempt, attempt_id, with_for_update=lock, populate_existing=True)
-    if attempt is None or attempt.expires_at <= datetime.now(UTC):
+    if attempt is None or attempt.schema_version != 1 or attempt.expires_at <= datetime.now(UTC):
         raise HTTPException(401)
     return attempt
 

@@ -101,16 +101,23 @@ def test_migration_empty_database_head_repeat_and_model_drift(catalog_database):
             "visitor_sessions",
             "visitor_events",
             "visitor_start_attempts",
+            "visitor_room_visits",
+            "submission_intents",
+            "visitor_questions",
+            "feedback_submissions",
+            "feedback_answers",
+            "room_package_revisions",
+            "room_package_objects",
         }
         assert connection.scalar(select(func.count()).select_from(Room)) == 0
         assert connection.scalar(select(func.count()).select_from(Object)) == 0
         command.current(config)
-        assert "0007_visitor_terminal_capacity" in output.getvalue()
+        assert "0011_visitor_delete_proof" in output.getvalue()
         command.upgrade(config, "head")
         command.check(config)
         assert (
             connection.scalar(text("SELECT version_num FROM alembic_version"))
-            == "0007_visitor_terminal_capacity"
+            == "0011_visitor_delete_proof"
         )
         inspector = inspect(connection)
         assert inspector.get_foreign_keys("objects")[0]["options"]["ondelete"] == "RESTRICT"
@@ -402,7 +409,7 @@ def test_actual_cli_migration_and_seed_on_new_database():
             )
             assert result.returncode == 0, f"Alembic CLI {action[0]} failed; see isolated test"
             if action == ["current"]:
-                assert "0007_visitor_terminal_capacity (head)" in result.stdout
+                assert "0011_visitor_delete_proof (head)" in result.stdout
         for _ in range(2):
             result = subprocess.run(
                 [

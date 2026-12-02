@@ -1,0 +1,45 @@
+{
+  "schema_version": 1,
+  "package": {
+    "schema_version": 1,
+    "room": {
+      "id": "62f85d0b-f183-4aba-a4f3-17fbe8d27276",
+      "code": "TESTROOM",
+      "name": "Synthetic fixture",
+      "function": "Automated test only"
+    },
+    "revision": "test-v1",
+    "asset_revision": "R1",
+    "routing": {"slug": "testroom", "catalog_code": "DEMO-TESTROOM", "profile": "test-fixture"},
+    "origin": "floor_corner",
+    "provenance": {
+      "registration": "approved_local",
+      "verification": "synthetic",
+      "source": "Procedural test fixture",
+      "authorization_ref": "M6 synthetic tests"
+    },
+    "conditions": ["Fixture for tests only"],
+    "entry_points": {"start": [0.5, 0.5, 0]},
+    "state_types": ["equipment_status"],
+    "interactions": {"inspect": ["TESTROOM-EQUIPMENT-01"]}
+  },
+  "survey_baseline": {"code": "TESTROOM", "width_x": 3, "length_y": 4, "height_z": 2.5},
+  "virtual_dimensions": {"width_x": 3, "length_y": 4, "height_z": 2.5},
+  "spawn": [0.5, 0.5, 0],
+  "walkable_rect": [0.1, 0.1, 2.9, 3.9],
+  "shell": [{"center": [0, 2, 1.25], "size": [0.1, 4, 2.5]}],
+  "inventory": [{
+    "id": "TESTROOM-EQUIPMENT-01",
+    "status": "PLACED_PROVISIONAL",
+    "logical_type": "equipment",
+    "catalog_id": "66bdcaea-e01a-4500-b0be-7b59b22a677b",
+    "parts": [{"center": [2, 3, 0.5], "size": [0.5, 0.5, 1], "finish": "equipment"}]
+  }],
+  "collision_proxies": [{
+    "id": "TESTROOM-EQUIPMENT-01",
+    "polygon": [[1.75, 2.75], [2.25, 2.75], [2.25, 3.25], [1.75, 3.25]],
+    "bottom_z": 0,
+    "top_z": 1
+  }],
+  "interaction_colliders": []
+}

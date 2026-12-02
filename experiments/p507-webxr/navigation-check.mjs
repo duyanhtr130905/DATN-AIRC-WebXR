@@ -1,7 +1,7 @@
 /** Actual frozen manifest navigation evidence; synthetic math tests are separate. */
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
-import {Navigation,SPAWN,validateManifest} from '../../apps/web/src/p507-e1/core.ts';
+import {Navigation,SPAWN,validateManifest} from '../../apps/web/src/runtime/p507/navigation.ts';
 const m=validateManifest(JSON.parse(fs.readFileSync(new URL('../../.local/p507-e0-e1/artifact/asset-manifest.json',import.meta.url),'utf8'))),nav=new Navigation(m);
 assert.equal(nav.blocked(SPAWN,SPAWN),null);
 // Explicit west route, chosen conservatively from manifest, no central passage.

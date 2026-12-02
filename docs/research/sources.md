@@ -57,3 +57,34 @@ Chênh lệch npm stable/source main/release page được giữ nguyên và gi�
 - UI tham khảo recheck: [Smithsonian](https://naturalhistory.si.edu/visit/virtual-tour), [Autodesk Tandem](https://www.autodesk.com/products/tandem/overview), [model-viewer](https://modelviewer.dev/examples/scenegraph/). Đọc trang sản phẩm/examples thực tế, không sao chép code/model/ảnh; không gọi đó là usability research với người thật.
 
 Các nhận định so sánh maintainability/UX là PROPOSED từ mã đã triển khai và các thử nghiệm có giới hạn tại docs/11. License MIT của XR/Havok đã đọc ở package đã cài thay vì chỉ tin npm label. Không có API/dữ liệu/ảnh AIRC được truy cập. Không cài công cụ toàn hệ thống; formatter 3.6.2 chỉ dùng qua npm exec cache local, không là runtime dependency.
+
+## Room Package · 01/12/2026
+
+PostgreSQL dùng FK ghép không nullable để ràng buộc Object theo đúng Room và partial UNIQUE để giới hạn revision active theo profile. Registry xác minh descriptor, asset và mapping trước khi ghi. [PostgreSQL 18 constraints](https://www.postgresql.org/docs/18/ddl-constraints.html) · [Partial indexes](https://www.postgresql.org/docs/18/indexes-partial.html).
+
+Đăng ký so sánh digest nội dung ở cùng identity/revision và từ chối digest khác. Room Package áp dụng pattern nhận diện retry của Stripe và giữ projection lịch sử trong PostgreSQL. [Stripe idempotent requests](https://docs.stripe.com/api/idempotent_requests).
+
+- Visitor lấy pattern phân biệt visit và hành động từ Matomo. Ứng dụng giữ vòng đời theo consent, kết thúc hoặc proof hết hạn sau 8 giờ. Thời gian bất hoạt của công cụ tham khảo chỉ hữu ích cho phân tích. [Matomo visit semantics](https://matomo.org/faq/general/faq_36/).
+- Client dùng Web Locks cho vùng chia sẻ browser storage theo origin. Pending ID vẫn được server đối chiếu canonical payload và ACK sau commit. [MDN Web Locks](https://developer.mozilla.org/en-US/docs/Web/API/Web_Locks_API) · [Stripe error handling](https://docs.stripe.com/error-low-level).
+- Feedback lấy điểm hài lòng chung làm chỉ số trải nghiệm, giữ số mẫu riêng. Questions dùng lifecycle nội bộ open/reviewed/resolved và mở lại theo version. [GOV.UK measuring user satisfaction](https://www.gov.uk/service-manual/measuring-success/measuring-user-satisfaction) · [Zendesk ticket lifecycle](https://support.zendesk.com/hc/en-us/articles/8263915942938-About-the-ticket-lifecycle-and-ticket-statuses).
+- Cô lập quyền theo tài nguyên và operation, dùng scoped HttpOnly cookie, kiểm origin, giới hạn body và số intent. Phạm vi áp dụng là loopback synthetic. [OWASP API Security](https://api-security.owasp.org/editions/2023/en/0x11-t10/) · [Session Management](https://cheatsheetseries.owasp.org/cheatsheets/Session_Management_Cheat_Sheet.html) · [CSRF](https://cheatsheetseries.owasp.org/cheatsheets/Cross-Site_Request_Forgery_Prevention_Cheat_Sheet.html).
+- Quy trình backup/restore đánh giá lại identity và schema trên database đích độc lập, theo bộ công cụ PostgreSQL hoặc snapshot logic local. [PostgreSQL 18 backup](https://www.postgresql.org/docs/18/backup-dump.html).
+
+## Phương pháp hoàn thiện D01–D09 · 01/12/2026
+
+| Tài liệu/biểu đồ | Nguồn phương pháp | Nguyên tắc | Phạm vi áp dụng | Giới hạn nguồn |
+| --- | --- | --- | --- | --- |
+| D01–D03 | [IEEE Computer Society, SWEBOK v4.0a](https://www.computer.org/education/bodies-of-knowledge/software-engineering/resources/) | Tách phát hiện, đặc tả và xác minh yêu cầu. | Nguồn, stakeholder, tiêu chí quan sát được. | Trang phát hành và mục lục chuyên ngành. |
+| D02/D08 | [ISO/IEC/IEEE 29148:2018](https://www.iso.org/standard/72089.html) | Liên kết nhu cầu, thông tin yêu cầu và xác minh. | SRS và truy vết theo stable ID. | Ấn bản 2, công bố và xác nhận năm 2024, abstract và preview. [DIS 29148](https://www.iso.org/standard/94091.html) đang lấy ý kiến. |
+| D04/DIA-01/02/09/10/13 | [ISO/IEC/IEEE 42010:2022](https://www.iso.org/standard/74393.html) | Xác định concern, góc nhìn và phạm vi mỗi view. | Modular Monolith local. | Ấn bản 2 đã công bố. Abstract và thông tin thư mục. |
+| D04 | [IEEE 1016-2009](https://standards.ieee.org/ieee/1016/4502/) | Mô tả cấu trúc, trách nhiệm và giao diện theo view. | Tổ chức SDD. | Trang trạng thái và abstract. Inactive–Reserved. |
+| D08 | [ISO/IEC/IEEE 29119-3:2021](https://www.iso.org/standard/79429.html) | Liên kết đối tượng, điều kiện, thủ tục, kết quả và evidence. | Test theo mức và theo rủi ro. | Ấn bản 2 đã công bố. Abstract và thông tin thư mục. |
+| DIA-03–08/12 và hành vi | [OMG UML 2.5.1](https://www.omg.org/spec/UML/About-UML) | Phân biệt actor, mục tiêu, hoạt động, cấu trúc và trạng thái. | Boundary, association, guard, transition và lifeline. | Trang phiên bản công bố và liên kết đặc tả. |
+| DIA-01/02/09/10 | [C4](https://c4model.com/), [notation](https://c4model.com/diagrams/notation) | Title, scope, legend, cấp view và quan hệ có hướng. | Bối cảnh, container và thành phần. | Tài liệu công khai của tác giả. |
+| DIA-03–08 và các hình còn lại | [PlantUML](https://plantuml.com/), [Mermaid](https://mermaid.js.org/) | Lưu nguồn văn bản và render SVG. | PlantUML cho use case/activity, Mermaid cho các hình phù hợp. | Tài liệu công cụ, cú pháp triển khai. |
+| D05/DIA-14 | [PostgreSQL 18](https://www.postgresql.org/docs/18/), [constraints](https://www.postgresql.org/docs/18/ddl-constraints.html), [date/time](https://www.postgresql.org/docs/18/datatype-datetime.html), [catalog functions](https://www.postgresql.org/docs/18/functions-info.html) | Suy cardinality từ FK, nullability và UNIQUE. Dùng catalog cho kiểu vật lý. | Schema sau Alembic trên DB disposable. | Hướng dẫn PostgreSQL 18 và metadata của DB kiểm chứng. |
+| D06 | [OpenAPI 3.1](https://spec.openapis.org/oas/v3.1) | Đối chiếu operations, schemas, responses theo profile. | REST. WebSocket và CLI đọc từ source riêng. | Đặc tả 3.1. |
+| D07/D08 | [W3C WCAG 2.2](https://www.w3.org/TR/WCAG22/) | Kiểm focus, keyboard, nhãn, contrast và trạng thái. | Tiêu chí chọn lọc cho màn hình đã kiểm. | W3C Recommendation, evidence theo từng phép thử. |
+| Xuất bản | [Pandoc User’s Guide](https://pandoc.org/MANUAL.html) | Tách Markdown, metadata, template và sản phẩm xuất bản. | D01–D09 giữ nội dung chính. | Manual công khai. Chọn renderer theo môi trường hiện có. |
+
+Nguồn yêu cầu dự án gồm [Charter](../01-project-charter.md), [KPI](../02-requirements-kpi.md), [Roadmap](../ROADMAP.md) và [ADR](../decisions/0001-technology-options.md). Kết quả thực nghiệm lấy từ [chỉ mục evidence](../evidence/RESTRUCTURE.md). Hồ sơ áp dụng có chọn lọc phương pháp trong phạm vi nguồn công khai.

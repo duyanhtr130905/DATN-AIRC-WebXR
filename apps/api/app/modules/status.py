@@ -3,7 +3,7 @@ from typing import Literal
 
 from fastapi import APIRouter, Request
 from fastapi.responses import JSONResponse
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 router = APIRouter(prefix="/api", tags=["status"])
 
@@ -18,6 +18,9 @@ class ReadyResponse(BaseModel):
     status: Literal["ready", "not_ready"]
     database: Literal["ready", "unavailable", "not_configured"]
     timestamp: datetime
+    schema_status: Literal["ready", "migration_mismatch", "unavailable"] | None = Field(
+        default=None, serialization_alias="schema"
+    )
 
 
 @router.get("/health", response_model=HealthResponse)
@@ -27,12 +30,19 @@ def health() -> HealthResponse:
 
 @router.get("/ready", response_model=ReadyResponse, responses={503: {"model": ReadyResponse}})
 def ready(request: Request) -> JSONResponse:
-    database = request.app.state.database.probe()
+    service = request.app.state.database
+    database = service.probe()
+    schema = None
+    if database == "ready" and request.app.state.admin_config.room_packages_local_enabled:
+        schema = service.probe_product_schema()
+    available = database == "ready" and schema in {None, "ready"}
     result = ReadyResponse(
-        status="ready" if database == "ready" else "not_ready",
+        status="ready" if available else "not_ready",
         database=database,
         timestamp=datetime.now(UTC),
+        schema_status=schema,
     )
     return JSONResponse(
-        result.model_dump(mode="json"), status_code=200 if database == "ready" else 503
+        result.model_dump(mode="json", by_alias=True, exclude_none=True),
+        status_code=200 if available else 503,
     )

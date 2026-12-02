@@ -1,0 +1,129 @@
+{
+  "schema_version": 1,
+  "room_id": "01b1cf20-3833-5fd1-aa23-c0bbb7052e65",
+  "revision": "p507-r5-synthetic-v1",
+  "base_revision": "p507-r4-synthetic-v1",
+  "evidence_ref": "p507-r5-synthetic-v1:sha256:290af961c496b7d100b607ffcc2c6a5f44729b5fbac6ca67b82c54815700b7fa",
+  "unplaced": [
+    "P507-CHAIR-C-09",
+    "P507-CHAIR-C-10"
+  ],
+  "additions": {
+    "P507-CLOCK-01": {
+      "id": "a9932770-9f48-5d7b-aeae-5be0175c8a4c",
+      "type": "equipment"
+    },
+    "P507-COFFEE-MAKER-01": {
+      "id": "8162b7bf-07e2-5829-83c3-5da900fd7fc8",
+      "type": "equipment"
+    },
+    "P507-COMPUTER-01": {
+      "id": "24c252c6-71f2-50b8-85a5-a2623ce43bd9",
+      "type": "equipment"
+    },
+    "P507-COMPUTER-02": {
+      "id": "5835a16e-6935-5e42-b7c5-55483f081b53",
+      "type": "equipment"
+    },
+    "P507-COMPUTER-03": {
+      "id": "2809fa92-c5dc-5921-8f5c-4bb9c7f4acc1",
+      "type": "equipment"
+    },
+    "P507-COMPUTER-04": {
+      "id": "2cc4e213-cf5c-5b46-85dd-550fefd4dcf7",
+      "type": "equipment"
+    },
+    "P507-COMPUTER-05": {
+      "id": "70c37545-f541-52a1-98f7-511533e12fcb",
+      "type": "equipment"
+    },
+    "P507-COMPUTER-06": {
+      "id": "f6541548-1df7-58db-9b19-151ac1d37572",
+      "type": "equipment"
+    },
+    "P507-ORCHID-01": {
+      "id": "d32ff812-a5a6-5254-8e2e-8fc152bea96b",
+      "type": "exhibit"
+    },
+    "P507-POSTER-01": {
+      "id": "120b0b84-92a1-56c9-9bb5-d7557e74f146",
+      "type": "exhibit"
+    },
+    "P507-POSTER-02": {
+      "id": "57d6a07f-2e70-5eda-a6fb-b97312fb9a6f",
+      "type": "exhibit"
+    },
+    "P507-POSTER-03": {
+      "id": "e19d1d6f-ff14-534f-9b41-e12c8715de82",
+      "type": "exhibit"
+    },
+    "P507-POSTER-04": {
+      "id": "551043ee-e355-5948-9b3e-f5bd8fa4c672",
+      "type": "exhibit"
+    },
+    "P507-POSTER-05": {
+      "id": "65c628eb-6242-53b1-9780-639d5e2b162a",
+      "type": "exhibit"
+    },
+    "P507-PRINTER-01": {
+      "id": "e45c9619-5b3a-501d-a7c6-5c651c9e13fa",
+      "type": "equipment"
+    },
+    "P507-SHELF-BASKET-01": {
+      "id": "a879ab78-47aa-5705-9581-b4e43a9b07cb",
+      "type": "furniture"
+    },
+    "P507-SHELF-BOTTLE-01": {
+      "id": "19c4175c-a1fd-58dc-bb20-4a501d8eb32d",
+      "type": "furniture"
+    },
+    "P507-SHELF-BOX-01": {
+      "id": "794ba2fb-0085-53ee-a8bc-81c3cf85c00b",
+      "type": "furniture"
+    },
+    "P507-SHELF-CANISTER-01": {
+      "id": "1a3256df-5a9b-533b-bb40-828d67a799cf",
+      "type": "furniture"
+    },
+    "P507-SHELF-DETERGENT-01": {
+      "id": "1e44a5ac-7790-5f85-966f-9c5dab4c8562",
+      "type": "furniture"
+    },
+    "P507-SHELF-DETERGENT-02": {
+      "id": "c080a83b-eb70-5e99-bab1-e0f47309bb88",
+      "type": "furniture"
+    },
+    "P507-SHELF-DISHES-01": {
+      "id": "2ad2f685-b375-5c4c-aee1-c45c21e155cc",
+      "type": "furniture"
+    },
+    "P507-SHELF-UTENSILS-01": {
+      "id": "9a9d3fcc-888c-5ca4-83e8-b04a3739c045",
+      "type": "furniture"
+    },
+    "P507-SPRAY-BOTTLE-01": {
+      "id": "ba4632be-2910-55a7-9b10-a8d712f3064d",
+      "type": "furniture"
+    },
+    "P507-TEA-SET-01": {
+      "id": "51d65a2c-dc6c-5c48-943b-b6a8c008d44e",
+      "type": "furniture"
+    },
+    "P507-WATER-JUG-01": {
+      "id": "18b8204f-b3b9-5578-82f6-788f685e815a",
+      "type": "furniture"
+    },
+    "P507-WATER-JUG-02": {
+      "id": "b631ed26-7a47-5b5e-8be9-1e915f940cf5",
+      "type": "furniture"
+    },
+    "P507-WATER-JUG-03": {
+      "id": "ea23c825-3847-52ee-a66d-d080b8f98219",
+      "type": "furniture"
+    },
+    "P507-WATER-JUG-04": {
+      "id": "e088ecc9-b9bc-5cd5-ab30-98e2f9e4db5a",
+      "type": "furniture"
+    }
+  }
+}
