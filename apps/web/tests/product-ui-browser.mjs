@@ -316,8 +316,13 @@ try {
     await auditA11y(page, "Spaces /spaces");
     await capture(page, "02-spaces-desktop.png", "Trang chọn không gian R5-only (1440×900)");
 
-    await page.goto(`${origin}/visit/airc-r02`, { waitUntil: "networkidle" });
-    await page.getByRole("heading", { name: "Không gian chưa khảo sát" }).waitFor();
+    const contextPath = "/api/v1/room-contexts/airc-r02";
+    await withExpectedHttpErrors((path, status) => path === contextPath && status === 404, async () => {
+      const contextResult = page.waitForResponse(response => new URL(response.url()).pathname === contextPath);
+      await page.goto(`${origin}/visit/airc-r02`, { waitUntil: "networkidle" });
+      assert.equal((await contextResult).status(), 404);
+      await page.getByRole("heading", { name: "Không gian chưa khảo sát" }).waitFor();
+    });
     return "P507 R5-only available, AIRC-R02/R03 disabled, /visit/airc-r02 safe fallback";
   });
 
