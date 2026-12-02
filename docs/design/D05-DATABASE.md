@@ -384,23 +384,28 @@ Dữ liệu đọc sau upgrade head trên PostgreSQL 18 disposable. Dấu — tr
 
 - PK `id`, FK `(id, kind)` đến intent, `(room_id, package_revision)` đến Room Package với MATCH FULL, `(room_id, package_revision, object_id)` đến mapping. CHECK chọn target AIRC/phòng/đối tượng. FK operator đến AdminAccount. Index theo thời điểm gửi và ID.
 
-### feedback_submissions và feedback_answers · Feedback
+### feedback_submissions · Feedback
 
-| Bảng/cột | Kiểu | Nullable | Mặc định | Ý nghĩa |
+| Cột | Kiểu | Nullable | Mặc định | Ý nghĩa |
 | --- | --- | --- | --- | --- |
-| `feedback_submissions.id` | `UUID` | Không | — | ID lượt gửi. |
-| `feedback_submissions.kind` | `VARCHAR(12)` | Không | — | Scope và consent độc lập Questions và Visitor. |
-| `feedback_submissions.scope` | `VARCHAR(16)` | Không | — | Scope và consent độc lập Questions và Visitor. |
-| `feedback_submissions.consent` | `VARCHAR(24)` | Không | — | Scope và consent độc lập Questions và Visitor. |
-| `feedback_submissions.target_type` | `VARCHAR(8)` | Không | — | Scope và consent độc lập Questions và Visitor. |
-| `feedback_submissions.room_id` | `UUID` | Có | — | Context nếu chấm theo phòng. |
-| `feedback_submissions.package_revision` | `VARCHAR(96)` | Có | — | Context nếu chấm theo phòng. |
-| `feedback_submissions.questionnaire_version` | `VARCHAR(24)` | Không | — | Phiên bản questionnaire và khóa answer bắt buộc. |
-| `feedback_submissions.overall_criterion` | `VARCHAR(24)` | Không | `'overall_satisfaction'::character varying` | Phiên bản questionnaire và khóa answer bắt buộc. |
-| `feedback_submissions.submitted_at` | `TIMESTAMP WITH TIME ZONE` | Không | — | Mốc nhận lượt gửi. |
-| `feedback_answers.feedback_id` | `UUID` | Không | — | PK ghép, một câu trả lời cho mỗi tiêu chí. |
-| `feedback_answers.criterion` | `VARCHAR(24)` | Không | — | PK ghép, một câu trả lời cho mỗi tiêu chí. |
-| `feedback_answers.rating` | `SMALLINT` | Có | — | 1–5. Null chỉ có nghĩa là không áp dụng cho XR. Bỏ qua tạo 0 hàng. |
+| `id` | `UUID` | Không | — | ID lượt gửi. |
+| `kind` | `VARCHAR(12)` | Không | — | Scope và consent độc lập Questions và Visitor. |
+| `scope` | `VARCHAR(16)` | Không | — | Scope và consent độc lập Questions và Visitor. |
+| `consent` | `VARCHAR(24)` | Không | — | Scope và consent độc lập Questions và Visitor. |
+| `target_type` | `VARCHAR(8)` | Không | — | Scope và consent độc lập Questions và Visitor. |
+| `room_id` | `UUID` | Có | — | Context nếu chấm theo phòng. |
+| `package_revision` | `VARCHAR(96)` | Có | — | Context nếu chấm theo phòng. |
+| `questionnaire_version` | `VARCHAR(24)` | Không | — | Phiên bản questionnaire và khóa answer bắt buộc. |
+| `overall_criterion` | `VARCHAR(24)` | Không | `'overall_satisfaction'::character varying` | Phiên bản questionnaire và khóa answer bắt buộc. |
+| `submitted_at` | `TIMESTAMP WITH TIME ZONE` | Không | — | Mốc nhận lượt gửi. |
+
+### feedback_answers · Feedback
+
+| Cột | Kiểu | Nullable | Mặc định | Ý nghĩa |
+| --- | --- | --- | --- | --- |
+| `feedback_id` | `UUID` | Không | — | PK ghép, một câu trả lời cho mỗi tiêu chí. |
+| `criterion` | `VARCHAR(24)` | Không | — | PK ghép, một câu trả lời cho mỗi tiêu chí. |
+| `rating` | `SMALLINT` | Có | — | 1–5. Null chỉ có nghĩa là không áp dụng cho XR. Bỏ qua tạo 0 hàng. |
 
 - FK `(id, kind)` đến intent, FK Room Package MATCH FULL và FK deferred `(id, overall_criterion)` buộc có answer tổng thể lúc commit. Answer cascade khi xóa Feedback. Không liên kết với Visitor Session.
 

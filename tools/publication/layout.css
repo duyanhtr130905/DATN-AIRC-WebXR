@@ -10,6 +10,7 @@ a { color: #194575; text-decoration: underline; text-decoration-thickness: .4pt;
 code { font: .85em Consolas, "Liberation Mono", monospace; overflow-wrap: anywhere; }
 pre { white-space: pre-wrap; padding: 7pt 10pt; background: #f2f5f8; border: .5pt solid #d6dfe8; overflow-wrap: anywhere; }
 pre code { font-size: 9.3pt; }
+pre { break-inside: avoid; }
 .cover { break-after: page; padding-top: 40mm; }
 .cover .label { text-transform: uppercase; letter-spacing: 1.25pt; font-size: 10pt; color: #314965; }
 .cover h1 { font-size: 30pt; max-width: 150mm; margin: 10mm 0 8mm; }
@@ -33,7 +34,14 @@ table.dense { font-size: 10pt; line-height: 1.22; }
 .wide { page: wide; }
 table.wide th, table.wide td { padding-block: 2.5pt; }
 td:first-child code { white-space: nowrap; }
-figure.wide img { max-height: 150mm; }
+.api-contract { table-layout: fixed; }
+.api-contract th:first-child { width: 35%; }
+.api-contract th:nth-child(2) { width: 32%; }
+.api-contract.api-catalog th:nth-child(2) { width: 14%; }
+.api-contract.api-catalog th:nth-child(3) { width: 25%; }
+.api-contract td { overflow-wrap: anywhere; }
+.api-contract td:first-child code { white-space: normal; }
+figure.wide img { max-height: 160mm; }
 .stable-id { white-space: nowrap; }
 caption { text-align: left; font-size: 10pt; font-weight: bold; padding-bottom: 4pt; caption-side: top; }
 thead { display: table-header-group; break-after: avoid; }

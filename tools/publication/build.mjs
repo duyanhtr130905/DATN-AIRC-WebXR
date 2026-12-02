@@ -317,6 +317,9 @@ try {
           table.classList.toggle("dense", table.rows[0].cells.length >= 6);
           const columnNames = [...table.rows[0].cells].map((cell) => cell.textContent);
           table.classList.toggle("wide", columnNames.includes("Approval") || columnNames[0] === "Requirement");
+          table.classList.toggle("api-contract", ["Method / path", "Operation"].includes(columnNames[0]) &&
+            ["Profile", "Đầu vào và điều kiện"].includes(columnNames[1]));
+          table.classList.toggle("api-catalog", columnNames[0] === "Method / path");
           table.id = "table-" + (index + 1);
           let previous = table.previousElementSibling;
           while (previous && !/^H[1-4]$/.test(previous.tagName)) previous = previous.previousElementSibling;
