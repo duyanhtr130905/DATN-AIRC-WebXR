@@ -1,6 +1,6 @@
 # D03 — Phân tích nghiệp vụ và Use Case
 
-**Phiên bản 1.2 · 02/12/2026 · IN_REVIEW** · [Baseline và phạm vi bằng chứng](../evidence/RESTRUCTURE.md#checkpoint-và-nguồn-xuất-bản)
+**Phiên bản 1.2 · 02/12/2026 · Tích hợp qua PR #39** · [Baseline hiện hành](../PROJECT_STATUS.md) · [Checkpoint hồ sơ](../evidence/RESTRUCTURE.md#checkpoint-và-nguồn-xuất-bản)
 
 **System boundary.** Browser, FastAPI, PostgreSQL và Room Package tạo thành hệ thống kỹ thuật. Khách điều khiển qua browser. Admin xác thực để thực hiện thao tác manual-first. Maintainer kích hoạt revision Room Package trên DB synthetic và vận hành launcher. AIRC và giảng viên cung cấp dữ liệu/quyền/protocol ngoài runtime. [Actors và thuật ngữ](../requirements/D02-SRS.md) · [Use case và hoạt động](../design/DIAGRAMS.md#bảng-biểu-đồ) · [RTM](../testing/D08-TEST-RTM.md).
 

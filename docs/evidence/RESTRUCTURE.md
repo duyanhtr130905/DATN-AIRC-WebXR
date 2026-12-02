@@ -1,6 +1,6 @@
 # Tái cấu trúc repository và hồ sơ hệ thống
 
-**30/11/2026 · Draft PR #35 · IN_REVIEW**
+**Checkpoint lịch sử · 30/11/2026 · Draft PR #35** · [Baseline hiện hành](../PROJECT_STATUS.md)
 Baseline `11d83a71fa2fca5e1bbd2ca252fb0d45bec879ec`, technical HEAD `67411c9c87f5c107e6310c41b80b9653041d85f8`. Main `bd2d0baf4a593e73dfe1c6e8d8a5e74fd45ae3be`, base PR #35 `dde2d1dc6f0db9c69a732d960ee94749e88860f1` lúc fetch. GitHub xác nhận quyền push, PR vẫn Draft. Baseline chứa HEAD của main và #34/#36/#37/#38. Lượt này không thay scope, KPI hay chain migrations. [Draft PR](https://github.com/duyanhtr130905/DATN-AIRC-WebXR/pull/35) · [Docs](../README.md).
 
 
@@ -15,7 +15,7 @@ Baseline `11d83a71fa2fca5e1bbd2ca252fb0d45bec879ec`, technical HEAD `67411c9c87f
 | Broad regression và tài liệu lần đầu | `a3a6e0ae9bcb38494bb4281fc9278b75109a8e37` | Full R5 12/12, Product UI Browser 9/9, Windows PostgreSQL lịch sử 89/92. |
 | Review base của lượt hoàn thiện | `429dd8798ed73f6d704fe910382dae16af67c13c` | Sửa test reconnect. CI 5/5. Full Windows mới 92/92 một lượt; schema và REST mới trích tại cùng checkpoint. |
 | Documentation checkpoint và nguồn PDF 1.1 | `source_commit` trong publication manifest | Git HEAD và trạng thái nguồn tại lúc build. SHA và fingerprint từng PDF lưu trong manifest. |
-| Hồ sơ chốt baseline P507 1.2 | Draft PR #39 và `publication-manifest.json` của lần xuất cuối | Manifest tách SHA tài liệu với checkpoint kiểm thử và dấu vân tay ảnh P507/TESTROOM/Admin. Phạm vi synthetic xem [G01–G26](../testing/D08-TEST-RTM.md#ma-trận-chốt-baseline-p507-g01g26). |
+| Hồ sơ chốt baseline P507 1.2 | PR #39 và `publication-manifest.json` của lần xuất cuối | Manifest tách SHA tài liệu với checkpoint kiểm thử và dấu vân tay ảnh P507/TESTROOM/Admin. Phạm vi synthetic xem [G01–G26](../testing/D08-TEST-RTM.md#ma-trận-chốt-baseline-p507-g01g26). |
 | Final review HEAD, CI và evidence bổ sung | Draft PR #35 và gói evidence gửi reviewer | Chỉ mục Git và link CI theo exact source. |
 
 PR #35 giữ trạng thái Draft để nghiệm thu độc lập. Bản rà soát trước của ChatGPT kết luận **PARTIAL — DOCUMENTATION CORRECTION REQUIRED** tại review base. Gói cũ `DATN-RESTRUCTURE-429dd87-evidence.zip` có SHA-256 `cb18f6b77a60faa97878702f4cac30b67e19b26c4e0ead171638befb65c669cb`. Windows 89/92 ở broad checkpoint và ba lượt riêng PASS tại review base là evidence lịch sử độc lập với lần full 92/92 mới.
