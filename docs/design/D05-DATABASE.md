@@ -1,6 +1,6 @@
 # D05 — Thiết kế cơ sở dữ liệu
 
-**Phiên bản 1.4 · 03/12/2026 · IN_REVIEW**
+**Phiên bản 1.5 · 03/12/2026 · IN_REVIEW**
 
 ## Nhóm thực thể và quan hệ
 
@@ -24,9 +24,29 @@ Sơ đồ tổng quan chỉ ra hướng phụ thuộc. Góc nhìn gói phòng v�
 
 <!-- publication:diagram DIA-14 -->
 
+### Phòng, mô hình và phạm vi cập nhật
+
+Hình gói phòng giữ riêng liên kết của mô hình. Hình trạng thái trình bày chủ thể và các bảng hỗ trợ cập nhật.
+
 <!-- publication:diagram DIA-34 -->
 
+<!-- publication:diagram DIA-40 -->
+
+### Quản trị viên và lượt tham quan
+
+Tài khoản quản trị có phiếu phiên và nhật ký riêng. Phiên khách và lượt ghé liên kết với gói đang dùng khi bắt đầu lượt.
+
+<!-- publication:diagram DIA-41 -->
+
+<!-- publication:diagram DIA-42 -->
+
+### Lượt gửi, câu hỏi và đánh giá
+
+Quan hệ của lượt gửi dùng cho cả câu hỏi và đánh giá. Các khóa về phòng, đối tượng và người xử lý được thể hiện riêng.
+
 <!-- publication:diagram DIA-35 -->
+
+<!-- publication:diagram DIA-43 -->
 
 ## Giao dịch và phục hồi
 

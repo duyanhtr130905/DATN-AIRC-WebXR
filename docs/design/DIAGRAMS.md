@@ -9,8 +9,8 @@ Biểu đồ đọc cùng [D03](../analysis/D03-USE-CASES.md), [D04](D04-SDD.md)
 | ID | Mục đích | Trạng thái | Nguồn |
 | --- | --- | --- | --- |
 | DIA-01 | Context hệ thống | AS-IS | D01/D04 · phạm vi actor và môi trường local |
-| DIA-02 | Container kiểu C4 | AS-IS | D04 · web, API, PostgreSQL, tài nguyên |
-| DIA-03 | Use case tổng thể | AS-IS | D03 · mục tiêu AS-IS tổng thể |
+| DIA-02 | Các thành phần triển khai và đường trao đổi | AS-IS | D04 · web, API, PostgreSQL, tài nguyên |
+| DIA-03 | Vai trò và chức năng chính | AS-IS | D03 · mục tiêu AS-IS tổng thể |
 | DIA-04 | Use case khách tham quan | AS-IS | D03 · UC-01–07, UC-13–15, UC-20 |
 | DIA-05 | Use case Digital Twin | AS-IS | D03 · UC-05, UC-10–12, UC-21 |
 | DIA-06 | Use case Admin | AS-IS | D03 · UC-08 đến UC-11, UC-18 |
@@ -21,19 +21,19 @@ Biểu đồ đọc cùng [D03](../analysis/D03-USE-CASES.md), [D04](D04-SDD.md)
 | DIA-11 | Domain model | AS-IS | D03/D05 · identity, observation và phiên |
 | DIA-12 | Class diagram tương tác phòng | AS-IS | D04 · runtime/p507/navigation.ts và chairs.ts |
 | DIA-13 | Triển khai local và preview | AS-IS | D04/D09 · địa chỉ loopback |
-| DIA-14 | ERD vật lý tổng quan | AS-IS | D05 · PostgreSQL 18, head 0011 |
+| DIA-14 | Lược đồ quan hệ chính | AS-IS | D05 · PostgreSQL 18, head 0011 |
 | DIA-15 | Startup và readiness | AS-IS | D04/D06 · factory và status router |
 | DIA-16 | Room Package onboarding | AS-IS | D06 · registry và p507_cli |
 | DIA-17 | Vòng đời tải và xác minh GLB | AS-IS | D04 · load.ts và roomAsset.ts |
 | DIA-18 | Ánh xạ giữa cảnh và danh mục | AS-IS | D04 · adapter và Digital Twin hook |
-| DIA-19 | Chọn và mở inspector | AS-IS | D03 · UC-03 |
+| DIA-19 | Chọn đối tượng và hiển thị thông tin | AS-IS | D03 · UC-03 |
 | DIA-20 | Admin authentication | AS-IS | D06 · admin_auth |
-| DIA-21 | CAS và private history | AS-IS | D05/D06 · State service và Admin |
-| DIA-22 | Quan sát public tới Viewer | AS-IS | D04/D06 · CLI, transaction và outbox |
+| DIA-21 | Lưu quan sát theo phiên bản | AS-IS | D05/D06 · State service và Admin |
+| DIA-22 | Công bố quan sát và chuyển thông báo | AS-IS | D04/D06 · CLI, transaction và outbox |
 | DIA-23 | Snapshot, delta và reconnect | AS-IS | D06 · protocol 2 |
-| DIA-24 | Tạo phiên M4 | AS-IS | D03/D06 · synthetic Visitor |
-| DIA-25 | Event queue, ACK và retry | AS-IS | D03/D06 · visitor session client |
-| DIA-26 | Reload và recovery | AS-IS | D03 · UC-14 |
+| DIA-24 | Bắt đầu phiên mẫu có đồng thuận | AS-IS | D03/D06 · synthetic Visitor |
+| DIA-25 | Gửi lại các sự kiện chưa được xác nhận | AS-IS | D03/D06 · visitor session client |
+| DIA-26 | Đọc và khôi phục phiên sau khi tải lại | AS-IS | D03 · UC-14 |
 | DIA-27 | Báo cáo và export | AS-IS | D06 · visitor_reports |
 | DIA-28 | Vòng đời XR | AS-IS | D04 · runtime session |
 | DIA-29 | Vòng đời Visitor synthetic | AS-IS | D03 · UC-13 đến UC-15 |
@@ -41,11 +41,16 @@ Biểu đồ đọc cùng [D03](../analysis/D03-USE-CASES.md), [D04](D04-SDD.md)
 | DIA-31 | Từ khảo sát đến mô hình trình duyệt | AS-IS | D01/D04 · survey, Blender, registry và Viewer |
 | DIA-32 | Cấu trúc trang và khu vực tham quan | AS-IS | D07 · AppShell, Viewer và Admin |
 | DIA-33 | Đồng thuận khi dùng chức năng dành cho khách | AS-IS local | D02/D03 · FR-16 và FR-17 |
-| DIA-34 | ERD Room Package và Visitor | AS-IS local | D05 · FK ghép, lượt ghé và event |
-| DIA-35 | ERD Questions và Feedback | AS-IS local | D05 · intent, nội dung và câu trả lời |
+| DIA-34 | Gói phòng và định danh đối tượng | AS-IS local | D05 · FK ghép, lượt ghé và event |
+| DIA-35 | Lượt gửi câu hỏi và đánh giá | AS-IS local | D05 · intent, nội dung và câu trả lời |
 | DIA-36 | Quản lý danh mục và gói phòng | Hiện hành · Use Case | D03 · UC-09, UC-19 |
 | DIA-37 | Ghi phiên tham quan và báo cáo | Hiện hành · Use Case | D03 · UC-16, UC-18 |
 | DIA-38 | Gửi và xử lý câu hỏi hoặc đánh giá | Hiện hành · Use Case | D03 · UC-17 |
+| DIA-39 | Các nhóm quan sát trong khảo sát P507 | AS-IS | D01 · Phân nhóm theo mô tả trong đặc tả khảo sát P507. Hình dùng để nhận biết khu vực, không thay bản đo hoặc bản vẽ theo tỷ lệ. |
+| DIA-40 | Quan hệ của phòng, đối tượng và trạng thái | AS-IS | D05 · Khóa phòng và khóa đích được kiểm riêng. Lịch sử và hàng phát tin giữ liên kết với bản ghi nguồn. |
+| DIA-41 | Tài khoản, danh mục riêng và phiên bắt đầu | AS-IS | D05 · Các nhóm bảng phụ trợ được tách khỏi thông tin tham quan. Bảng alembic_version lưu dấu phiên bản lược đồ và đứng riêng trong từ điển. |
+| DIA-42 | Phiên, lượt ghé và sự kiện tham quan | AS-IS | D05 · Khóa ghép gắn sự kiện với lượt ghé, phiên, phòng và phiên bản đúng. Khóa lượt ghé trước theo cùng phiên. |
+| DIA-43 | Phạm vi phòng và quyền xử lý lượt gửi | AS-IS | D05 · Câu hỏi có thể gắn với đối tượng của một phiên bản gói. Quản trị viên phụ trách được gắn trên bản ghi câu hỏi. |
 
 ## DIA-01 · Context hệ thống
 
@@ -60,29 +65,25 @@ Twin -->|Kiểm capability và kích hoạt mode| BrowserXR[Browser XR runtime]
 AIRC[AIRC / chủ dữ liệu] -. Quyền và nguồn khảo sát .-> Maintainer
 ```
 
-## DIA-02 · Container kiểu C4
+## DIA-02 · Các thành phần triển khai và đường trao đổi
 
-Trình duyệt dựng cảnh và gọi máy chủ qua cùng địa chỉ truy cập. Máy chủ xử lý quyền và giao dịch với PostgreSQL.
+Khách và quản trị viên dùng cùng ứng dụng web. Cổng cục bộ phục vụ tệp mô hình và chuyển tiếp yêu cầu đến API.
 
 ```mermaid
-flowchart TD
-U["Khách / Operator"]
-subgraph T["AIRC WebXR local"]
-  B["Web SPA · React/Three.js<br/>Viewer và Admin"]
-  V["Vite DEV hoặc preview<br/>Static và reverse proxy"]
-  A["API · FastAPI<br/>Modular Monolith"]
-  P[("PostgreSQL<br/>Catalog, state, hai nhóm phiên")]
-  B -->|HTTP và WebSocket cùng origin| V
-  V -->|Proxy HTTP và WS loopback| A
-  A -->|SQL qua SQLAlchemy| P
+flowchart LR
+U["Khách và<br/>quản trị viên"] --> B["Ứng dụng web<br/>React và Three.js"]
+subgraph T["Ứng dụng AIRC trên máy trình diễn"]
+direction TB
+B -->|"HTTP và WebSocket<br/>cùng địa chỉ"| V["Cổng web cục bộ<br/>Vite hoặc bản trình diễn"]
+V -->|"Chuyển tiếp qua<br/>địa chỉ cục bộ"| A["Máy chủ FastAPI<br/>các mô-đun nghiệp vụ"]
+V -->|"Đọc tệp đã khóa"| F[("Mô hình R5<br/>GLB và tệp mô tả")]
+A -->|"Truy vấn và giao dịch"| P[("PostgreSQL<br/>danh mục, trạng thái và phiên")]
 end
-U -->|Dùng trình duyệt| B
-V -->|Đọc GLB và manifest đã khóa| F[("R5 filesystem owner-local")]
 ```
 
-## DIA-03 · Use case tổng thể
+## DIA-03 · Vai trò và chức năng chính
 
-Sơ đồ tổng quan cho biết chức năng nào thuộc khách, quản trị viên, người kiểm thử hoặc người bảo trì.
+Sáu nhóm chức năng sản phẩm phục vụ khách hoặc quản trị viên. Người kiểm thử và người bảo trì có nhiệm vụ riêng. Các sơ đồ nhóm bên dưới ghi mã từng nghiệp vụ.
 
 ```plantuml
 @startuml
@@ -90,37 +91,25 @@ Sơ đồ tổng quan cho biết chức năng nào thuộc khách, quản trị 
 left to right direction
 skinparam shadowing false
 skinparam defaultFontName Arial
-title Use Case tổng thể
-actor "Khách" as A5
-actor "Người thử fixture" as A6
-actor "Operator" as A7
-actor "Maintainer" as A8
-rectangle "AIRC WebXR local" {
-  usecase "UC-01 · Mở P507" as U01
-  usecase "UC-05 · Đọc trạng thái public" as U05
-  usecase "UC-06 · Trải nghiệm AR/VR" as U06
-  usecase "UC-16 · Lưu phiên khách AIRC" as U16
-  usecase "UC-17 · Câu hỏi và đánh giá" as U17
-  usecase "UC-13 · Bắt đầu phiên synthetic" as U13
-  usecase "UC-20 · Dừng hoặc xóa phiên" as U20
-  usecase "UC-08 · Xác thực phiên" as U08
-  usecase "UC-09 · Quản lý Catalog" as U09
-  usecase "UC-10 · Ghi quan sát private" as U10
-  usecase "UC-18 · Báo cáo và export" as U18
-  usecase "UC-19 · Onboard Room Package" as U19
+skinparam defaultFontSize 18
+actor "Khách" as Guest
+actor "Quản trị viên" as Admin
+actor "Người kiểm thử" as Tester
+actor "Người bảo trì" as Maintainer
+rectangle "AIRC WebXR" {
+  usecase "Tham quan và\ntra cứu đối tượng" as View
+  usecase "Ghi phiên, hỏi\nvà đánh giá" as Visit
+  usecase "Quản lý danh mục\nvà tình trạng" as Edit
+  usecase "Xử lý câu hỏi\nvà xem báo cáo" as Report
+  usecase "Kiểm chứng phiên mẫu" as Test
+  usecase "Kích hoạt gói phòng\nvà công bố dữ liệu mẫu" as Maintain
 }
-A5 -- U01
-A5 -- U05
-A5 -- U06
-A5 -- U16
-A5 -- U17
-A6 -- U13
-A6 -- U20
-A7 -- U08
-A7 -- U09
-A7 -- U10
-A7 -- U18
-A8 -- U19
+Guest -- View
+Guest -- Visit
+Admin -- Edit
+Admin -- Report
+Tester -- Test
+Maintainer -- Maintain
 @enduml
 ```
 
@@ -392,37 +381,26 @@ V -->|Cùng API loopback| A
 V -->|Bundle trong profile DEV| B
 ```
 
-## DIA-14 · ERD vật lý
+## DIA-14 · Lược đồ quan hệ chính
 
-Sơ đồ cho biết thực thể nào phụ thuộc vào phòng, đối tượng, phiên và lượt gửi. Hai góc nhìn chi tiết làm rõ các khóa ghép.
+Mỗi đường tóm tắt một nhóm liên kết. Các hình chi tiết sau đó và từ điển dữ liệu ghi tên trường, khóa ghép và bội số.
 
 ```mermaid
-erDiagram
-direction LR
-rooms ||--o{ objects : room_id
-rooms ||--o{ room_package_revisions : room_id
-room_package_revisions ||--o{ room_package_objects : "room_id + revision"
-objects ||--o{ room_package_objects : "object_id + room_id"
-rooms ||--o| room_state_cursors : room_id
-rooms ||--o{ current_states : room_id
-rooms |o--o{ current_states : target_room_id
-objects |o--o{ current_states : "object_id + room_id"
-current_states ||--o{ state_history : state_id
-rooms ||--o{ outbox : room_id
-objects ||--o| admin_catalog : object_id
-admin_accounts ||--o{ admin_sessions : account_id
-admin_accounts |o--o{ admin_audit : account_id
-visitor_sessions |o--o| visitor_start_attempts : session_id
-visitor_sessions ||--o{ visitor_events : "session_id + schema_version"
-visitor_sessions ||--o{ visitor_room_visits : "session_id + schema_version"
-room_package_revisions ||--o{ visitor_room_visits : "room_id + package_revision"
-visitor_room_visits |o--o{ visitor_events : "room_visit + session + room + revision"
-submission_intents ||--o| visitor_questions : identity
-submission_intents ||--o| feedback_submissions : identity
-feedback_submissions ||--|{ feedback_answers : answers
-alembic_version {
-  varchar version_num PK
-}
+flowchart LR
+R["Phòng"]
+O["Đối tượng"]
+S["Trạng thái và lịch sử"]
+P["Phiên bản gói và ánh xạ"]
+V["Phiên, lượt ghé và sự kiện"]
+Q["Lượt gửi, câu hỏi và đánh giá"]
+A["Tài khoản và nhật ký quản trị"]
+R -->|"Chứa"| O
+R -->|"Có phiên bản"| P
+R -->|"Có trạng thái"| S
+O -->|"Có thể được quan sát"| S
+P -->|"Cố định phiên bản khi ghé"| V
+P -->|"Xác định nơi gửi"| Q
+A -->|"Có thể xử lý câu hỏi"| Q
 ```
 
 ## DIA-15 · Startup và readiness
@@ -513,22 +491,22 @@ H-->>V: Unseeded hoặc invalid mapping
 end
 ```
 
-## DIA-19 · Chọn và mở inspector
+## DIA-19 · Chọn đối tượng và hiển thị thông tin
 
 Cả lựa chọn từ cảnh lẫn danh sách đều dẫn đến một mã đối tượng. Bảng thông tin dùng mã đó và giữ nguyên góc nhìn.
 
 ```mermaid
 sequenceDiagram
 participant U as Khách
-participant S as Stage và raycast
-participant V as Viewer
-participant M as Catalog adapter
-U->>S: Chọn mesh
-S-->>V: Logical ID
+participant S as Vùng cảnh 3D
+participant V as Trang tham quan
+participant M as Đối chiếu danh mục
+U->>S: Chọn vật trong cảnh
+S-->>V: Mã trong mô hình
 U->>V: Hoặc chọn từ danh sách
-V->>M: Resolve ID đối chiếu
-M-->>V: Metadata và trạng thái mapping
-V-->>U: Inspector với pose hiện tại
+V->>M: Tìm mã trong danh mục
+M-->>V: Hồ sơ và mức xác minh
+V-->>U: Hiện thông tin, giữ góc nhìn
 ```
 
 ## DIA-20 · Admin authentication
@@ -551,44 +529,44 @@ A-->>O: 403 hoặc 401
 end
 ```
 
-## DIA-21 · CAS và private history
+## DIA-21 · Lưu quan sát theo phiên bản
 
 Khi ghi quan sát, máy chủ so sánh phiên bản, ghi trạng thái và lịch sử cùng lúc hoặc trả xung đột.
 
 ```mermaid
 sequenceDiagram
-participant O as Admin
-participant S as State service
+participant O as Quản trị viên
+participant S as Máy chủ
 participant D as PostgreSQL
-O->>S: Quan sát và expected version
-S->>D: Lock và đọc current
+O->>S: Quan sát và phiên bản đang xem
+S->>D: Khóa và đọc bản hiện hành
 alt Phiên bản khớp
-S->>D: Ghi current, history, private invalidation
-D-->>O: Commit và revision mới
-else Version cũ
-S-->>O: 409, client giữ draft
+S->>D: Lưu trạng thái, lịch sử và tin riêng
+D-->>O: Xác nhận đã lưu và phiên bản mới
+else Phiên bản cũ
+S-->>O: Báo xung đột, giữ bản nháp
 end
 ```
 
-## DIA-22 · Quan sát public tới Viewer
+## DIA-22 · Công bố quan sát và chuyển thông báo
 
 Quan sát công khai chỉ tới khách sau khi hoàn tất giao dịch và bộ phát kiểm lại phạm vi xem.
 
 ```mermaid
 sequenceDiagram
-participant C as CLI synthetic
+participant C as Công cụ bảo trì
 participant D as PostgreSQL
-participant X as Dispatcher
-participant W as Public WS
-participant V as Viewer và Replica
-C->>D: Ghi current, history, cursor và outbox
-D-->>C: Commit
-X->>D: Claim outbox đã commit
-X-)W: Đánh thức subscriber
-X->>D: Ghi trạng thái dispatch
-W->>D: Durable replay và kiểm visibility
-W-)V: state.updated
-V->>V: Áp delta vào Replica đã kiểm mapping
+participant X as Bộ phát tin
+participant W as Kênh công khai
+participant V as Trang tham quan
+C->>D: Lưu quan sát, lịch sử và tin chờ
+D-->>C: Xác nhận đã lưu
+X->>D: Nhận tin đã lưu
+X-)W: Báo có tin mới
+X->>D: Ghi tình trạng phát tin
+W->>D: Đọc tin đã lưu và kiểm phạm vi
+W-)V: Gửi thông báo thay đổi
+V->>V: Cập nhật đúng đối tượng đã xác minh
 ```
 
 ## DIA-23 · Snapshot, delta và reconnect
@@ -612,59 +590,59 @@ W-)V: Snapshot mới và trạng thái CONNECTED
 end
 ```
 
-## DIA-24 · Tạo phiên M4
+## DIA-24 · Bắt đầu phiên mẫu có đồng thuận
 
 Khách đồng ý trước khi trang chuẩn bị lần bắt đầu. Máy chủ tạo phiên và sự kiện bắt đầu trong cùng giao dịch.
 
 ```mermaid
 sequenceDiagram
-participant V as Browser fixture
-participant A as Visitor API
+participant V as Trình duyệt thử
+participant A as Máy chủ phiên
 participant D as PostgreSQL
-V->>A: Opt-in và start intent
-A-->>V: Attempt proof
-V->>A: Create / retry cùng intent
-A->>D: Atomically tạo session và session_start
-A-->>V: Session view và proof cookie
+V->>A: Đồng ý và yêu cầu chuẩn bị
+A-->>V: Cấp bằng chứng cho lần bắt đầu
+V->>A: Gửi hoặc thử lại cùng mã
+A->>D: Lưu phiên và sự kiện cùng giao dịch
+A-->>V: Trả thông tin phiên và cookie
 ```
 
-## DIA-25 · Event queue, ACK và retry
+## DIA-25 · Gửi lại các sự kiện chưa được xác nhận
 
 Trang giữ sự kiện đã tạo cho đến khi máy chủ xác nhận đúng mã. Gửi lại cùng mã tránh tạo bản ghi trùng.
 
 ```mermaid
 sequenceDiagram
-participant B as Browser
-participant Q as Queue local
-participant A as Visitor API
-B->>Q: Lưu event ID trước khi gửi
-B->>A: Batch khi online
-alt ACK hợp lệ
-A-->>B: ACK IDs
-B->>Q: Bỏ chỉ các ID được ACK
-else Offline hoặc timeout
-B->>Q: Giữ ID và terminal
-B->>A: Retry với cùng IDs
+participant B as Trình duyệt
+participant Q as Hàng chờ cục bộ
+participant A as Máy chủ phiên
+B->>Q: Giữ mã sự kiện trước khi gửi
+B->>A: Gửi theo lô khi có mạng
+alt Xác nhận hợp lệ
+A-->>B: Trả mã đã lưu
+B->>Q: Bỏ các mã đã xác nhận
+else Mất mạng hoặc quá thời gian
+B->>Q: Giữ mã và sự kiện kết thúc
+B->>A: Gửi lại cùng mã
 end
 ```
 
-## DIA-26 · Reload và recovery
+## DIA-26 · Đọc và khôi phục phiên sau khi tải lại
 
 Khi tải lại, trang đối chiếu quyền và trạng thái máy chủ rồi giữ lại các sự kiện chưa được xác nhận.
 
 ```mermaid
 sequenceDiagram
-participant B as Browser
-participant L as localStorage
-participant A as Visitor API
-B->>L: Đọc session view và queue
-B->>A: GET session với proof
-alt Proof hợp lệ
-A-->>B: View authoritative
-B->>L: Merge với pending IDs
-else Proof lỗi
+participant B as Trình duyệt
+participant L as Bộ nhớ cục bộ
+participant A as Máy chủ phiên
+B->>L: Đọc thông tin phiên và hàng chờ
+B->>A: Yêu cầu đọc phiên kèm quyền
+alt Bằng chứng còn hiệu lực
+A-->>B: Trả trạng thái đã lưu
+B->>L: Ghép các mã còn chờ
+else Không đủ quyền
 A-->>B: 4xx
-B->>B: Hiển thị nhánh lỗi hoặc lượt mới
+B->>B: Báo lỗi hoặc mời mở phiên mới
 end
 ```
 
@@ -785,89 +763,30 @@ D -->|Câu hỏi| F[Intent và câu hỏi]
 D -->|Đánh giá| G[Xác nhận đồng thuận và mở biểu mẫu đánh giá]
 ```
 
-## DIA-34 · ERD Room Package và Visitor
+## DIA-34 · Gói phòng và định danh đối tượng
 
-Lượt ghé giữ phiên bản gói đã dùng trong lúc tham quan. Các khóa ghép bảo đảm sự kiện thuộc đúng lượt, phòng và đối tượng.
+Ràng buộc kép bảo đảm một mã mô hình trong phiên bản gói trỏ đến đối tượng của cùng phòng.
 
 ```mermaid
 erDiagram
-direction TB
+direction LR
+rooms ||--o{ objects : room_id
 rooms ||--o{ room_package_revisions : room_id
 room_package_revisions ||--o{ room_package_objects : "room_id + revision"
 objects ||--o{ room_package_objects : "object_id + room_id"
-room_package_revisions ||--o{ visitor_room_visits : "room_id + package_revision"
-visitor_sessions ||--o{ visitor_room_visits : "session_id + schema_version"
-visitor_sessions ||--o{ visitor_events : "session_id + schema_version"
-visitor_room_visits |o--o{ visitor_room_visits : "previous_visit_id + session_id"
-visitor_room_visits |o--o{ visitor_events : "room_visit_id + session_id + catalog_room_id + package_revision"
-room_package_objects |o--o{ visitor_events : "catalog_room_id + package_revision + catalog_object_id"
-room_package_revisions {
-  uuid room_id PK,FK
-  varchar revision PK
-  varchar profile
-  boolean active
-}
-room_package_objects {
-  uuid room_id PK,FK
-  varchar revision PK,FK
-  uuid object_id PK,FK
-  varchar logical_id
-}
-visitor_room_visits {
-  uuid id PK
-  uuid session_id FK
-  uuid previous_visit_id FK
-  uuid room_id FK
-  varchar package_revision FK
-  timestamp left_at
-}
-visitor_events {
-  uuid id PK
-  uuid session_id FK
-  uuid room_visit_id FK
-  int ordinal
-  int schema_version FK
-}
 ```
 
-## DIA-35 · ERD Questions và Feedback
+## DIA-35 · Lượt gửi câu hỏi và đánh giá
 
-Câu hỏi và đánh giá cùng kiểm mã lượt gửi nhưng giữ dữ liệu riêng. Mỗi đánh giá hợp lệ phải có mục hài lòng chung khi ghi.
+Một lượt gửi dùng khóa ghép định danh và loại. Khóa hoãn kiểm tra bảo đảm mục hài lòng chung đã có câu trả lời khi giao dịch hoàn tất.
 
 ```mermaid
 erDiagram
-direction TB
+direction LR
 submission_intents ||--o| visitor_questions : "id + kind"
 submission_intents ||--o| feedback_submissions : "id + kind"
-room_package_revisions |o--o{ visitor_questions : "room_id + package_revision"
-room_package_objects |o--o{ visitor_questions : "room_id + package_revision + object_id"
-room_package_revisions |o--o{ feedback_submissions : "room_id + package_revision"
-admin_accounts |o--o{ visitor_questions : operator_id
 feedback_submissions ||--|{ feedback_answers : feedback_id
 feedback_answers ||--o| feedback_submissions : "id + overall_criterion (deferred)"
-submission_intents {
-  uuid id PK
-  varchar kind
-  timestamp deleted_at
-}
-visitor_questions {
-  uuid id PK,FK
-  uuid room_id FK
-  uuid object_id FK
-  varchar status
-  bigint revision
-}
-feedback_submissions {
-  uuid id PK,FK
-  uuid room_id FK
-  varchar questionnaire_version
-  varchar overall_criterion FK
-}
-feedback_answers {
-  uuid feedback_id PK,FK
-  varchar criterion PK
-  smallint rating
-}
 ```
 
 ## DIA-36 · Quản lý danh mục và gói phòng
@@ -935,3 +854,73 @@ A1 -- U0
 ## Xuất cho luận văn
 
 Chạy công cụ render theo hướng dẫn trong [bản đồ tài liệu](../README.md). Chọn SVG để giữ text và đường nét khi phóng to. Có thể in từng SVG từ trình duyệt thành PDF theo khổ trang cần dùng. Khi trích biểu đồ TO-BE, giữ nguyên trạng thái trong chú thích.
+
+## DIA-39 · Các nhóm quan sát trong khảo sát P507
+
+Phân nhóm theo mô tả trong đặc tả khảo sát P507. Hình dùng để nhận biết khu vực, không thay bản đo hoặc bản vẽ theo tỷ lệ.
+
+```mermaid
+flowchart LR
+P["Phòng P507"]
+P --> W["Khu làm việc<br/>Các cụm bàn, ghế, máy tính"]
+P --> E["Khu nhận diện và lối vào<br/>Tường logo, TV và cây nước"]
+P --> H["Khu sinh hoạt và phụ trợ<br/>Tủ lạnh, bảng trắng và kệ giày"]
+P --> S["Bao che và trần<br/>Cửa sổ, rèm, đèn và máy chiếu"]
+```
+
+## DIA-40 · Quan hệ của phòng, đối tượng và trạng thái
+
+Khóa phòng và khóa đích được kiểm riêng. Lịch sử và hàng phát tin giữ liên kết với bản ghi nguồn.
+
+```mermaid
+erDiagram
+direction LR
+rooms ||--o{ objects : room_id
+rooms ||--o| room_state_cursors : room_id
+rooms ||--o{ current_states : room_id
+rooms |o--o{ current_states : target_room_id
+objects |o--o{ current_states : "object_id + room_id"
+current_states ||--o{ state_history : state_id
+rooms ||--o{ outbox : room_id
+```
+
+## DIA-41 · Tài khoản, danh mục riêng và phiên bắt đầu
+
+Các nhóm bảng phụ trợ được tách khỏi thông tin tham quan. Bảng alembic_version lưu dấu phiên bản lược đồ và đứng riêng trong từ điển.
+
+```mermaid
+erDiagram
+direction LR
+objects ||--o| admin_catalog : object_id
+admin_accounts ||--o{ admin_sessions : account_id
+admin_accounts |o--o{ admin_audit : account_id
+visitor_sessions |o--o| visitor_start_attempts : session_id
+```
+
+## DIA-42 · Phiên, lượt ghé và sự kiện tham quan
+
+Khóa ghép gắn sự kiện với lượt ghé, phiên, phòng và phiên bản đúng. Khóa lượt ghé trước theo cùng phiên.
+
+```mermaid
+erDiagram
+direction LR
+room_package_revisions ||--o{ visitor_room_visits : "room_id + package_revision"
+visitor_sessions ||--o{ visitor_room_visits : "session_id + schema_version"
+visitor_sessions ||--o{ visitor_events : "session_id + schema_version"
+visitor_room_visits |o--o{ visitor_room_visits : "previous_visit_id + session_id"
+visitor_room_visits |o--o{ visitor_events : "room_visit_id + session_id + catalog_room_id + package_revision"
+room_package_objects |o--o{ visitor_events : "catalog_room_id + package_revision + catalog_object_id"
+```
+
+## DIA-43 · Phạm vi phòng và quyền xử lý lượt gửi
+
+Câu hỏi có thể gắn với đối tượng của một phiên bản gói. Quản trị viên phụ trách được gắn trên bản ghi câu hỏi.
+
+```mermaid
+erDiagram
+direction LR
+room_package_revisions |o--o{ visitor_questions : "room_id + package_revision"
+room_package_objects |o--o{ visitor_questions : "room_id + package_revision + object_id"
+room_package_revisions |o--o{ feedback_submissions : "room_id + package_revision"
+admin_accounts |o--o{ visitor_questions : operator_id
+```

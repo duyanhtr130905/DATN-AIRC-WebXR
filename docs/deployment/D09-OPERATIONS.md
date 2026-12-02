@@ -1,6 +1,6 @@
 # D09 — Triển khai, sử dụng và vận hành
 
-**Phiên bản 1.4 · 03/12/2026 · IN_REVIEW**
+**Phiên bản 1.5 · 03/12/2026 · IN_REVIEW**
 
 ## Hệ thống và điều kiện cài đặt
 
@@ -8,16 +8,25 @@ Hướng dẫn này dành cho người chuẩn bị bản trình diễn P507 tr�
 
 ## Cài đặt lần đầu
 
-1. Mở PowerShell ở thư mục dự án. Thiết lập môi trường Python của API tại `.local/api-venv` theo [hướng dẫn phụ thuộc](../../apps/api/README.md#cài-và-kiểm-thử).
-2. Cài các phụ thuộc giao diện bằng `npm.cmd ci --ignore-scripts --no-fund --prefix apps/web`.
+1. Chuẩn bị một bản checkout được cấp quyền. Mở PowerShell tại thư mục đã tải. Dùng `py -3.13 --version`, `node --version` và `npm.cmd --version` để kiểm công cụ. Kiểm PostgreSQL 18 và Chrome trước khi chạy.
+2. Tạo môi trường Python và cài các thư viện khóa phiên bản theo lệnh dưới đây.
 3. Đặt `P507_R5_PROPOSAL.glb` và `asset-manifest.json` đã được cấp quyền vào `.local/p507-r5/served`. Giữ nguyên tên tệp.
-4. Chuẩn bị PostgreSQL 18. Nếu dùng bộ cài ngoài vị trí chuẩn và ngoài PATH, đặt `PG_BIN_DIR` tới thư mục chứa các lệnh PostgreSQL trước khi chạy.
+4. Chuẩn bị PostgreSQL 18. Nếu thư mục lệnh PostgreSQL không ở vị trí chuẩn hoặc ngoài PATH, đặt `PG_BIN_DIR` đến thư mục chứa `initdb.exe`, `pg_ctl.exe` và `psql.exe`. Lần chạy đầu dùng môi trường riêng do launcher quản lý.
+
+```powershell
+py -3.13 -m venv .local/api-venv
+$apiPython = (Resolve-Path .local/api-venv/Scripts/python.exe).Path
+& $apiPython -m pip install --require-hashes -r apps/api/requirements.lock
+npm.cmd ci --ignore-scripts --no-fund --prefix apps/web
+```
+
+Khi cài xong, thư mục môi trường có Python và giao diện đã có các dependency. Nếu lệnh nào thất bại, đọc lỗi và sửa điều kiện cài đặt trước khi khởi động. [Chi tiết môi trường API](../../apps/api/README.md#cài-và-kiểm-thử).
 
 ## Khởi chạy Windows bằng launcher
 
 1. Trong PowerShell ở thư mục dự án, chạy `python tools/airc_demo.py start`.
 2. Chờ trình duyệt mở [trang chủ cục bộ](http://127.0.0.1:4173/). Nếu trình duyệt đã đóng, có thể mở lại địa chỉ này trong khi ứng dụng còn chạy.
-3. Từ trang chủ, chọn **Không gian**. Khi P507 hiện nút mở mô hình, bản trình diễn đã sẵn sàng để tham quan.
+3. Từ trang chủ, chọn **Không gian**. Khi P507 hiện nút mở mô hình, mở thử và kiểm tra cảnh, danh mục và bảng thông tin. Có thể xác nhận máy chủ bằng [trạng thái sẵn sàng](http://127.0.0.1:4173/api/ready). Phản hồi HTTP 200 với `status: ready` và `schema: ready` trong bản trình diễn xác nhận API đã sẵn sàng. Nếu không đạt, đọc thông báo launcher và nhật ký theo phần xử lý lỗi.
 4. Khi dùng xong, chạy `python tools/airc_demo.py stop` từ thư mục dự án. Dữ liệu trình diễn vẫn được giữ để dùng lại.
 
 Nếu cần tài khoản quản trị, giữ ứng dụng đang chạy và dùng `python tools/airc_demo.py admin`. Nhập mật khẩu riêng dài 14–256 ký tự tại lời nhắc. Tên mặc định là `demo_operator`. Thêm `--username` khi cần tên khác. Địa chỉ quản trị nằm tại [Quản trị](http://127.0.0.1:4173/admin).
@@ -35,6 +44,30 @@ Nếu cần tài khoản quản trị, giữ ứng dụng đang chạy và dùng
 
 <!-- publication:photo 03-viewer.png -->
 
+### Dùng chuột và bàn phím
+
+Điều kiện là cảnh 3D đã mở. Chọn vùng cảnh để nhận thao tác.
+
+1. Giữ chuột trái và kéo để nhìn quanh. Có thể dùng ← hoặc → khi vùng cảnh đang nhận bàn phím.
+2. Dùng WASD để di chuyển, hoặc **Tiến**, **Lùi**, **Xoay trái**, **Xoay phải** ở thanh dưới cảnh. Vật cản giới hạn đường đi.
+3. Chọn vật bằng chuột, nhấn Enter khi tâm ngắm trỏ đúng vật, hoặc dùng danh mục. Kiểm tên và nguồn tại **Thông tin**. Lựa chọn giữ nguyên góc nhìn.
+4. Dùng **Đặt lại** để về góc nhìn đầu. Dùng Escape để rời điều khiển chuột khi cần.
+
+<!-- publication:detail 03-viewer.png 299 770 776 110 Thanh điều khiển trong chế độ Web3D -->
+
+### Tương tác với ghế
+
+Điều kiện là khách đang dùng Web3D, đã chọn ghế có tương tác và đường kéo không bị cản. Đi đến vị trí đủ gần để chọn ghế.
+
+1. Chọn ghế trong cảnh và chọn **Kéo ghế ra**. Ghế di chuyển nếu đường kéo trống.
+2. Chọn **Ngồi xuống** khi ghế đã kéo và có vị trí ngồi hợp lệ. Góc nhìn chuyển về vị trí ngồi.
+3. Chọn **Đứng dậy**. Trang đưa khách ra vị trí đứng hợp lệ.
+4. Chọn **Cất ghế** khi ghế đã trống và đường cất không bị chặn. Ghế trở về vị trí ban đầu. Nếu lựa chọn bị khóa, kiểm vị trí và vật cản rồi thử lại.
+
+Các nút phụ thuộc trạng thái của ghế đang chọn. [Quy tắc tương tác UC-04](../analysis/D03-USE-CASES.md#uc-04--tương-tác-ghế).
+
+<!-- publication:photo r5-web-seated.png -->
+
 ### Ghi phiên, gửi câu hỏi và đánh giá
 
 1. Khi chức năng ghi được bật, mở tab **Phiên** và đọc phần đồng thuận. Nếu muốn ghi, chọn đồng ý rồi bấm **Bắt đầu ghi phiên**. Trang báo khi đã bắt đầu.
@@ -42,7 +75,9 @@ Nếu cần tài khoản quản trị, giữ ứng dụng đang chạy và dùng
 3. Để gửi nội dung, mở **Hỏi & Phản hồi** và chọn **Câu hỏi** hoặc **Đánh giá**. Kiểm tra phạm vi nhận, điền nội dung hoặc mức đánh giá, rồi đồng ý cho lượt gửi đó.
 4. Chọn **Gửi câu hỏi** hoặc **Gửi đánh giá**. Chờ thông báo đã ghi nhận trước khi rời. Nếu thao tác chưa được xác nhận, đọc hướng dẫn trên bảng trước khi gửi lại.
 
-<!-- publication:photo 06-questions.png -->
+<!-- publication:detail 06-questions.png 1040 160 388 510 Phạm vi, câu hỏi và đồng thuận trước khi gửi -->
+
+<!-- publication:detail 07-feedback.png 1040 160 388 704 Mức hài lòng bắt buộc và các tiêu chí tùy chọn -->
 
 ### Dùng chế độ nhập vai
 
@@ -50,15 +85,39 @@ Khi trình duyệt bật **Vào AR** hoặc **Vào VR**, chọn chế độ và 
 
 ## Hướng dẫn quản trị viên
 
-1. Chọn **Quản trị** và đăng nhập bằng tài khoản cục bộ đã được tạo.
-2. Chọn **Quản lý đối tượng** để tìm hoặc bảo trì một hồ sơ. Kiểm tên và phiên bản bản ghi trước khi thay đổi. Khi có xung đột, đọc bản mới trước khi áp lại nháp.
-3. Chọn **Trạng thái & Lịch** để ghi lịch phòng hoặc tình trạng. Chọn đối tượng và loại trạng thái, nhập nguồn và thời điểm, rồi dùng nút lưu phù hợp với biểu mẫu. Mở **Lịch sử thay đổi** để đối chiếu thao tác đã ghi.
-4. Chọn **Câu hỏi & Phản hồi** để đọc lượt gửi và xử lý câu hỏi theo quyền. Chọn **Phân tích sản phẩm** để lọc phạm vi ngày và phòng. Dùng chức năng xuất nếu tài khoản và môi trường cho phép.
-5. Chọn **Đăng xuất** khi hoàn tất.
+Chọn **Quản trị** và đăng nhập bằng tài khoản cục bộ đã được tạo. Sau khi vào, dùng menu bên trái để mở chức năng. Chọn **Đăng xuất** khi hoàn tất.
 
-<!-- publication:photo 09-admin-state.png -->
+### Thêm, sửa và lưu trữ đối tượng
 
-<!-- publication:photo 11-admin-analytics.png -->
+1. Mở **Quản lý đối tượng**. Chọn **Thêm đối tượng** để mở biểu mẫu mới hoặc chọn bản ghi đang có để sửa.
+2. Điền **Tên đối tượng**, **Loại** và **Nhóm**, rồi điền vị trí, mô tả, mức mô hình hóa và nguồn phù hợp. Chọn **Tạo đối tượng mới** để ghi mới hoặc **Lưu danh mục** để cập nhật. Bản ghi đã sửa giữ mã định danh.
+3. Để lưu trữ, mở bản ghi, chọn **Lưu trữ đối tượng**, chọn **Lưu danh mục** và xác nhận. Bản ghi rời danh sách hoạt động, lịch sử vẫn giữ được.
+4. Nếu hệ thống báo có phiên bản mới, kiểm lại bản nháp rồi chọn **Nạp bản mới** để xem dữ liệu hiện hành. Chỉ áp lại thay đổi còn phù hợp.
+
+<!-- publication:detail 08-admin-catalog.png 940 235 485 525 Biểu mẫu quản lý và nguồn dữ liệu của đối tượng -->
+
+### Ghi tình trạng và xử lý xung đột
+
+1. Mở **Trạng thái & Lịch**. Chọn biểu mẫu lịch phòng, tình trạng thiết bị hoặc thông tin trưng bày. Đối với tình trạng hoặc trưng bày, chọn đối tượng trước.
+2. Điền giá trị, nguồn và thời điểm quan sát. Chọn **Lưu lịch phòng**, **Lưu tình trạng thiết bị** hoặc **Lưu thông tin trưng bày**. Khi lưu thành công, thông báo kèm phiên bản mới.
+3. Nếu nhận cảnh báo bản mới, đọc giá trị đã ghi và đối chiếu nháp được giữ. Sau khi chọn bản cần dùng, lưu lại với phiên bản mới. Mở **Lịch sử thay đổi** để đối chiếu.
+4. Kiểm rằng thông tin vừa ghi thuộc vùng riêng của quản trị. Trạng thái được công bố cho khách có quy trình riêng.
+
+<!-- publication:detail 09-admin-state.png 425 248 992 320 Biểu mẫu ghi lịch phòng của quản trị viên -->
+
+### Đọc và xử lý câu hỏi
+
+1. Mở **Câu hỏi & Phản hồi**, chọn danh sách câu hỏi và điều chỉnh bộ lọc nếu cần. Mở bản ghi để kiểm nội dung và phạm vi nhận.
+2. Chọn **Đánh dấu đã xem**, **Đánh dấu đã xử lý** hoặc **Mở lại** theo tình trạng xử lý.
+3. Đọc trạng thái và phiên bản sau khi lưu. Nếu có xung đột, mở lại bản ghi và đánh giá thay đổi của người xử lý khác trước khi cập nhật.
+
+### Xem, lọc và xuất báo cáo
+
+1. Mở **Phân tích sản phẩm** khi chức năng báo cáo được bật. Chọn **Phòng**, **Từ ngày UTC** và **Trước ngày UTC**. Khoảng lọc hợp lệ từ 1 đến 31 ngày.
+2. Chọn **Áp dụng**. Ở **Tổng hợp**, đọc thống kê; ở **Phiên tham quan**, dùng thêm bộ lọc trạng thái và mở từng mục để tra chi tiết.
+3. Khi cần tệp, chọn **Xuất JSON** hoặc **Xuất CSV**. Chỉ bật **Xuất cả phiên và từng sự kiện** khi cần dữ liệu chi tiết và tài khoản có quyền. Kiểm thời gian và phòng trong tệp đã tải.
+
+<!-- publication:detail 11-admin-analytics.png 330 86 1020 390 Màn hình lọc và xuất báo cáo theo ngày UTC -->
 
 ## Lỗi thường gặp và cách xử lý
 

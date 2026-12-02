@@ -1,6 +1,6 @@
 # D02 — Đặc tả yêu cầu phần mềm
 
-**Phiên bản 1.4 · 03/12/2026 · IN_REVIEW**
+**Phiên bản 1.5 · 03/12/2026 · IN_REVIEW**
 
 ## Mục tiêu và phạm vi
 
@@ -10,20 +10,22 @@ Hệ thống cho phép khách tham quan phòng P507 trên trình duyệt và tra
 
 ## Yêu cầu chức năng
 
+Bảng dưới mô tả hành vi cần quan sát khi nghiệm thu. Các lựa chọn triển khai gắn với định danh, mã lỗi, kênh truyền hoặc kiểm tra giao dịch được nêu sau bảng để người triển khai tra cứu.
+
 Các yêu cầu mô tả thao tác và phản hồi cần quan sát được. Các chức năng dùng dữ liệu mẫu áp dụng trong phạm vi trình diễn được cấp quyền.
 
 | ID | Yêu cầu và tiêu chí chấp nhận | Nguồn | Vai trò và ưu tiên | Truy vết |
 | --- | --- | --- | --- | --- |
 | FR-01 | Khách chọn một phòng từ trang Không gian. P507 mở trang tham quan và những phòng chưa khảo sát hiển thị lý do chưa thể mở. | thiết kế giao diện, M6 | Khách · cao | UC-01 · TC-01 |
 | FR-02 | Khách di chuyển và đổi hướng nhìn bằng chuột hoặc bàn phím, có thể đặt lại góc nhìn. Việc đổi đối tượng đang xem giữ nguyên góc nhìn. Khi cảnh 3D không mở được, danh sách vẫn sử dụng được. | M5, thiết kế giao diện | Khách · cao | UC-02 · TC-02 |
-| FR-03 | Khách mở thông tin từ cảnh hoặc danh sách. Hệ thống xác minh mã mô hình, UUID danh mục, phòng, loại và phiên bản gói trước khi báo thông tin đã đối chiếu. | R5, thiết kế giao diện | Khách · cao | UC-03 · TC-03 |
+| FR-03 | Khách mở thông tin từ cảnh hoặc danh sách. Hệ thống hiển thị thông tin của đúng đối tượng và báo rõ mức xác minh. | R5, thiết kế giao diện | Khách · cao | UC-03 · TC-03 |
 | FR-04 | Khách có thể kéo, ngồi, đứng dậy và cất 34 ghế có tương tác trong P507. Hệ thống kiểm tra trạng thái ghế, chỗ trống và đường di chuyển trước khi thực hiện. | R5 | Khách · cao | UC-04 · TC-04 |
 | FR-05 | Khách xem trạng thái được công bố cùng nguồn, thời điểm và cảnh báo khi thông tin đã cũ. Khu vực tham quan chỉ nhận dữ liệu công khai. | M3, thiết kế giao diện | Khách · cao | UC-05 · TC-05 |
 | FR-06 | Thiết bị tương thích có thể mở AR hoặc VR khi khách chủ động chọn và cấp quyền cần thiết. Sau khi thoát hoặc gặp lỗi, khách có thể trở về chế độ Web3D. | M5 | Khách · cao | UC-06 · TC-06 |
 | FR-07 | Khi dữ liệu mô hình thiếu hoặc không qua kiểm tra toàn vẹn, hệ thống thông báo lỗi, giữ danh sách đối tượng và cho khách thử lại. | R5, đối chiếu thiết kế | Khách · cao | UC-07 · TC-07 |
-| FR-08 | Quản trị viên đăng nhập trên hệ thống cục bộ. Hệ thống kiểm tra phiên, nguồn yêu cầu và mã chống giả mạo khi ghi. Đăng xuất thu hồi phiên. | M3 | Admin · cao | UC-08 · TC-08 |
+| FR-08 | Quản trị viên đăng nhập trên hệ thống cục bộ. Chỉ người có phiên hợp lệ và quyền phù hợp được ghi. Đăng xuất thu hồi phiên. | M3 | Admin · cao | UC-08 · TC-08 |
 | FR-09 | Quản trị viên quản lý danh mục theo quy trình nhập thủ công. Mã UUID ổn định khi sửa. Bản ghi đã lưu trữ hoặc bị ẩn không xuất hiện trong danh mục công khai. | M3 | Admin · cao | UC-09 · TC-09 |
-| FR-10 | Quản trị viên ghi tình trạng cùng nguồn, thời điểm quan sát và phiên bản đang xem. Khi có xung đột, hệ thống trả 409 và giữ nội dung nháp. Tình trạng hiện tại, lịch sử và thông báo được cập nhật nhất quán. | M3, M1-B | Admin · cao | UC-10 · TC-10 |
+| FR-10 | Quản trị viên ghi tình trạng cùng nguồn, thời điểm quan sát và phiên bản đang xem. Khi có xung đột, hệ thống báo có bản mới và giữ nội dung nháp. Tình trạng hiện tại, lịch sử và thông báo được cập nhật nhất quán. | M3, M1-B | Admin · cao | UC-10 · TC-10 |
 | FR-11 | Người có quyền xem đọc lịch sử theo thứ tự phiên bản, theo từng trang, kèm nguồn quan sát. Phạm vi đọc phụ thuộc quyền và trạng thái công bố. | M1-B, M3 | Admin/khách · cao | UC-11 · TC-10 |
 | FR-12 | Trang tham quan đồng bộ dữ liệu công khai sau khi danh mục được đối chiếu. Khi luồng bị gián đoạn hoặc thiếu bản cập nhật, trang tải lại trạng thái. Trang quản trị làm mới dữ liệu qua kênh riêng. | M1-B/C, thiết kế giao diện | Khách/Admin · cao | UC-12 · TC-11 |
 | FR-13 | Trong môi trường kiểm thử, phiên chỉ bắt đầu sau khi khách đồng ý. Máy chủ ghi một sự kiện bắt đầu cho mỗi lần bắt đầu hợp lệ và cấp bằng chứng quyền truy cập phiên. | M4 scope | Khách demo · cao | UC-13 · TC-12 |
@@ -42,7 +44,18 @@ Các mã định danh giữ quan hệ giữa phòng, mô hình và hồ sơ đ�
 | ID | Yêu cầu và tiêu chí chấp nhận | Nguồn | Vai trò và ưu tiên | Truy vết |
 | --- | --- | --- | --- | --- |
 | DR-01 | Người bảo trì xác minh gói phòng trước khi kích hoạt. P507 giữ 121 mã đã có và thêm 29 mã cho tổng số 150 đối tượng bố trí. Hai mã chưa bố trí nằm ngoài tập; chạy lại không làm mất dữ liệu. | R5, gói phòng | Bảo trì · cao | UC-19 · TC-15 |
-| DR-02 | Hệ thống lưu trạng thái hiện hành, lịch sử, hàng phát tin và vị trí đồng bộ nhất quán trong giao dịch. Mỗi sự kiện giữ nguyên mã khi thử gửi lại. | M1-B, M4 scope | Bảo trì · cao | UC-10 / UC-15 · TC-10 / TC-12 |
+| DR-02 | Sau mỗi lần ghi, trạng thái và lịch sử phải nhất quán với dữ liệu được dùng để thông báo và đồng bộ. Mỗi sự kiện giữ nguyên mã khi thử gửi lại. | M1-B, M4 scope | Bảo trì · cao | UC-10 / UC-15 · TC-10 / TC-12 |
+
+## Ràng buộc thực thi cần truy vết
+
+| Mã liên quan | Điều kiện áp dụng cho bản triển khai |
+| --- | --- |
+| `FR-03` | Đối chiếu mã mô hình, UUID danh mục, phòng, loại và phiên bản gói trước khi báo thông tin đã xác minh. |
+| `FR-08` | Kiểm phiên, nguồn yêu cầu và mã chống giả mạo khi ghi. |
+| `FR-10` | Trả 409 khi phiên bản quan sát đã thay đổi. Giữ bản nháp trên giao diện. |
+| `DR-02` | Ghi trạng thái hiện hành, lịch sử, hàng phát tin và vị trí đồng bộ nhất quán trong giao dịch. |
+
+Chi tiết có tại [thiết kế hệ thống](../design/D04-SDD.md) và [hợp đồng tích hợp](../design/D06-INTERFACES.md).
 
 ## Yêu cầu phi chức năng
 

@@ -1,10 +1,22 @@
 # D01 — Khảo sát hiện trạng và nhu cầu sử dụng
 
-**Phiên bản 1.4 · 03/12/2026 · IN_REVIEW**
+**Phiên bản 1.5 · 03/12/2026 · IN_REVIEW**
 
 ## Giới thiệu đề tài
 
 AIRC WebXR đưa một không gian của trung tâm lên trình duyệt để khách có thể tìm phòng, quan sát bố cục và tìm hiểu các đối tượng trong phòng trước khi đến trực tiếp. Môi trường mô phỏng P507 là phạm vi triển khai hiện tại. Người vận hành có khu vực riêng để duy trì danh mục, ghi nhận tình trạng và xem báo cáo mẫu.
+
+## Mục đích và phương pháp khảo sát
+
+Khảo sát phục vụ hai quyết định thiết kế. Nhóm cần xác định các khu vực và vật thể mà khách nên nhận ra trong cảnh, rồi xác định thông tin nào có thể gắn với mỗi đối tượng. Phạm vi đợt này là P507, gồm bố cục, nhóm đồ vật, lối di chuyển và thông tin sử dụng phòng.
+
+1. Tổng hợp mô tả công năng, giờ hoạt động và số đo sơ bộ do chủ dự án cung cấp. Ghi nguồn cho từng nhận định.
+2. Đọc 13 ảnh tham chiếu theo nhóm bàn làm việc, trang thiết bị, khu sinh hoạt và các điểm nhận diện. Dùng ảnh để đối chiếu tương quan giữa các nhóm, rồi dùng sơ đồ phác để đối chiếu khu cửa, cửa sổ và các cụm bàn.
+3. Đối chiếu lại mô hình bằng bảy cặp ảnh dựng trước và sau, với cùng góc nhìn. Ghi riêng quyết định về hình thức và phạm vi chưa xác nhận tại phòng.
+
+Quyền đưa ảnh khảo sát vào tài liệu chia sẻ chưa được xác nhận. Sơ đồ dưới đây khái quát các nhóm được quan sát, theo thông tin nguồn khảo sát. Sơ đồ không thể hiện tỷ lệ, tọa độ hay số lượng thiết bị. [Nguồn khảo sát và mức xác minh](../3d-production/P507-G0-PRODUCTION-SPEC.md).
+
+<!-- publication:diagram DIA-39 -->
 
 ## Hiện trạng phòng P507
 
@@ -12,11 +24,21 @@ P507 là phòng làm việc của nghiên cứu sinh AIRC và thực tập sinh.
 
 Từ 13 ảnh tham chiếu, có thể nhận ra các khu bàn ghế và máy tính, khu lưu trữ tài liệu, bảng trắng, TV, máy chiếu, cây nước, tủ lạnh, kệ sinh hoạt với bộ ấm chén, kệ giày, cửa sổ, rèm và các cụm trang trí. Ảnh đủ để đối chiếu bố cục và các nhóm đồ vật. Số lượng, kiểu máy, tình trạng của từng thiết bị và quyền công bố vẫn cần xác nhận theo quy trình khảo sát. [Checklist khảo sát](../04-airc-survey-checklist.md).
 
-Số đo sơ bộ của phòng là 6,00 × 8,10 × 3,50 m, theo thông tin chủ dự án cung cấp. Mô hình ảo P507 R5 Compact có kích thước 7,26 × 10,76 × 3,50 m, do bố trí và lối đi trong mô phỏng được điều chỉnh. Chủ dự án đã chấp nhận hình thức mô phỏng sau khi xem bảy cặp ảnh dựng cùng góc nhìn. Mức tương đồng 90–95% là mục tiêu thiết kế theo cảm quan.
+Số đo sơ bộ của phòng là 6,00 × 8,10 × 3,50 m, theo thông tin chủ dự án cung cấp. Mô hình ảo P507 R5 Compact có kích thước 7,26 × 10,76 × 3,50 m, do bố trí và lối đi trong mô phỏng được điều chỉnh. Chủ dự án đã chấp nhận hình thức mô phỏng sau khi xem bảy cặp ảnh dựng cùng góc nhìn. Mức tương đồng 90–95% là định hướng cảm quan khi thiết kế. Đợt khảo sát chưa đo sai số hình học hoặc tỷ lệ tương đồng bằng phương pháp định lượng.
 
 ## Bài toán và nhóm sử dụng
 
 Khách cần biết phòng nào có thể tham quan, di chuyển trong phòng và tìm thông tin về một đối tượng mà không phải biết khái niệm về mô hình 3D. Người vận hành cần có cách cập nhật thông tin, biết bản ghi có nguồn nào và kiểm soát nội dung khách được xem. Đại diện AIRC xác nhận dữ liệu, quyền sử dụng và người chịu trách nhiệm cập nhật. Chủ đồ án và giảng viên xác nhận phạm vi và cách đánh giá. Nhóm tiếp quản duy trì danh mục, mô hình và hệ thống kỹ thuật.
+
+<!-- publication:table Nhu cầu theo nhóm sử dụng và hệ quả cho thiết kế -->
+
+| Nhóm | Nhu cầu | Hệ quả thiết kế |
+| --- | --- | --- |
+| Khách tham quan | Nhận biết phòng khả dụng, tự di chuyển và xem đồ vật mình chọn. | Hiển thị rõ khả năng mở phòng, bố trí khu trình bày thông tin và giữ danh sách nếu cảnh gặp lỗi. |
+| Quản trị viên | Biết tình trạng lấy từ đâu, sửa danh mục và kiểm soát phần công bố. | Ghi nguồn và thời điểm, giữ lịch sử riêng, chỉ trả dữ liệu được công bố cho khách. |
+| Đại diện AIRC | Biết dữ liệu nào sẽ được dùng, ai được đọc và ai có trách nhiệm cập nhật. | Phân biệt nội dung nguồn thực, nội dung chưa xác nhận và dữ liệu mẫu. |
+| Nhóm bảo trì | Thay phiên bản mô hình, đối chiếu danh mục và khôi phục hệ thống khi cần. | Giữ định danh ổn định, tệp mô tả gói và quy trình đối chiếu có thể chạy lại. |
+| Chủ đồ án và giảng viên | Có quy trình đánh giá có thể lặp và kết quả theo từng chỉ tiêu. | Ghi điều kiện, phương pháp và giới hạn của từng lần kiểm. |
 
 Bài toán gồm ba phần: biểu diễn không gian gắn với danh mục, cho phép tham quan qua Web3D và WebXR, và lưu vết theo phạm vi đồng thuận. Cần phân biệt hình học dựng từ khảo sát với trạng thái do một nguồn dữ liệu cập nhật. Khách cần thấy hệ thống đang hiển thị thông tin đã xác minh, thông tin cũ hay chỉ mô hình cục bộ.
 
@@ -36,3 +58,7 @@ Sơ đồ quy trình cho thấy các bước từ thông tin khảo sát đến 
 ## Điều kiện đánh giá ngoài thực địa
 
 Để sử dụng dữ liệu AIRC, đơn vị cần xác nhận không gian, kiểm kê đối tượng, nguồn cập nhật, chu kỳ dữ liệu và phạm vi được phép lưu, trình diễn hoặc công bố. Thử nghiệm với người tham gia cần có đồng thuận và kịch bản đo được phê duyệt. Phạm vi nghiệm thu mở rộng vẫn yêu cầu tối thiểu ba phòng thực theo các tiêu chí gốc. [Tiêu chí đánh giá](../02-requirements-kpi.md) · [Quy trình thực địa](../closure/FIELD-AND-KPI-PROTOCOL.md).
+
+## Kết luận khảo sát
+
+Nguồn hiện có đủ để mô tả công năng và nhóm đồ vật, dựng mô hình trình diễn P507 và xác định các chức năng xem thông tin, di chuyển, quản lý danh mục. Khi đưa vào sử dụng thực địa, AIRC cần xác nhận lại số đo, danh mục, người chịu trách nhiệm dữ liệu và quyền công bố. Mức chấp nhận hình thức của mô hình chỉ áp dụng cho bố cục trình diễn đã được đánh giá.

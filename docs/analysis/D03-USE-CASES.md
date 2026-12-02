@@ -1,12 +1,14 @@
 # D03 — Phân tích nghiệp vụ
 
-**Phiên bản 1.4 · 03/12/2026 · IN_REVIEW**
+**Phiên bản 1.5 · 03/12/2026 · IN_REVIEW**
 
 ## Cách đọc các đặc tả
 
 Các nhóm chức năng bắt đầu từ công việc mà khách, quản trị viên hoặc người bảo trì cần hoàn thành. Trong mỗi nghiệp vụ, bảng trình bày hành động của tác nhân và phản hồi quan sát được của hệ thống. Mã ở cuối mục dẫn tới yêu cầu và kịch bản kiểm thử.
 
 ## Danh mục nghiệp vụ
+
+Nhóm khách và quản trị mô tả tính năng thấy được trên bản trình diễn. UC-19 và UC-21 dành cho bảo trì. UC-13–UC-15 và UC-20 là các thủ tục kiểm chứng cho phiên mẫu. Khi có ngoại lệ, mục tương ứng nêu tình huống phát sinh và cách hệ thống xử lý.
 
 | Mã | Chức năng | Tác nhân |
 | --- | --- | --- |
@@ -40,11 +42,15 @@ Khách chọn phòng từ danh mục và nhận thông tin rõ khi một phòng 
 
 ### UC-01 · Mở P507
 
+**Mục đích.** Giúp khách bắt đầu tham quan từ danh mục phòng.
+
 **Tác nhân.** Khách tham quan.
 
 **Tiền điều kiện.** Trang chủ hoặc trang Không gian có thể truy cập.
 
-**Kết quả.** Trang tham quan mở đúng phòng; các phòng chưa khảo sát vẫn khóa.
+**Hậu điều kiện.** Trang tham quan mở đúng phòng; các phòng chưa khảo sát vẫn khóa.
+
+<!-- publication:table Thao tác và phản hồi cho UC-01 -->
 
 | Bước | Tác nhân thực hiện | Hệ thống phản hồi |
 | --- | --- | --- |
@@ -61,11 +67,15 @@ Khách chọn phòng từ danh mục và nhận thông tin rõ khi một phòng 
 
 ### UC-07 · Tiếp tục khi cảnh 3D không mở
 
+**Mục đích.** Duy trì việc tra cứu khi mô hình không tải được.
+
 **Tác nhân.** Khách tham quan.
 
 **Tiền điều kiện.** Khách đã mở P507 và mô hình không khả dụng.
 
-**Kết quả.** Khách đọc được danh sách hoặc khôi phục cảnh sau lần tải hợp lệ.
+**Hậu điều kiện.** Khách đọc được danh sách hoặc khôi phục cảnh sau lần tải hợp lệ.
+
+<!-- publication:table Thao tác và phản hồi cho UC-07 -->
 
 | Bước | Tác nhân thực hiện | Hệ thống phản hồi |
 | --- | --- | --- |
@@ -89,11 +99,15 @@ Khách dùng chế độ web mặc định. Các thao tác trên cảnh được
 
 ### UC-02 · Điều hướng Web3D
 
+**Mục đích.** Cho khách tự điều khiển vị trí và hướng nhìn trong cảnh.
+
 **Tác nhân.** Khách tham quan.
 
 **Tiền điều kiện.** Mô hình đã tải và trình duyệt có WebGL.
 
-**Kết quả.** Góc nhìn thay đổi trong vùng di chuyển hợp lệ.
+**Hậu điều kiện.** Góc nhìn thay đổi trong vùng di chuyển hợp lệ.
+
+<!-- publication:table Thao tác và phản hồi cho UC-02 -->
 
 | Bước | Tác nhân thực hiện | Hệ thống phản hồi |
 | --- | --- | --- |
@@ -109,19 +123,23 @@ Khách dùng chế độ web mặc định. Các thao tác trên cảnh được
 
 ### UC-03 · Xem thông tin đối tượng
 
+**Mục đích.** Cho khách đọc hồ sơ và tình trạng của vật đã chọn.
+
 **Tác nhân.** Khách tham quan.
 
 **Tiền điều kiện.** Đối tượng có mã trong mô hình hoặc danh sách.
 
-**Kết quả.** Trang Thông tin hiển thị đúng đối tượng và mức xác minh dữ liệu.
+**Hậu điều kiện.** Trang Thông tin hiển thị đúng đối tượng và mức xác minh dữ liệu.
+
+<!-- publication:table Thao tác và phản hồi cho UC-03 -->
 
 | Bước | Tác nhân thực hiện | Hệ thống phản hồi |
 | --- | --- | --- |
 | 1 | Khách chọn đối tượng trong cảnh hoặc danh sách. | Trang nhận biết mã của đối tượng được chọn. |
-| 2 | Khách mở phần Thông tin. | Trang tìm hồ sơ danh mục tương ứng và đối chiếu mã, phòng và phiên bản gói. |
-| 3 | Khách đọc tên, nguồn và tình trạng nếu có. | Trang giữ nguyên góc nhìn. |
+| 2 | Khách mở phần Thông tin. | Trang hiển thị hồ sơ đối tượng đã chọn, thông tin về nguồn và tình trạng nếu dữ liệu công khai có sẵn. |
+| 3 | Khách đọc tên, nguồn và tình trạng nếu có. | Bảng tiếp tục hiển thị đúng thông tin của đối tượng và giữ góc nhìn hiện tại. |
 
-**Luồng thay thế và ngoại lệ.** Nếu danh mục thiếu hoặc không khớp, vẫn có thể chọn đối tượng cục bộ. Trang nêu rõ chưa xác minh.
+**Luồng thay thế và ngoại lệ.** Ở bước 2, nếu danh mục thiếu hoặc không khớp, trang hiển thị thông tin cục bộ có sẵn và báo chưa xác minh. Nếu đối tượng không có thông tin công khai, bảng vẫn giữ lựa chọn và giải thích dữ liệu còn thiếu.
 
 **Quy tắc nghiệp vụ.** Chỉ hiển thị trạng thái đã được phép công bố.
 
@@ -133,11 +151,15 @@ Khách dùng chế độ web mặc định. Các thao tác trên cảnh được
 
 ### UC-04 · Tương tác ghế
 
+**Mục đích.** Cho khách sử dụng ghế trong phạm vi va chạm cho phép.
+
 **Tác nhân.** Khách tham quan.
 
 **Tiền điều kiện.** Ghế P507 có tương tác và chế độ hiện hành hỗ trợ điều khiển.
 
-**Kết quả.** Vị trí ghế, vùng va chạm và trạng thái ngồi đồng bộ.
+**Hậu điều kiện.** Vị trí ghế, vùng va chạm và trạng thái ngồi đồng bộ.
+
+<!-- publication:table Thao tác và phản hồi cho UC-04 -->
 
 | Bước | Tác nhân thực hiện | Hệ thống phản hồi |
 | --- | --- | --- |
@@ -155,11 +177,15 @@ Khách dùng chế độ web mặc định. Các thao tác trên cảnh được
 
 ### UC-06 · Trải nghiệm AR và VR
 
+**Mục đích.** Cho khách mở chế độ nhập vai khi thiết bị tương thích.
+
 **Tác nhân.** Khách tham quan.
 
 **Tiền điều kiện.** Trình duyệt và thiết bị hỗ trợ chế độ; người dùng đồng ý cấp quyền khi được hỏi.
 
-**Kết quả.** Phiên nhập vai kết thúc và trang Web3D dùng lại được.
+**Hậu điều kiện.** Phiên nhập vai kết thúc và trang Web3D dùng lại được.
+
+<!-- publication:table Thao tác và phản hồi cho UC-06 -->
 
 | Bước | Tác nhân thực hiện | Hệ thống phản hồi |
 | --- | --- | --- |
@@ -181,11 +207,15 @@ Danh mục cho biết hệ thống đang quản lý phòng và đối tượng n
 
 ### UC-09 · Duy trì danh mục
 
+**Mục đích.** Giữ danh mục đúng định danh trong khi cập nhật hoặc lưu trữ.
+
 **Tác nhân.** Quản trị viên.
 
 **Tiền điều kiện.** Đã đăng nhập và có quyền ghi danh mục.
 
-**Kết quả.** Bản ghi được cập nhật với định danh ổn định và có lịch sử thao tác.
+**Hậu điều kiện.** Bản ghi được cập nhật với định danh ổn định và có lịch sử thao tác.
+
+<!-- publication:table Thao tác và phản hồi cho UC-09 -->
 
 | Bước | Tác nhân thực hiện | Hệ thống phản hồi |
 | --- | --- | --- |
@@ -203,11 +233,15 @@ Danh mục cho biết hệ thống đang quản lý phòng và đối tượng n
 
 ### UC-19 · Kích hoạt gói phòng
 
+**Mục đích.** Bảo trì. Cho người bảo trì đưa gói phòng đã kiểm vào hoạt động.
+
 **Tác nhân.** Người bảo trì.
 
 **Tiền điều kiện.** Có gói phòng được phép dùng và cơ sở dữ liệu thử riêng đã xác minh.
 
-**Kết quả.** Phiên bản hoạt động và 150 mã đối tượng P507 được đối chiếu.
+**Hậu điều kiện.** Phiên bản hoạt động và 150 mã đối tượng P507 được đối chiếu.
+
+<!-- publication:table Thao tác và phản hồi cho UC-19 -->
 
 | Bước | Tác nhân thực hiện | Hệ thống phản hồi |
 | --- | --- | --- |
@@ -231,11 +265,15 @@ Các luồng dưới đây tách rõ thông tin khách được đọc, dữ li�
 
 ### UC-05 · Đọc trạng thái công khai
 
+**Mục đích.** Cho khách biết tình trạng công khai và mức cập nhật.
+
 **Tác nhân.** Khách tham quan.
 
 **Tiền điều kiện.** Danh mục đã được đối chiếu cho phòng hoặc đối tượng.
 
-**Kết quả.** Khách đọc trạng thái, nguồn và thời điểm quan sát.
+**Hậu điều kiện.** Khách đọc trạng thái, nguồn và thời điểm quan sát.
+
+<!-- publication:table Thao tác và phản hồi cho UC-05 -->
 
 | Bước | Tác nhân thực hiện | Hệ thống phản hồi |
 | --- | --- | --- |
@@ -251,11 +289,15 @@ Các luồng dưới đây tách rõ thông tin khách được đọc, dữ li�
 
 ### UC-10 · Ghi tình trạng và nguồn quan sát
 
+**Mục đích.** Ghi quan sát và nguồn trong phạm vi dữ liệu quản trị.
+
 **Tác nhân.** Quản trị viên.
 
 **Tiền điều kiện.** Chủ thể hợp lệ, loại trạng thái, nguồn, thời điểm và phiên bản hiện tại đã được chọn.
 
-**Kết quả.** Trạng thái hiện tại và lịch sử riêng được lưu nhất quán.
+**Hậu điều kiện.** Trạng thái hiện tại và lịch sử riêng được lưu nhất quán.
+
+<!-- publication:table Thao tác và phản hồi cho UC-10 -->
 
 | Bước | Tác nhân thực hiện | Hệ thống phản hồi |
 | --- | --- | --- |
@@ -275,11 +317,15 @@ Các luồng dưới đây tách rõ thông tin khách được đọc, dữ li�
 
 ### UC-11 · Tra cứu lịch sử trạng thái
 
+**Mục đích.** Giúp người có quyền xem lại các bản ghi theo phiên bản.
+
 **Tác nhân.** Khách hoặc quản trị viên.
 
 **Tiền điều kiện.** Đối tượng còn trong phạm vi xem và người dùng có đúng quyền.
 
-**Kết quả.** Lịch sử hiển thị theo thứ tự phiên bản và kèm nguồn.
+**Hậu điều kiện.** Lịch sử hiển thị theo thứ tự phiên bản và kèm nguồn.
+
+<!-- publication:table Thao tác và phản hồi cho UC-11 -->
 
 | Bước | Tác nhân thực hiện | Hệ thống phản hồi |
 | --- | --- | --- |
@@ -294,11 +340,15 @@ Các luồng dưới đây tách rõ thông tin khách được đọc, dữ li�
 
 ### UC-12 · Đồng bộ lại sau gián đoạn
 
+**Mục đích.** Đưa thông tin về trạng thái mới nhất sau khi kết nối gián đoạn.
+
 **Tác nhân.** Khách hoặc quản trị viên.
 
 **Tiền điều kiện.** Danh mục đã được xác minh hoặc người quản trị có phiên hợp lệ.
 
-**Kết quả.** Thông tin hội tụ về trạng thái máy chủ trong đúng phạm vi quyền.
+**Hậu điều kiện.** Thông tin hội tụ về trạng thái máy chủ trong đúng phạm vi quyền.
+
+<!-- publication:table Thao tác và phản hồi cho UC-12 -->
 
 | Bước | Tác nhân thực hiện | Hệ thống phản hồi |
 | --- | --- | --- |
@@ -316,11 +366,15 @@ Các luồng dưới đây tách rõ thông tin khách được đọc, dữ li�
 
 ### UC-21 · Công bố quan sát mẫu
 
+**Mục đích.** Bảo trì. Cho người bảo trì công bố bản quan sát mẫu đã được xác định nguồn.
+
 **Tác nhân.** Người bảo trì được phép.
 
 **Tiền điều kiện.** Đúng cơ sở dữ liệu cục bộ, phiên bản phòng đã kích hoạt và quan sát hợp lệ.
 
-**Kết quả.** Quan sát đã ghi xuất hiện ở khu vực công khai cùng nguồn.
+**Hậu điều kiện.** Quan sát đã ghi xuất hiện ở khu vực công khai cùng nguồn.
+
+<!-- publication:table Thao tác và phản hồi cho UC-21 -->
 
 | Bước | Tác nhân thực hiện | Hệ thống phản hồi |
 | --- | --- | --- |
@@ -344,11 +398,15 @@ Khách quyết định có ghi phiên hay không. Quản trị viên có thể �
 
 ### UC-16 · Ghi phiên tham quan AIRC
 
+**Mục đích.** Cho khách đồng thuận và theo dõi phiên của mình trong bản trình diễn.
+
 **Tác nhân.** Khách tham quan bản trình diễn.
 
 **Tiền điều kiện.** Chức năng mẫu được bật, phòng hợp lệ và trình duyệt hỗ trợ lưu/đồng bộ phiên.
 
-**Kết quả.** Phiên có một lượt ghé đầu, quyền ghi và quyền xóa theo phạm vi.
+**Hậu điều kiện.** Phiên có một lượt ghé đầu, quyền ghi và quyền xóa theo phạm vi.
+
+<!-- publication:table Thao tác và phản hồi cho UC-16 -->
 
 | Bước | Tác nhân thực hiện | Hệ thống phản hồi |
 | --- | --- | --- |
@@ -368,11 +426,15 @@ Khách quyết định có ghi phiên hay không. Quản trị viên có thể �
 
 ### UC-18 · Đọc và xuất báo cáo
 
+**Mục đích.** Cho quản trị viên xem và xuất số liệu theo bộ lọc và quyền truy cập.
+
 **Tác nhân.** Quản trị viên.
 
 **Tiền điều kiện.** Đã đăng nhập; tính năng báo cáo mẫu được bật.
 
-**Kết quả.** Danh sách, chi tiết và tệp xuất nhất quán trong phạm vi lọc.
+**Hậu điều kiện.** Danh sách, chi tiết và tệp xuất nhất quán trong phạm vi lọc.
+
+<!-- publication:table Thao tác và phản hồi cho UC-18 -->
 
 | Bước | Tác nhân thực hiện | Hệ thống phản hồi |
 | --- | --- | --- |
@@ -392,11 +454,15 @@ Khách quyết định có ghi phiên hay không. Quản trị viên có thể �
 
 ### UC-13 · Bắt đầu phiên trong môi trường kiểm thử
 
+**Mục đích.** Kiểm thử. Kiểm nghiệm việc tạo phiên mẫu có đồng thuận.
+
 **Tác nhân.** Khách trong bài kiểm thử.
 
 **Tiền điều kiện.** Chức năng thử nghiệm được bật và cơ sở dữ liệu riêng sẵn sàng.
 
-**Kết quả.** Mỗi lần bắt đầu hợp lệ có một phiên và một sự kiện bắt đầu.
+**Hậu điều kiện.** Mỗi lần bắt đầu hợp lệ có một phiên và một sự kiện bắt đầu.
+
+<!-- publication:table Thao tác và phản hồi cho UC-13 -->
 
 | Bước | Tác nhân thực hiện | Hệ thống phản hồi |
 | --- | --- | --- |
@@ -414,11 +480,15 @@ Khách quyết định có ghi phiên hay không. Quản trị viên có thể �
 
 ### UC-14 · Khôi phục phiên sau tải lại
 
+**Mục đích.** Kiểm thử. Kiểm nghiệm việc khôi phục phiên mẫu sau tải lại.
+
 **Tác nhân.** Khách trong bài kiểm thử.
 
 **Tiền điều kiện.** Trình duyệt còn thông tin của phiên và quyền truy cập còn hạn.
 
-**Kết quả.** Khôi phục cùng phiên và giữ tương tác chưa được xác nhận.
+**Hậu điều kiện.** Khôi phục cùng phiên và giữ tương tác chưa được xác nhận.
+
+<!-- publication:table Thao tác và phản hồi cho UC-14 -->
 
 | Bước | Tác nhân thực hiện | Hệ thống phản hồi |
 | --- | --- | --- |
@@ -435,11 +505,15 @@ Khách quyết định có ghi phiên hay không. Quản trị viên có thể �
 
 ### UC-15 · Gửi lại sự kiện đang chờ
 
+**Mục đích.** Kiểm thử. Kiểm nghiệm chuyển sự kiện đang chờ khi mạng trở lại.
+
 **Tác nhân.** Khách trong bài kiểm thử.
 
 **Tiền điều kiện.** Phiên mẫu đang ghi và có sự kiện chưa gửi hoặc chưa xác nhận.
 
-**Kết quả.** Mỗi mã sự kiện hợp lệ được ghi đúng một lần.
+**Hậu điều kiện.** Mỗi mã sự kiện hợp lệ được ghi đúng một lần.
+
+<!-- publication:table Thao tác và phản hồi cho UC-15 -->
 
 | Bước | Tác nhân thực hiện | Hệ thống phản hồi |
 | --- | --- | --- |
@@ -457,11 +531,15 @@ Khách quyết định có ghi phiên hay không. Quản trị viên có thể �
 
 ### UC-20 · Kết thúc hoặc xóa phiên kiểm thử
 
+**Mục đích.** Kiểm thử. Kiểm nghiệm kết thúc và xóa phiên mẫu có quyền phù hợp.
+
 **Tác nhân.** Khách trong bài kiểm thử.
 
 **Tiền điều kiện.** Phiên mẫu tồn tại và yêu cầu có bằng chứng quyền hợp lệ.
 
-**Kết quả.** Kết thúc giữ lịch sử; xóa loại bỏ phiên liên quan và thu hồi quyền khôi phục.
+**Hậu điều kiện.** Kết thúc giữ lịch sử; xóa loại bỏ phiên liên quan và thu hồi quyền khôi phục.
+
+<!-- publication:table Thao tác và phản hồi cho UC-20 -->
 
 | Bước | Tác nhân thực hiện | Hệ thống phản hồi |
 | --- | --- | --- |
@@ -483,11 +561,15 @@ Khách có thể đặt câu hỏi hoặc gửi đánh giá cho phạm vi phù h
 
 ### UC-17 · Gửi câu hỏi hoặc đánh giá
 
+**Mục đích.** Tiếp nhận câu hỏi hoặc đánh giá, đồng thời cho quản trị viên xử lý câu hỏi.
+
 **Tác nhân.** Khách và quản trị viên.
 
 **Tiền điều kiện.** Phòng và chức năng mẫu đang khả dụng.
 
-**Kết quả.** Máy chủ xác nhận lượt gửi sau khi lưu, quản trị viên có thể xử lý câu hỏi.
+**Hậu điều kiện.** Máy chủ xác nhận lượt gửi sau khi lưu, quản trị viên có thể xử lý câu hỏi.
+
+<!-- publication:table Thao tác và phản hồi cho UC-17 -->
 
 | Bước | Tác nhân thực hiện | Hệ thống phản hồi |
 | --- | --- | --- |
@@ -513,11 +595,15 @@ Quản trị viên xác thực trước khi thực hiện các tác vụ cần q
 
 ### UC-08 · Đăng nhập và đăng xuất quản trị
 
+**Mục đích.** Cấp và thu hồi quyền truy cập khu vực quản trị.
+
 **Tác nhân.** Quản trị viên.
 
 **Tiền điều kiện.** Bản cục bộ cho phép quản trị và có tài khoản hợp lệ.
 
-**Kết quả.** Phiên được cấp khi đăng nhập và thu hồi sau đăng xuất.
+**Hậu điều kiện.** Phiên được cấp khi đăng nhập và thu hồi sau đăng xuất.
+
+<!-- publication:table Thao tác và phản hồi cho UC-08 -->
 
 | Bước | Tác nhân thực hiện | Hệ thống phản hồi |
 | --- | --- | --- |

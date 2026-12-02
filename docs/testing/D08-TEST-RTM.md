@@ -1,6 +1,6 @@
 # D08 — Kế hoạch, kịch bản và kết quả kiểm thử
 
-**Phiên bản 1.4 · 03/12/2026 · IN_REVIEW**
+**Phiên bản 1.5 · 03/12/2026 · IN_REVIEW**
 
 ## Mục đích và phạm vi
 
@@ -12,44 +12,337 @@ Bài thử đơn vị xác minh logic nhỏ như kiểm dữ liệu đầu vào,
 
 Mỗi lần chạy ghi điều kiện, dữ liệu, bước thực hiện, kết quả mong đợi và kết quả quan sát. Kết luận đạt áp dụng khi đủ bước, kết quả khớp và không còn lỗi chưa giải thích trong phạm vi đó. Trường hợp thiếu quyền, dữ liệu hoặc thiết bị được ghi riêng. Với phép thử ghi sự kiện và báo cáo, người kiểm tạo trước tập đối chiếu độc lập và kiểm định danh, thứ tự, số lượng lẫn bản ghi trùng.
 
-## Kịch bản kiểm thử
+## Danh mục ca kiểm thử
 
-Bảng mô tả điều kiện chuẩn bị, thao tác cần thực hiện và dấu hiệu để kết luận. Mỗi mã dẫn đến các mục tương ứng trong ma trận truy vết. Kết quả thực tế được tổng hợp ở chương kế tiếp.
+Các ca kiểm thử xác định việc cần thực hiện. Kết quả quan sát và giới hạn nằm trong bảng thực thi sau các thủ tục.
 
-| Mã | Điều kiện và dữ liệu | Bước thực hiện | Kết quả mong đợi |
-| --- | --- | --- | --- |
-| TC-01 | Chrome desktop và viewport mobile; P507 cùng hai vị trí chưa khảo sát. | Mở trang chủ, chọn Không gian, mở P507 rồi thử chọn các vị trí đang khóa. | P507 mở đúng phòng; các vị trí chưa khảo sát nêu lý do chưa mở được. |
-| TC-02 | P507 đã dựng cảnh; có bàn phím và chuột. | Di chuyển, đổi hướng, chọn đối tượng, đặt lại, rồi gây mất ngữ cảnh WebGL trong môi trường kiểm thử. | Đổi đối tượng giữ góc nhìn; đặt lại về vị trí đầu; sau lỗi thấy cảnh phục hồi hoặc danh sách thay thế. |
-| TC-03 | Bản thử có cơ sở dữ liệu trống, bộ 121 và bộ 150 đối tượng tương ứng. | Mở phòng ở mỗi trạng thái, thử một trang đọc quá 4 giây và chọn cùng đối tượng từ danh sách rồi từ cảnh. | Trang phân biệt chưa có danh mục, ánh xạ sai và đã xác minh; UUID của cùng đối tượng nhất quán. |
-| TC-04 | Bản P507 có 34 ghế tương tác; có trường hợp đường kéo bị cản. | Kéo, ngồi, đứng dậy và cất ghế; lặp khi có vật cản. | Trạng thái và vùng va chạm đồng nhất; thao tác bị chặn khi không an toàn. |
-| TC-05 | Có tài khoản quản trị và ba loại trạng thái mẫu. | Lưu một bản riêng, công bố một quan sát hợp lệ qua công cụ bảo trì và đọc trang khách. | Khách chỉ thấy bản được công bố cùng loại trạng thái và nguồn. |
-| TC-06 | Có môi trường XR giả lập cho AR/VR và chế độ web. | Chọn từng chế độ, nhập vai, tương tác, thoát rồi gây lỗi để kiểm phục hồi. | Chế độ được mở đúng yêu cầu và trả khách về web. Thiết bị thật cần chạy riêng theo quy trình. |
-| TC-07 | Bản sao kiểm thử có tệp thiếu hoặc tệp sai toàn vẹn. | Mở phòng, thử lại khi lỗi còn tồn tại, cung cấp tệp hợp lệ rồi thử lại. | Thông báo rõ, danh sách còn dùng được; cảnh chỉ mở khi đã xác minh tệp. |
-| TC-08 | Máy cục bộ, API có xác thực và một tài khoản mẫu hợp lệ. | Đăng nhập, thử ghi từ nguồn sai hoặc thiếu CSRF, đăng xuất và thử dùng phiên cũ. | Yêu cầu hợp lệ thành công; yêu cầu sai quyền nhận 401/403; giao diện yêu cầu đăng nhập lại khi phù hợp. |
-| TC-09 | Quản trị viên có quyền và một bản ghi mẫu. | Tạo, sửa rồi lưu trữ bản ghi; đọc lại bằng cả giao diện riêng và công khai. | Phiên bản tăng theo ghi hợp lệ; bản ẩn không xuất hiện công khai và đọc theo ID trả 404. |
-| TC-10 | Có quan sát mẫu cho ba loại trạng thái và một phiên bản cũ. | Lưu giá trị mới, gửi lần ghi dựa trên bản cũ, đối chiếu lịch sử và thông báo sau ghi. | Nhận 409 cho bản cũ, nháp còn giữ; lịch sử và thông báo phản ánh đúng bản đã lưu. |
-| TC-11 | Trang khách đã đồng bộ, có quyền công bố quan sát mẫu. | Cập nhật trạng thái, dừng rồi mở lại API; thử trường hợp thiếu bản tin trong môi trường kiểm thử. | Trang đánh dấu dữ liệu cũ, nhận trạng thái mới khi nối lại và chỉ nhận nội dung công khai. |
-| TC-12 | Phiên mẫu có đồng thuận; bộ tham chiếu ghi trước mã sự kiện. | Bắt đầu rồi tải lại hoặc mở hai tab. Ghi 128 tương tác ngoại tuyến, kết thúc, phục hồi mạng và gửi lại mục mất xác nhận. | Một lần bắt đầu, kết thúc vẫn được ghi; thứ tự và tập mã hợp lệ khớp, không có bản ghi trùng. |
-| TC-13 | Bản trình diễn và PostgreSQL thử riêng; có cấu hình bật và tắt chức năng. | Thử mở hoặc từ chối ghi phiên, tải lại rồi kết thúc. Gửi câu hỏi và đánh giá riêng. Quản trị viên đọc và cập nhật câu hỏi. | Giao diện phản ánh đúng cấu hình; từng yêu cầu có xác nhận phù hợp; quản trị viên chỉ xem nội dung theo quyền. |
-| TC-14 | Có tập phiên và sự kiện mẫu đã tính trước; có quyền xuất. | Lọc theo UTC và phòng, mở chi tiết, xuất JSON và CSV rồi đối chiếu với tập tham chiếu. | Số liệu, mã và thứ tự sự kiện khớp với tập chuẩn theo phạm vi lọc. |
-| TC-15 | Có gói R5 hợp lệ, bản đã sửa tệp và cơ sở dữ liệu kiểm thử có bảo vệ. | Kiểm và kích hoạt gói, thử chạy lại, rồi thử phiên bản, tệp hoặc đích sai; đối chiếu lịch sử. | 150 mã đúng, không mất lịch sử hoặc thông báo; biến thể sai bị từ chối trước khi ghi. |
-| TC-16 | Chrome desktop và mobile giả lập; dùng bàn phím và công cụ khả năng tiếp cận. | Duyệt vùng điều khiển, mở và đóng bảng thông tin, thay viewport, đọc kết quả tự động rồi kiểm thủ công các mục chưa kết luận. | Tiêu điểm rõ và quay lại đúng vị trí; báo cáo ghi lỗi tự động và các mục cần đánh giá thủ công. |
-| TC-17 | Có phòng, dữ liệu được phép, thiết bị và người tham gia theo quy trình được duyệt. | Thực hiện kịch bản và phép đo MT1–MT3 theo quy trình thực địa đã duyệt; lưu kết quả theo từng chỉ tiêu. | Đánh giá theo ngưỡng gốc. Chưa thực thi nếu thiếu điều kiện thực địa. |
+<!-- publication:table Danh mục ca kiểm thử theo mục đích -->
 
-## Kết quả và giới hạn
+| Mã | Ca kiểm thử |
+| --- | --- |
+| TC-01 | Mở đúng phòng và nhận biết phòng khóa |
+| TC-02 | Di chuyển, chọn đối tượng và khôi phục cảnh |
+| TC-03 | Đối chiếu mã trong cảnh và danh mục |
+| TC-04 | Thao tác ghế và vùng va chạm |
+| TC-05 | Kiểm tra trạng thái được công bố |
+| TC-06 | Vào, thoát và phục hồi chế độ XR |
+| TC-07 | Xử lý thiếu hoặc sai tệp mô hình |
+| TC-08 | Xác thực và cô lập quyền quản trị |
+| TC-09 | Tạo, sửa và lưu trữ đối tượng |
+| TC-10 | Cập nhật trạng thái khi có xung đột |
+| TC-11 | Đồng bộ lại khi mất kết nối |
+| TC-12 | Khôi phục và gửi lại sự kiện mẫu |
+| TC-13 | Ghi phiên, gửi câu hỏi và đánh giá |
+| TC-14 | Đọc và xuất báo cáo theo bộ lọc |
+| TC-15 | Kiểm và kích hoạt gói phòng |
+| TC-16 | Duyệt bằng bàn phím và màn hình hẹp |
+| TC-17 | Đánh giá thực địa theo MT1–MT3 |
 
-| Nhóm | Kết quả có bằng chứng | Phạm vi còn thiếu |
+## Thủ tục theo ca
+
+### TC-01 · Mở đúng phòng và nhận biết phòng khóa
+
+**Mục đích.** Xác minh danh mục điều hướng đúng và giải thích mục chưa khả dụng.
+
+**Yêu cầu liên quan.** FR-01.
+
+**Môi trường, tiền điều kiện và dữ liệu.** Chrome trên máy tính và viewport di động; P507 sẵn sàng, hai vị trí chưa khảo sát.
+
+<!-- publication:table Thao tác và dấu hiệu quan sát của TC-01 -->
+
+| Bước | Thao tác | Kết quả mong đợi |
 | --- | --- | --- |
-| Mở phòng, đối tượng và điều khiển | Các lượt thử trình duyệt kiểm chọn phòng, 150 mã đối tượng đã đối chiếu, thao tác ghế, mất WebGL và chức năng dự phòng. | Khả năng sử dụng và tốc độ hiển thị trên thiết bị mục tiêu cần đo theo quy trình. |
-| Danh mục, quan sát và phân quyền | Các lượt thử trên cơ sở dữ liệu riêng kiểm ghi đồng thời, quyền xem công khai và riêng, đối chiếu lịch sử và đồng bộ lại khi API khởi động. | Nguồn trạng thái AIRC và quy trình công bố thật chưa được xác nhận. |
-| Ghi phiên, phản hồi và báo cáo | Các lượt thử mẫu kiểm tải lại, gửi lại, quyền xóa, câu hỏi, đánh giá và xuất báo cáo. Tập đối chiếu có 50 phiên phân biệt, 100 lượt ghé và 1.000 mã sự kiện. | Còn tổ hợp gián đoạn, lỗi lưu trữ trình duyệt và chuyển lượt sát giới hạn. Chưa thực hiện đánh giá với khách thật. |
-| Gỡ lỗi và phục hồi dữ liệu | Đã thử nâng cấu trúc và phục hồi trên PostgreSQL dùng riêng cho kiểm thử. Dữ liệu sau phục hồi được đối chiếu với schema và báo cáo. | Môi trường vận hành chính thức cần kịch bản và điều kiện được duyệt riêng. |
+| 1 | Mở trang chủ và chọn Không gian | Danh mục hiển thị P507 và hai vị trí khóa. |
+| 2 | Chọn Mở không gian 3D trên thẻ P507 | Trang tham quan được mở với mã P507. |
+| 3 | Mở thông tin một vị trí chưa khảo sát | Lý do hiển thị, không mở cảnh. |
 
-Kết quả thử nghiệm trên máy cục bộ giúp đánh giá chức năng và các đường xử lý lỗi. Các phép kiểm này chưa xác nhận khả năng đạt ngưỡng độ trễ, tốc độ hiển thị hoặc tỷ lệ hoàn thành tác vụ ngoài thực địa. Xem [KPI gốc](../02-requirements-kpi.md) và [quy trình thực địa](../closure/FIELD-AND-KPI-PROTOCOL.md).
+### TC-02 · Di chuyển, chọn đối tượng và khôi phục cảnh
+
+**Mục đích.** Kiểm tra chuyển động, thao tác xem thông tin và xử lý lỗi hiển thị.
+
+**Yêu cầu liên quan.** FR-02, MT2-01.
+
+**Môi trường, tiền điều kiện và dữ liệu.** Chrome máy tính; P507 đã tải; điều khiển chuột và bàn phím; môi trường có thể gây mất WebGL.
+
+<!-- publication:table Thao tác và dấu hiệu quan sát của TC-02 -->
+
+| Bước | Thao tác | Kết quả mong đợi |
+| --- | --- | --- |
+| 1 | Chọn vùng cảnh rồi di chuyển và xoay | Góc nhìn thay đổi trong vùng hợp lệ, vật cản chặn di chuyển. |
+| 2 | Chọn một đối tượng rồi mở bảng Thông tin | Thông tin của đối tượng xuất hiện và góc nhìn giữ nguyên. |
+| 3 | Chọn Đặt lại, sau đó gây mất WebGL | Góc nhìn trở về điểm đầu, sự cố được báo và trang giữ đường khôi phục hoặc danh sách. |
+
+### TC-03 · Đối chiếu mã trong cảnh và danh mục
+
+**Mục đích.** Kiểm tra điều kiện để thông tin gắn đúng vật thể.
+
+**Yêu cầu liên quan.** FR-03, MT1-02.
+
+**Môi trường, tiền điều kiện và dữ liệu.** Cơ sở dữ liệu thử riêng và bộ danh mục trống, 121 và 150 đối tượng; có thể trì hoãn một yêu cầu đọc quá 4 giây.
+
+<!-- publication:table Thao tác và dấu hiệu quan sát của TC-03 -->
+
+| Bước | Thao tác | Kết quả mong đợi |
+| --- | --- | --- |
+| 1 | Mở P507 với danh mục trống rồi bộ 121 mục | Giao diện phân biệt thiếu dữ liệu và sai ánh xạ. |
+| 2 | Nạp 150 mục hợp lệ, làm trễ một lượt đọc rồi thử lại | Hệ thống không chấp nhận dữ liệu dở dang và xác minh được bộ đủ. |
+| 3 | Chọn cùng đối tượng trong danh sách và trong cảnh | Hai lần chọn dẫn đến cùng định danh danh mục và thông tin. |
+
+### TC-04 · Thao tác ghế và vùng va chạm
+
+**Mục đích.** Xác minh chu trình tương tác và điều kiện chặn ghế.
+
+**Yêu cầu liên quan.** FR-04.
+
+**Môi trường, tiền điều kiện và dữ liệu.** R5 có 34 ghế tương tác; một vị trí trống và một trường hợp có vật cản.
+
+<!-- publication:table Thao tác và dấu hiệu quan sát của TC-04 -->
+
+| Bước | Thao tác | Kết quả mong đợi |
+| --- | --- | --- |
+| 1 | Chọn ghế đang cất và kéo | Ghế và vùng va chạm cập nhật cùng nhau. |
+| 2 | Ngồi rồi đứng dậy | Hệ thống đổi trạng thái người dùng theo từng thao tác. |
+| 3 | Cất ghế, sau đó lặp tại vị trí bị cản | Ghế trở về vị trí ban đầu khi đường trống; thao tác không an toàn bị chặn. |
+
+### TC-05 · Kiểm tra trạng thái được công bố
+
+**Mục đích.** Đảm bảo dữ liệu quản trị riêng không xuất hiện trong trang khách.
+
+**Yêu cầu liên quan.** FR-05, FR-20.
+
+**Môi trường, tiền điều kiện và dữ liệu.** Admin thử riêng; mẫu lịch phòng, tình trạng thiết bị và thông tin trưng bày.
+
+<!-- publication:table Thao tác và dấu hiệu quan sát của TC-05 -->
+
+| Bước | Thao tác | Kết quả mong đợi |
+| --- | --- | --- |
+| 1 | Lưu quan sát riêng rồi mở trang khách | Trang quản trị đọc được dữ liệu riêng; trang khách không hiển thị bản riêng. |
+| 2 | Công bố quan sát mẫu hợp lệ bằng công cụ bảo trì | Quan sát được lưu cùng loại, nguồn và thời điểm. |
+| 3 | Đối chiếu trang khách ở từng loại | Trang chỉ hiển thị nội dung công khai và nguồn đã khai. |
+
+### TC-06 · Vào, thoát và phục hồi chế độ XR
+
+**Mục đích.** Kiểm tra điều kiện mở phiên và trở lại chế độ web.
+
+**Yêu cầu liên quan.** FR-06, NFR-05, MT2-02.
+
+**Môi trường, tiền điều kiện và dữ liệu.** Chrome và IWER cho AR, VR; cấu hình không hỗ trợ để kiểm dự phòng.
+
+<!-- publication:table Thao tác và dấu hiệu quan sát của TC-06 -->
+
+| Bước | Thao tác | Kết quả mong đợi |
+| --- | --- | --- |
+| 1 | Kiểm tra tùy chọn với và không có khả năng phù hợp | Mỗi tùy chọn phản ánh khả năng; Web3D vẫn dùng được. |
+| 2 | Vào AR và VR, dùng điều khiển tương ứng | Mở đúng chế độ và cho phép thao tác phù hợp với chế độ. |
+| 3 | Thoát hoặc gây lỗi phiên | Giải phóng tài nguyên phiên và trở lại chế độ web. |
+
+### TC-07 · Xử lý thiếu hoặc sai tệp mô hình
+
+**Mục đích.** Giữ được danh sách đối tượng khi cảnh không thể tải.
+
+**Yêu cầu liên quan.** FR-07.
+
+**Môi trường, tiền điều kiện và dữ liệu.** Gói P507 kiểm thử, một biến thể thiếu hoặc sai nội dung và một bản hợp lệ.
+
+<!-- publication:table Thao tác và dấu hiệu quan sát của TC-07 -->
+
+| Bước | Thao tác | Kết quả mong đợi |
+| --- | --- | --- |
+| 1 | Mở phòng với gói lỗi | Giao diện báo lỗi, danh sách tiếp tục hoạt động. |
+| 2 | Chọn Thử lại khi lỗi chưa sửa | Cảnh không được mở từ tệp lỗi. |
+| 3 | Khôi phục gói chuẩn và chọn Thử lại | Cảnh chỉ xuất hiện sau khi tệp qua kiểm tra. |
+
+### TC-08 · Xác thực và cô lập quyền quản trị
+
+**Mục đích.** Đảm bảo thao tác ghi chỉ chạy với phiên có quyền.
+
+**Yêu cầu liên quan.** FR-08, NFR-02.
+
+**Môi trường, tiền điều kiện và dữ liệu.** Máy cục bộ, tài khoản mẫu, môi trường thử có thể kiểm thiếu mã chống giả mạo yêu cầu.
+
+<!-- publication:table Thao tác và dấu hiệu quan sát của TC-08 -->
+
+| Bước | Thao tác | Kết quả mong đợi |
+| --- | --- | --- |
+| 1 | Đăng nhập đúng rồi đọc dữ liệu quản trị | Trang mở danh mục riêng và máy chủ cấp phiên. |
+| 2 | Gửi yêu cầu ghi thiếu mã chống giả mạo hoặc sai nguồn | Yêu cầu bị từ chối; dữ liệu không thay đổi. |
+| 3 | Đăng xuất rồi dùng lại phiên cũ | Phiên không còn hiệu lực; ứng dụng yêu cầu vào lại khi phù hợp. |
+
+### TC-09 · Tạo, sửa và lưu trữ đối tượng
+
+**Mục đích.** Đảm bảo danh mục giữ định danh và đúng phạm vi xem.
+
+**Yêu cầu liên quan.** FR-09.
+
+**Môi trường, tiền điều kiện và dữ liệu.** Tài khoản quản trị và một đối tượng mẫu có thể lưu trữ; có trang khách đối chiếu.
+
+<!-- publication:table Thao tác và dấu hiệu quan sát của TC-09 -->
+
+| Bước | Thao tác | Kết quả mong đợi |
+| --- | --- | --- |
+| 1 | Tạo đối tượng mẫu và mở lại bản ghi | Bản ghi có mã định danh ổn định. |
+| 2 | Sửa thông tin rồi lưu | Phiên bản mới xuất hiện và giữ cùng mã định danh. |
+| 3 | Lưu trữ và đọc lại từ hai vai trò | Quản trị vẫn tra được bản lưu trữ; danh mục khách loại mục ẩn, đọc công khai theo ID trả 404. |
+
+### TC-10 · Cập nhật trạng thái khi có xung đột
+
+**Mục đích.** Xác minh trường hợp hai lần ghi trên cùng phiên bản.
+
+**Yêu cầu liên quan.** FR-10, FR-11, DR-02, FR-20, MT1-03.
+
+**Môi trường, tiền điều kiện và dữ liệu.** Cơ sở dữ liệu riêng có trạng thái mẫu và hai màn hình cùng đọc một phiên bản.
+
+<!-- publication:table Thao tác và dấu hiệu quan sát của TC-10 -->
+
+| Bước | Thao tác | Kết quả mong đợi |
+| --- | --- | --- |
+| 1 | Lưu một quan sát hợp lệ | Giá trị mới và lịch sử được lưu nhất quán. |
+| 2 | Gửi thay đổi từ phiên bản cũ | Máy chủ trả 409, bản nháp còn để đối chiếu. |
+| 3 | Đọc lịch sử và luồng thông báo | Chỉ có thay đổi đã lưu trong lịch sử và phạm vi quyền đúng. |
+
+### TC-11 · Đồng bộ lại khi mất kết nối
+
+**Mục đích.** Kiểm khả năng nhận thay đổi công khai sau gián đoạn.
+
+**Yêu cầu liên quan.** FR-12, MT1-04.
+
+**Môi trường, tiền điều kiện và dữ liệu.** Trang khách đã đồng bộ; quyền ghi quan sát mẫu; phép thử có thể dừng API hoặc bỏ bản tin.
+
+<!-- publication:table Thao tác và dấu hiệu quan sát của TC-11 -->
+
+| Bước | Thao tác | Kết quả mong đợi |
+| --- | --- | --- |
+| 1 | Công bố thay đổi và kiểm trang khách | Trang nhận nội dung công khai phù hợp. |
+| 2 | Dừng API hoặc tạo khoảng thiếu bản tin | Trang báo dữ liệu cũ và giữ bản gần nhất. |
+| 3 | Mở lại dịch vụ và đợi sẵn sàng | Trang nhận bản mới; khách không nhận dữ liệu riêng. |
+
+### TC-12 · Khôi phục và gửi lại sự kiện mẫu
+
+**Mục đích.** Kiểm lưu bền, thứ tự và chống ghi trùng trong chức năng kiểm thử.
+
+**Yêu cầu liên quan.** FR-13, FR-14, FR-15, FR-19, DR-02, MT3-01, MT3-02, MT3-03.
+
+**Môi trường, tiền điều kiện và dữ liệu.** Phiên mẫu đã đồng thuận, hai tab, môi trường gián đoạn mạng và danh sách mã sự kiện chuẩn.
+
+<!-- publication:table Thao tác và dấu hiệu quan sát của TC-12 -->
+
+| Bước | Thao tác | Kết quả mong đợi |
+| --- | --- | --- |
+| 1 | Bắt đầu, tải lại hoặc mở hai tab | Cùng phiên được khôi phục trong điều kiện cho phép. |
+| 2 | Mất kết nối rồi ghi 128 tương tác và kết thúc | Hàng chờ giữ giới hạn và dành chỗ cho sự kiện kết thúc. |
+| 3 | Nối lại, gửi lại mục mất xác nhận và so dữ liệu | Có một lần bắt đầu và một lần kết thúc; sự kiện hợp lệ đúng thứ tự và mã không trùng. |
+
+### TC-13 · Ghi phiên, gửi câu hỏi và đánh giá
+
+**Mục đích.** Kiểm từng phạm vi đồng thuận và cập nhật câu hỏi của quản trị viên.
+
+**Yêu cầu liên quan.** FR-16, FR-17, MT3-01.
+
+**Môi trường, tiền điều kiện và dữ liệu.** Bản chạy cục bộ có cơ sở dữ liệu riêng; cấu hình bật và tắt; nội dung mẫu không có dữ liệu cá nhân.
+
+<!-- publication:table Thao tác và dấu hiệu quan sát của TC-13 -->
+
+| Bước | Thao tác | Kết quả mong đợi |
+| --- | --- | --- |
+| 1 | Thử khi tính năng tắt và khi khách từ chối | Khách vẫn tham quan được, không mở phiên ghi khi chưa đồng ý. |
+| 2 | Đồng ý, bắt đầu phiên, tải lại rồi kết thúc | Phiên có trạng thái đúng và được khôi phục trong phạm vi còn quyền. |
+| 3 | Gửi câu hỏi và đánh giá riêng, rồi cập nhật câu hỏi bằng Admin | Từng lượt có xác nhận riêng; quản trị viên đọc và cập nhật đúng quyền. |
+
+### TC-14 · Đọc và xuất báo cáo theo bộ lọc
+
+**Mục đích.** Kiểm kết quả tổng hợp và dữ liệu xuất so với tập tham chiếu.
+
+**Yêu cầu liên quan.** FR-18, MT3-04.
+
+**Môi trường, tiền điều kiện và dữ liệu.** 50 phiên, 100 lượt ghé, 1.000 mã sự kiện mẫu, khoảng lọc UTC, phòng và tài khoản có quyền xuất.
+
+<!-- publication:table Thao tác và dấu hiệu quan sát của TC-14 -->
+
+| Bước | Thao tác | Kết quả mong đợi |
+| --- | --- | --- |
+| 1 | Lọc theo thời gian và phòng rồi mở chi tiết | Danh sách và chi tiết cùng phạm vi dữ liệu. |
+| 2 | Xuất JSON và CSV | Máy chủ tạo tệp đúng quyền và định dạng. |
+| 3 | Đối chiếu số lượng, mã và thứ tự | Dữ liệu khớp tập tham chiếu trong phạm vi lọc. |
+
+### TC-15 · Kiểm và kích hoạt gói phòng
+
+**Mục đích.** Xác minh khóa gói, lịch sử và hành vi khi đầu vào sai.
+
+**Yêu cầu liên quan.** DR-01, NFR-06.
+
+**Môi trường, tiền điều kiện và dữ liệu.** Gói R5 chuẩn, bản thay đổi nội dung, định danh mục tiêu và cơ sở dữ liệu thử được bảo vệ.
+
+<!-- publication:table Thao tác và dấu hiệu quan sát của TC-15 -->
+
+| Bước | Thao tác | Kết quả mong đợi |
+| --- | --- | --- |
+| 1 | Kiểm và kích hoạt gói hợp lệ | Gói hoạt động với 150 mã ánh xạ đúng. |
+| 2 | Chạy lại và đối chiếu dữ liệu trước sau | Không nhân đôi ánh xạ hoặc làm mất lịch sử hợp lệ. |
+| 3 | Thử tệp sai, phiên bản sai hoặc đích không khớp | Hệ thống từ chối ghi và nêu nguyên nhân. |
+
+### TC-16 · Duyệt bằng bàn phím và màn hình hẹp
+
+**Mục đích.** Kiểm thao tác có thể tiếp cận trong phạm vi giao diện mẫu.
+
+**Yêu cầu liên quan.** NFR-01.
+
+**Môi trường, tiền điều kiện và dữ liệu.** Chrome máy tính, viewport 390 × 844 giả lập, bàn phím và công cụ phân tích tự động.
+
+<!-- publication:table Thao tác và dấu hiệu quan sát của TC-16 -->
+
+| Bước | Thao tác | Kết quả mong đợi |
+| --- | --- | --- |
+| 1 | Duyệt bằng Tab rồi mở bảng thông tin | Thứ tự và dấu tiêu điểm quan sát được. |
+| 2 | Đóng bảng và đổi kích thước cửa sổ | Tiêu điểm quay về vị trí thích hợp và bố cục đáp ứng. |
+| 3 | Kiểm tự động rồi xem thủ công phần chưa kết luận | Báo cáo ghi phạm vi, lỗi và các bước cần kiểm riêng. |
+
+### TC-17 · Đánh giá thực địa theo MT1–MT3
+
+**Mục đích.** Thu bằng chứng chính thức của 13 chỉ tiêu theo quy trình gốc.
+
+**Yêu cầu liên quan.** NFR-03, NFR-04, NFR-05, MT1-01, MT1-02, MT1-03, MT1-04, MT2-01, MT2-02, MT2-03, MT2-04, MT2-05, MT3-03, MT3-04.
+
+**Môi trường, tiền điều kiện và dữ liệu.** Cần phòng được xác nhận, dữ liệu có quyền, thiết bị, người tham gia đồng thuận và tải thử đã duyệt.
+
+<!-- publication:table Thao tác và dấu hiệu quan sát của TC-17 -->
+
+| Bước | Thao tác | Kết quả mong đợi |
+| --- | --- | --- |
+| 1 | Kiểm điều kiện và phiên bản theo quy trình | Chỉ bắt đầu khi đủ phê duyệt và đầu vào. |
+| 2 | Chạy tác vụ và phép đo theo từng KPI | Bằng chứng giữ cấu hình, mẫu, nhật ký lỗi và phép đo. |
+| 3 | Tính chỉ tiêu và đối chiếu ngưỡng gốc | Mỗi KPI có kết luận riêng dựa trên bằng chứng đã xác nhận. |
+
+## Báo cáo thực thi theo ca
+
+Bảng tóm tắt kết quả đã có bằng chứng từ các lần kiểm tra được ghi nhận trước khi xuất bản. Phạm vi thực thi từng ca được đọc cùng giới hạn ở cột cuối. Quy trình thực địa áp dụng [KPI gốc](../02-requirements-kpi.md) và [hướng dẫn thu bằng chứng](../closure/FIELD-AND-KPI-PROTOCOL.md).
+
+<!-- publication:table Kết quả đã truy xuất và giới hạn theo ca -->
+
+| Ca | Kết luận | Quan sát đã ghi nhận | Giới hạn |
+| --- | --- | --- | --- |
+| `TC-01` | Đạt trong phạm vi đã kiểm | Báo cáo trình duyệt ghi nhận danh mục, thẻ P507 và vị trí khóa. | Thiết bị di động vật lý chưa thuộc lượt này. |
+| `TC-02` | Đạt trong phạm vi đã kiểm | Chrome trên R5 kiểm di chuyển, chọn vật, đặt lại và lặp mất/khôi phục ngữ cảnh. | Kết quả áp dụng cho bản trình diễn và thiết bị đã dùng. |
+| `TC-03` | Đạt trong phạm vi đã kiểm | Lượt tích hợp danh mục ghi trống, sai ở bộ 121 và xác minh 150/150, có trường hợp thử lại sau hết thời gian. | Ánh xạ kỹ thuật, chờ kiểm kê thực địa. |
+| `TC-04` | Đạt trong phạm vi đã kiểm | Báo cáo Chrome ghi đủ chu trình của 34 ghế, đi tới các ghế khó tiếp cận và trường hợp bị cản. | Phê duyệt bố cục P507 được ghi riêng với phép thử điều khiển. |
+| `TC-05` | Đạt trong phạm vi đã kiểm | Bài tích hợp xác minh ba loại trạng thái công khai và phân tách nguồn ghi riêng. | Các giá trị dùng dữ liệu tổng hợp. |
+| `TC-06` | Đạt trên giả lập | Báo cáo IWER có AR và VR, thao tác ghế, thay đổi đầu vào, thoát và vào lại. | Chưa thử kính VR hoặc AR di động thật. |
+| `TC-07` | Đạt trong phạm vi đã kiểm | Báo cáo Chrome ghi nhận từ chối tệp bị sửa, thử lại và tải bản hợp lệ. | Phạm vi P507 trên trình duyệt kiểm thử. |
+| `TC-08` | Đạt trong phạm vi đã kiểm | Bài tích hợp ghi nhận kiểm phiên, đăng xuất, hết hạn và kiểm mã chống giả mạo. | Tài khoản và máy chủ cục bộ. |
+| `TC-09` | Đạt trong phạm vi đã kiểm | Lượt tích hợp Chrome/PostgreSQL kiểm tạo, sửa, lưu trữ và giới hạn dữ liệu công khai. | Dữ liệu mẫu. |
+| `TC-10` | Đạt trong phạm vi đã kiểm | Bài PostgreSQL kiểm xung đột phiên bản, lịch sử, vùng dữ liệu và hủy giao dịch lỗi. | Dữ liệu mẫu; kết quả theo đúng cấu hình thử. |
+| `TC-11` | Đạt trong phạm vi đã kiểm | Đã kiểm khởi động lại dịch vụ và giao diện chuyển từ báo dữ liệu cũ sang đồng bộ. | Chưa đo độ trễ theo tải thực địa. |
+| `TC-12` | Một phần | Kiểm mất xác nhận, tải lại, hai tab, gửi trùng và kết thúc khi hàng chờ đầy. | Chưa đủ tổ hợp mất khóa trình duyệt, lỗi lưu trữ và chuyển lượt sát giới hạn. |
+| `TC-13` | Một phần | Đã thử đồng thuận, kết thúc, phục hồi, câu hỏi/đánh giá và xử lý quản trị. | Còn tổ hợp gián đoạn toàn luồng; chỉ có dữ liệu tổng hợp. |
+| `TC-14` | Đạt với dữ liệu tổng hợp | Tập tham chiếu đã đối chiếu 50 phiên, 100 lượt ghé và 1.000 mã sự kiện với dữ liệu báo cáo và xuất. | Số phiên mẫu không đại diện số người dùng thật. |
+| `TC-15` | Đạt trong phạm vi đã kiểm | Đã đối chiếu gói, 150 ánh xạ, kích hoạt lại và cô lập phiên bản/gói trên PostgreSQL riêng. | Áp dụng cho các gói được kiểm. |
+| `TC-16` | Một phần | Có bài thử nhiều viewport, tiêu điểm và phân tích tự động ở các bảng đã ghi trong hồ sơ. | Chưa đánh giá đầy đủ thủ công hoặc với thiết bị thật. |
+| `TC-17` | Chưa thực thi | Chưa có lượt chạy đủ điều kiện theo quy trình MT1–MT3. | Thiếu điều kiện về phòng, dữ liệu được cấp quyền, thiết bị và người tham gia. |
 
 ## Ma trận truy vết yêu cầu
 
-Ma trận nối yêu cầu với nghiệp vụ, nơi thiết kế được mô tả, thành phần thực thi và kịch bản kiểm. Phiếu kỹ thuật nội bộ giữ bản chạy, phiên bản và kết quả chi tiết cho các mã bằng chứng.
+Đối chiếu mỗi yêu cầu với nghiệp vụ và ca kiểm thử. Chỉ tiêu thực địa chờ nghiệm thu theo quy trình gốc. Các cột thành phần và bằng chứng chi tiết được giữ trong nguồn kỹ thuật.
+
+<!-- publication:table Liên hệ giữa yêu cầu, nghiệp vụ và ca kiểm thử -->
 
 | Yêu cầu | Nghiệp vụ | Thiết kế | Thành phần | Kiểm thử | Bằng chứng và giới hạn |
 | --- | --- | --- | --- | --- | --- |
@@ -108,7 +401,7 @@ Ma trận nối yêu cầu với nghiệp vụ, nơi thiết kế được mô t
 | **TC-01** | `apps/web/tests/product-ui-browser.mjs::SpacesPage (1440x900), R5-only P507 card` | E-ui · route và phòng khóa. |
 | **TC-02** | `apps/web/tests/product-ui-browser.mjs::ViewerPage R5-only runtime, camera non-reset` | E-ui · selection, pose và mapping. |
 | **TC-03** | `apps/web/tests/product-ui-real-e2e.mjs::Real PG Catalog gates` | E-preview · unseeded, một retry GET sau timeout, reject 121/150, verify 150/150. |
-| **TC-04** | `apps/web/tests/product-ui-browser.mjs::ViewerPage R5 29 additions, chair cycle` | E-ui và E-r5 · fixture và asset thật; owner visual mở. |
+| **TC-04** | `apps/web/tests/product-ui-browser.mjs::ViewerPage R5 29 additions, chair cycle` | E-ui và E-r5 · mô hình được khóa và dữ liệu thử. Việc chủ dự án chấp nhận bố cục sau PR #41 được ghi riêng. |
 | **TC-05** | `apps/api/tests/test_p507.py::test_p507_browser_three_types` | E-pg và E-win · ba type, public. |
 | **TC-06** | `apps/web/tests/product-ui-browser.mjs::IWER WebXR VR & AR lifecycle` | E-ui và E-r5 · emulator; phần cứng BLOCKED. |
 | **TC-07** | `apps/web/tests/product-ui-browser.mjs::ViewerPage asset 404` | E-ui · 404, fallback và context loss. |
@@ -125,7 +418,7 @@ Ma trận nối yêu cầu với nghiệp vụ, nơi thiết kế được mô t
 
 Các chuỗi sau `::` nhận diện hàm Python hoặc tiền tố tên kịch bản browser trong file. Một nhóm có thể gồm phép thử tự động và bước kiểm thủ công. JUnit và report ghi phạm vi từng lần chạy. Coverage truy vết được đánh giá ở cấp requirement, executable check và evidence. 13 KPI giữ ở nguồn gốc.
 
-Đối với lượt tinh chỉnh P507, runner Chrome R5 kiểm lại TC-02/04/06/07 với GLB đã khóa. Đối chiếu trực quan dùng bảy cặp render có cùng vị trí camera, điểm nhìn, FOV và viewport. Tỷ lệ giống phòng thực do người nghiệm thu đánh giá từ ảnh đã được cấp quyền.
+Đối với lượt tinh chỉnh P507, runner Chrome R5 kiểm lại TC-02/04/06/07 với GLB đã khóa. Đối chiếu trực quan dùng bảy cặp render có cùng vị trí camera, điểm nhìn, FOV và viewport. Lượt review đánh giá hình thức và bố cục. Mức tương đồng theo cảm quan không phải phép đo sai số hình học.
 
 ## Báo cáo thực thi theo checkpoint
 

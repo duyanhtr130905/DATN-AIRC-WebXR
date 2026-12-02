@@ -1,6 +1,6 @@
 # D07 — Thiết kế giao diện và tương tác
 
-**Phiên bản 1.4 · 03/12/2026 · IN_REVIEW**
+**Phiên bản 1.5 · 03/12/2026 · IN_REVIEW**
 
 ## Nguyên tắc thiết kế
 
@@ -24,6 +24,20 @@ Các màn hình dùng chung điều hướng, nút thao tác, thông báo và c�
 | Hộp xác nhận | Cho người dùng xem lại trước thao tác như lưu trữ bản ghi. Khi đóng, tiêu điểm quay về điều khiển mở hộp. |
 | Thông báo | Giúp đọc phản hồi của thao tác tại chỗ. Giao diện hỗ trợ thông báo cho trình đọc màn hình và giảm chuyển động khi được yêu cầu. |
 
+### Quy chuẩn hiển thị của ứng dụng
+
+<!-- publication:table Token màu, kích thước và kiểu chữ dùng trên giao diện -->
+
+| Nhóm | Giá trị | Cách dùng |
+| --- | --- | --- |
+| Nền, chữ và đường viền | Nền tổng thể #F4F5F2, mặt bảng #FFFFFF, chữ chính #121C1A, chữ phụ #43524E, viền #D4DAD4 | Phân biệt nền trang, nội dung và đường phân cách. |
+| Hành động chính | #0E5A4F, khi trỏ #0A463D, khi nhấn #07352E, vòng tiêu điểm #A5430F | Dùng cho hành động chính; dùng đường viền tiêu điểm khi điều hướng bàn phím. |
+| Phản hồi | Thành công #156E44 trên #E6F4EC, cảnh báo #8A4F07 trên #FDF3E1, lỗi #B42828 trên #FCEBEB, thông tin #1B527A trên #E8F2F8 | Mỗi tín hiệu đi kèm nội dung chữ hoặc trạng thái. |
+| Kiểu chữ | Be Vietnam Pro, dự phòng Segoe UI; JetBrains Mono, dự phòng Cascadia Mono và Consolas | Sans-serif cho nội dung; monospace cho định danh và dữ liệu cần căn chữ. |
+| Khoảng cách và điều khiển | Lưới 4 px với các bước 4, 8, 12, 16, 20, 24, 32, 40, 48 và 64 px; ô nhập 42 px; nút 36/42/48 px | Dùng token chung trong thành phần tương ứng; thanh điều hướng cao 64 px. |
+
+Xem [định nghĩa token hiện hành](../../apps/web/src/styles/tokens.css). Khi thành phần đang lưu, giao diện thay nhãn và khóa thao tác tương ứng. Thông báo thành công xác nhận thay đổi. Khi lỗi, giao diện giữ ngữ cảnh và hiện lý do hoặc thao tác thử lại theo từng màn hình.
+
 ## Trang chủ và danh mục không gian
 
 Trang chủ giới thiệu mục đích dự án và dẫn khách tới nơi chọn phòng. Danh mục trình bày các không gian theo mức khả dụng. P507 có lối mở mô hình. Các vị trí chưa khảo sát nêu lý do đang khóa.
@@ -38,6 +52,8 @@ Trang chủ giới thiệu mục đích dự án và dẫn khách tới nơi ch�
 | Thẻ P507 | Hiển thị thông tin phòng và nút mở mô hình. |
 | Thẻ phòng khóa | Giữ thông tin giới thiệu và lý do khách chưa thể mở. |
 
+**Điều hướng và trạng thái.** Từ thanh đầu trang, **Tổng quan** mở trang chủ, **Không gian** mở danh mục và **Quản trị** đi đến khu vực đăng nhập. Trang chủ có lối mở nhanh P507 khi phòng sẵn sàng. Danh mục cho lọc theo tình trạng và tìm bằng mã phòng hoặc mô tả. Bộ lọc không có kết quả hiển thị danh sách rỗng, người dùng có thể bỏ lọc. Phòng chưa khảo sát vẫn có thẻ và lý do khóa. Sau khi chọn P507, thanh đầu trang cho quay lại **Không gian**.
+
 ## Trang tham quan và thông tin đối tượng
 
 Ở màn hình rộng, vùng cảnh nằm giữa danh sách đối tượng và bảng thông tin. Khách có thể chọn từ cả cảnh và danh sách. Khi đổi đối tượng, góc nhìn giữ nguyên. Bảng Thông tin thể hiện tên, trạng thái và nguồn có sẵn. Dữ liệu chưa đối chiếu được ghi rõ.
@@ -51,6 +67,10 @@ Trang chủ giới thiệu mục đích dự án và dẫn khách tới nơi ch�
 | Danh mục đối tượng | Tìm theo tên hoặc mã, chọn đối tượng và mở thông tin ngay cả khi cảnh gặp lỗi. |
 | Thanh điều khiển cảnh | Di chuyển, xoay, đặt lại và mở toàn màn hình. AR/VR hiện theo khả năng của thiết bị. |
 | Thông tin | Tách thông tin mô hình, danh mục xác minh và tình trạng được công bố. |
+
+**Trạng thái bố cục và dữ liệu.** Khi đang tải mô hình, cảnh có thông báo tiến trình. Khi WebGL hoặc tệp không dùng được, trang báo lỗi và duy trì khu chọn đối tượng. Khi chưa chọn, bảng nhắc chọn từ cảnh hoặc danh mục. Với đối tượng thiếu dữ liệu đã đối chiếu, bảng vẫn ghi lựa chọn và mức xác minh. Trang khách chỉ đọc thông tin công khai. Tab không có chức năng khả dụng vẫn giữ việc tham quan. Có thể rời trang qua **Không gian** mà không cần thay đổi dữ liệu quản trị.
+
+<!-- publication:detail 04-inspector.png 1050 205 375 550 Bảng Thông tin của đối tượng ở cỡ đọc A4 -->
 
 ## Phiên tham quan, câu hỏi và đánh giá
 
@@ -68,6 +88,20 @@ Các bảng bên cạnh cảnh giữ khách tại phòng đang xem. Tab Phiên g
 | Câu hỏi | Cho nhập văn bản, chọn phạm vi nhận và xác nhận trước khi gửi. |
 | Đánh giá | Trình bày các tiêu chí chấm điểm và lựa chọn XR không áp dụng. |
 | Phản hồi sau gửi | Hiển thị khi máy chủ xác nhận. Khi chưa xác nhận được, giao diện cho biết thao tác nào còn chờ hoặc quyền nào đã hết. |
+
+<!-- publication:table Trường, thao tác và giới hạn của biểu mẫu dành cho khách -->
+
+| Màn hình | Trường và ràng buộc | Thao tác và phản hồi |
+| --- | --- | --- |
+| Phiên | Ô đồng ý kiểu boolean, cần chọn trước khi bắt đầu. | **Bắt đầu ghi phiên** và **Kết thúc phiên** cập nhật trạng thái sau xác nhận của máy chủ. Khi quyền không thể khôi phục, bảng báo lỗi và khách vẫn tham quan được. |
+| Câu hỏi | **Về không gian** chọn Toàn AIRC, phòng hoặc đối tượng đang xác định. **Câu hỏi** bắt buộc, văn bản 1–1.000 ký tự sau chuẩn hóa. Cần đồng ý riêng. | **Gửi câu hỏi** ghi nhận lượt gửi; khi chờ có **Kiểm tra lượt gửi**. Điểm nhận đối tượng chỉ xuất hiện khi có lựa chọn phù hợp. |
+| Đánh giá | Đích là Toàn AIRC hoặc phòng. **Hài lòng chung** bắt buộc, điểm nguyên 1–5. Các tiêu chí còn lại tùy chọn, tiêu chí XR có **Không áp dụng**. Cần đồng ý riêng. | **Gửi đánh giá** cập nhật xác nhận của lượt gửi. Trình duyệt không hỗ trợ bảo vệ lượt gửi giữa các tab sẽ vô hiệu hóa thao tác gửi. |
+
+Từ trang tham quan mở **Phiên** hoặc **Hỏi & Phản hồi**. Chuyển về **Thông tin** để quay lại hồ sơ đối tượng. Khi chức năng chưa bật, tab không cung cấp thao tác tương ứng. Khi đang chờ xác nhận, biểu mẫu giữ lượt hiện tại và cho tra trạng thái. Khách chỉ thao tác được với quyền do trình duyệt giữ cho lượt đó.
+
+<!-- publication:detail 06-questions.png 1040 160 388 510 Biểu mẫu câu hỏi và ô đồng thuận -->
+
+<!-- publication:detail 07-feedback.png 1040 160 388 704 Các trường điểm trong biểu mẫu đánh giá -->
 
 ## Khu vực quản trị
 
@@ -88,6 +122,26 @@ Sau khi đăng nhập, quản trị viên sử dụng các mục điều hướn
 | Lịch sử thay đổi | Đọc thao tác đã ghi để đối chiếu thay đổi. |
 | Câu hỏi & Phản hồi | Xem lượt gửi mẫu và cập nhật trạng thái câu hỏi theo quyền. |
 | Phân tích sản phẩm | Lọc theo ngày UTC và phòng, xem số liệu và xuất trong phạm vi quyền. |
+
+### Trường nhập và điều kiện của khu vực quản trị
+
+Từ điều hướng **Quản trị**, người dùng nhập tên tài khoản và mật khẩu. Trường bắt buộc, giới hạn lần lượt 64 và 256 ký tự. Gửi biểu mẫu mở trang tổng quan khi phiên hợp lệ. Nếu sai hoặc bị giới hạn, giao diện báo lỗi tại biểu mẫu. Hết phiên thì đăng nhập lại. Dùng menu quản trị để chuyển màn hình, **Đăng xuất** để rời phiên.
+
+<!-- publication:table Trường nhập, ràng buộc và phản hồi từ các màn hình quản trị -->
+
+| Màn hình | Trường và giới hạn quan trọng | Thao tác và trạng thái |
+| --- | --- | --- |
+| Quản lý đối tượng | Tên 1–256, loại và nhóm 1–64 ký tự, đều bắt buộc. Vị trí tối đa 256, mô tả 512, ghi chú nguồn 256. Mức mô hình hóa chọn từ danh sách. Thời điểm quan sát nhập kiểu ngày giờ, tùy theo nguồn được khai. | Tạo hoặc chọn bản ghi để sửa, lưu hoặc yêu cầu lưu trữ. Khi đang lưu, nút gửi tạm khóa. Khi có phiên bản mới, giữ nháp, hiển thị phiên bản và nút **Nạp bản mới**. |
+| Trạng thái & Lịch | Lịch chọn một trạng thái và nhập hoạt động tối đa 160 ký tự. Tình trạng thiết bị chọn từ danh sách. Thông tin trưng bày có tiêu đề tối đa 160 và nội dung 800 ký tự. Trường thời điểm dùng ngày giờ, ghi chú nguồn tối đa 256. | Lưu đúng loại đã chọn. Có thông báo xác nhận phiên bản khi thành công. Nếu có bản mới, cảnh báo và giữ nháp để đối chiếu. |
+| Lịch sử thay đổi | Chọn chủ thể và loại tình trạng tùy trường hợp. Không có mục khi chưa ghi bản tương ứng. | Đọc phiên bản, nguồn và thời điểm. Thêm trang khi có dữ liệu tiếp theo; lỗi tải không biến thành kết quả rỗng. |
+| Câu hỏi & Phản hồi | Lọc theo phòng, thời gian và trạng thái câu hỏi. Câu hỏi có trạng thái mở, đã xem hoặc đã xử lý. Phiên bản hiện hành được gửi cùng thay đổi. | Mở chi tiết, chọn **Đánh dấu đã xem**, **Đánh dấu đã xử lý** hoặc **Mở lại**. Nếu bản đã thay đổi, tải lại trước khi áp dụng. Đánh giá là dữ liệu đọc trong màn hình này. |
+| Phân tích sản phẩm | **Từ ngày UTC** và **Trước ngày UTC** bắt buộc, khoảng 1–31 ngày, chọn phòng tùy chọn. Có bộ lọc trạng thái riêng ở **Phiên tham quan**. | **Áp dụng** tải lại kết quả. Chức năng xuất có **Xuất JSON** và **Xuất CSV**. Khi tắt, thiếu quyền hoặc lỗi, giao diện hiển thị thông báo thay vì xác nhận đã xuất. |
+
+<!-- publication:detail 08-admin-catalog.png 940 235 485 525 Trường bắt buộc và tùy chọn trong biểu mẫu danh mục -->
+
+<!-- publication:detail 09-admin-state.png 425 248 992 320 Biểu mẫu lưu lịch phòng, nguồn và thời điểm quan sát -->
+
+<!-- publication:detail 11-admin-analytics.png 330 86 1020 390 Bộ lọc ngày UTC, phòng và các nút xuất báo cáo -->
 
 ## Điều khiển và bố cục thích ứng
 

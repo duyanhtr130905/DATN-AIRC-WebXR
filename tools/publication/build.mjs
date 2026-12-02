@@ -44,6 +44,13 @@ const volumes = [
   ["04", "Kế hoạch kiểm thử và ma trận truy vết yêu cầu", "04-ke-hoach-kiem-thu-va-rtm", ["D08"], ["SWEBOK", "NASA_TEST", "TEST", "WCAG"]],
   ["05", "Tài liệu triển khai và hướng dẫn sử dụng", "05-trien-khai-va-huong-dan-su-dung", ["D09"], ["DIATAXIS", "MS_STYLE", "GOOGLE_STYLE", "GOOGLE_EDIT", "POSTGRES"]],
 ];
+const volumeGuides = {
+  "01": { scope: "D01–D02. Dành cho người cần hiểu hiện trạng P507, nhu cầu sử dụng, phạm vi đã duyệt và cách đánh giá.", terms: ["SRS", "RTM", "WebXR"] },
+  "02": { scope: "D03, D04, D05 và D06. Dành cho người phân tích, thiết kế hoặc tiếp quản. Bắt đầu ở nghiệp vụ, rồi tra kiến trúc, quan hệ dữ liệu và hợp đồng tích hợp.", terms: ["UML", "ERD", "GLB", "CAS", "ACK", "WebXR"] },
+  "03": { scope: "D07. Dành cho người thiết kế, phát triển hoặc kiểm thử giao diện. Các màn hình thuộc bản trình diễn P507 dùng dữ liệu tổng hợp.", terms: ["WebXR", "Catalog"] },
+  "04": { scope: "D08. Dành cho người chuẩn bị, thực hiện và đọc kết quả kiểm thử. Thủ tục, quan sát đã ghi nhận và điều kiện thực địa được trình bày riêng.", terms: ["RTM", "WebXR"] },
+  "05": { scope: "D09. Dành cho người cài đặt bản trình diễn Windows, khách tham quan, quản trị viên và người bảo trì dữ liệu.", terms: ["GLB", "WebXR"] },
+};
 const refs = {
   ARC42: ["arc42, Architecture Template Overview", "https://arc42.org/overview/"],
   ARC42_RUNTIME: ["arc42, Runtime View", "https://docs.arc42.org/section-6/"],
@@ -174,11 +181,13 @@ try {
     for (const doc of docs) {
       const source = sources[doc];
       const publicSource = documents[doc].split("<!-- publication:internal -->", 1)[0]
-        .replace(/^\*\*Phiên bản .*\*\*\r?$/m, "");
+        .replace(/^\*\*Phiên bản .*\*\*\r?$/m, "")
+        .replace(/^<!-- publication:table (.+?) -->\r?$/gm,
+          (_, caption) => `<div class="table-label">${esc(caption)}</div>`);
       const tokens = marked.lexer(publicSource);
       const items = [];
       for (const token of tokens) {
-        const exhibit = /^<!-- publication:(diagram|photo) ([^ ]+) -->$/.exec(token.raw.trim());
+        const exhibit = /^<!-- publication:(diagram|photo|detail) ([^ ]+?)(?: (\d+) (\d+) (\d+) (\d+) (.+?))? -->$/.exec(token.raw.trim());
         if (!exhibit) {
           items.push(token);
           continue;
@@ -194,7 +203,13 @@ try {
         } else {
           const capture = captures.find(candidate => candidate.file === name);
           assert.ok(capture, `Missing UI evidence ${name} in ${doc}`);
-          items.push({ capture, screenshotId: `${doc}-${name.replace(/\.png$/, "")}` });
+          const [, , , x, y, width, height, title] = exhibit;
+          const crop = kind === "detail" ? [x, y, width, height].map(Number) : null;
+          if (crop) {
+            assert.ok(title && crop.every(Number.isInteger) && crop[2] > 0 && crop[3] > 0
+              && crop[0] + crop[2] <= capture.width && crop[1] + crop[3] <= capture.height, `Invalid crop for ${name}`);
+          }
+          items.push({ capture, crop, title, screenshotId: `${doc}-${name.replace(/\.png$/, "")}${crop ? "-" + crop.join("-") : ""}` });
         }
       }
       records.push({ source, items, links: tokens.links });
@@ -216,7 +231,15 @@ try {
           flush();
           const { image, title, profile } = item.capture;
           const mobileNote = profile?.includes("emulation") ? "<p>Màn hình mobile trong trình duyệt giả lập.</p>" : "";
-          body.push(`<figure class="capture" id="${item.screenshotId}"><img src="data:image/png;base64,${image.toString("base64")}" alt="${esc(title)}"><figcaption>${esc(`Hình ${++figureNo}. ${title}`)}</figcaption>${mobileNote}</figure>`);
+          const imageUrl = "data:image/png;base64," + image.toString("base64");
+          const label = item.title ?? title;
+          let imageMarkup = `<img src="${imageUrl}" alt="${esc(label)}">`;
+          if (item.crop) {
+            const [x, y, w, h] = item.crop;
+            const style = `width:${item.capture.width / w * 100}%;left:${-x / w * 100}%;top:${-y / h * 100}%`;
+            imageMarkup = `<div class="capture-crop" style="aspect-ratio:${w}/${h}"><img src="${imageUrl}" style="${style}" alt="${esc(label)}"></div>`;
+          }
+          body.push(`<figure class="capture" id="${item.screenshotId}">${imageMarkup}<figcaption>${esc(`Hình ${++figureNo}. ${label}`)}</figcaption>${mobileNote}</figure>`);
           continue;
         }
         if (!item.dia) {
@@ -235,12 +258,13 @@ try {
       const [name, url] = refs[ref];
       return `<li><a href="${esc(url)}">${esc(name)}</a>.</li>`;
     }).join("");
-    const glossary = Object.entries(terms).filter(([key]) => body.join("").includes(key)).map(([key, value]) => `<li><strong>${esc(key)}.</strong> ${esc(value)}.</li>`).join("");
+    const guide = volumeGuides[id];
+    const glossary = guide.terms.map((key) => `<li><strong>${esc(key)}.</strong> ${esc(terms[key])}.</li>`).join("");
     const html = `<!doctype html><html lang="vi"><head><meta charset="utf-8"><title>${title}</title><style>${css}</style></head><body>
       <section class="cover"><p class="label">Hồ sơ phân tích và thiết kế · Tập ${id} / 05</p><h1>${title}</h1><p class="project">${project}</p>
       <p class="edition">Ấn bản ${version} · ${date}</p></section>
       <section class="control"><h1>Phạm vi tài liệu</h1>
-      <p>Tập ${id} trong bộ hồ sơ AIRC WebXR. Áp dụng cho mô hình P507 R5 Compact và các chức năng trình diễn cục bộ.</p>
+      <p>${esc(guide.scope)}</p>
       <p>Ấn bản ${version} · Cập nhật ${contentDate} · ${status === "APPROVED" ? "Đã phê duyệt" : "Đang thẩm định"}</p>
       ${glossary ? `<h2>Thuật ngữ và viết tắt</h2><ul>${glossary}</ul>` : ""}</section>
       <nav class="contents" aria-label="Mục lục"><h1>Mục lục</h1><ol id="toc"></ol><div id="lists"></div></nav>
@@ -285,6 +309,7 @@ try {
           }
           const label = heading.tagName === "H1" ? String(chapter)
             : heading.tagName === "H2" ? `${chapter}.${section}` : `${chapter}.${section}.${subsection}`;
+          if (source && heading.tagName === "H1") heading.textContent = heading.textContent.replace(/^D0[1-9] — /, "");
           if (source) heading.prepend(label + "  ");
           const dictionary = source?.endsWith("D05-DATABASE.md");
           if (heading.tagName !== "H3" || !dictionary) {
@@ -323,12 +348,27 @@ try {
           node.replaceWith(parts);
         }
         const figures = [...document.querySelectorAll("figure")];
-        document.querySelector("#DIA-14")?.classList.add("wide");
+        for (const id of ["DIA-02", "DIA-03", "DIA-14", "DIA-40", "DIA-42"]) {
+          document.getElementById(id)?.classList.add("wide");
+        }
         const tables = [...document.querySelectorAll(".section table")];
         for (const [index, table] of tables.entries()) {
-          table.classList.toggle("dense", table.rows[0].cells.length >= 6);
           const columnNames = [...table.rows[0].cells].map((cell) => cell.textContent);
-          table.classList.toggle("wide", columnNames.includes("Approval") || columnNames[0] === "Yêu cầu");
+          if (columnNames[0] === "Yêu cầu" && columnNames.includes("Bằng chứng và giới hạn")) {
+            const coverage = new Map([...document.querySelectorAll("tr")].filter(row => row.cells.length === 4 &&
+              /^TC-\d{2}$/.test(row.cells[0].textContent)).map(row => [row.cells[0].textContent, row.cells[1].textContent]));
+            for (const [rowIndex, row] of [...table.rows].entries()) {
+              const key = row.cells[0].textContent;
+              const testIds = row.cells[4].textContent.match(/TC-\d{2}/g) ?? [];
+              const states = [...new Set(testIds.map(test => coverage.get(test)))];
+              row.cells[5].textContent = rowIndex === 0 ? "Tình trạng"
+                : key.startsWith("MT") || testIds.includes("TC-17") ? "Chờ điều kiện thực địa" : states.join(" / ");
+              row.deleteCell(3);
+              row.deleteCell(2);
+            }
+          }
+          table.classList.toggle("dense", table.rows[0].cells.length >= 6);
+          table.classList.toggle("wide", columnNames.includes("Approval"));
           table.classList.toggle("api-contract", ["Method / path", "Operation"].includes(columnNames[0]) &&
             ["Profile", "Đầu vào và điều kiện"].includes(columnNames[1]));
           table.classList.toggle("api-catalog", columnNames[0] === "Method / path");
@@ -336,7 +376,10 @@ try {
           let previous = table.previousElementSibling;
           while (previous && !/^H[1-4]$/.test(previous.tagName)) previous = previous.previousElementSibling;
           const preceding = previous ?? sectionFor(table)?.querySelector("h1");
-          table.createCaption().textContent = "Bảng " + (index + 1) + ". " + (preceding?.textContent ?? "Danh mục");
+          const marker = table.previousElementSibling;
+          const title = marker?.classList.contains("table-label") ? marker.textContent : preceding?.textContent;
+          if (marker?.classList.contains("table-label")) marker.remove();
+          table.createCaption().textContent = "Bảng " + (index + 1) + ". " + (title ?? "Danh mục");
         }
         for (const [selector, name, values] of [["figcaption", "Danh mục hình", figures], ["caption", "Danh mục bảng", tables]]) {
           if (!values.length) continue;
@@ -400,6 +443,9 @@ try {
         diagrams: usedFigures, figures: check.figures, tables: check.tables, bytes: buffer.length,
         sha256: createHash("sha256").update(buffer).digest("hex"),
         expected_text: docs,
+        screenshot_crops: records.flatMap(record => record.items)
+          .filter(item => item.crop).map(item => ({ exhibit: item.screenshotId, file: item.capture.file,
+            title: item.title, crop: item.crop, original_sha256: item.capture.sha256 })),
       });
     } finally {
       await page.close();

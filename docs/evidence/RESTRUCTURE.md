@@ -4,6 +4,10 @@
 Baseline `11d83a71fa2fca5e1bbd2ca252fb0d45bec879ec`, technical HEAD `67411c9c87f5c107e6310c41b80b9653041d85f8`. Main `bd2d0baf4a593e73dfe1c6e8d8a5e74fd45ae3be`, base PR #35 `dde2d1dc6f0db9c69a732d960ee94749e88860f1` lúc fetch. GitHub xác nhận quyền push, PR vẫn Draft. Baseline chứa HEAD của main và #34/#36/#37/#38. Lượt này không thay scope, KPI hay chain migrations. [Draft PR](https://github.com/duyanhtr130905/DATN-AIRC-WebXR/pull/35) · [Docs](../README.md).
 
 
+## Hiệu đính hồ sơ 1.5
+
+Nguồn đối chiếu là [ấn bản 1.4](https://github.com/duyanhtr130905/DATN-AIRC-WebXR/tree/f53ddc484375f7ca11ece212dbff716a73d9b890/docs), được giữ để tái lập. Ấn bản 1.5 bổ sung thủ tục và bảng kết quả theo ca, tài liệu API/giao diện dùng khi tiếp quản và các góc nhìn quan hệ dữ liệu. Ảnh cận cảnh được cắt từ ảnh ứng dụng đã xác minh. Kết luận thực địa vẫn theo [quy trình KPI](../closure/FIELD-AND-KPI-PROTOCOL.md).
+
 ## Biên tập hồ sơ 1.4
 
 Bản 1.4 tổ chức hồ sơ theo công việc của người đọc. D03 trình bày hành động và phản hồi hệ thống theo nhóm nghiệp vụ. D04 trình bày quyết định kiến trúc và các tình huống vận hành. D08 tách kế hoạch, kịch bản, kết quả và phần phụ lục nội bộ. D09 đưa hướng dẫn từng bước lên trước phụ lục kỹ thuật. Phương pháp tham khảo gồm mẫu đặc tả do chủ dự án cung cấp, arc42, Diátaxis, Google, Microsoft và NASA Software Engineering Handbook.

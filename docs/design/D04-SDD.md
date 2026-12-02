@@ -1,6 +1,6 @@
 # D04 — Kiến trúc và thiết kế hệ thống
 
-**Phiên bản 1.4 · 03/12/2026 · IN_REVIEW**
+**Phiên bản 1.5 · 03/12/2026 · IN_REVIEW**
 
 ## Bối cảnh và ranh giới hệ thống
 
@@ -22,7 +22,15 @@ Sơ đồ bối cảnh cho thấy bốn vai trò và luồng trao đổi với h
 | PostgreSQL | Khóa và giao dịch giữ nhất quán định danh, quan sát, lịch sử và các thông báo đang chờ phát. Khi mất kết nối, trạng thái có thể đọc lại từ dữ liệu bền vững. |
 | Blender và GLB chuẩn bị trước | Nhóm dựng cảnh có thể làm việc độc lập. Máy chạy sản phẩm chỉ cần tệp đã kiểm tra. Phiên bản mô hình và danh mục gắn với nhau bằng gói phòng. |
 
-[Quyết định lựa chọn công nghệ](../decisions/0001-technology-options.md).
+### Các phương án đã được xem xét
+
+Thử nghiệm trình dựng đặt cùng một nhu cầu hiển thị cảnh và dữ liệu lên hai hướng đã triển khai thử, React Three Fiber với WebXR và Meta IWSDK. Báo cáo chọn hướng thứ nhất cho giao diện có phần thông tin chạy cùng DOM, khả năng kết hợp với các trang React và cách gắn metadata với phần tử quản lý. IWSDK được giữ làm phương án đối chứng về ECS và điều khiển nhập vai. Kết quả thử nguyên mẫu không dùng để kết luận ưu thế hiệu năng trên thiết bị thật. [Nghiên cứu công nghệ](../07-technology-research.md) · [So sánh PoC trình dựng](../11-renderer-poc-comparison.md).
+
+Giao diện dùng cảnh và bảng thông tin song song. Khách có thể đối chiếu đối tượng từ danh sách khi cảnh gặp sự cố, còn nội dung, tiêu điểm bàn phím và điều hướng của trang vẫn nằm trong trình duyệt. Hướng dẫn theo tuyến là chế độ phụ theo ADR. Bố cục này giảm phụ thuộc của thông tin vào thiết bị nhập vai.
+
+Máy chủ giữ ranh giới mô-đun trong cùng tiến trình để các thay đổi trạng thái, lịch sử và hàng phát tin có một giao dịch chung. REST phù hợp với thao tác yêu cầu–phản hồi có quyền xác định, còn WebSocket gửi thay đổi sau khi lưu. Khi kết nối lại, dữ liệu đọc bền vững là điểm xuất phát trước khi nhận thay đổi mới. Phương án triển khai phân tán cần một quyết định riêng nếu yêu cầu vận hành đòi hỏi quy mô hoặc cô lập dịch vụ lớn hơn.
+
+GLB là hiện vật giao với ứng dụng, theo phương án dựng trước bằng Blender. Kiểm tra tệp và định danh diễn ra trước điều chỉnh trực quan trong lúc chạy, nhờ đó một bản gói có thể được tái lập và đối chiếu. Bố cục mô phỏng có điều chỉnh so với kích thước khảo sát sơ bộ. [ADR lựa chọn công nghệ](../decisions/0001-technology-options.md) · [Phương án kiến trúc đã nghiên cứu](../09-architecture-options.md) · [Quyết định khóa mô hình](../decisions/P507-R5-ACTIVE-BASELINE.md).
 
 ## Thành phần và trách nhiệm
 

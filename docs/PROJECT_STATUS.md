@@ -2,7 +2,7 @@
 
 ## Baseline và các PR
 
-Hồ sơ 1.4 đang thẩm định trên nhánh tài liệu hiện hành. Nội dung báo cáo sản phẩm được tổ chức theo chức năng, vai trò và cách sử dụng. Mốc kỹ thuật P507 cùng các điều kiện dữ liệu, thiết bị và nghiệm thu KPI tiếp tục áp dụng. [Chỉ mục hồ sơ](README.md) · [Hồ sơ nội bộ](evidence/RESTRUCTURE.md#biên-tập-hồ-sơ-14).
+Ấn bản 1.4 đã được chủ dự án đọc và đánh giá tại `f53ddc4`. Ấn bản 1.5 trên [Draft PR #42](https://github.com/duyanhtr130905/DATN-AIRC-WebXR/pull/42) hoàn thiện các ca kiểm thử, đặc tả API, giao diện, hướng dẫn và phân trang sơ đồ. Baseline kỹ thuật P507 và các điều kiện dữ liệu, thiết bị, KPI tiếp tục áp dụng. [Chỉ mục hồ sơ](README.md) · [Hồ sơ nội bộ](evidence/RESTRUCTURE.md#hiệu-đính-hồ-sơ-15).
 
 | Nhóm | Trạng thái đã đối chiếu |
 | --- | --- |
