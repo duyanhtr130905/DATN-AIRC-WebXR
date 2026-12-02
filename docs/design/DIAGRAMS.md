@@ -96,6 +96,8 @@ rectangle "AIRC WebXR local" {
   usecase "UC-01 · Mở P507" as U01
   usecase "UC-05 · Đọc trạng thái public" as U05
   usecase "UC-06 · Trải nghiệm AR/VR" as U06
+  usecase "UC-16 · Lưu phiên khách AIRC" as U16
+  usecase "UC-17 · Câu hỏi và đánh giá" as U17
   usecase "UC-13 · Bắt đầu phiên synthetic" as U13
   usecase "UC-20 · Dừng hoặc xóa phiên" as U20
   usecase "UC-08 · Xác thực phiên" as U08
@@ -107,6 +109,8 @@ rectangle "AIRC WebXR local" {
 A5 -- U01
 A5 -- U05
 A5 -- U06
+A5 -- U16
+A5 -- U17
 A6 -- U13
 A6 -- U20
 A7 -- U08
@@ -137,6 +141,8 @@ rectangle "AIRC WebXR local" {
   usecase "UC-04 · Tương tác ghế" as U04
   usecase "UC-05 · Đọc trạng thái public" as U05
   usecase "UC-06 · Trải nghiệm AR/VR" as U06
+  usecase "UC-16 · Lưu phiên khách AIRC" as U16
+  usecase "UC-17 · Câu hỏi và đánh giá" as U17
   usecase "UC-07 · Phục hồi asset" as U07
   usecase "UC-13 · Bắt đầu phiên synthetic" as U13
   usecase "UC-14 · Khôi phục phiên" as U14
@@ -149,6 +155,8 @@ A5 -- U03
 A5 -- U04
 A5 -- U05
 A5 -- U06
+A5 -- U16
+A5 -- U17
 A5 -- U07
 A6 -- U13
 A6 -- U14
@@ -402,7 +410,7 @@ objects ||--o| admin_catalog : object_id
 admin_accounts ||--o{ admin_sessions : account_id
 admin_accounts |o--o{ admin_audit : account_id
 visitor_sessions |o--o| visitor_start_attempts : session_id
-visitor_sessions ||--o{ visitor_events : session_id
+visitor_sessions ||--o{ visitor_events : "session_id + schema_version"
 visitor_sessions ||--o{ visitor_room_visits : "session_id + schema_version"
 room_package_revisions ||--o{ visitor_room_visits : "room_id + package_revision"
 visitor_room_visits |o--o{ visitor_events : "room_visit + session + room + revision"
@@ -785,10 +793,11 @@ rooms ||--o{ room_package_revisions : room_id
 room_package_revisions ||--o{ room_package_objects : "room_id + revision"
 objects ||--o{ room_package_objects : "object_id + room_id"
 room_package_revisions ||--o{ visitor_room_visits : "room_id + package_revision"
-visitor_sessions ||--o{ visitor_room_visits : "id + schema_version"
-visitor_sessions ||--o{ visitor_events : "id + schema_version"
-visitor_room_visits |o--o{ visitor_events : "id + session_id + room_id + revision"
-room_package_objects |o--o{ visitor_events : "room_id + revision + object_id"
+visitor_sessions ||--o{ visitor_room_visits : "session_id + schema_version"
+visitor_sessions ||--o{ visitor_events : "session_id + schema_version"
+visitor_room_visits |o--o{ visitor_room_visits : "previous_visit_id + session_id"
+visitor_room_visits |o--o{ visitor_events : "room_visit_id + session_id + catalog_room_id + package_revision"
+room_package_objects |o--o{ visitor_events : "catalog_room_id + package_revision + catalog_object_id"
 room_package_revisions {
   uuid room_id PK,FK
   varchar revision PK
@@ -804,6 +813,7 @@ room_package_objects {
 visitor_room_visits {
   uuid id PK
   uuid session_id FK
+  uuid previous_visit_id FK
   uuid room_id FK
   varchar package_revision FK
   timestamp left_at
@@ -826,11 +836,12 @@ erDiagram
 direction TB
 submission_intents ||--o| visitor_questions : "id + kind"
 submission_intents ||--o| feedback_submissions : "id + kind"
-room_package_revisions |o--o{ visitor_questions : "room_id + revision"
-room_package_objects |o--o{ visitor_questions : "room_id + revision + object_id"
-room_package_revisions |o--o{ feedback_submissions : "room_id + revision"
+room_package_revisions |o--o{ visitor_questions : "room_id + package_revision"
+room_package_objects |o--o{ visitor_questions : "room_id + package_revision + object_id"
+room_package_revisions |o--o{ feedback_submissions : "room_id + package_revision"
 admin_accounts |o--o{ visitor_questions : operator_id
 feedback_submissions ||--|{ feedback_answers : feedback_id
+feedback_answers ||--o| feedback_submissions : "id + overall_criterion (deferred)"
 submission_intents {
   uuid id PK
   varchar kind
@@ -847,6 +858,7 @@ feedback_submissions {
   uuid id PK,FK
   uuid room_id FK
   varchar questionnaire_version
+  varchar overall_criterion FK
 }
 feedback_answers {
   uuid feedback_id PK,FK
