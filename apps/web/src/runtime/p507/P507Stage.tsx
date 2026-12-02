@@ -71,7 +71,7 @@ export function useP507Runtime({
   const chairRoom = useMemo(
     () =>
       asset
-        ? new ChairRoom(asset.manifest.layout, asset.manifest.starting_pose.feet_survey, () =>
+        ? new ChairRoom(asset.layout, asset.manifest.starting_pose.feet_survey, () =>
             setChairTick((n) => n + 1),
           )
         : undefined,

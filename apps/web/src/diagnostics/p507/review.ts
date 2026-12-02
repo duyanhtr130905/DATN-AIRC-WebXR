@@ -213,7 +213,7 @@ async function run(revision: Revision) {
     const poses = buildPoses(model, dimensions);
     const doors = collectDoorRoots(model);
     const chairRoom = "revision" in asset && asset.revision === "R5"
-        ? new ChairRoom(asset.manifest.layout, asset.manifest.starting_pose.feet_survey)
+        ? new ChairRoom(asset.layout, asset.manifest.starting_pose.feet_survey)
         : undefined;
     const syncChairs = chairRoom ? bindChairMeshes(model, chairRoom) : undefined;
     const cutaway: Object3D[] = [];
