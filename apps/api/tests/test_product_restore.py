@@ -1,7 +1,13 @@
+import os
+import shutil
+import subprocess
 from datetime import UTC, datetime, timedelta
+from pathlib import Path
+from tempfile import TemporaryDirectory
 
 import pytest
 from sqlalchemy import JSON, MetaData, inspect, select, text
+from sqlalchemy.engine import make_url
 from sqlalchemy.orm import Session
 from test_catalog_postgres import isolated_catalog_database
 from test_product_reports import URL as REPORTS
@@ -30,13 +36,79 @@ def snapshot_tables(connection):
     return [table for table in metadata.sorted_tables if table.name != "alembic_version"]
 
 
+def run_client(executable, database_url, *args):
+    url = make_url(database_url.get_secret_value())
+    assert url.host in {"127.0.0.1", "localhost"}
+    assert url.database.startswith("airc_test_catalog_")
+    env = {key: value for key, value in os.environ.items() if not key.upper().startswith("PG")}
+    if url.password:
+        env["PGPASSWORD"] = url.password
+    return subprocess.run(
+        [
+            executable, "--host", url.host, "--port", str(url.port or 5432),
+            "--username", url.username, "--dbname", url.database, "--no-password", *args,
+        ],
+        check=True, capture_output=True, env=env,
+    ).stdout
+
+
+def native_restore(source_url, restore_url):
+    configured = os.environ.get("AIRC_PG_CLIENT_BIN")
+    commands = {}
+    for name in ("pg_dump", "pg_restore"):
+        if configured:
+            filename = name + (".exe" if os.name == "nt" else "")
+            command = Path(configured) / filename
+            assert command.is_file(), f"Missing configured PostgreSQL client: {name}"
+            commands[name] = str(command)
+        else:
+            commands[name] = shutil.which(name)
+    if not all(commands.values()):
+        pytest.skip("pg_dump and pg_restore are unavailable")
+    for command in commands.values():
+        print(subprocess.check_output([command, "--version"], text=True).strip())
+    shared = ("--no-owner", "--no-privileges")
+
+    def transfer(directory, target_url, filename, *flags):
+        archive = str(Path(directory) / filename)
+        run_client(
+            commands["pg_dump"], source_url, "--format=custom", "--file", archive, *shared, *flags
+        )
+        run_client(
+            commands["pg_restore"], target_url,
+            "--single-transaction", "--exit-on-error", *shared, archive,
+        )
+
+    def ddl(url):
+        sql = run_client(commands["pg_dump"], url, "--schema-only", *shared)
+        # PostgreSQL emits different random keys for the psql restriction wrapper.
+        return [line for line in sql.splitlines() if not line.startswith(
+            (b"\\restrict ", b"\\unrestrict ")
+        )]
+
+    with (
+        TemporaryDirectory(prefix="airc-pg-restore-") as directory,
+        isolated_catalog_database(migrate=False) as (_, schema_url),
+    ):
+        transfer(directory, restore_url, "fixture.dump")
+        # Parse an independent schema-only archive through the same server version.
+        # Equivalent expressions such as array casts can deparse differently after replay.
+        transfer(directory, schema_url, "schema.dump", "--schema-only")
+        assert ddl(schema_url) == ddl(restore_url)
+
+
 @pytest.mark.postgres
-def test_product_logical_backup_restores_into_separate_disposable_database():
+@pytest.mark.parametrize("native", [False, True], ids=["logical", "pg-dump-restore"])
+def test_product_backup_restores_into_separate_disposable_database(native):
+    if native and not os.environ.get("AIRC_PG_CLIENT_BIN") and not (
+        shutil.which("pg_dump") and shutil.which("pg_restore")
+    ):
+        pytest.skip("pg_dump and pg_restore are unavailable")
     today = datetime.now(UTC).date()
     params = {"start": str(today - timedelta(days=1)), "until": str(today + timedelta(days=1))}
     with (
         isolated_catalog_database() as (source, source_url),
-        isolated_catalog_database() as (restored, restore_url),
+        isolated_catalog_database(migrate=not native) as (restored, restore_url),
     ):
         with Session(source.engine) as db, db.begin():
             seed_demo(db)
@@ -120,13 +192,16 @@ def test_product_logical_backup_restores_into_separate_disposable_database():
                 table.name: list(map(dict, connection.execute(select(table)).mappings()))
                 for table in tables
             }
+        if native:
+            native_restore(source_url, restore_url)
         with restored.engine.begin() as connection:
             assert (
                 connection.scalar(text("SELECT version_num FROM alembic_version")) == PRODUCT_SCHEMA
             )
-            for table in tables:
-                if rows := snapshot[table.name]:
-                    connection.execute(table.insert(), rows)
+            if not native:
+                for table in tables:
+                    if rows := snapshot[table.name]:
+                        connection.execute(table.insert(), rows)
             for table in tables:
                 actual = list(map(dict, connection.execute(select(table)).mappings()))
                 assert sorted(map(repr, actual)) == sorted(map(repr, snapshot[table.name]))

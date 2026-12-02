@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
 import { execFileSync, spawn } from "node:child_process";
-import { randomUUID } from "node:crypto";
-import { existsSync } from "node:fs";
+import { createHash, randomUUID } from "node:crypto";
+import { closeSync, existsSync, openSync } from "node:fs";
+import { once } from "node:events";
 import { copyFile, mkdir, readFile, realpath, rm, writeFile } from "node:fs/promises";
 import { request } from "node:http";
 import { createServer } from "node:net";
@@ -90,6 +91,7 @@ const baseEnv = {
 };
 
 const report = {
+  testScriptSha256: createHash("sha256").update(await readFile(fileURLToPath(import.meta.url))).digest("hex"),
   executedAt: new Date().toISOString(),
   head: execFileSync("git", ["rev-parse", "HEAD"], { cwd: root, encoding: "utf8" }).trim(),
   trackedChanges: Boolean(execFileSync("git", ["status", "--porcelain", "--untracked-files=no"], {
@@ -114,6 +116,7 @@ const report = {
   expectedNegativeHttpEvents: [],
   consoleErrors: [],
   pageErrors: [],
+  apiProcesses: [],
   status: "FAIL",
 };
 
@@ -142,8 +145,18 @@ async function withExpectedHttpErrors(rule, fn) {
   }
 }
 
+const finishConsoleChecks = [];
 function attachListeners(page, label = "page") {
-  const pendingHttpErrors = [];
+  const expectedResponses = [];
+  const httpConsoleErrors = [];
+  finishConsoleChecks.push(() => {
+    for (const error of httpConsoleErrors) {
+      const index = expectedResponses.findIndex(({ url, status }) =>
+        url === error.url && status === error.status);
+      if (index !== -1) expectedResponses.splice(index, 1);
+      else report.consoleErrors.push(`${label}: ${error.message} (${error.url})`);
+    }
+  });
   page.on("response", (res) => {
     const status = res.status();
     if (status < 400) return;
@@ -154,7 +167,7 @@ function attachListeners(page, label = "page") {
       && (status === 401 || status === 409);
     const isExpected = expectedResponseRule && expectedResponseRule(urlPath, status);
     if (isInitialAdminProbe || isUnregisteredRoom || isInitialVisitorProbe || isExpected) {
-      pendingHttpErrors.push({ url: res.url(), status });
+      expectedResponses.push({ url: res.url(), status });
       report.expectedNegativeHttpEvents.push({ urlPath, status });
     } else {
       report.unexpectedFailedResponses.push({ page: label, urlPath, status });
@@ -166,12 +179,9 @@ function attachListeners(page, label = "page") {
       const txt = msg.text();
       const m = /Failed to load resource: the server responded with a status of (\d+)/.exec(txt);
       if (m) {
-        const index = pendingHttpErrors.findIndex(({ url, status }) =>
-          url === msg.location().url && status === Number(m[1]));
-        if (index !== -1) {
-          pendingHttpErrors.splice(index, 1);
-          return;
-        }
+        // Chrome can emit the console error before Playwright delivers the response.
+        httpConsoleErrors.push({ url: msg.location().url, status: Number(m[1]), message: txt });
+        return;
       }
       if (expectedResponseRule && expectedResponseRule("console", txt)) return;
       report.consoleErrors.push(`${label}: ${txt} (${msg.location().url})`);
@@ -193,35 +203,37 @@ let viteProc = null;
 let browser = null;
 
 function startApi() {
-  return spawn(
-    python,
-    [
-      ...(roomViewer ? ["-c", `
+  const evidence = { log: `fastapi-${clusterId}-${report.apiProcesses.length + 1}.log` };
+  const log = openSync(resolve(out, evidence.log), "wx");
+  try {
+    const process = spawn(python, ["-u", "-c", `
+import os
+import sys
 from pathlib import Path
-from app.modules import room_packages
-room_packages.PACKAGE_BUNDLES = Path(${JSON.stringify(fixtureRoot)})
+from threading import Thread
 import uvicorn
-uvicorn.main()
-`] : ["-m", "uvicorn"]),
-      "app.main:create_app",
-      "--factory",
-      "--app-dir",
-      apiDir,
-      "--host",
-      "127.0.0.1",
-      "--port",
-      String(apiPort),
-      "--ws",
-      "websockets-sansio",
-      "--ws-max-size",
-      "8192",
-      "--ws-max-queue",
-      "1",
-    ],
-    {
+
+if ${roomViewer ? "True" : "False"}:
+    from app.modules import room_packages
+    room_packages.PACKAGE_BUNDLES = Path(${JSON.stringify(fixtureRoot)})
+
+server = uvicorn.Server(uvicorn.Config(
+    "app.main:create_app", factory=True, host="127.0.0.1", port=${apiPort},
+    ws="websockets-sansio", ws_max_size=8192, ws_max_queue=1, access_log=False,
+))
+print(f"FastAPI worker={os.getpid()} parent={os.getppid()}", flush=True)
+
+def stop_on_eof():
+    sys.stdin.buffer.read()
+    server.should_exit = True
+
+Thread(target=stop_on_eof, daemon=True).start()
+server.run()
+print(f"FastAPI worker={os.getpid()} exited", flush=True)
+`], {
       cwd: root,
       windowsHide: true,
-      stdio: "ignore",
+      stdio: ["pipe", log, log],
       env: {
         ...baseEnv,
         DATABASE_URL: targetDbUrl,
@@ -236,17 +248,44 @@ uvicorn.main()
         PRODUCT_REPORTS_EXPORT_ENABLED: productReports ? "1" : "0",
         CORS_ORIGINS: origin,
       },
-    },
-  );
+    });
+    // Redirected Python venv launchers can have a different PID from the Uvicorn worker.
+    // Both inherit this pipe, so EOF asks the worker itself to run its shutdown hooks.
+    process.stdin.on("error", error => { evidence.controlError = error.code; });
+    evidence.launcherPid = process.pid;
+    process.once("exit", (code, signal) => { evidence.exit = { code, signal }; });
+    process.once("error", error => { evidence.error = error.code; });
+    report.apiProcesses.push(evidence);
+    return process;
+  } finally {
+    closeSync(log);
+  }
+}
+
+async function stopApi(process) {
+  if (process.exitCode !== null || process.signalCode !== null) {
+    throw new Error("FastAPI exited before shutdown was requested");
+  }
+  const abort = AbortSignal.timeout(30000);
+  const exited = once(process, "exit", { signal: abort });
+  process.stdin.end();
+  assert.deepEqual(await exited, [0, null], "FastAPI launcher must exit cleanly after worker shutdown");
 }
 
 async function waitReady(url, proc) {
-  for (let i = 0; i < 120; i++) {
-    if (proc && proc.exitCode !== null) throw new Error(`Process exited early for ${url}`);
+  const deadline = performance.now() + 30000;
+  while (performance.now() < deadline) {
+    if (proc && (proc.exitCode !== null || proc.signalCode !== null)) {
+      throw new Error(`Process ${proc.pid} exited early for ${url}`);
+    }
     try {
-      if ((await fetch(url)).ok) return;
+      const remaining = Math.max(1, Math.floor(deadline - performance.now()));
+      const response = await fetch(url, {
+        signal: AbortSignal.timeout(Math.min(1000, remaining)), cache: "no-store",
+      });
+      if (response.ok) return response;
     } catch {
-      // Wait
+      // Poll within the existing startup budget.
     }
     await new Promise((r) => setTimeout(r, 250));
   }
@@ -647,6 +686,7 @@ db.close()
 
     // Publish synthetic observations via p507_cli for room_schedule, P507-AC-01, and R5 additions P507-COMPUTER-03 & P507-POSTER-01
     const obsFile = resolve(out, "pub_obs.json");
+    const observationPage = await ctx.newCDPSession(viewerPage);
     const baseT = Date.now();
     for (const [idx, obs] of [
       { state_type: "room_schedule", logical_id: null, expected_version: 0, observed_at: new Date(baseT + 1000).toISOString(), value: { status: "free", activity: "REAL_PG_PUBLIC_SCHEDULE" } },
@@ -656,16 +696,24 @@ db.close()
       { state_type: "exhibit_info", logical_id: "P507-POSTER-01", expected_version: 0, observed_at: new Date(baseT + 5000).toISOString(), value: { title: "REAL_R5_POSTER_EXHIBIT", text: "Poster R5 verified via WS" } },
     ].entries()) {
       await writeFile(obsFile, JSON.stringify(obs));
-      execFileSync(
-        python,
-        ["-m", "app.modules.p507_cli", "--confirm-database", dbName, "--authorize-synthetic", pkg.revision, "--observation", obsFile],
-        { cwd: apiDir, env: { ...baseEnv, DATABASE_URL: targetDbUrl }, stdio: "pipe" },
-      );
+      // Let the Windows process and PostgreSQL finish connecting without competing
+      // with SwiftShader. Resume this very same Viewer before checking its WS updates or pose.
+      await observationPage.send("Page.setWebLifecycleState", { state: "frozen" });
+      try {
+        execFileSync(
+          python,
+          ["-m", "app.modules.p507_cli", "--confirm-database", dbName, "--authorize-synthetic", pkg.revision, "--observation", obsFile],
+          { cwd: apiDir, env: { ...baseEnv, DATABASE_URL: targetDbUrl }, stdio: "pipe" },
+        );
+      } finally {
+        await observationPage.send("Page.setWebLifecycleState", { state: "active" });
+      }
       if (idx === 0) {
         await viewerPage.getByTestId("viewer-room-activity").filter({ hasText: "REAL_PG_PUBLIC_SCHEDULE" }).waitFor();
         await adminPage.getByTestId("sched-visibility-status").filter({ hasText: "Public: đã có bản synthetic" }).waitFor();
       }
     }
+    await observationPage.detach();
     await viewerPage.getByTestId("inspector-equipment-status").filter({ hasText: "offline" }).waitFor();
     await viewerPage.getByTestId("inspector-exhibit-info").filter({ hasText: "REAL_PG_PUBLIC_EXHIBIT" }).waitFor();
 
@@ -1208,9 +1256,12 @@ room_package_cli.main()
 
   // Check 6: DB Session expiry (401) + Logout + Backend outage -> STALE -> Recovery
   await runCheck("Real PG Session expiry (401), Logout, and Backend outage -> STALE -> Recovery", async () => {
+    // Earlier scenarios may leave additional SwiftShader canvases open.
+    await Promise.all(ctx.pages().filter(tab => tab !== adminPage).map(tab => tab.close()));
     const recoveryPage = await ctx.newPage();
     attachListeners(recoveryPage, "recovery");
-    await recoveryPage.goto(`${origin}/visit/p507?obj=P507-AC-01`, { waitUntil: "domcontentloaded" });
+    // This case tests recovery of Catalog and WebSocket, independently of the renderer.
+    await recoveryPage.goto(`${origin}/visit/p507?obj=P507-AC-01&webgl=off`, { waitUntil: "domcontentloaded" });
     await recoveryPage.locator('[data-testid="sync-badge"][data-status="connected"]').waitFor({ timeout: 30000 });
 
     execFileSync(
@@ -1243,13 +1294,21 @@ room_package_cli.main()
         Number(status) >= 500 ||
         (urlPath.startsWith("/api/") && Number(status) >= 400),
       async () => {
-        apiProc.kill();
+        await stopApi(apiProc);
         apiProc = null;
+        await assert.rejects(
+          fetch(`${apiOrigin}/api/ready`, { signal: AbortSignal.timeout(1000) }),
+          "The stopped API must stop serving readiness",
+        );
         await recoveryPage.getByTestId("ws-stale-banner").waitFor({ timeout: 15000 });
         // Automatic reconnect can remove the recovery control as soon as the API returns.
         await recoveryPage.getByRole("button", { name: "Thử đồng bộ lại" }).waitFor();
         apiProc = startApi();
-        await waitReady(`${apiOrigin}/api/ready`, apiProc);
+        const checked = await waitReady(`${apiOrigin}/api/ready`, apiProc);
+        const ready = await checked.json();
+        assert.equal(ready.status, "ready");
+        assert.equal(ready.database, "ready");
+        assert.equal(ready.schema, "ready");
         await recoveryPage.locator('[data-testid="sync-badge"][data-status="connected"]').waitFor({ timeout: 20000 });
       },
     );
@@ -1261,12 +1320,22 @@ room_package_cli.main()
   await ctx.close();
   assert.deepEqual(report.unexpectedFailedResponses, [], `Unexpected HTTP failures: ${JSON.stringify(report.unexpectedFailedResponses)}`);
   assert.deepEqual(report.pageErrors, [], `Unexpected page errors: ${JSON.stringify(report.pageErrors)}`);
+  for (const finish of finishConsoleChecks) finish();
   assert.deepEqual(report.consoleErrors, [], `Unexpected console errors: ${JSON.stringify(report.consoleErrors)}`);
   report.status = "PASS";
 } finally {
   await browser?.close();
   if (viteProc && viteProc.exitCode === null) viteProc.kill();
-  if (apiProc && apiProc.exitCode === null) apiProc.kill();
+  if (apiProc && apiProc.exitCode === null && apiProc.signalCode === null) {
+    try {
+      await stopApi(apiProc);
+    } catch (error) {
+      report.status = "FAIL";
+      report.apiCleanupError = error.message;
+      apiProc.kill();
+      process.exitCode = 1;
+    }
+  }
   if (existsSync(pgOwnerMarker)) {
     try {
       assert.equal(await realpath(pgClusterDir), pgClusterDir);
