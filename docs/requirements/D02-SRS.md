@@ -1,6 +1,6 @@
 # D02 — Software Requirements Specification (SRS)
 
-**Phiên bản 1.2 · 02/12/2026 · IN_REVIEW** · [Baseline và phạm vi bằng chứng](../evidence/RESTRUCTURE.md#checkpoint-và-nguồn-xuất-bản)
+**Phiên bản 1.2 · 02/12/2026 · Tích hợp qua PR #39** · [Baseline hiện hành](../PROJECT_STATUS.md) · [Checkpoint hồ sơ](../evidence/RESTRUCTURE.md#checkpoint-và-nguồn-xuất-bản)
 
 Phạm vi là bản sao số không gian AIRC với Catalog, Viewer, trạng thái và lưu vết. Bản chạy local hiện phục vụ P507 R5 Compact và fixture M4 synthetic. Tài liệu phân tích yêu cầu từ [KPI gốc](../02-requirements-kpi.md), [Roadmap 2.0](../ROADMAP.md), [ADR](../decisions/0001-technology-options.md) và code sau tái cấu trúc. Approval ghi theo phạm vi quyết định đã có. Các mục suy từ source giữ PROPOSED cho tới khi được xác nhận.
 

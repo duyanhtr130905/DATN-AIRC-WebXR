@@ -1,6 +1,6 @@
 # Biểu đồ hệ thống
 
-**Phiên bản 1.1 · 01/12/2026 · IN_REVIEW** · [Baseline và phạm vi bằng chứng](../evidence/RESTRUCTURE.md#checkpoint-và-nguồn-xuất-bản)
+**Phiên bản 1.1 · 01/12/2026 · Tích hợp qua PR #39** · [Baseline hiện hành](../PROJECT_STATUS.md) · [Checkpoint hồ sơ](../evidence/RESTRUCTURE.md#checkpoint-và-nguồn-xuất-bản)
 
 Biểu đồ đọc cùng [D03](../analysis/D03-USE-CASES.md), [D04](D04-SDD.md), [D05](D05-DATABASE.md), [D06](D06-INTERFACES.md) và [D07](../ui-ux/D07-INTERACTION.md). Use Case và Activity dùng PlantUML. Các dạng khác dùng Mermaid theo mục đích trong danh mục. Bảng dữ liệu D05 xác định field và constraint đầy đủ. Các node chỉ nêu trách nhiệm chính trong từng góc nhìn.
 
@@ -752,7 +752,7 @@ AS-IS · D07 · AppShell, Viewer và Admin.
 ```mermaid
 flowchart TD
 A[AppShell] --> Home[Home] & Spaces[Spaces] & Admin[Admin]
-Spaces --> V[P507 Viewer]
+Spaces --> V[Viewer dùng chung]
 V --> Status[Toolbar và trạng thái]
 V --> Canvas[Viewport hoặc fallback]
 V --> Inspector[Danh sách, inspector hoặc drawer]

@@ -1,6 +1,6 @@
 # D06 — Thiết kế API và luồng dữ liệu
 
-**Phiên bản 1.2 · 02/12/2026 · IN_REVIEW** · [Baseline và phạm vi bằng chứng](../evidence/RESTRUCTURE.md#checkpoint-và-nguồn-xuất-bản)
+**Phiên bản 1.2 · 02/12/2026 · Tích hợp qua PR #39** · [Baseline hiện hành](../PROJECT_STATUS.md) · [Checkpoint hồ sơ](../evidence/RESTRUCTURE.md#checkpoint-và-nguồn-xuất-bản)
 
 ## AS-IS — REST
 
@@ -158,6 +158,6 @@ CLI `p507_cli` nhận đúng một trong `--onboard-bundle`, `--seed-manifest`, 
 
 Evidence schema ghi hai OpenAPI sinh mới và response Catalog trên DB trống sau migration. Suite Windows 92/92 tại review base kiểm validation, provenance, CAS, runtime REST, WebSocket, Visitor và export theo các test liên kết ở D08. Evidence DEV và preview cổng 4173 giữ checkpoint từng lượt.
 
-## TO-BE
+## TO-BE — Visitor và Feedback với dữ liệu thực địa
 
-Visitor P507/Feedback chờ duyệt use case, dữ liệu và retention. Thiết kế API chỉ được mở sau khi chốt consent, proof, free text, quyền truy cập và export. [Contract dự thảo](../closure/VISITOR-POLICY.md)
+Viewer dùng chung đã có Visitor v2, Questions, Feedback và Analytics trong profile local/synthetic. Với dữ liệu thực địa, chủ dự án còn phải duyệt phạm vi thu thập, consent, bằng chứng quyền xóa, văn bản tự do, thời hạn lưu giữ, quyền truy cập và xuất dữ liệu trước khi áp dụng API cho phạm vi này. [Visitor Policy](../closure/VISITOR-POLICY.md)
