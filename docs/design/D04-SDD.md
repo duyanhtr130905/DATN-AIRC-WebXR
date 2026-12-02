@@ -1,6 +1,6 @@
 # D04 — Software Design Description (SDD)
 
-**Phiên bản 1.1 · 01/12/2026 · IN_REVIEW** · [Baseline và phạm vi bằng chứng](../evidence/RESTRUCTURE.md#checkpoint-và-nguồn-xuất-bản)
+**Phiên bản 1.2 · 02/12/2026 · IN_REVIEW** · [Baseline và phạm vi bằng chứng](../evidence/RESTRUCTURE.md#checkpoint-và-nguồn-xuất-bản)
 
 ## AS-IS — Context và ranh giới
 
@@ -10,7 +10,7 @@ Browser React/TypeScript/Vite tải asset R5 có kiểm tra toàn vẹn, tương
 | --- | --- |
 | Bootstrap và shell | `main.tsx` nạp design tokens, mount App. App dùng router client, lazy page, ErrorBoundary, Suspense, ToastProvider. |
 | Product pages | Home/Spaces/Viewer/Admin. Viewer và Admin product mở ở loopback trong Vite dev hoặc mode p507-local. Home/Spaces dùng AppShell. Hành vi foundation live và fixture offline vẫn có đường vào riêng. |
-| P507 feature | Catalog metadata/mapping adapter và hook Digital Twin. Viewer tải Catalog qua REST, rồi áp state từ public WS vào Replica. Admin dùng private WS để làm mới snapshot Admin. |
+| Viewer và adapter | Hook Digital Twin dùng phạm vi phòng từ Room Context. Catalog metadata và mapping nghiêm ngặt của P507 nằm ở adapter riêng. Viewer tải Catalog qua REST, rồi áp state từ public WS vào Replica. Admin dùng private WS để làm mới snapshot Admin. |
 | P507 runtime | Runtime quản lý stage, tài nguyên, input, camera, chair interactions, raycast, XR, timing. Dùng package/asset primitives, ở ngoài shell và diagnostics. |
 | Diagnostics | Màn hình dev giữ các contract và fixture R5/M4 đã dùng. R4 standalone thuộc pipeline nghiên cứu dispatch-only. Các entry HTML nghiên cứu nằm ngoài input build mặc định. |
 | Backend transport | `create_app` tạo DB/Broker/Dispatcher trong lifespan, mount router theo feature gate, chuẩn hóa lỗi HTTP/validation, dừng dispatcher rồi đóng pool. |
@@ -36,7 +36,7 @@ Kiến trúc Modular Monolith giữ các giao dịch giữa State, History và O
 
 | Thành phần sở hữu | Module và hành vi |
 | --- | --- |
-| Routing | `App.tsx` phân product/diagnostics và chọn adapter lazy theo slug của Room Package. Component Viewer mang key theo slug. Khi rời phòng, các effect hủy request, subscription và dispose scene theo lifecycle của adapter. |
+| Routing | `App.tsx` phân product/diagnostics. Route P507 dùng adapter R5 ghim. Route synthetic khác xác minh Room Context và Room Package active rồi vào Viewer chung, với vòng đời theo slug và revision. Khi rời phòng, các effect hủy request, subscription và dispose scene theo lifecycle của adapter. |
 | Asset và render | `load.ts` và `roomAsset.ts` xác minh bundle. `stageShared.tsx` quản vòng đời và cleanup. `P507Stage.tsx` điều phối cảnh, input, context recovery và fallback. |
 | Điều hướng | `Navigation.move` nhận vị trí và delta, kiểm collider và biên. `intersectLogical` ánh xạ raycast vào logical ID. `ChairRoom.actions` kiểm thao tác theo chế độ và trạng thái, cập nhật collider cùng pose. |
 | XR runtime | `session.ts` quản mode và vòng đời. `Immersive.tsx` tiếp nhận controller, hit-test hoặc tabletop; `Desktop.tsx` giữ input Web3D. |
@@ -47,7 +47,7 @@ Căn cứ thiết kế được bảo toàn từ [kiến trúc lịch sử M0–
 
 ## Digital Twin và giao dịch
 
-Room Package khóa identity, revision, asset và Catalog mapping. Kiểm theo logical ID/UUID của 150 mục, lọc hai UNPLACED theo descriptor/manifest. API phân trang bằng cursor, duy trì public và private riêng. Giá trị lịch phòng, thiết bị và trưng bày được validate theo loại. Giá trị đã công bố có nguồn/thời điểm, version và freshness. Người vận hành nhập manual private, với expected version để tránh ghi đè. Quan sát synthetic đủ điều kiện đi qua CLI. Public mutation áp dụng current, history, cursor và outbox trong cùng transaction, dispatcher claim/retry và broker phát trên một process. Cursor thiếu/gap dẫn tới replay hoặc resync. Private Admin dùng cursor riêng. [State service](../../apps/api/app/modules/state/service.py) · [Dispatcher](../../apps/api/app/modules/realtime/dispatcher.py) · [D05](D05-DATABASE.md) · [D06](D06-INTERFACES.md).
+Room Package khóa identity, revision, asset và Catalog mapping. P507 đối chiếu 150 logical ID/UUID và hai UNPLACED. Viewer chung lấy mapping, spawn và collider từ package. TESTROOM là fixture để kiểm vòng đời và Room Visit. API phân trang bằng cursor, duy trì public và private riêng. Giá trị lịch phòng, thiết bị và trưng bày được validate theo loại. Giá trị đã công bố có nguồn/thời điểm, version và freshness. Người vận hành nhập manual private, với expected version để tránh ghi đè. Quan sát synthetic đủ điều kiện đi qua CLI. Public mutation áp dụng current, history, cursor và outbox trong cùng transaction, dispatcher claim/retry và broker phát trên một process. Cursor thiếu/gap dẫn tới replay hoặc resync. Private Admin dùng cursor riêng. [State service](../../apps/api/app/modules/state/service.py) · [Dispatcher](../../apps/api/app/modules/realtime/dispatcher.py) · [D05](D05-DATABASE.md) · [D06](D06-INTERFACES.md).
 
 Registry xác minh descriptor và bundle. Onboarding lưu projection của revision và logical ID → Catalog UUID trong PostgreSQL. Đăng ký cùng revision và nội dung trả projection hiện có. Activate bỏ trạng thái active ở revision cũ và bật revision được chọn trong cùng transaction. Retire ngừng resolve revision qua Room Context và giữ mapping lịch sử. P507 dùng adapter runtime riêng. Fixture thử nghiệm dùng profile riêng và nằm ngoài build sản phẩm. [D05](D05-DATABASE.md) · [D06](D06-INTERFACES.md).
 

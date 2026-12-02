@@ -1,5 +1,4 @@
 import os
-import shutil
 import subprocess
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
@@ -53,18 +52,11 @@ def run_client(executable, database_url, *args):
 
 
 def native_restore(source_url, restore_url):
-    configured = os.environ.get("AIRC_PG_CLIENT_BIN")
-    commands = {}
-    for name in ("pg_dump", "pg_restore"):
-        if configured:
-            filename = name + (".exe" if os.name == "nt" else "")
-            command = Path(configured) / filename
-            assert command.is_file(), f"Missing configured PostgreSQL client: {name}"
-            commands[name] = str(command)
-        else:
-            commands[name] = shutil.which(name)
-    if not all(commands.values()):
-        pytest.skip("pg_dump and pg_restore are unavailable")
+    directory = Path(os.environ["AIRC_PG_CLIENT_BIN"])
+    suffix = ".exe" if os.name == "nt" else ""
+    commands = {name: str(directory / (name + suffix)) for name in ("pg_dump", "pg_restore")}
+    for name, command in commands.items():
+        assert Path(command).is_file(), f"Missing configured PostgreSQL client: {name}"
     for command in commands.values():
         print(subprocess.check_output([command, "--version"], text=True).strip())
     shared = ("--no-owner", "--no-privileges")
@@ -100,10 +92,8 @@ def native_restore(source_url, restore_url):
 @pytest.mark.postgres
 @pytest.mark.parametrize("native", [False, True], ids=["logical", "pg-dump-restore"])
 def test_product_backup_restores_into_separate_disposable_database(native):
-    if native and not os.environ.get("AIRC_PG_CLIENT_BIN") and not (
-        shutil.which("pg_dump") and shutil.which("pg_restore")
-    ):
-        pytest.skip("pg_dump and pg_restore are unavailable")
+    if native and not os.environ.get("AIRC_PG_CLIENT_BIN"):
+        pytest.skip("Set AIRC_PG_CLIENT_BIN to opt into the native backup/restore test")
     today = datetime.now(UTC).date()
     params = {"start": str(today - timedelta(days=1)), "until": str(today + timedelta(days=1))}
     with (

@@ -298,10 +298,13 @@ AS-IS · D04 · router, feature và runtime.
 flowchart LR
 App[App và AppShell] --> UI[Pages]
 UI --> Feature[Catalog / Digital Twin / Admin]
-UI --> Stage[P507 stage]
+UI --> Stage[Viewer dùng chung]
+Stage --> Context[Room Context và Room Package]
+Stage --> P507[Adapter P507 R5]
+P507 --> Special[Ghế và WebXR]
 Feature --> Transport[REST client / WS]
 Stage --> Asset[Package và asset lifecycle]
-Stage --> Input[Desktop / XR / chair / raycast]
+Stage --> Input[Điều hướng desktop / raycast]
 Diag[DEV diagnostics] --> Stage
 Diag --> Asset
 ```
@@ -400,8 +403,9 @@ admin_accounts ||--o{ admin_sessions : account_id
 admin_accounts |o--o{ admin_audit : account_id
 visitor_sessions |o--o| visitor_start_attempts : session_id
 visitor_sessions ||--o{ visitor_events : session_id
-visitor_sessions ||--o{ visitor_room_visits : session_id
-room_package_revisions ||--o{ visitor_room_visits : revision
+visitor_sessions ||--o{ visitor_room_visits : "session_id + schema_version"
+room_package_revisions ||--o{ visitor_room_visits : "room_id + package_revision"
+visitor_room_visits |o--o{ visitor_events : "room_visit + session + room + revision"
 submission_intents ||--o| visitor_questions : identity
 submission_intents ||--o| feedback_submissions : identity
 feedback_submissions ||--|{ feedback_answers : answers
@@ -435,20 +439,20 @@ U->>A: Shutdown dispatcher và pool
 
 ## DIA-16 · Room Package onboarding
 
-AS-IS · D06 · registry và p507_cli.
+AS-IS · D06 · registry, CLI synthetic và adapter P507 R5.
 
 ```mermaid
 sequenceDiagram
 participant M as Maintainer
 participant R as Registry
-participant C as P507 CLI
+participant C as CLI Room Package
 participant D as PostgreSQL
 M->>R: Verify descriptor và bundle
 R-->>M: Hash/identity hợp lệ
 M->>C: Onboard đúng DB và revision
 C->>D: Xác nhận DB, mở transaction và seed Catalog
-C->>R: Kiểm descriptor, bundle và pinned lock
-alt 150 ID khớp
+C->>R: Kiểm descriptor, bundle và lock riêng của P507
+alt Mapping Catalog khớp package
 C->>D: Register projection và đổi lifecycle nếu operator yêu cầu
 D-->>C: Commit
 C-->>M: Receipt
@@ -590,7 +594,9 @@ W-)V: Start / chunks / end
 W->>D: Replay durable cursor
 W-)V: Delta hoặc resync required
 opt Gap hoặc disconnect
-V->>W: Reconnect để lấy snapshot mới
+Note over V: STALE và giữ snapshot trước
+V->>W: Reconnect theo room UUID
+W-)V: Snapshot mới và trạng thái CONNECTED
 end
 ```
 

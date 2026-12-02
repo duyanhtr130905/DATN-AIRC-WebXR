@@ -1,12 +1,12 @@
 # D02 — Software Requirements Specification (SRS)
 
-**Phiên bản 1.1 · 01/12/2026 · IN_REVIEW** · [Baseline và phạm vi bằng chứng](../evidence/RESTRUCTURE.md#checkpoint-và-nguồn-xuất-bản)
+**Phiên bản 1.2 · 02/12/2026 · IN_REVIEW** · [Baseline và phạm vi bằng chứng](../evidence/RESTRUCTURE.md#checkpoint-và-nguồn-xuất-bản)
 
 Phạm vi là bản sao số không gian AIRC với Catalog, Viewer, trạng thái và lưu vết. Bản chạy local hiện phục vụ P507 R5 Compact và fixture M4 synthetic. Tài liệu phân tích yêu cầu từ [KPI gốc](../02-requirements-kpi.md), [Roadmap 2.0](../ROADMAP.md), [ADR](../decisions/0001-technology-options.md) và code sau tái cấu trúc. Approval ghi theo phạm vi quyết định đã có. Các mục suy từ source giữ PROPOSED cho tới khi được xác nhận.
 
 **Thuật ngữ.** Logical ID là định danh đối tượng trong manifest. UUID chuẩn là khóa đối chiếu Catalog. UNPLACED là ID giữ trong hồ sơ mà không xuất hiện trong tập 150 đối tượng đã bố trí. Provenance mô tả nguồn, phân loại và quyền công bố. CAS ghi phiên bản có điều kiện. Outbox lưu thông báo trong cùng giao dịch. ACK xác nhận từng client event ID. Proof là bí mật chứng minh quyền với phiên synthetic.
 
-**Actors.** Khách, vận hành Admin, đầu mối AIRC, chủ dự án/giảng viên và người bảo trì. Client trao đổi với API qua REST public/private và WebSocket. R5 dùng Room Package, GLB, manifest. PostgreSQL quản lý Catalog, quan sát, lịch sử, outbox và phiên M4. Vận hành loopback theo [D09](../deployment/D09-OPERATIONS.md).
+**Actors.** Khách, vận hành Admin, đầu mối AIRC, chủ dự án/giảng viên và người bảo trì. Client trao đổi với API qua REST public/private và WebSocket. R5 dùng Room Package, GLB, manifest. PostgreSQL quản lý Catalog, State, lịch sử, outbox, Room Visit, phiên M4/v2 và lượt gửi Questions/Feedback. TESTROOM phục vụ kiểm chứng kỹ thuật synthetic. Vận hành loopback theo [D09](../deployment/D09-OPERATIONS.md).
 
 ## Các nhóm yêu cầu và tiêu chí chấp nhận
 

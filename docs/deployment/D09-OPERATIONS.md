@@ -1,6 +1,6 @@
 # D09 — Deployment, User Guide và Maintenance
 
-**Phiên bản 1.1 · 01/12/2026 · IN_REVIEW** · [Baseline và phạm vi bằng chứng](../evidence/RESTRUCTURE.md#checkpoint-và-nguồn-xuất-bản)
+**Phiên bản 1.2 · 02/12/2026 · IN_REVIEW** · [Baseline và phạm vi bằng chứng](../evidence/RESTRUCTURE.md#checkpoint-và-nguồn-xuất-bản)
 
 ## Khởi chạy Windows bằng launcher
 
@@ -175,7 +175,7 @@ Dùng database loopback disposable đã xác nhận theo bước migration. Lệ
 
 ### Sao lưu và thử phục hồi
 
-Trên cụm PostgreSQL dành riêng cho demo, xác minh lại database nguồn bằng tên, cổng và SQL `current_database()`. Với PostgreSQL client tools đầy đủ, dùng `pg_dump --format=custom` vào thư mục được phép rồi dùng `pg_restore --single-transaction --exit-on-error` vào database disposable mới có tên riêng. Kiểm revision, Catalog UUID, mapping lịch sử, Visitor, Questions, Feedback, constraints và báo cáo sau restore. Bản dump có thể chứa digest và nội dung thử nghiệm nên giữ ngoài Git và ngoài evidence chia sẻ. Bài kiểm local dùng snapshot logic trong bộ nhớ nếu máy chỉ có PostgreSQL server tools.
+Trên cụm PostgreSQL dành riêng cho demo, xác minh lại database nguồn bằng tên, cổng và SQL `current_database()`. Với PostgreSQL client tools đầy đủ, dùng `pg_dump --format=custom` vào thư mục được phép rồi dùng `pg_restore --single-transaction --exit-on-error` vào database disposable mới có tên riêng. Kiểm revision, Catalog UUID, mapping lịch sử, Visitor, Questions, Feedback, constraints và báo cáo sau restore. Bản dump có thể chứa digest và nội dung thử nghiệm nên giữ ngoài Git và ngoài evidence chia sẻ. Bài kiểm `test_product_restore.py` luôn có ca logical. Đặt `AIRC_PG_CLIENT_BIN` trỏ đến thư mục chứa cả pg_dump và pg_restore tương thích để bật ca native. Test native so lược đồ sau replay, từng hàng, Room Context, Analytics và nội dung JSON/CSV trên đích. Phép thử chạy dữ liệu fixture trên DB disposable riêng.
 
 ## TO-BE
 

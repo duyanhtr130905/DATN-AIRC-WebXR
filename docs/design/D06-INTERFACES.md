@@ -1,6 +1,6 @@
 # D06 — Thiết kế API và luồng dữ liệu
 
-**Phiên bản 1.1 · 01/12/2026 · IN_REVIEW** · [Baseline và phạm vi bằng chứng](../evidence/RESTRUCTURE.md#checkpoint-và-nguồn-xuất-bản)
+**Phiên bản 1.2 · 02/12/2026 · IN_REVIEW** · [Baseline và phạm vi bằng chứng](../evidence/RESTRUCTURE.md#checkpoint-và-nguồn-xuất-bản)
 
 ## AS-IS — REST
 
@@ -91,7 +91,7 @@ Synthetic event hợp lệ gồm `room_enter`, `object_select`, `info_open`, `in
 | `GET /api/v1/admin/product-reports/sessions`, `/sessions/{id}`, `/analytics` | Operator, start inclusive và until exclusive UTC, tối đa 31 ngày, room UUID tùy chọn. Sessions list thêm filter status và phân trang. | Summary, chi tiết lượt ghé/event, metrics Questions/Feedback. |
 | `POST /api/v1/admin/product-reports/export` | Cờ xuất riêng, operator và CSRF. Query format csv/json và detail tùy chọn, giữ filter ngày/phòng. | Mặc định tổng hợp. Chi tiết tối đa 200 phiên/10.000 event, cùng audit. |
 
-Visitor product yêu cầu `X-AIRC-Visitor: 1`. Mặc định một database demo nhận tối đa 120 intent mới trong 5 phút, retry cùng ID vẫn qua kiểm proof. Quyền ghi và quyền xóa dùng cùng lượt cấp intent, không có định danh khách xuyên phiên. Questions/Feedback yêu cầu `X-AIRC-Submission: 1`. Ghi và xóa đều kiểm explicit origin/cookie scope ở backend. Room Context xác minh package active và Catalog. `/api/ready` trong product profile trả `schema: migration_mismatch` khi PostgreSQL kết nối được nhưng revision chưa khớp.
+Visitor product yêu cầu `X-AIRC-Visitor: 1`. Mặc định một database demo nhận tối đa 120 intent mới trong 5 phút, retry cùng ID vẫn qua kiểm proof. Quyền ghi và quyền xóa dùng cùng lượt cấp intent, không có định danh khách xuyên phiên. Questions/Feedback yêu cầu `X-AIRC-Submission: 1`. Ghi và xóa đều kiểm explicit origin/cookie scope ở backend. Room Context xác minh package active và Catalog. Viewer loại dữ liệu của subscription cũ khi đổi phòng. Khi FastAPI ngắt, Viewer báo STALE và dùng snapshot mới khi WebSocket kết nối lại. API readiness của product yêu cầu cả database và schema ở trạng thái ready. `/api/ready` trong product profile trả `schema: migration_mismatch` khi PostgreSQL kết nối được nhưng revision chưa khớp.
 
 Analytics chọn Room Visit theo thời điểm vào do server ghi trong khoảng UTC. Lọc phòng áp vào lượt ghé và các event của lượt đó. Tổng AIRC đếm distinct session. `info_open` đếm lượt và phiên riêng. Duration lấy session đã kết thúc hợp lệ. Feedback trung bình chỉ dùng rating đã chấm. Báo cáo chi tiết loại nội dung câu hỏi và credential, với CSV bảo vệ công thức ở các cột chuỗi.
 

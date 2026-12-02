@@ -1,6 +1,6 @@
 # D08 — Test Plan, Test Cases và Requirements Traceability Matrix
 
-**Phiên bản 1.1 · 01/12/2026 · IN_REVIEW** · [Baseline và phạm vi bằng chứng](../evidence/RESTRUCTURE.md#checkpoint-và-nguồn-xuất-bản)
+**Phiên bản 1.2 · 02/12/2026 · IN_REVIEW** · [Baseline và phạm vi bằng chứng](../evidence/RESTRUCTURE.md#checkpoint-và-nguồn-xuất-bản)
 
 ## Chiến lược và điều kiện
 
@@ -44,7 +44,7 @@ PASS cần đủ bước và expected result, không có lỗi chưa giải thí
 | **TC-08** | `apps/api/tests/test_admin.py::test_auth_catalog_state_and_public_isolation` | E-pg và E-win · auth/session/CSRF. |
 | **TC-09** | `apps/web/tests/product-ui-real-e2e.mjs::Real PG Admin Catalog CRUD` | E-preview · sửa và archive, giữ visibility. |
 | **TC-10** | `apps/api/tests/test_admin.py::test_private_state_concurrency_and_transaction_rollback`, `apps/api/tests/test_p507.py::test_p507_transactions_and_conflicts` | E-win · rollback, CAS và public/private. |
-| **TC-11** | `apps/api/tests/test_snapshot_postgres.py::test_tcp_writer_between_chunks_replayed_after_atomic_snapshot`, `apps/web/tests/product-ui-real-e2e.mjs::Real PG Session expiry` | E-win và E-preview · replay/reconnect. |
+| **TC-11** | `apps/api/tests/test_snapshot_postgres.py::test_tcp_writer_between_chunks_replayed_after_atomic_snapshot`, `apps/web/tests/product-ui-real-e2e.mjs::Real PG Session expiry` | E-win và E-preview · replay/reconnect. Runner chờ worker FastAPI và launcher thoát, xác nhận endpoint ngừng phục vụ rồi kiểm readiness database/schema và Viewer STALE → CONNECTED. |
 | **TC-12** | `apps/api/tests/test_visitor_postgres.py::test_receipts_collisions_bounds_reversed_events_and_revocation`, `apps/api/tests/test_visitor_postgres.py::test_chrome_fixture_uses_real_api_and_postgres` | E-win · proof, ACK và queue fixture. |
 | **TC-13** | `apps/web/tests/product-ui-real-e2e.mjs::Product Visitor consent, interaction, reload, end and delete`, `apps/web/tests/product-ui-real-e2e.mjs::Independent Questions and Feedback with operator review`, `apps/api/tests/test_product_visitor.py::test_product_visitor_room_round_trip_retry_and_clear`, `apps/api/tests/test_product_recovery.py` | Chrome mất ACK sau commit, reload, hai tab và PostgreSQL với trigger deferred kiểm rollback ở commit. `node apps/web/tests/p507-final-recovery.mjs` chạy với launcher Windows để kiểm F13–F15 trong browser context riêng. A → B → A kiểm qua API và Chrome với `--room-viewer`. Fixture kiểm WebGL, raycast, collider, đóng WS và tháo canvas cũ, cùng một phiên với ba Room Visit và event đúng object UUID theo Admin. |
 | **TC-14** | `apps/api/tests/test_visitor_postgres.py::test_oracle_reconciles_50_sessions_1000_ids_database_report_and_exports`, `apps/api/tests/test_product_oracle.py::test_product_oracle_reconciles_50_sessions_and_1000_client_events` | Oracle synthetic theo từng scope. V2 đối chiếu 50 session, 100 Room Visit và 1.000 client ID. |
@@ -105,3 +105,39 @@ Mỗi requirement có một dòng. Dùng cột UC, thiết kế, implementation 
 ### Bao phủ và retire
 
 Bộ [KPI gốc](../02-requirements-kpi.md) định nghĩa ngưỡng và workload. TC-17 theo dõi khoảng trống trường hợp chưa có dữ liệu hoặc quyền. Smoke PoC A/B bị retire cùng prototype. Browser App/Product và R5 giữ mục tiêu có giá trị chuyển tiếp như chọn vật, fallback, viewport và renderer. So sánh A/B, adapter IWSDK và 5 cube giữ để tái lập từ commit lịch sử. [Ma trận retire](../evidence/RESTRUCTURE.md) · [Nghiên cứu so sánh](../11-renderer-poc-comparison.md).
+
+
+## Ma trận chốt baseline P507 G01–G26
+
+PASS áp dụng cho phạm vi synthetic đã kiểm. PARTIAL giữ phần thiếu bằng chứng và điều kiện độc lập. Ma trận tại `711627f` và review độc lập được giữ làm snapshot lịch sử. [Trạng thái và các mốc review](../PROJECT_STATUS.md).
+
+| Gate | Kết quả | Bằng chứng và giới hạn |
+| --- | --- | --- |
+| G01 | PASS | HEAD PR #34–#38 nằm trong ancestry của ứng viên #39. Checkout người dùng và nhánh khác được bảo toàn. |
+| G02 | PASS | Registry và khóa baseline đối chiếu R5, 150 placed ID, hai UNPLACED và UUID. R4 là mốc lịch sử. |
+| G03 | PASS | Registry và PostgreSQL kiểm revision, register/activate/retire, isolation và mapping. |
+| G04 | PASS | Review tại `6740fb2` chấp nhận Viewer chung synthetic. Chrome kiểm hai scene, raycast, collider và đóng WebSocket cũ. |
+| G05 | PASS | Review tại `6740fb2` chấp nhận vòng P507 → TESTROOM → P507 với ba Room Visit và object UUID đúng trong Admin. |
+| G06 | PASS | Opt-in synthetic, cookie, scope và hạn proof theo Visitor v2. |
+| G07 | PASS | Chuyển Room Visit nguyên tử, ghim revision/digest và retry theo operation ID. |
+| G08 | PASS | PostgreSQL đối chiếu ID, thứ tự, retry và batch lệch scope. |
+| G09 | PASS | Chrome gây mất ACK sau commit ở start/event/submission/delete và đối chiếu kết quả phục hồi. |
+| G10 | PARTIAL | Đạt reload, mất metadata, hai tab và F13–F15. Chưa đủ tổ hợp mất Web Locks và lỗi storage. |
+| G11 | PARTIAL | Đạt kết thúc khi queue đầy và giới hạn terminal. Còn kịch bản chuyển lượt sát ngưỡng. |
+| G12 | PASS | Questions synthetic giữ target và operator cập nhật trạng thái trong Admin. |
+| G13 | PASS | Feedback kiểm overall, giá trị N/A và Analytics trong profile synthetic. |
+| G14 | PARTIAL | Kiểm proof hết hạn, xóa/replay và recovery theo F13–F15. Tổ hợp gián đoạn toàn luồng còn mở. |
+| G15 | PASS | Auth, logout, expiry, quyền, CAS và audit trong profile đã kiểm. |
+| G16 | PASS | Analytics đối chiếu oracle, khoảng UTC và scope. |
+| G17 | PASS | JSON/CSV đối chiếu dữ liệu và audit, có kiểm quyền xuất. |
+| G18 | PARTIAL | Có guard loopback/origin, quota, validation và fault injection COMMIT. Chờ review bảo mật tích lũy và quyền vault. |
+| G19 | PASS | Migration 0010 → 0011 giữ nhóm dữ liệu cũ, đối chiếu schema Alembic 0011 trên DB riêng. |
+| G20 | PASS | Restore logic và pg_dump/pg_restore 18.7 trên PostgreSQL 18.6 disposable đạt. So schema sau replay, từng hàng, Room Context, Analytics và JSON/CSV. |
+| G21 | PASS | Catalog 121/150, cập nhật State qua CLI/WS và cô lập public/private. Chrome kiểm worker cũ thoát, readiness ngừng phục vụ, worker mới ready và Viewer STALE → CONNECTED. |
+| G22 | PASS | R5 keyboard/raycast/ghế, fallback và IWER. AR/HMD vật lý còn chờ. |
+| G23 | PARTIAL | Chrome launcher 390 × 844 kiểm WebGL, consent, Questions đúng target, trường Feedback và đăng nhập Admin. Có bằng chứng axe trong các panel preview. Thiết bị thật còn chờ. |
+| G24 | PASS | Oracle synthetic tại `711627f` đối chiếu 50 phiên, 100 lượt ghé, 1.000 event ID và 200 lifecycle record. |
+| G25 | PASS | D01–D09 cùng phiên bản, KPI gốc, ERD theo schema 0011 và RTM. Năm PDF ở checkpoint xuất bản, kèm manifest và ảnh Chrome synthetic. |
+| G26 | PARTIAL | Handoff đối chiếu chính xác SHA, regression Windows và CI; review độc lập closure còn mở. |
+
+Các gate thực địa dùng [protocol riêng](../closure/FIELD-AND-KPI-PROTOCOL.md). TESTROOM phục vụ kỹ thuật. Spaces và Admin đa phòng sẽ bổ sung khi có dữ liệu thực đã được cấp quyền.

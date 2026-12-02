@@ -114,6 +114,7 @@ const report = {
   checks: [],
   unexpectedFailedResponses: [],
   expectedNegativeHttpEvents: [],
+  expectedConsoleDiagnostics: [],
   consoleErrors: [],
   pageErrors: [],
   apiProcesses: [],
@@ -149,12 +150,18 @@ const finishConsoleChecks = [];
 function attachListeners(page, label = "page") {
   const expectedResponses = [];
   const httpConsoleErrors = [];
+  const pendingPackageContext = `${origin}/api/v1/room-contexts/${pkg.routing.slug}`;
+  let contextActivated = false;
+  let sawExpectedMissingContext = false;
   finishConsoleChecks.push(() => {
     for (const error of httpConsoleErrors) {
       const index = expectedResponses.findIndex(({ url, status }) =>
         url === error.url && status === error.status);
       if (index !== -1) expectedResponses.splice(index, 1);
-      else report.consoleErrors.push(`${label}: ${error.message} (${error.url})`);
+      else if (error.expectedMissingContext && sawExpectedMissingContext) {
+        // Chromium may log more than once for the same missing response on this tab.
+        report.expectedConsoleDiagnostics.push({ page: label, url: error.url, status: 404 });
+      } else report.consoleErrors.push(`${label}: ${error.message} (${error.url})`);
     }
   });
   page.on("response", (res) => {
@@ -162,7 +169,9 @@ function attachListeners(page, label = "page") {
     if (status < 400) return;
     const urlPath = new URL(res.url()).pathname;
     const isInitialAdminProbe = urlPath === "/api/v1/admin/session" && status === 401;
-    const isUnregisteredRoom = urlPath === "/api/v1/room-contexts/p507" && status === 404;
+    const isUnregisteredRoom = label === "twin-gates" && !contextActivated
+      && res.url() === pendingPackageContext && status === 404;
+    if (isUnregisteredRoom) sawExpectedMissingContext = true;
     const isInitialVisitorProbe = urlPath === "/api/v1/visitor/product/sessions/current"
       && (status === 401 || status === 409);
     const isExpected = expectedResponseRule && expectedResponseRule(urlPath, status);
@@ -180,13 +189,18 @@ function attachListeners(page, label = "page") {
       const m = /Failed to load resource: the server responded with a status of (\d+)/.exec(txt);
       if (m) {
         // Chrome can emit the console error before Playwright delivers the response.
-        httpConsoleErrors.push({ url: msg.location().url, status: Number(m[1]), message: txt });
+        const url = msg.location().url;
+        const status = Number(m[1]);
+        const expectedMissingContext = label === "twin-gates" && !contextActivated
+          && url === pendingPackageContext && status === 404;
+        httpConsoleErrors.push({ url, status, message: txt, expectedMissingContext });
         return;
       }
       if (expectedResponseRule && expectedResponseRule("console", txt)) return;
       report.consoleErrors.push(`${label}: ${txt} (${msg.location().url})`);
     }
   });
+  return () => { contextActivated = true; };
 }
 
 async function runCheck(name, fn) {
@@ -442,7 +456,7 @@ with create_engine(${JSON.stringify(targetDbUrl)}).connect() as connection:
   // Check 1: Unseeded -> Invalid R4-only 121-ID Mapping -> Authoritative R5 150-ID Onboarding -> Connected & Verified!
   await runCheck("Real PG Catalog gates: unseeded -> invalid 121-ID mapping -> verified 150-ID R5 onboarding", async () => {
     const twinPage = await ctx.newPage();
-    attachListeners(twinPage, "twin-gates");
+    const expectActiveContext = attachListeners(twinPage, "twin-gates");
     await twinPage.goto(`${origin}/visit/p507?obj=P507-COMPUTER-03`, { waitUntil: "domcontentloaded" });
     await twinPage.locator('[data-testid="sync-badge"][data-status="unseeded"]').waitFor({ timeout: 25000 });
     await twinPage.getByTestId("unseeded-mapping-badge").waitFor();
@@ -521,6 +535,7 @@ db.close()
     assert.equal(roomContext.visitor_enabled, productVisitor);
     assert.equal(roomContext.questions_enabled, productSubmissions);
     assert.equal(roomContext.feedback_enabled, productSubmissions);
+    expectActiveContext();
 
     await twinPage.getByTestId("twin-status-banner").getByRole("button", { name: "Thử đồng bộ lại" }).click();
     await twinPage.locator('[data-testid="sync-badge"][data-status="connected"]').waitFor({ timeout: 25000 });

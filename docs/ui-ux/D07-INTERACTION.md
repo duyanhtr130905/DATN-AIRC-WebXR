@@ -1,6 +1,6 @@
 # D07 — Thiết kế UI/UX và tương tác
 
-**Phiên bản 1.1 · 01/12/2026 · IN_REVIEW** · [Baseline và phạm vi bằng chứng](../evidence/RESTRUCTURE.md#checkpoint-và-nguồn-xuất-bản)
+**Phiên bản 1.2 · 02/12/2026 · IN_REVIEW** · [Baseline và phạm vi bằng chứng](../evidence/RESTRUCTURE.md#checkpoint-và-nguồn-xuất-bản)
 
 ## AS-IS — Sitemap và layout Antigravity
 
@@ -8,7 +8,7 @@
 | --- | --- | --- |
 | / | AppShell, điều hướng và lối vào giới thiệu/duyệt không gian | Home product trên local product và DEV. Foundation mặc định có đường live riêng theo App. |
 | /spaces | Danh mục không gian, CTA P507 và hai vị trí chưa khảo sát | P507 truy cập được. Placeholder khóa và nêu lý do. |
-| /visit/:roomSlug | Thanh trạng thái, viewport, danh sách tìm/chọn vật thể và inspector | Bản local có một adapter đăng ký cho `p507`. Asset và Catalog có trạng thái riêng. Tab Phiên và Câu hỏi/Đánh giá lấy capability từ Room Context. |
+| /visit/:roomSlug | Thanh trạng thái, viewport, danh sách tìm/chọn vật thể và inspector | Viewer dùng chung cho Room Package synthetic đã kích hoạt. P507 dùng adapter R5 cho ghế và WebXR. TESTROOM dùng Web3D để kiểm kỹ thuật. Asset và Catalog có trạng thái riêng. Tab Phiên và Câu hỏi/Đánh giá lấy capability từ Room Context. |
 | /admin | Login hoặc Admin shell với tổng quan, Catalog, state/history, phiên M4, Questions, Feedback và báo cáo sản phẩm | Có phân trang, lọc ngày/phòng, status, chi tiết phiên, tổng hợp và xuất dữ liệu khi được bật. |
 | Route lạ | Hướng dẫn quay về Home hoặc Spaces | Phục hồi điều hướng bằng link chuẩn. |
 
@@ -32,7 +32,11 @@ Các mục con Viewer và Admin dùng cùng route với màn hình chính. Mã m
 | UI-10 Reporting | Operator, tab báo cáo, cả gate active | Lọc UTC, bảng và export. Empty, lỗi, vượt giới hạn và disabled thể hiện riêng. UC-18. |
 | UI-11 Unavailable | Khách/Operator, lỗi route, asset hoặc API | Lối quay về route hợp lệ, retry và list khi canvas lỗi. Tooltip hoặc thông báo đi kèm trạng thái. UC-07/12. |
 
-Ảnh Viewer dùng local preview, viewport 1280 × 800 và mô hình R5 synthetic ở trạng thái Web3D local khi Catalog/State API không khả dụng. Capture thuộc review base `429dd87`. Bản chụp nằm trong gói bổ sung cùng report. Contact sheet `broad-a3a6e0a/product-browser/contact-sheet.png` trong gói tái cấu trúc ghi màn hình AS-IS ở checkpoint broad; truy viewport và trạng thái từng ảnh qua report browser cùng thư mục. Bố cục và trạng thái đề xuất theo Visitor policy.
+Ảnh Viewer lịch sử dùng local preview, viewport 1280 × 800 và mô hình R5 synthetic ở trạng thái Web3D local khi Catalog/State API không khả dụng. Capture thuộc review base `429dd87`. Bản chụp nằm trong gói bổ sung cùng report. Contact sheet `broad-a3a6e0a/product-browser/contact-sheet.png` trong gói tái cấu trúc ghi màn hình AS-IS ở checkpoint broad; truy viewport và trạng thái từng ảnh qua report browser cùng thư mục. Bố cục và trạng thái đề xuất theo Visitor policy.
+
+### Ảnh chụp kiểm thử Windows
+
+Bản xuất kèm ảnh Chrome local preview của P507, TESTROOM và Admin Analytics. Manifest ghi checkpoint ảnh, kích thước và SHA-256. Dữ liệu trên ảnh là synthetic. Mobile kiểm ở viewport mô phỏng của Chrome.
 
 ## Design System
 

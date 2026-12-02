@@ -15,6 +15,7 @@ Baseline `11d83a71fa2fca5e1bbd2ca252fb0d45bec879ec`, technical HEAD `67411c9c87f
 | Broad regression và tài liệu lần đầu | `a3a6e0ae9bcb38494bb4281fc9278b75109a8e37` | Full R5 12/12, Product UI Browser 9/9, Windows PostgreSQL lịch sử 89/92. |
 | Review base của lượt hoàn thiện | `429dd8798ed73f6d704fe910382dae16af67c13c` | Sửa test reconnect. CI 5/5. Full Windows mới 92/92 một lượt; schema và REST mới trích tại cùng checkpoint. |
 | Documentation checkpoint và nguồn PDF 1.1 | `source_commit` trong publication manifest | Git HEAD và trạng thái nguồn tại lúc build. SHA và fingerprint từng PDF lưu trong manifest. |
+| Hồ sơ chốt baseline P507 1.2 | Draft PR #39 và `publication-manifest.json` của lần xuất cuối | Manifest tách SHA tài liệu với checkpoint kiểm thử và dấu vân tay ảnh P507/TESTROOM/Admin. Phạm vi synthetic xem [G01–G26](../testing/D08-TEST-RTM.md#ma-trận-chốt-baseline-p507-g01g26). |
 | Final review HEAD, CI và evidence bổ sung | Draft PR #35 và gói evidence gửi reviewer | Chỉ mục Git và link CI theo exact source. |
 
 PR #35 giữ trạng thái Draft để nghiệm thu độc lập. Bản rà soát trước của ChatGPT kết luận **PARTIAL — DOCUMENTATION CORRECTION REQUIRED** tại review base. Gói cũ `DATN-RESTRUCTURE-429dd87-evidence.zip` có SHA-256 `cb18f6b77a60faa97878702f4cac30b67e19b26c4e0ead171638befb65c669cb`. Windows 89/92 ở broad checkpoint và ba lượt riêng PASS tại review base là evidence lịch sử độc lập với lần full 92/92 mới.

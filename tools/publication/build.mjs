@@ -99,6 +99,44 @@ const diagramSource = await load("docs/design/DIAGRAMS.md");
 const diagramCatalog = Object.fromEntries([...diagramSource.matchAll(/^## (DIA-\d+) · (.+?)\r?\n\s*([^\r\n]+)/gm)].map(([, id, title, explanation]) => [id, { title, explanation }]));
 const css = await readFile(new URL("./layout.css", import.meta.url), "utf8");
 
+const captureDirectory = process.env.PUBLICATION_UI_EVIDENCE;
+const captures = [];
+let captureProvenance;
+if (captureDirectory) {
+  const reportBytes = await readFile(resolve(captureDirectory, "report.json"));
+  const report = JSON.parse(reportBytes);
+  assert.match(report.head, /^[0-9a-f]{40}$/);
+  git("merge-base", "--is-ancestor", report.head, commit);
+  assert.equal(report.frontend, "vite-preview:p507-local");
+  captureProvenance = {
+    source_commit: report.head,
+    tracked_changes: report.trackedChanges,
+    captured_at: report.executedAt,
+    renderer: report.rendererMode,
+    report_sha256: createHash("sha256").update(reportBytes).digest("hex"),
+    ...(report.testScriptSha256 && { test_script_sha256: report.testScriptSha256 }),
+  };
+  if (report.testScriptSha256) {
+    const runner = "apps/web/tests/product-ui-real-e2e.mjs";
+    const observed = execFileSync("git", ["show", report.head + ":" + runner], { cwd: root });
+    const checkpointHash = createHash("sha256").update(observed).digest("hex");
+    assert.equal(checkpointHash, report.testScriptSha256, "Screenshot runner differs from its Git checkpoint");
+  }
+  for (const [file, title, gate] of [
+    ["product-viewer.png", "Viewer P507 R5 và Catalog", "Real PG Catalog gates:"],
+    ["viewer-testroom.png", "Viewer chung với TESTROOM synthetic", "Shared Viewer:"],
+    ["admin-product-analytics.png", "Admin Analytics trên dữ liệu synthetic", "Product analytics,"],
+  ]) {
+    assert.ok(report.checks.some(check => check.name.startsWith(gate) && check.status === "PASS"), gate);
+    const image = await readFile(resolve(captureDirectory, file));
+    assert.equal(image.subarray(0, 8).toString("hex"), "89504e470d0a1a0a", file);
+    captures.push({
+      title, file, image, sha256: createHash("sha256").update(image).digest("hex"),
+      width: image.readUInt32BE(16), height: image.readUInt32BE(20),
+    });
+  }
+}
+
 const browser = await chromium.launch({ ...(process.env.CHROME_BIN ? { executablePath: process.env.CHROME_BIN } : {}) });
 const manifest = {
   source_commit: commit,
@@ -107,6 +145,7 @@ const manifest = {
   content: { version, date: contentDate, status },
   build_date: buildDate,
   toolchain: { node: process.version, chromium: browser.version(), mermaid: "12.4.0", marked: "15.0.12", plantuml: "1.2025.10" },
+  ...(captureProvenance && { ui_evidence: { ...captureProvenance, screenshots: captures.map(({ image, ...info }) => info) } }),
   documents: [],
 };
 try {
@@ -132,6 +171,9 @@ try {
       for (const token of tokens) {
         if (token.type === "heading") {
           insertFigures(sections.get(previous));
+          if (doc === "D07" && previous === "Ảnh chụp kiểm thử Windows") {
+            items.push(...captures.map((capture, index) => ({ capture, screenshotId: `UI-capture-${index + 1}` })));
+          }
           sections.delete(previous);
           previous = token.text;
         }
@@ -155,6 +197,12 @@ try {
         buffer = [];
       };
       for (const item of items) {
+        if (item.capture) {
+          flush();
+          const { image, title, file } = item.capture;
+          body.push(`<figure id="${item.screenshotId}"><img src="data:image/png;base64,${image.toString("base64")}" alt="${esc(title)}"><figcaption>${esc(`Hình ${++figureNo}. ${title}`)}</figcaption><p>${esc(`Chrome Windows · ${captureProvenance.renderer} · ${file} · ${captureProvenance.source_commit.slice(0, 7)}${captureProvenance.tracked_changes ? " + thay đổi kiểm thử trong working tree" : ""}`)}</p></figure>`);
+          continue;
+        }
         if (!item.dia) {
           buffer.push(item);
           continue;
@@ -273,7 +321,7 @@ try {
         return [...document.querySelectorAll("table, pre, figure")].filter((element) => element.getBoundingClientRect().right > width + 1).map((element) => element.id || element.tagName);
       });
       assert.deepEqual(overflow, [], stem + " horizontal overflow");
-      assert.equal(check.figures, usedFigures.length);
+      assert.equal(check.figures, usedFigures.length + (docs.includes("D07") ? captures.length : 0));
       const filename = stem + ".pdf";
       const buffer = await page.pdf({
         path: join(output, filename), format: "A4", preferCSSPageSize: true, printBackground: true, outline: true, tagged: true,

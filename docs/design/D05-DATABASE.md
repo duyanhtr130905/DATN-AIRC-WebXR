@@ -1,6 +1,6 @@
 # D05 — Thiết kế cơ sở dữ liệu
 
-**Phiên bản 1.1 · 01/12/2026 · IN_REVIEW** · [Baseline và phạm vi bằng chứng](../evidence/RESTRUCTURE.md#checkpoint-và-nguồn-xuất-bản)
+**Phiên bản 1.2 · 02/12/2026 · IN_REVIEW** · [Baseline và phạm vi bằng chứng](../evidence/RESTRUCTURE.md#checkpoint-và-nguồn-xuất-bản)
 
 ## AS-IS — Mô hình và ownership
 
@@ -17,7 +17,7 @@ DIA-14 biểu diễn các FK và bảng quản lý migration. Với `visitor_sta
 Dữ liệu đọc sau upgrade head trên PostgreSQL 18 disposable. Dấu — trong cột mặc định biểu thị PostgreSQL không đặt server default. Service hoặc ORM có thể cung cấp giá trị. Đợt hoàn thiện đọc trực tiếp PostgreSQL 18 qua `format_type`, `pg_get_expr`, `pg_get_constraintdef`, `pg_get_indexdef` và `pg_get_triggerdef`. Evidence có bản metadata đầy đủ và chỉ chứa định nghĩa.
 
 
-**Alembic head** `0011_visitor_delete_proof`.
+**Alembic head** `0011_visitor_delete_proof`. ERD DIA-14/34/35 đối chiếu thực thể, khóa ghép và scope của revision này. Kiểm phục hồi dùng nguồn và đích disposable riêng. Bản schema sau restore được đối chiếu với bản replay độc lập của dump schema-only để PostgreSQL chuẩn hóa biểu thức. [Phép thử và quy trình](../deployment/D09-OPERATIONS.md).
 
 ### alembic_version · Alembic
 
