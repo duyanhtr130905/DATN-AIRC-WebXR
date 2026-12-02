@@ -41,7 +41,7 @@ td:first-child code { white-space: nowrap; }
 .api-contract.api-catalog th:nth-child(3) { width: 25%; }
 .api-contract td { overflow-wrap: anywhere; }
 .api-contract td:first-child code { white-space: normal; }
-figure.wide img { max-height: 160mm; }
+figure.wide img { max-height: 149mm; }
 .stable-id { white-space: nowrap; }
 caption { text-align: left; font-size: 10pt; font-weight: bold; padding-bottom: 4pt; caption-side: top; }
 thead { display: table-header-group; break-after: avoid; }
