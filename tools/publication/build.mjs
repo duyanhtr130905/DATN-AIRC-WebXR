@@ -237,7 +237,7 @@ try {
           if (item.crop) {
             const [x, y, w, h] = item.crop;
             const style = `width:${item.capture.width / w * 100}%;left:${-x / w * 100}%;top:${-y / h * 100}%`;
-            imageMarkup = `<div class="capture-crop" style="aspect-ratio:${w}/${h}"><img src="${imageUrl}" style="${style}" alt="${esc(label)}"></div>`;
+            imageMarkup = `<div class="capture-crop" style="aspect-ratio:${w}/${h};width:min(100%,145mm,${145 * w / h}mm)"><img src="${imageUrl}" style="${style}" alt="${esc(label)}"></div>`;
           }
           body.push(`<figure class="capture" id="${item.screenshotId}">${imageMarkup}<figcaption>${esc(`Hình ${++figureNo}. ${label}`)}</figcaption>${mobileNote}</figure>`);
           continue;
@@ -348,7 +348,7 @@ try {
           node.replaceWith(parts);
         }
         const figures = [...document.querySelectorAll("figure")];
-        for (const id of ["DIA-02", "DIA-03", "DIA-14", "DIA-40", "DIA-42"]) {
+        for (const id of ["DIA-02", "DIA-03", "DIA-14", "DIA-34", "DIA-35", "DIA-40", "DIA-42"]) {
           document.getElementById(id)?.classList.add("wide");
         }
         const tables = [...document.querySelectorAll(".section table")];

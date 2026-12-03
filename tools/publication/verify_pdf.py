@@ -62,7 +62,8 @@ def main(manifest_path):
         product = manifest.get("presentation") == "product"
         if product:
             assert re.search(r"Ấn bản\s+" + re.escape(manifest["content"]["version"]), text), pdf
-            assert not re.search(r"\b[0-9a-f]{40,64}\b|\bPR\s*#\d+", text), f"Internal provenance in {pdf}"
+            # The API chapter uses 64 zeroes as its illustrative SHA-256 input.
+            assert not re.search(r"\b(?!0{64}\b)[0-9a-f]{40,64}\b|\bPR\s*#\d+", text), f"Internal provenance in {pdf}"
         else:
             assert manifest["source_commit"] in text, f"Wrong source commit in {pdf}"
         assert font_report and all(font_report.values()), (pdf, font_report)

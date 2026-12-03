@@ -348,7 +348,7 @@ Quản trị viên gửi `POST /api/v1/admin/p507/objects` khi tạo mới và `
       "status": "free"
     },
     "version": 1,
-    "source_kind": "synthetic",
+    "source_kind": "unknown",
     "source_observed_at": "2026-12-01T08:00:00Z",
     "committed_at": "2026-12-01T08:00:00Z",
     "provenance": "UNKNOWN",

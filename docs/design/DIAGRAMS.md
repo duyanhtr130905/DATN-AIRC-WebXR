@@ -74,10 +74,10 @@ flowchart LR
 U["Khách và<br/>quản trị viên"] --> B["Ứng dụng web<br/>React và Three.js"]
 subgraph T["Ứng dụng AIRC trên máy trình diễn"]
 direction TB
-B -->|"HTTP và WebSocket<br/>cùng địa chỉ"| V["Cổng web cục bộ<br/>Vite hoặc bản trình diễn"]
-V -->|"Chuyển tiếp qua<br/>địa chỉ cục bộ"| A["Máy chủ FastAPI<br/>các mô-đun nghiệp vụ"]
+B -->|"HTTP / WebSocket"| V["Cổng web<br/>Vite hoặc bản trình diễn"]
+V -->|"Chuyển tiếp cục bộ"| A["FastAPI<br/>các mô-đun nghiệp vụ"]
 V -->|"Đọc tệp đã khóa"| F[("Mô hình R5<br/>GLB và tệp mô tả")]
-A -->|"Truy vấn và giao dịch"| P[("PostgreSQL<br/>danh mục, trạng thái và phiên")]
+A -->|"Truy vấn SQL"| P[("PostgreSQL<br/>danh mục, trạng thái và phiên")]
 end
 ```
 
