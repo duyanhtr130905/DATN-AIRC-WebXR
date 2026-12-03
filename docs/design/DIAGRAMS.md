@@ -67,23 +67,23 @@ AIRC[AIRC / chủ dữ liệu] -. Quyền và nguồn khảo sát .-> Maintainer
 
 ## DIA-02 · Các thành phần triển khai và đường trao đổi
 
-Khách và quản trị viên dùng cùng ứng dụng web. Cổng cục bộ phục vụ tệp mô hình và chuyển tiếp yêu cầu đến API.
+Khách và quản trị viên dùng cùng ứng dụng web. Cổng cục bộ chuyển tiếp HTTP và WebSocket đến FastAPI và phục vụ tệp mô hình đã kiểm. API truy vấn và ghi dữ liệu trên PostgreSQL.
 
 ```mermaid
 flowchart LR
 U["Khách và<br/>quản trị viên"] --> B["Ứng dụng web<br/>React và Three.js"]
 subgraph T["Ứng dụng AIRC trên máy trình diễn"]
 direction TB
-B -->|"HTTP / WebSocket"| V["Cổng web<br/>Vite hoặc bản trình diễn"]
-V -->|"Chuyển tiếp cục bộ"| A["FastAPI<br/>các mô-đun nghiệp vụ"]
+B --> V["Cổng web<br/>Vite hoặc bản trình diễn"]
+V --> A["FastAPI<br/>các mô-đun nghiệp vụ"]
 V -->|"Đọc tệp đã khóa"| F[("Mô hình R5<br/>GLB và tệp mô tả")]
-A -->|"Truy vấn SQL"| P[("PostgreSQL<br/>danh mục, trạng thái và phiên")]
+A --> P[("PostgreSQL<br/>danh mục, trạng thái và phiên")]
 end
 ```
 
 ## DIA-03 · Vai trò và chức năng chính
 
-Sáu nhóm chức năng sản phẩm phục vụ khách hoặc quản trị viên. Người kiểm thử và người bảo trì có nhiệm vụ riêng. Các sơ đồ nhóm bên dưới ghi mã từng nghiệp vụ.
+Sơ đồ nhóm chức năng sản phẩm theo khách hoặc quản trị viên. Người kiểm thử và người bảo trì có nhiệm vụ riêng. Các sơ đồ nhóm bên dưới ghi mã từng nghiệp vụ.
 
 ```plantuml
 @startuml

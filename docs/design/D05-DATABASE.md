@@ -24,10 +24,6 @@ Sơ đồ tổng quan chỉ ra hướng phụ thuộc. Góc nhìn gói phòng v�
 
 <!-- publication:diagram DIA-14 -->
 
-### Phòng, mô hình và phạm vi cập nhật
-
-Hình gói phòng giữ riêng liên kết của mô hình. Hình trạng thái trình bày chủ thể và các bảng hỗ trợ cập nhật.
-
 <!-- publication:diagram DIA-34 -->
 
 <!-- publication:diagram DIA-40 -->
@@ -39,10 +35,6 @@ Tài khoản quản trị có phiếu phiên và nhật ký riêng. Phiên khác
 <!-- publication:diagram DIA-41 -->
 
 <!-- publication:diagram DIA-42 -->
-
-### Lượt gửi, câu hỏi và đánh giá
-
-Quan hệ của lượt gửi dùng cho cả câu hỏi và đánh giá. Các khóa về phòng, đối tượng và người xử lý được thể hiện riêng.
 
 <!-- publication:diagram DIA-35 -->
 

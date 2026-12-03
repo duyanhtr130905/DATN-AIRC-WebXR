@@ -64,9 +64,10 @@ figcaption { font-weight: bold; font-size: 10.5pt; text-align: left; margin-top:
 .table-label { display: none; }
 section[data-source$="D08-TEST-RTM.md"] h3 { border-top: .6pt solid #c8d1db; padding-top: 8pt; }
 body:has(section[data-source$="D03-USE-CASES.md"]) .contents,
-body:has(section[data-source$="D08-TEST-RTM.md"]) .contents { break-after: auto; }
+body:has(section[data-source$="D08-TEST-RTM.md"]) .contents,
+body:has(section[data-source$="D09-OPERATIONS.md"]) .contents { break-after: auto; }
 .contents + .section > h1 { margin-top: 22pt; }
 body:has(.contents + .section[data-source$="D01-SURVEY.md"]) .contents + .section > h1,
-body:has(.contents + .section[data-source$="D07-INTERACTION.md"]) .contents + .section > h1,
-body:has(.contents + .section[data-source$="D09-OPERATIONS.md"]) .contents + .section > h1 { margin-top: 0; }
+body:has(.contents + .section[data-source$="D07-INTERACTION.md"]) .contents + .section > h1 { margin-top: 0; }
+p:has(> strong):has(+ pre) { break-after: avoid; }
 section[data-source$="D05-DATABASE.md"] { break-before: page; }
