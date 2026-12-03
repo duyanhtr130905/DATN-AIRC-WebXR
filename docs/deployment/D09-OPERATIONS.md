@@ -1,31 +1,152 @@
-# D09 — Deployment, User Guide và Maintenance
+# D09 — Triển khai, sử dụng và vận hành
 
-**Phiên bản 1.2 · 02/12/2026 · Tích hợp qua PR #39** · [Baseline hiện hành](../PROJECT_STATUS.md) · [Checkpoint hồ sơ](../evidence/RESTRUCTURE.md#checkpoint-và-nguồn-xuất-bản)
+**Phiên bản 1.5 · 03/12/2026 · IN_REVIEW**
+
+## Hệ thống và điều kiện cài đặt
+
+Hướng dẫn này dành cho người chuẩn bị bản trình diễn P507 trên Windows, khách tham quan và quản trị viên. Ứng dụng chạy trên máy cục bộ. Cần Python 3.13, Node.js 22.12 đến hết nhánh 22, PostgreSQL 18 và trình duyệt có WebGL. Người vận hành cần có bộ tệp mô hình đã được cấp quyền sử dụng. Các tác vụ của mỗi vai trò được trình bày theo thứ tự sử dụng.
+
+## Cài đặt lần đầu
+
+1. Chuẩn bị một bản checkout được cấp quyền. Mở PowerShell tại thư mục đã tải. Dùng `py -3.13 --version`, `node --version` và `npm.cmd --version` để kiểm công cụ. Kiểm PostgreSQL 18 và Chrome trước khi chạy.
+2. Tạo môi trường Python và cài các thư viện khóa phiên bản theo lệnh dưới đây.
+3. Đặt `P507_R5_PROPOSAL.glb` và `asset-manifest.json` đã được cấp quyền vào `.local/p507-r5/served`. Giữ nguyên tên tệp.
+4. Chuẩn bị PostgreSQL 18. Nếu thư mục lệnh PostgreSQL không ở vị trí chuẩn hoặc ngoài PATH, đặt `PG_BIN_DIR` đến thư mục chứa `initdb.exe`, `pg_ctl.exe` và `psql.exe`. Lần chạy đầu dùng môi trường riêng do launcher quản lý.
+
+```powershell
+py -3.13 -m venv .local/api-venv
+$apiPython = (Resolve-Path .local/api-venv/Scripts/python.exe).Path
+& $apiPython -m pip install --require-hashes -r apps/api/requirements.lock
+npm.cmd ci --ignore-scripts --no-fund --prefix apps/web
+```
+
+Khi cài xong, thư mục môi trường có Python và giao diện đã có các dependency. Nếu lệnh nào thất bại, đọc lỗi và sửa điều kiện cài đặt trước khi khởi động. [Chi tiết môi trường API](../../apps/api/README.md#cài-và-kiểm-thử).
 
 ## Khởi chạy Windows bằng launcher
 
-Chuẩn bị một lần từ root `D:\Code\DATN`. Dùng Python 3.13, Node 22.12–22.x, PostgreSQL 18 và trình duyệt hỗ trợ WebGL. Cài [môi trường API](../../apps/api/README.md#cài-và-kiểm-thử) tại `.local/api-venv` và chạy `npm.cmd ci --ignore-scripts --no-fund --prefix apps/web`. Đặt hai tệp đã được cấp quyền `P507_R5_PROPOSAL.glb` và `asset-manifest.json` trong `.local/p507-r5/served`. Launcher nhận PostgreSQL 18 từ bản cài chuẩn, bundle portable hiện có hoặc PATH. Đặt `PG_BIN_DIR` trỏ tới thư mục bin nếu dùng đường dẫn khác.
+1. Trong PowerShell ở thư mục dự án, chạy `python tools/airc_demo.py start`.
+2. Chờ trình duyệt mở [trang chủ cục bộ](http://127.0.0.1:4173/). Nếu trình duyệt đã đóng, có thể mở lại địa chỉ này trong khi ứng dụng còn chạy.
+3. Từ trang chủ, chọn **Không gian**. Khi P507 hiện nút mở mô hình, mở thử và kiểm tra cảnh, danh mục và bảng thông tin. Có thể xác nhận máy chủ bằng [trạng thái sẵn sàng](http://127.0.0.1:4173/api/ready). Phản hồi HTTP 200 với `status: ready` và `schema: ready` trong bản trình diễn xác nhận API đã sẵn sàng. Nếu không đạt, đọc thông báo launcher và nhật ký theo phần xử lý lỗi.
+4. Khi dùng xong, chạy `python tools/airc_demo.py stop` từ thư mục dự án. Dữ liệu trình diễn vẫn được giữ để dùng lại.
 
-```powershell
-python tools/airc_demo.py start
-python tools/airc_demo.py stop
-```
+Nếu cần tài khoản quản trị, giữ ứng dụng đang chạy và dùng `python tools/airc_demo.py admin`. Nhập mật khẩu riêng dài 14–256 ký tự tại lời nhắc. Tên mặc định là `demo_operator`. Thêm `--username` khi cần tên khác. Địa chỉ quản trị nằm tại [Quản trị](http://127.0.0.1:4173/admin).
 
-Lệnh start mở http://127.0.0.1:4173/ sau khi API, proxy và P507 sẵn sàng. Dùng `--no-browser` cho phiên kiểm tự động. Chạy start lần nữa khi đang chạy sẽ dùng lại cùng phiên. Cổng PostgreSQL 55497, API 8000 và website 4173 đều bind 127.0.0.1. Nếu cổng bận, xem thông báo và kiểm tiến trình đang chiếm cổng trước khi chạy lại.
+## Hướng dẫn khách tham quan
 
-Để tạo tài khoản Admin lần đầu, giữ demo đang chạy và nhập mật khẩu riêng 14–256 ký tự tại prompt. Sau đó đăng nhập `demo_operator` tại http://127.0.0.1:4173/admin. Có thể chọn tên mới bằng `--username` nếu tên mặc định đã dùng. Launcher giữ tài khoản và dữ liệu giữa các phiên chạy.
+### Mở phòng và xem đối tượng
 
-```powershell
-python tools/airc_demo.py admin
-```
+1. Từ thanh điều hướng, chọn **Không gian**.
+2. Trên thẻ P507, chọn **Mở không gian 3D**. Trang tham quan hiển thị mô hình và danh mục đối tượng.
+3. Chọn một đồ vật trong cảnh hoặc trong **Danh mục**. Phần **Thông tin** hiện tên, nguồn và tình trạng nếu có.
+4. Dùng các nút **Tiến**, **Lùi**, **Xoay trái** hoặc **Xoay phải**. Chọn **Đặt lại** để trở về góc nhìn ban đầu. Để quay về danh mục phòng, chọn **Không gian** ở đầu trang.
 
-Launcher giữ cụm demo và các log tại `.local/airc-demo`. Mật khẩu PostgreSQL của cụm demo được bảo vệ bằng Windows DPAPI theo tài khoản đã tạo. Giữ thư mục và cấu hình database cùng nhau. Launcher báo lỗi khi nhận diện cụm thất bại hoặc dữ liệu đã tạo bị thiếu. Xem `launcher.log`, `frontend.log` và `postgres.log` trong thư mục đó. Các bước bên dưới phục vụ chạy thủ công và diagnostics trên cụm riêng.
+<!-- publication:photo 02-spaces.png -->
 
-## AS-IS — Chạy P507 R5 Compact thủ công trên Windows
+<!-- publication:photo 03-viewer.png -->
 
-Dùng checkout `D:\Code\DATN`, Node 22.12–22.x, Python 3.13, Chrome, Vite và PostgreSQL 18. Chuẩn bị môi trường Python theo [runbook API](../../apps/api/README.md). Chạy với bundle R5 owner-local đã được cấp quyền.
+### Dùng chuột và bàn phím
 
-## Dependencies và kiểm bundle
+Điều kiện là cảnh 3D đã mở. Chọn vùng cảnh để nhận thao tác.
+
+1. Giữ chuột trái và kéo để nhìn quanh. Có thể dùng ← hoặc → khi vùng cảnh đang nhận bàn phím.
+2. Dùng WASD để di chuyển, hoặc **Tiến**, **Lùi**, **Xoay trái**, **Xoay phải** ở thanh dưới cảnh. Vật cản giới hạn đường đi.
+3. Chọn vật bằng chuột, nhấn Enter khi tâm ngắm trỏ đúng vật, hoặc dùng danh mục. Kiểm tên và nguồn tại **Thông tin**. Lựa chọn giữ nguyên góc nhìn.
+4. Dùng **Đặt lại** để về góc nhìn đầu. Dùng Escape để rời điều khiển chuột khi cần.
+
+<!-- publication:detail 03-viewer.png 324 830 715 65 Thanh điều khiển trong chế độ Web3D -->
+
+### Tương tác với ghế
+
+Điều kiện là khách đang dùng Web3D, đã chọn ghế có tương tác và đường kéo không bị cản. Đi đến vị trí đủ gần để chọn ghế.
+
+1. Chọn ghế trong cảnh và chọn **Kéo ghế ra**. Ghế di chuyển nếu đường kéo trống.
+2. Chọn **Ngồi xuống** khi ghế đã kéo và có vị trí ngồi hợp lệ. Góc nhìn chuyển về vị trí ngồi.
+3. Chọn **Đứng dậy**. Trang đưa khách ra vị trí đứng hợp lệ.
+4. Chọn **Cất ghế** khi ghế đã trống và đường cất không bị chặn. Ghế trở về vị trí ban đầu. Nếu lựa chọn bị khóa, kiểm vị trí và vật cản rồi thử lại.
+
+Các nút phụ thuộc trạng thái của ghế đang chọn. [Quy tắc tương tác UC-04](../analysis/D03-USE-CASES.md#uc-04--tương-tác-ghế).
+
+<!-- publication:photo r5-web-seated.png -->
+
+### Ghi phiên, gửi câu hỏi và đánh giá
+
+1. Khi chức năng ghi được bật, mở tab **Phiên** và đọc phần đồng thuận. Nếu muốn ghi, chọn đồng ý rồi bấm **Bắt đầu ghi phiên**. Trang báo khi đã bắt đầu.
+2. Chọn **Kết thúc phiên** khi xong. Có thể tiếp tục tham quan sau khi kết thúc.
+3. Để gửi nội dung, mở **Hỏi & Phản hồi** và chọn **Câu hỏi** hoặc **Đánh giá**. Kiểm tra phạm vi nhận, điền nội dung hoặc mức đánh giá, rồi đồng ý cho lượt gửi đó.
+4. Chọn **Gửi câu hỏi** hoặc **Gửi đánh giá**. Chờ thông báo đã ghi nhận trước khi rời. Nếu thao tác chưa được xác nhận, đọc hướng dẫn trên bảng trước khi gửi lại.
+
+<!-- publication:detail 06-questions.png 1081 117 357 454 Phạm vi, câu hỏi và đồng thuận trước khi gửi -->
+
+<!-- publication:detail 07-feedback.png 1081 117 357 735 Mức hài lòng bắt buộc và các tiêu chí tùy chọn -->
+
+### Dùng chế độ nhập vai
+
+Khi trình duyệt bật **Vào AR** hoặc **Vào VR**, chọn chế độ và cấp quyền nếu được hỏi. Trong AR, hướng thiết bị để tìm bề mặt đặt mô hình. Trong VR, sử dụng bộ điều khiển của phiên. Khi thoát, trang trở về chế độ web. Nếu nút bị vô hiệu hóa, tiếp tục bằng cảnh Web3D hoặc danh mục.
+
+## Hướng dẫn quản trị viên
+
+Chọn **Quản trị** và đăng nhập bằng tài khoản cục bộ đã được tạo. Sau khi vào, dùng menu bên trái để mở chức năng. Chọn **Đăng xuất** khi hoàn tất.
+
+### Thêm, sửa và lưu trữ đối tượng
+
+1. Mở **Quản lý đối tượng**. Chọn **Thêm đối tượng** để mở biểu mẫu mới hoặc chọn bản ghi đang có để sửa.
+2. Điền **Tên đối tượng**, **Loại** và **Nhóm**, rồi điền vị trí, mô tả, mức mô hình hóa và nguồn phù hợp. Chọn **Tạo đối tượng mới** để ghi mới hoặc **Lưu danh mục** để cập nhật. Bản ghi đã sửa giữ mã định danh.
+3. Để lưu trữ, mở bản ghi, chọn **Lưu trữ đối tượng**, chọn **Lưu danh mục** và xác nhận. Bản ghi rời danh sách hoạt động, lịch sử vẫn giữ được.
+4. Nếu hệ thống báo có phiên bản mới, kiểm lại bản nháp rồi chọn **Nạp bản mới** để xem dữ liệu hiện hành. Chỉ áp lại thay đổi còn phù hợp.
+
+<!-- publication:detail 08-admin-catalog.png 965 222 455 675 Biểu mẫu quản lý và nguồn dữ liệu của đối tượng -->
+
+### Ghi tình trạng và xử lý xung đột
+
+1. Mở **Trạng thái & Lịch**. Chọn biểu mẫu lịch phòng, tình trạng thiết bị hoặc thông tin trưng bày. Đối với tình trạng hoặc trưng bày, chọn đối tượng trước.
+2. Điền giá trị, nguồn và thời điểm quan sát. Chọn **Lưu lịch phòng**, **Lưu tình trạng thiết bị** hoặc **Lưu thông tin trưng bày**. Khi lưu thành công, thông báo kèm phiên bản mới.
+3. Nếu nhận cảnh báo bản mới, đọc giá trị đã ghi và đối chiếu nháp được giữ. Sau khi chọn bản cần dùng, lưu lại với phiên bản mới. Mở **Lịch sử thay đổi** để đối chiếu.
+4. Kiểm rằng thông tin vừa ghi thuộc vùng riêng của quản trị. Trạng thái được công bố cho khách có quy trình riêng.
+
+<!-- publication:detail 09-admin-state.png 272 305 1148 421 Biểu mẫu ghi lịch phòng của quản trị viên -->
+
+### Đọc và xử lý câu hỏi
+
+1. Mở **Câu hỏi & Phản hồi**, chọn danh sách câu hỏi và điều chỉnh bộ lọc nếu cần. Mở bản ghi để kiểm nội dung và phạm vi nhận.
+2. Chọn **Đánh dấu đã xem**, **Đánh dấu đã xử lý** hoặc **Mở lại** theo tình trạng xử lý.
+3. Đọc trạng thái và phiên bản sau khi lưu. Nếu có xung đột, mở lại bản ghi và đánh giá thay đổi của người xử lý khác trước khi cập nhật.
+
+### Xem, lọc và xuất báo cáo
+
+1. Mở **Phân tích sản phẩm** khi chức năng báo cáo được bật. Chọn **Phòng**, **Từ ngày UTC** và **Trước ngày UTC**. Khoảng lọc hợp lệ từ 1 đến 31 ngày.
+2. Chọn **Áp dụng**. Ở **Tổng hợp**, đọc thống kê; ở **Phiên tham quan**, dùng thêm bộ lọc trạng thái và mở từng mục để tra chi tiết.
+3. Khi cần tệp, chọn **Xuất JSON** hoặc **Xuất CSV**. Chỉ bật **Xuất cả phiên và từng sự kiện** khi cần dữ liệu chi tiết và tài khoản có quyền. Kiểm thời gian và phòng trong tệp đã tải.
+
+<!-- publication:detail 11-admin-analytics.png 271 170 1148 285 Màn hình lọc và xuất báo cáo theo ngày UTC -->
+
+## Lỗi thường gặp và cách xử lý
+
+| Hiện tượng | Cách xử lý |
+| --- | --- |
+| Trang trình diễn không mở | Kiểm tra bản trình diễn đã khởi động. Đọc thông báo launcher nếu thiếu tệp hoặc một cổng đang được dùng. |
+| Mô hình không tải | Dùng danh mục để xem đối tượng. Chọn thử tải lại khi tệp đã sẵn sàng hoặc báo người vận hành kiểm tra bộ mô hình. |
+| Thông tin có cảnh báo cũ | Chờ trang kết nối lại hoặc yêu cầu làm mới. Kiểm nguồn và thời điểm trước khi sử dụng số liệu. |
+| Mất phiên quản trị | Đăng nhập lại. Với thông báo xung đột, đối chiếu bản mới trước khi áp thay đổi. |
+| Tùy chọn AR hoặc VR đang tắt | Dùng Web3D. Khả năng nhập vai phụ thuộc thiết bị, trình duyệt và quyền truy cập. |
+
+## Vận hành, sao lưu và phục hồi
+
+Launcher lưu dữ liệu và nhật ký trình diễn trong `.local/airc-demo`. Giữ cấu hình và dữ liệu của cùng phiên cài đặt. Windows bảo vệ bí mật kết nối theo tài khoản đã tạo. Khi cần xem lỗi, kiểm tra `launcher.log`, `frontend.log` và `postgres.log`. Các cổng mặc định 4173, 8000 và 55497 chỉ lắng nghe trên địa chỉ cục bộ.
+
+1. Xác nhận đúng cụm và tên cơ sở dữ liệu trước khi sao lưu.
+2. Lưu bản sao ở nơi có quyền phù hợp. Không đưa bản sao dữ liệu hoặc thông tin đăng nhập vào kho mã và hồ sơ chia sẻ.
+3. Phục hồi thử trên cơ sở dữ liệu riêng. Kiểm phiên bản lược đồ, danh mục, lịch sử và báo cáo trước khi dùng lại.
+4. Với mô hình, dùng bộ tệp và tệp mô tả đúng phiên bản. Đối chiếu định danh và tính toàn vẹn trước khi bật lại trang.
+
+## Phụ lục kỹ thuật
+
+Phần dưới hỗ trợ người tiếp quản chạy riêng từng dịch vụ, kiểm cơ sở dữ liệu và phục hồi. Luồng cài đặt và sử dụng thông thường nằm ở các chương trước.
+
+### Chạy P507 R5 Compact thủ công trên Windows
+
+Dùng thư mục dự án, Node 22.12–22.x, Python 3.13, Chrome, Vite và PostgreSQL 18. Chuẩn bị môi trường Python theo [runbook API](../../apps/api/README.md). Chạy với bundle R5 owner-local đã được cấp quyền.
+
+### Phụ thuộc và kiểm bundle
 
 ```powershell
 Set-Location D:\Code\DATN
@@ -37,7 +158,7 @@ $r5Bundle = (Resolve-Path .local/p507-r5/served).Path
 if ($LASTEXITCODE) { throw 'R5 package verification failed' }
 ```
 
-## PostgreSQL riêng và migration
+### PostgreSQL riêng và migration
 
 Dùng PostgreSQL 18 dành riêng cho demo. Chọn cổng trống, chỉ bind 127.0.0.1, và xác minh đúng cụm PostgreSQL trước khi tạo database. Nếu cần tạo cụm mới, dùng `initdb -D <thư-mục-mới> -U airc_demo -A scram-sha-256 -W`, rồi `pg_ctl -D <thư-mục-mới> -l <log-riêng> -o "-h 127.0.0.1 -p 55497" -w start`. Ghi lại thư mục để dừng đúng tiến trình. Nhập mật khẩu demo tại prompt. Ví dụ dưới dùng `createdb` của cụm demo trên cổng 55497 và role `airc_demo`. `createdb` phải thành công trước migration hoặc seed.
 
@@ -62,7 +183,7 @@ Set-Location apps/api
 if ($LASTEXITCODE -ne 0) { throw 'Migration demo thất bại' }
 ```
 
-## Onboarding và backend
+### Đăng ký gói phòng và khởi động API
 
 ```powershell
 & $demoPython -m app.modules.p507_cli --confirm-database $demoDb --authorize-synthetic p507-r5-synthetic-v1 --onboard-bundle $r5Bundle --package-action activate
@@ -74,7 +195,7 @@ if ($LASTEXITCODE) { throw 'R5 Catalog onboarding failed' }
 
 Receipt sau commit ghi `matched: 150` và `package_active: true`. Với database demo cũ có 121 ID, áp dụng migration 0008 trên database disposable rồi chạy onboarding. Transaction bổ sung ID thiếu và ghi projection. Mặc định CLI chỉ register. Dùng `--package-action retire` cùng descriptor để rút revision khỏi Room Context và giữ lịch sử. Viewer cục bộ còn có thể mở bundle R5 đã cài qua adapter riêng.
 
-## Frontend và readiness
+### Khởi động giao diện và kiểm tra sẵn sàng
 
 Trong PowerShell riêng, chỉ proxy tới backend loopback đã khởi động.
 
@@ -94,14 +215,7 @@ Khi đã bật Room Context, kiểm `/api/v1/room-contexts/p507` qua proxy. HTTP
 2. Đặt bundle đã duyệt vào `.local/room-packages/<slug>/<revision>/` với routing profile `local-synthetic`. Chọn rõ DB PostgreSQL loopback disposable đã migrate qua `DATABASE_URL`. Kích hoạt bằng `python -m app.modules.room_package_cli --confirm-database <tên-DB> --slug <slug> --authorize-synthetic <revision>` từ `apps/api` bằng Python của API. Nếu cần tạo Catalog từ fixture đã duyệt, thêm `--seed-catalog` để chỉ chèn các hàng synthetic còn thiếu. P507 tiếp tục dùng CLI và R5 ghim riêng.
 3. Truy cập `/visit/<slug>` trên cùng origin với website. Viewer lấy revision đang active, xác minh hai tệp từ Room Package và dùng các API sản phẩm hiện có. Room Package chung hỗ trợ Web 3D. WebXR và tương tác ghế hiện do adapter P507 cung cấp.
 
-Chạy demo hai phòng trên Windows với cụm PostgreSQL riêng. Dùng bundle TESTROOM đã assemble theo [mẫu kỹ thuật](../m6/README.md) và đặt biến môi trường `AIRC_ROOM_TEST_BUNDLE` trỏ vào thư mục đó. Từ gốc repository chạy:
-
-```powershell
-npm.cmd --prefix apps/web run build:p507-local
-node apps/web/tests/product-ui-real-e2e.mjs --preview --product-visitor --product-submissions --product-reports --room-viewer
-```
-
-Ca Chrome mở P507, bắt đầu ghi phiên, chuyển nội bộ sang `/visit/testroom`, chọn thiết bị rồi trở lại `/visit/p507` và kết thúc. TESTROOM chỉ được kích hoạt trong DB kiểm thử, nằm ngoài danh sách Spaces và KPI. Launcher mặc định tiếp tục mở P507.
+Để thử nhiều phòng, dùng bộ thử trên cơ sở dữ liệu riêng theo phụ lục kiểm thử của [D08](../testing/D08-TEST-RTM.md). Danh mục chính chỉ mở các phòng có dữ liệu và quyền phù hợp.
 
 ### Build sản phẩm dành cho máy demo
 
@@ -125,46 +239,6 @@ $env:PRODUCT_REPORTS_ENABLED = 'true'
 $env:PRODUCT_REPORTS_EXPORT_ENABLED = 'true'
 ```
 
-## Trình tự trình diễn sản phẩm
-
-1. Truy cập `http://127.0.0.1:4173/`, từ Home sang Spaces (`/spaces`) và mở `/visit/p507`.
-2. Kiểm canvas, list, inspector và trạng thái mapping/provenance. Trên XR khả dụng, kiểm vào, điều hướng, thoát và trở lại Web3D.
-3. Mở tab Phiên, opt-in, chọn đối tượng, reload và kết thúc phiên. Tab Câu hỏi/Đánh giá dùng đồng thuận riêng.
-4. Mở `/admin`, xử lý câu hỏi, xem đánh giá, chi tiết phiên và báo cáo theo ngày/phòng. Chọn xuất tổng hợp hoặc chi tiết khi có quyền. Fixture M4 có lối DEV riêng.
-
-### Bài kiểm kỹ thuật DEV
-
-| Đường vào diagnostic | Phép kiểm kỹ thuật |
-| --- | --- |
-| http://127.0.0.1:5173/?mode=offline | Xoay cảnh, chọn khối mẫu. Khi bật M4, bấm đồng ý, chọn khối, mở/ẩn thông tin. Dừng API trong lúc trang vẫn mở, thực hiện thêm thao tác và kết thúc. Khởi động lại API, bấm thử đồng bộ nếu cần, kiểm trạng thái đã kết thúc rồi mở lượt mới. |
-| http://127.0.0.1:5173/?mode=p507 | Chọn phòng và vật thể, đối chiếu stable ID và nhãn nguồn synthetic. Dùng CLI `--observation` với revision R5 và DB disposable để công bố quan sát synthetic. Đọc [contract nhập quan sát](../m3/P507-SYNTHETIC-PRODUCT-DATA-V1.md). |
-| http://127.0.0.1:5173/?mode=p507-visit | Chọn từ canvas hoặc danh sách, kéo để nhìn, WASD khi canvas có focus, thử reset và lối đi ngắn phía tây. Nút vào AR/VR phụ thuộc runtime có hỗ trợ. |
-| http://127.0.0.1:5173/?mode=admin | Đăng nhập bằng tài khoản vừa bootstrap, chọn bản ghi synthetic và nhập quan sát có nguồn và timestamp. Vào báo cáo phiên, lọc theo ngày UTC, kiểm số sự kiện và tải CSV/JSON. |
-
-Khi API mất kết nối nhưng Vite còn chạy, vẫn có thể reload để kiểm hàng đợi M4. Khi Vite cũng tắt, mở lại Vite cùng origin trước khi reload. Nếu mất mã phiên, giữ dữ liệu đang chờ đến khi quyết định xử lý. Trạng thái 413 cho biết batch bị từ chối và dữ liệu chưa ACK vẫn còn trên trình duyệt. Tại cổng sai hoặc thiếu /api/ready, kiểm port, DATABASE_URL và Vite proxy. Lỗi Admin/visitor 403 cần kiểm loopback và origin đã cấu hình cho profile đang chạy (DEV 5173, preview 4173). Nếu asset unavailable, kiểm lại bundle và hash theo runbook. Khi WebGL không khả dụng, dùng danh sách.
-
-Kết thúc buổi demo, đăng xuất Admin và Ctrl+C ở cửa sổ Vite/API. Nếu đã tạo cụm riêng, dùng `pg_ctl -D <đúng-thư-mục-cụm-demo> -m fast -w stop`. Đóng cửa sổ PowerShell chứa cấu hình DB. Dùng profile Chrome demo riêng nếu cần dọn dữ liệu site, và chỉ dọn khi đã xác nhận các phiên cần giữ hoặc đã xuất báo cáo. Giữ database dùng riêng để đối chiếu, hoặc xóa thủ công sau khi chủ dự án xác nhận đúng cụm/thư mục và không còn cần dữ liệu.
-
-Chrome/IWER kiểm kỹ thuật qua XR mô phỏng. SwiftShader là render phần mềm. Phép thử Galaxy A17/HMD và KPI Web3D 30 FPS/VR 72 FPS cần thiết bị và protocol riêng. [Hồ sơ thiết bị và vault lịch sử](../closure/SECURE-DEVICE-AND-VAULT.md)
-
-## Hướng dẫn theo vai trò
-
-**Khách.** Mở bản preview loopback cổng 4173, đi từ Home tới Spaces và chọn P507. Chọn từ danh sách hoặc raycast để đọc inspector. Chọn AR/VR khi nút capability hiện sẵn sàng. Khi canvas lỗi, dùng danh sách hoặc thử tải lại asset. Nếu dữ liệu stale, chờ reconnect hoặc dùng nút làm mới Catalog.
-
-**Operator.** Mở /admin, đăng nhập bằng tài khoản local đã bootstrap. Dùng tab Catalog để sửa hoặc archive, dùng State/History để ghi manual private và đọc version. Khi 409, xem phiên bản mới trước khi áp lại draft. Báo cáo/CSV/JSON chỉ phục vụ fixture synthetic. Thoát bằng logout.
-
-**Developer.** Chạy guard DB, migration, onboarding và readiness trước khi mở frontend. Dùng từng terminal cho PostgreSQL, FastAPI và Vite. Khi đổi từ DEV sang built preview, đặt lại origin theo cổng 4173 và build theo lệnh ở trên. Dừng Vite và API trước, xác nhận đúng thư mục khi dừng cụm test.
-
-**Kiểm thử.** Chạy theo D08 với một DB disposable riêng và lưu JUnit. Các query mode `/?mode=offline`, `/?mode=p507`, `/?mode=p507-visit`, `/?mode=admin` là điểm vào diagnostics. Chỉ dùng fixture synthetic cho test Visitor, ghi rõ DEV hoặc preview và HEAD trong evidence.
-
-## Bảo trì và phục hồi
-
-- Xem topology AS-IS trong [D04](../design/D04-SDD.md). Build foundation dùng npm run build, preview local product dùng npm run preview:p507-local với DB/API/R5 đủ điều kiện. Cổng 4173 dùng origin tương ứng.
-- Operator xác thực lại khi 401. Khi 409, xem phiên bản mới trước khi áp lại thay đổi. Chọn đúng tab báo cáo sản phẩm hoặc scope M4 khi đối chiếu dữ liệu.
-- Sau nâng cấp, sao lưu DB cần giữ bằng công cụ PostgreSQL được owner chấp thuận, xác minh quyền truy cập, thử restore sang DB tách riêng, kiểm Alembic revision và registry trước mở demo. Phục hồi tài nguyên R5 theo asset lock và provenance. R4 dùng hồ sơ lịch sử riêng.
-- Tái lập preview E2E bằng `npm.cmd run build:p507-local --prefix apps/web` rồi `node apps/web/tests/product-ui-real-e2e.mjs --preview --product-visitor --product-submissions --product-reports`. Đặt API_PYTHON, PG_BIN_DIR và CHROME_BIN nếu đường dẫn khác. Chạy không có `--preview` để kiểm Vite DEV và fixture M4/report. Runner dùng cụm PostgreSQL disposable riêng.
-- Kiểm thay đổi theo [D08](../testing/D08-TEST-RTM.md), cập nhật [trạng thái](../PROJECT_STATUS.md) và lưu bằng chứng đúng HEAD. Không dùng database thật cho test hoặc demo.
-
 ### Bảo trì dữ liệu synthetic
 
 Dùng database loopback disposable đã xác nhận theo bước migration. Lệnh sau chỉ đếm bản ghi đủ điều kiện. Sau khi kiểm đúng database, thêm `--apply` để chạy cleanup có giới hạn. Cấu hình demo dùng 30 ngày cho phiên và 90 ngày cho lượt gửi. CLI giữ tombstone cần cho replay và dọn proof đã hết hạn. Catalog, State, audit và Visitor v1 nằm ngoài cleanup.
@@ -177,6 +251,6 @@ Dùng database loopback disposable đã xác nhận theo bước migration. Lệ
 
 Trên cụm PostgreSQL dành riêng cho demo, xác minh lại database nguồn bằng tên, cổng và SQL `current_database()`. Với PostgreSQL client tools đầy đủ, dùng `pg_dump --format=custom` vào thư mục được phép rồi dùng `pg_restore --single-transaction --exit-on-error` vào database disposable mới có tên riêng. Kiểm revision, Catalog UUID, mapping lịch sử, Visitor, Questions, Feedback, constraints và báo cáo sau restore. Bản dump có thể chứa digest và nội dung thử nghiệm nên giữ ngoài Git và ngoài evidence chia sẻ. Bài kiểm `test_product_restore.py` luôn có ca logical. Đặt `AIRC_PG_CLIENT_BIN` trỏ đến thư mục chứa cả pg_dump và pg_restore tương thích để bật ca native. Test native so lược đồ sau replay, từng hàng, Room Context, Analytics và nội dung JSON/CSV trên đích. Phép thử chạy dữ liệu fixture trên DB disposable riêng.
 
-## TO-BE
+### Điều kiện đưa vào vận hành chính thức
 
 Production hosting, quyền truy cập ngoài loopback, retention/backup của dữ liệu thật và release khách thật cần quyết định owner/AIRC. Bộ cấu hình hiện hành phục vụ local. [Visitor policy](../closure/VISITOR-POLICY.md)

@@ -4,6 +4,27 @@
 Baseline `11d83a71fa2fca5e1bbd2ca252fb0d45bec879ec`, technical HEAD `67411c9c87f5c107e6310c41b80b9653041d85f8`. Main `bd2d0baf4a593e73dfe1c6e8d8a5e74fd45ae3be`, base PR #35 `dde2d1dc6f0db9c69a732d960ee94749e88860f1` lúc fetch. GitHub xác nhận quyền push, PR vẫn Draft. Baseline chứa HEAD của main và #34/#36/#37/#38. Lượt này không thay scope, KPI hay chain migrations. [Draft PR](https://github.com/duyanhtr130905/DATN-AIRC-WebXR/pull/35) · [Docs](../README.md).
 
 
+## Hiệu đính hồ sơ 1.5
+
+Nguồn đối chiếu là [ấn bản 1.4](https://github.com/duyanhtr130905/DATN-AIRC-WebXR/tree/f53ddc484375f7ca11ece212dbff716a73d9b890/docs), được giữ để tái lập. Ấn bản 1.5 bổ sung thủ tục và bảng kết quả theo ca, tài liệu API/giao diện dùng khi tiếp quản và các góc nhìn quan hệ dữ liệu. Ảnh cận cảnh được cắt từ ảnh ứng dụng đã xác minh. Kết luận thực địa vẫn theo [quy trình KPI](../closure/FIELD-AND-KPI-PROTOCOL.md).
+
+## Biên tập hồ sơ 1.4
+
+Bản 1.4 tổ chức hồ sơ theo công việc của người đọc. D03 trình bày hành động và phản hồi hệ thống theo nhóm nghiệp vụ. D04 trình bày quyết định kiến trúc và các tình huống vận hành. D08 tách kế hoạch, kịch bản, kết quả và phần phụ lục nội bộ. D09 đưa hướng dẫn từng bước lên trước phụ lục kỹ thuật. Phương pháp tham khảo gồm mẫu đặc tả do chủ dự án cung cấp, arc42, Diátaxis, Google, Microsoft và NASA Software Engineering Handbook.
+
+Nguồn hồ sơ 1.3 ở [mốc trước biên tập](https://github.com/duyanhtr130905/DATN-AIRC-WebXR/tree/19dbca5bba3cfc82f2ca771c7a3b67f048ef2fbd/docs). Phiếu thực thi chi tiết và ma trận các mốc kiểm nằm trong phần nội bộ của [D08](../testing/D08-TEST-RTM.md). Publication manifest ghi nguồn, phiên bản kỹ thuật và định danh từng ảnh. Năm PDF phục vụ đọc hồ sơ nghiệp vụ.
+
+## Chỉ mục hồ sơ 1.3
+
+| Mốc | Bằng chứng chính | Phạm vi sử dụng |
+| --- | --- | --- |
+| PR #39 · `1f8f67d` | [Tích hợp và hồ sơ kiểm tra](https://github.com/duyanhtr130905/DATN-AIRC-WebXR/pull/39) | Baseline tích hợp local/synthetic. |
+| PR #40 · `e6132a6` | [Đối chiếu baseline](https://github.com/duyanhtr130905/DATN-AIRC-WebXR/pull/40) | Đồng bộ chỉ mục và trạng thái. |
+| PR #41 · `9d11cb8` | [Thay đổi trực quan](https://github.com/duyanhtr130905/DATN-AIRC-WebXR/pull/41), [CI hậu merge](../PROJECT_STATUS.md) | Baseline kỹ thuật của hồ sơ 1.3. Chủ dự án đã chấp nhận visual P507 theo bảy cặp ảnh dựng từ ứng dụng. |
+| Hồ sơ 1.3 | Manifest, báo cáo kỹ thuật PDF và hồ sơ kiểm tra trực quan trong gói bàn giao local | SHA tài liệu, SHA kỹ thuật, ngày xuất và provenance được ghi riêng. |
+
+Ảnh khảo sát gốc và màn hình làm việc thực tế được lưu trong phạm vi đã cấp quyền. D08 mô tả loại bằng chứng, môi trường và giới hạn sử dụng.
+
 ## Checkpoint và nguồn xuất bản
 
 | Vai trò | Checkpoint hoặc chỉ mục | Phạm vi |
@@ -18,7 +39,7 @@ Baseline `11d83a71fa2fca5e1bbd2ca252fb0d45bec879ec`, technical HEAD `67411c9c87f
 | Hồ sơ chốt baseline P507 1.2 | PR #39 và `publication-manifest.json` của lần xuất cuối | Manifest tách SHA tài liệu với checkpoint kiểm thử và dấu vân tay ảnh P507/TESTROOM/Admin. Phạm vi synthetic xem [G01–G26](../testing/D08-TEST-RTM.md#ma-trận-chốt-baseline-p507-g01g26). |
 | Final review HEAD, CI và evidence bổ sung | Draft PR #35 và gói evidence gửi reviewer | Chỉ mục Git và link CI theo exact source. |
 
-PR #35 giữ trạng thái Draft để nghiệm thu độc lập. Bản rà soát trước của ChatGPT kết luận **PARTIAL — DOCUMENTATION CORRECTION REQUIRED** tại review base. Gói cũ `DATN-RESTRUCTURE-429dd87-evidence.zip` có SHA-256 `cb18f6b77a60faa97878702f4cac30b67e19b26c4e0ead171638befb65c669cb`. Windows 89/92 ở broad checkpoint và ba lượt riêng PASS tại review base là evidence lịch sử độc lập với lần full 92/92 mới.
+Tại thời điểm bàn giao lịch sử, PR #35 ở trạng thái Draft để nghiệm thu độc lập. Bản rà soát trước của ChatGPT kết luận **PARTIAL — DOCUMENTATION CORRECTION REQUIRED** tại review base. Gói cũ `DATN-RESTRUCTURE-429dd87-evidence.zip` có SHA-256 `cb18f6b77a60faa97878702f4cac30b67e19b26c4e0ead171638befb65c669cb`. Windows 89/92 ở broad checkpoint và ba lượt riêng PASS tại review base là evidence lịch sử độc lập với lần full 92/92 mới.
 
 [Draft PR #35](https://github.com/duyanhtr130905/DATN-AIRC-WebXR/pull/35) · [Nguồn phương pháp](../research/sources.md#phương-pháp-hoàn-thiện-d01d09--01122026).
 

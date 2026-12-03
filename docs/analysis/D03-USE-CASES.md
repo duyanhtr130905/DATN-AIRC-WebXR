@@ -1,305 +1,622 @@
-# D03 — Phân tích nghiệp vụ và Use Case
+# D03 — Phân tích nghiệp vụ
 
-**Phiên bản 1.2 · 02/12/2026 · Tích hợp qua PR #39** · [Baseline hiện hành](../PROJECT_STATUS.md) · [Checkpoint hồ sơ](../evidence/RESTRUCTURE.md#checkpoint-và-nguồn-xuất-bản)
+**Phiên bản 1.5 · 03/12/2026 · IN_REVIEW**
 
-**System boundary.** Browser, FastAPI, PostgreSQL và Room Package tạo thành hệ thống kỹ thuật. Khách điều khiển qua browser. Admin xác thực để thực hiện thao tác manual-first. Maintainer kích hoạt revision Room Package trên DB synthetic và vận hành launcher. AIRC và giảng viên cung cấp dữ liệu/quyền/protocol ngoài runtime. [Actors và thuật ngữ](../requirements/D02-SRS.md) · [Use case và hoạt động](../design/DIAGRAMS.md#bảng-biểu-đồ) · [RTM](../testing/D08-TEST-RTM.md).
+## Cách đọc các đặc tả
 
-## Nhóm Use Case và actor
+Các nhóm chức năng bắt đầu từ công việc mà khách, quản trị viên hoặc người bảo trì cần hoàn thành. Trong mỗi nghiệp vụ, bảng trình bày hành động của tác nhân và phản hồi quan sát được của hệ thống. Mã ở cuối mục dẫn tới yêu cầu và kịch bản kiểm thử.
 
-DIA-03–06 trình bày phạm vi và association theo từng vai trò. Bảng sau tra mục tiêu; Điều kiện trước và ngoại lệ được đặc tả riêng.
+## Danh mục nghiệp vụ
 
-| ID | Mục tiêu · primary / supporting | Trigger · điều kiện trước | Luồng thành công | Nhánh lỗi/thay thế · hậu điều kiện · chấp nhận |
-| --- | --- | --- | --- | --- |
-| UC-01 | Mở phòng · khách / Catalog | Chọn Spaces và P507; trang local sẵn sàng | Xem danh sách → chọn P507 → Viewer tải asset và trạng thái riêng | Phòng chưa khảo sát hiển thị khóa. Sau khi vào đúng route, lỗi API không đổi sang phòng giả. FR-01. |
-| UC-02 | Điều hướng Web3D · khách / renderer | Canvas có focus và WebGL sẵn sàng | Chọn chế độ xem, kéo để nhìn, dùng WASD, reset theo nhu cầu | Va chạm giới hạn chuyển động. Nếu WebGL lỗi, danh sách còn dùng được. Chọn item giữ camera. FR-02. |
-| UC-03 | Xem đối tượng · khách / Catalog | Chọn raycast hoặc item đã bố trí | Giải logical ID, đối chiếu mapping/metadata, mở inspector | Sai hoặc thiếu mapping hiển thị lỗi hợp lệ; chỉ gắn verified sau khi đủ 150 ánh xạ. FR-03. |
-| UC-04 | Tương tác ghế · khách / chair controller | Chọn ghế đã bố trí và thao tác hợp lệ | Kéo ra → ngồi → đứng dậy → cất | Không cất khi đang ngồi hoặc quỹ đạo bị cản. Trạng thái sau cùng đồng nhất với collider và mesh. FR-04. |
-| UC-05 | Đọc trạng thái public · khách / API | Mở phòng hoặc inspector khi có Catalog hợp lệ | Đọc Replica public, hiển thị trạng thái, tuổi, nguồn và freshness | Thiếu dữ liệu thể hiện unseeded/unavailable hoặc stale phù hợp; private không xuất hiện. FR-05. |
-| UC-06 | Vào/thoát XR · khách / browser XR | Capability tương thích, người dùng bấm nút | Mở phiên; AR đặt tabletop qua hit-test khi hỗ trợ; VR dùng controller; kết thúc và phục hồi Web3D | Từ chối hoặc context loss hiển thị trạng thái phù hợp và dọn tài nguyên. Field #4/#5 còn chờ. FR-06. |
-| UC-07 | Phục hồi asset · khách / Vite, Room Package | Tải lỗi hoặc hash lệch | Thấy unavailable, thử từ danh sách và bấm retry sau khi asset được khôi phục | Không chọn revision khác. Cảnh chỉ render sau khi kiểm bundle. FR-07. |
-| UC-08 | Xác thực · Admin / FastAPI | Mở Admin ở origin loopback được cấu hình | Gửi thông tin đăng nhập, nhận cookie và CSRF, mở operator panel | 401/403 báo phù hợp. Hết phiên hoặc logout khóa phiên cũ, thao tác ghi cần CSRF. FR-08, NFR-02. |
-| UC-09 | Duy trì danh mục · Admin / PostgreSQL | Đã đăng nhập và có quyền | Tạo bản ghi manual, chỉnh sửa đúng version, xác nhận archive | 409 giữ dữ liệu người dùng đang sửa. Bản ghi archive ẩn khỏi public, identity không tái sử dụng. FR-09. |
-| UC-10 | Ghi quan sát · Admin / CLI, PostgreSQL | Có nguồn, timestamp, expected version | Validate → ghi current/history/outbox phù hợp visibility → commit | Sai version 409 giữ draft. Public synthetic qua CLI, private Admin tách riêng. FR-10. |
-| UC-11 | Xem tiến trình lịch sử · Admin hoặc khách / API | Chọn bản ghi thuộc quyền | Tải trang lịch sử theo version, so sánh giá trị và provenance | Khi hidden hoặc ranh giới thay đổi, từ chối hoặc lọc đúng scope. Không leak private. FR-11. |
-| UC-12 | Đồng bộ lại · khách hoặc Admin / Dispatcher | Kết nối WS, thay đổi hoặc reconnect | Viewer áp snapshot/delta. Admin làm mới REST khi có invalidation. Hai kênh phục hồi riêng. | Gap/loss hiện stale và giữ giá trị đã kiểm chứng; recovery không reset camera. FR-12. |
-| UC-13 | Ghi phiên synthetic · khách fixture / API | Đồng ý từ fixture M4 đã bật | Tạo intent → tạo phiên → xác nhận server event → lưu resume view | Retry cùng intent không sinh phiên thứ hai. Tắt gate thì phiên không tạo. FR-13. |
-| UC-14 | Khôi phục phiên · khách fixture / storage, API | Reload khi có định danh phiên và proof | Đọc bản local, xác nhận GET, ghép queue chưa ACK | Proof hết hiệu lực hoặc storage thất bại có nhánh lỗi, dữ liệu chưa ACK được xử lý theo UI hiện hành. FR-14. |
-| UC-15 | Đồng bộ offline · khách fixture / API | Có phiên và mất/kết nối lại mạng | Giữ event với ID ổn định, gửi lại batch, loại event ACK, gửi terminal | ACK thất lạc được retry; giữ thứ tự/ID và chỗ terminal sau 128 tác vụ chờ. FR-15. |
-| UC-16 | Ghi phiên AIRC · khách | Local synthetic có gate | Opt-in tường minh, lưu lượt ghé và tương tác theo package revision | Proof hết hạn hoặc scope thay đổi thì dừng ghi. Policy dữ liệu thật còn chờ. FR-16. |
-| UC-17 | Gửi câu hỏi hoặc đánh giá · khách / Admin | Local synthetic có gate | Chọn ngữ cảnh và consent riêng, gửi qua intent rồi nhận biên nhận | Scope thật chờ chính sách. FR-17. |
-| UC-18 | Báo cáo/export · Admin / Visitor API | Có session synthetic, đã đăng nhập | Lọc ngày UTC, xem số liệu/chi tiết, xuất CSV hoặc JSON | Cửa sổ sai bị từ chối. Count và event IDs đối chiếu được với oracle. FR-18. |
-| UC-19 | Onboard và nghiệm thu room · maintainer / AIRC, registry | Bundle khóa hash, database disposable, quyền dữ liệu phù hợp | Xác minh package → apply migration → onboard 150 ID → đối chiếu Catalog → lập phép đo | Sai UUID/revision/hash hoặc mapping không hoàn chỉnh thì dừng. R5 local có thật, ≥3 phòng và protocol KPI chờ field. DR-01, NFR-03/04. |
-| UC-20 | Dừng hoặc xóa phiên M4 · khách fixture | Phiên đã được xác thực bằng proof | Kết thúc để giữ lịch sử hoặc xác nhận xóa để thu hồi proof | Thiếu ACK hiển thị đang chờ. Sau xóa, proof và queue của phiên mất hiệu lực. FR-19. |
-| UC-21 | Công bố quan sát synthetic · maintainer | DB/revision được xác nhận, payload hợp lệ | Chạy CLI guarded và đọc receipt sau commit | CAS sai hoặc provenance sai dừng trước công bố. FR-20. |
+Nhóm khách và quản trị mô tả tính năng thấy được trên bản trình diễn. UC-19 và UC-21 dành cho bảo trì. UC-13–UC-15 và UC-20 là các thủ tục kiểm chứng cho phiên mẫu. Khi có ngoại lệ, mục tương ứng nêu tình huống phát sinh và cách hệ thống xử lý.
 
-## Mô hình nghiệp vụ
+| Mã | Chức năng | Tác nhân |
+| --- | --- | --- |
+| UC-01 | Mở P507 | Khách tham quan |
+| UC-02 | Điều hướng Web3D | Khách tham quan |
+| UC-03 | Xem thông tin đối tượng | Khách tham quan |
+| UC-04 | Tương tác ghế | Khách tham quan |
+| UC-05 | Đọc trạng thái công khai | Khách tham quan |
+| UC-06 | Trải nghiệm AR và VR | Khách tham quan |
+| UC-07 | Tiếp tục khi cảnh 3D không mở | Khách tham quan |
+| UC-08 | Đăng nhập và đăng xuất quản trị | Quản trị viên |
+| UC-09 | Duy trì danh mục | Quản trị viên |
+| UC-10 | Ghi tình trạng và nguồn quan sát | Quản trị viên |
+| UC-11 | Tra cứu lịch sử trạng thái | Khách hoặc quản trị viên |
+| UC-12 | Đồng bộ lại sau gián đoạn | Khách hoặc quản trị viên |
+| UC-13 | Bắt đầu phiên trong môi trường kiểm thử | Khách trong bài kiểm thử |
+| UC-14 | Khôi phục phiên sau tải lại | Khách trong bài kiểm thử |
+| UC-15 | Gửi lại sự kiện đang chờ | Khách trong bài kiểm thử |
+| UC-16 | Ghi phiên tham quan AIRC | Khách tham quan bản trình diễn |
+| UC-17 | Gửi câu hỏi hoặc đánh giá | Khách và quản trị viên |
+| UC-18 | Đọc và xuất báo cáo | Quản trị viên |
+| UC-19 | Kích hoạt gói phòng | Người bảo trì |
+| UC-20 | Kết thúc hoặc xóa phiên kiểm thử | Khách trong bài kiểm thử |
+| UC-21 | Công bố quan sát mẫu | Người bảo trì được phép |
 
-DIA-11 mô hình hóa các thực thể nghiệp vụ; keys và ràng buộc vật lý tra D05.
+## Tham quan không gian
 
-**Domain model.** Room chứa Object có UUID và logical ID đối chiếu manifest. Asset revision là đầu vào định danh/tính toàn vẹn. CurrentState đọc theo kind và chủ thể, StateHistory lưu phiên bản, Outbox nối giao dịch với replica. AdminAccount sở hữu AdminSession. VisitorSession và VisitorEvent chỉ đại diện phiên synthetic hiện có. [D05](../design/D05-DATABASE.md)
+Khách chọn phòng từ danh mục và nhận thông tin rõ khi một phòng hoặc cảnh chưa sẵn sàng. Sơ đồ tổng quan xác định phạm vi của khách, quản trị viên và người bảo trì.
 
-**Lifecycle.** XR có capability check, entering, active và phục hồi. Đồng bộ chuyển từ tải sang verified/connected, stale sau mất liên lạc, rồi đọc lại. Visitor có opt-in, active, terminal đang chờ/đã ACK, và recovery nếu proof còn hiệu lực. [D04](../design/D04-SDD.md) · [Biểu đồ trạng thái](../design/DIAGRAMS.md)
-
-## Đặc tả nghiệp vụ
-
-Phạm vi các UC AS-IS là P507 local hoặc fixture M4 khi được nêu. D08 ghi test, môi trường và kết quả theo checkpoint.
+<!-- publication:diagram DIA-03 -->
 
 ### UC-01 · Mở P507
 
-**Actor và trigger.** Khách; mở Spaces trong bản local. **Điều kiện trước.** Trang Home hoặc Spaces sẵn sàng. **Hậu điều kiện thành công.** P507 mở đúng route; placeholder giữ nguyên trạng thái khóa.
+**Mục đích.** Giúp khách bắt đầu tham quan từ danh mục phòng.
 
-1. Đi từ Home vào Spaces.
-2. Chọn P507.
-3. Viewer mở route và tải asset, Catalog độc lập.
+**Tác nhân.** Khách tham quan.
 
-**Nhánh thay thế, lỗi và ràng buộc.** 2. Phòng khóa hiển thị lý do; 3. Lỗi asset chuyển UC-07, lỗi API giữ Web3D hợp lệ.
+**Tiền điều kiện.** Trang chủ hoặc trang Không gian có thể truy cập.
 
-**Truy vết.** FR-01, NFR-01 · TC-01, TC-16. AS-IS, xem mức bằng chứng tại D08.
+**Hậu điều kiện.** Trang tham quan mở đúng phòng; các phòng chưa khảo sát vẫn khóa.
+
+<!-- publication:table Thao tác và phản hồi cho UC-01 -->
+
+| Bước | Tác nhân thực hiện | Hệ thống phản hồi |
+| --- | --- | --- |
+| 1 | Khách mở Không gian. | Hệ thống liệt kê các phòng và cho biết phòng nào có thể mở. |
+| 2 | Khách chọn P507. | Hệ thống mở trang tham quan và tải mô hình, danh mục theo hai tiến trình riêng. |
+
+**Luồng thay thế và ngoại lệ.** Ở bước 2, phòng khóa vẫn hiện lý do. Có thể tiếp tục xem danh sách khi mô hình gặp lỗi theo UC-07.
+
+**Quy tắc nghiệp vụ.** Chỉ mở phòng có định danh và cấu hình phù hợp.
+
+**Truy vết.** FR-01, NFR-01 · TC-01, TC-16.
+
+<!-- publication:photo 02-spaces.png -->
+
+### UC-07 · Tiếp tục khi cảnh 3D không mở
+
+**Mục đích.** Duy trì việc tra cứu khi mô hình không tải được.
+
+**Tác nhân.** Khách tham quan.
+
+**Tiền điều kiện.** Khách đã mở P507 và mô hình không khả dụng.
+
+**Hậu điều kiện.** Khách đọc được danh sách hoặc khôi phục cảnh sau lần tải hợp lệ.
+
+<!-- publication:table Thao tác và phản hồi cho UC-07 -->
+
+| Bước | Tác nhân thực hiện | Hệ thống phản hồi |
+| --- | --- | --- |
+| 1 | Khách xem thông báo. | Trang giải thích cảnh chưa sẵn sàng và giữ danh sách. |
+| 2 | Khách chọn thử lại. | Hệ thống tải lại tệp mô hình, kiểm tra toàn vẹn và đối chiếu định danh. |
+| 3 | Khách tiếp tục tham quan. | Cảnh chỉ mở sau khi toàn bộ điều kiện kiểm tra đạt. |
+
+**Luồng thay thế và ngoại lệ.** Ở bước 2, nếu lỗi tiếp diễn, danh sách vẫn dùng được. Rời trang sẽ hủy tải và dọn tài nguyên.
+
+**Quy tắc nghiệp vụ.** Không hiển thị cảnh khi mô hình thiếu hoặc sai toàn vẹn.
+
+**Truy vết.** FR-07 · TC-07.
+
+<!-- publication:diagram DIA-07 -->
+
+## Điều hướng và tương tác đối tượng
+
+Khách dùng chế độ web mặc định. Các thao tác trên cảnh được phối hợp với danh sách và chi tiết để khách có thể tiếp tục trong nhiều điều kiện thiết bị.
+
+<!-- publication:diagram DIA-04 -->
 
 ### UC-02 · Điều hướng Web3D
 
-**Actor và trigger.** Khách; đặt focus vào canvas. **Điều kiện trước.** WebGL và asset đã sẵn sàng. **Hậu điều kiện thành công.** Góc nhìn thay đổi trong vùng cho phép.
+**Mục đích.** Cho khách tự điều khiển vị trí và hướng nhìn trong cảnh.
 
-1. Tập trung canvas.
-2. Kéo để đổi hướng nhìn hoặc dùng WASD.
-3. Chọn đối tượng hoặc reset khi cần.
+**Tác nhân.** Khách tham quan.
 
-**Nhánh thay thế, lỗi và ràng buộc.** 2. Collider chặn bước cắt qua vật; 3. Selection giữ pose. Không có WebGL thì dùng danh sách.
+**Tiền điều kiện.** Mô hình đã tải và trình duyệt có WebGL.
 
-**Truy vết.** FR-02, NFR-05 · TC-02, TC-06, TC-17. AS-IS, xem mức bằng chứng tại D08.
+**Hậu điều kiện.** Góc nhìn thay đổi trong vùng di chuyển hợp lệ.
 
-### UC-03 · Chọn và xem vật thể
+<!-- publication:table Thao tác và phản hồi cho UC-02 -->
 
-**Actor và trigger.** Khách; chọn từ list hoặc raycast. **Điều kiện trước.** Logical ID nằm trong asset bố trí. **Hậu điều kiện thành công.** Inspector dùng identity được mapping hoặc hiển thị trạng thái chưa xác minh.
+| Bước | Tác nhân thực hiện | Hệ thống phản hồi |
+| --- | --- | --- |
+| 1 | Khách chọn vùng cảnh để điều khiển. | Trang chuyển thao tác bàn phím hoặc chuột vào cảnh. |
+| 2 | Khách dùng phím di chuyển hoặc xoay. | Hệ thống cập nhật góc nhìn và chặn đường đi xuyên vật cản. |
+| 3 | Khách chọn Đặt lại. | Góc nhìn trở lại vị trí được cấu hình. |
 
-1. Lấy logical ID từ item hoặc hit.
-2. Resolve qua mapping đã reconcile.
-3. Hiện mô tả và trạng thái cho đúng đối tượng.
+**Luồng thay thế và ngoại lệ.** Ở bước 2 hoặc 3, đổi đối tượng không đổi góc nhìn. Nếu WebGL gặp lỗi, khách vẫn có thể dùng danh sách.
 
-**Nhánh thay thế, lỗi và ràng buộc.** 2. Catalog thiếu hoặc invalid vẫn giữ vật thể local và báo trạng thái; 3. Dữ liệu public mới được hiện.
+**Quy tắc nghiệp vụ.** Giới hạn di chuyển theo vùng va chạm, phù hợp với chế độ hiện hành.
 
-**Truy vết.** FR-03 · TC-03. AS-IS, xem mức bằng chứng tại D08.
+**Truy vết.** FR-02, NFR-05 · TC-02, TC-06, TC-17.
+
+### UC-03 · Xem thông tin đối tượng
+
+**Mục đích.** Cho khách đọc hồ sơ và tình trạng của vật đã chọn.
+
+**Tác nhân.** Khách tham quan.
+
+**Tiền điều kiện.** Đối tượng có mã trong mô hình hoặc danh sách.
+
+**Hậu điều kiện.** Trang Thông tin hiển thị đúng đối tượng và mức xác minh dữ liệu.
+
+<!-- publication:table Thao tác và phản hồi cho UC-03 -->
+
+| Bước | Tác nhân thực hiện | Hệ thống phản hồi |
+| --- | --- | --- |
+| 1 | Khách chọn đối tượng trong cảnh hoặc danh sách. | Trang nhận biết mã của đối tượng được chọn. |
+| 2 | Khách mở phần Thông tin. | Trang hiển thị hồ sơ đối tượng đã chọn, thông tin về nguồn và tình trạng nếu dữ liệu công khai có sẵn. |
+| 3 | Khách đọc tên, nguồn và tình trạng nếu có. | Bảng tiếp tục hiển thị đúng thông tin của đối tượng và giữ góc nhìn hiện tại. |
+
+**Luồng thay thế và ngoại lệ.** Ở bước 2, nếu danh mục thiếu hoặc không khớp, trang hiển thị thông tin cục bộ có sẵn và báo chưa xác minh. Nếu đối tượng không có thông tin công khai, bảng vẫn giữ lựa chọn và giải thích dữ liệu còn thiếu.
+
+**Quy tắc nghiệp vụ.** Chỉ hiển thị trạng thái đã được phép công bố.
+
+**Truy vết.** FR-03 · TC-03.
+
+<!-- publication:diagram DIA-19 -->
+
+<!-- publication:photo 04-inspector.png -->
 
 ### UC-04 · Tương tác ghế
 
-**Actor và trigger.** Khách; chọn một ghế. **Điều kiện trước.** Ghế R5 có ID và controller đang khả dụng. **Hậu điều kiện thành công.** Mesh, occupancy và collider đồng bộ.
+**Mục đích.** Cho khách sử dụng ghế trong phạm vi va chạm cho phép.
 
-1. Yêu cầu kéo ghế và kiểm quỹ đạo.
-2. Yêu cầu ngồi trên ghế đã kéo.
-3. Đứng dậy và đưa ghế về vị trí cất.
+**Tác nhân.** Khách tham quan.
 
-**Nhánh thay thế, lỗi và ràng buộc.** 1/3. Va chạm chặn thao tác; 3. Xử lý đứng trước khi cho cất. Điều kiện khác nhau theo Web3D, AR và VR.
+**Tiền điều kiện.** Ghế P507 có tương tác và chế độ hiện hành hỗ trợ điều khiển.
 
-**Truy vết.** FR-04 · TC-04. Kỹ thuật, visual owner chờ xác nhận.
+**Hậu điều kiện.** Vị trí ghế, vùng va chạm và trạng thái ngồi đồng bộ.
 
-### UC-05 · Đọc trạng thái công khai
+<!-- publication:table Thao tác và phản hồi cho UC-04 -->
 
-**Actor và trigger.** Khách; vào Viewer hoặc inspector. **Điều kiện trước.** Catalog khớp Room Package. **Hậu điều kiện thành công.** Trạng thái hiện với provenance và thời điểm.
+| Bước | Tác nhân thực hiện | Hệ thống phản hồi |
+| --- | --- | --- |
+| 1 | Khách yêu cầu kéo ghế. | Trang kiểm tra đường kéo và di chuyển ghế nếu hợp lệ. |
+| 2 | Khách yêu cầu ngồi. | Trang kiểm tra ghế đã kéo và vị trí ngồi còn trống. |
+| 3 | Khách đứng dậy rồi cất ghế. | Trang đưa ghế về vị trí cất nếu đường đi hợp lệ. |
 
-1. Tải Catalog ban đầu qua REST.
-2. Kiểm 150 ánh xạ authoritative.
-3. Subscribe public WS, áp snapshot/delta.
-4. Chiếu state room hoặc object vào inspector.
+**Luồng thay thế và ngoại lệ.** Ở bước 1 hoặc 3, vật cản có thể ngăn kéo hoặc cất. Cách thao tác phụ thuộc Web3D, AR hoặc VR.
 
-**Nhánh thay thế, lỗi và ràng buộc.** 2. Thiếu seed, sai mapping hoặc lỗi API được thể hiện riêng; 3. Gap chuyển UC-12. Private nằm ngoài phạm vi đọc.
+**Quy tắc nghiệp vụ.** Ghế cần được bỏ trống trước khi cất; có 34 ghế được thiết kế tương tác.
 
-**Truy vết.** FR-05 · TC-05. AS-IS, xem mức bằng chứng tại D08.
+**Truy vết.** FR-04 · TC-04.
 
-### UC-06 · Trải nghiệm AR/VR
+<!-- publication:diagram DIA-08 -->
 
-**Actor và trigger.** Khách; kích hoạt từ nút XR. **Điều kiện trước.** Browser probe mode hỗ trợ và được cấp quyền. **Hậu điều kiện thành công.** Phiên được đóng và Web3D phục hồi.
+### UC-06 · Trải nghiệm AR và VR
 
-1. Probe capability và nhận user activation.
-2. Yêu cầu phiên theo mode được chọn.
-3. AR đặt tabletop khi có hit-test; VR điều hướng và chọn bằng controller.
-4. Thoát phiên, dọn tài nguyên và cho vào lại.
+**Mục đích.** Cho khách mở chế độ nhập vai khi thiết bị tương thích.
 
-**Nhánh thay thế, lỗi và ràng buộc.** 2. Permission/unsupported giữ điều hướng web; 3. Thiếu hit-test báo điều kiện khả dụng; 4. Context loss khởi tạo recovery. Thiết bị thật BLOCKED.
+**Tác nhân.** Khách tham quan.
 
-**Truy vết.** FR-06, NFR-05 · TC-06, TC-17. Emulator, thiết bị thật BLOCKED.
+**Tiền điều kiện.** Trình duyệt và thiết bị hỗ trợ chế độ; người dùng đồng ý cấp quyền khi được hỏi.
 
-### UC-07 · Khôi phục khi asset lỗi
+**Hậu điều kiện.** Phiên nhập vai kết thúc và trang Web3D dùng lại được.
 
-**Actor và trigger.** Khách; nhận trạng thái unavailable. **Điều kiện trước.** Viewer đã vào route P507. **Hậu điều kiện thành công.** Canvas chỉ bật lại sau verify.
+<!-- publication:table Thao tác và phản hồi cho UC-06 -->
 
-1. Thông báo trạng thái asset.
-2. Cho phép duyệt danh sách và dùng retry.
-3. Xác minh manifest, hash, kích thước và phân tích scene trước mount.
+| Bước | Tác nhân thực hiện | Hệ thống phản hồi |
+| --- | --- | --- |
+| 1 | Khách chọn Vào AR hoặc Vào VR. | Trang yêu cầu trình duyệt mở chế độ đã chọn. |
+| 2 | Khách tìm bề mặt trong AR hoặc điều khiển hướng nhìn trong VR. | Trang hiển thị cảnh theo chế độ và nhận điều khiển khả dụng. |
+| 3 | Khách thoát phiên. | Trang giải phóng tài nguyên nhập vai và trở về chế độ web. |
 
-**Nhánh thay thế, lỗi và ràng buộc.** 3. Asset tiếp tục thiếu hoặc sai thì giữ list. Dọn tác vụ/tài nguyên nếu rời route.
+**Luồng thay thế và ngoại lệ.** Ở bước 1 hoặc 2, trình duyệt từ chối, thiếu bề mặt AR hoặc mất ngữ cảnh hiển thị thì giữ hoặc phục hồi chế độ web.
 
-**Truy vết.** FR-07 · TC-07. AS-IS, xem mức bằng chứng tại D08.
+**Quy tắc nghiệp vụ.** Tùy chọn được mở theo khả năng thực tế. Kiểm thử giả lập và thiết bị thật được đánh giá riêng.
 
-### UC-08 · Xác thực và kết thúc phiên Admin
+**Truy vết.** FR-06, NFR-05 · TC-06, TC-17.
 
-**Actor và trigger.** Operator; mở Admin. **Điều kiện trước.** Profile local và origin được cấu hình. **Hậu điều kiện thành công.** Session xác thực, logout thu hồi phiên.
+## Quản lý danh mục không gian và đối tượng
 
-1. Gửi credentials tại form.
-2. Đọc session/cookie và CSRF cho thao tác ghi.
-3. Sử dụng Admin rồi logout.
+Danh mục cho biết hệ thống đang quản lý phòng và đối tượng nào. Quản trị viên duy trì hồ sơ, còn người bảo trì kiểm và đưa phiên bản mô hình vào sử dụng.
 
-**Nhánh thay thế, lỗi và ràng buộc.** 1. Credentials sai hoặc vượt giới hạn trả lỗi; 2. Origin hoặc CSRF sai bị từ chối; 3. Hết hạn yêu cầu đăng nhập lại.
-
-**Truy vết.** FR-08, NFR-02 · TC-08. AS-IS, xem mức bằng chứng tại D08.
+<!-- publication:diagram DIA-36 -->
 
 ### UC-09 · Duy trì danh mục
 
-**Actor và trigger.** Operator; chọn Catalog. **Điều kiện trước.** Session và quyền ghi hợp lệ. **Hậu điều kiện thành công.** Catalog cập nhật revision, UUID ổn định.
+**Mục đích.** Giữ danh mục đúng định danh trong khi cập nhật hoặc lưu trữ.
 
-1. Tạo hoặc chọn bản ghi manual.
-2. Sửa metadata với revision tương ứng.
-3. Xác nhận archive nếu cần ẩn khỏi public.
+**Tác nhân.** Quản trị viên.
 
-**Nhánh thay thế, lỗi và ràng buộc.** 2. Xung đột giữ draft; 3. Archive thay đổi visibility. Audit và dữ liệu private theo quyền.
+**Tiền điều kiện.** Đã đăng nhập và có quyền ghi danh mục.
 
-**Truy vết.** FR-09 · TC-09. AS-IS, xem mức bằng chứng tại D08.
+**Hậu điều kiện.** Bản ghi được cập nhật với định danh ổn định và có lịch sử thao tác.
 
-### UC-10 · Ghi quan sát có phiên bản
+<!-- publication:table Thao tác và phản hồi cho UC-09 -->
 
-**Actor và trigger.** Operator; gửi quan sát private. **Điều kiện trước.** Subject hợp lệ, version, nguồn và thời điểm đã có. **Hậu điều kiện thành công.** Ghi giá trị và lịch sử private nhất quán.
+| Bước | Tác nhân thực hiện | Hệ thống phản hồi |
+| --- | --- | --- |
+| 1 | Quản trị viên mở Quản lý đối tượng. | Trang tải danh sách và thông tin bản ghi đang chọn. |
+| 2 | Quản trị viên nhập hoặc sửa thuộc tính. | Hệ thống kiểm tra dữ liệu và phiên bản, rồi lưu nếu hợp lệ. |
+| 3 | Quản trị viên lưu trữ bản ghi. | Hệ thống yêu cầu xác nhận và loại bản ghi đã ẩn khỏi danh mục công khai. |
 
-1. Nhập state đúng type.
-2. Gửi expected version với yêu cầu xác thực.
-3. Kiểm phiên bản và commit giao dịch.
-4. Đọc kết quả và lịch sử trong Admin.
+**Luồng thay thế và ngoại lệ.** Ở bước 2, khi có xung đột phiên bản, bản nháp được giữ để so sánh trước khi lưu lại.
 
-**Nhánh thay thế, lỗi và ràng buộc.** 2. Value sai bị validation từ chối; 3. CAS conflict trả 409. Maintainer có quy trình riêng qua CLI chỉ để công bố synthetic đã cho phép.
+**Quy tắc nghiệp vụ.** Việc sửa hoặc ẩn không thay UUID và không xóa lịch sử hợp lệ.
 
-**Truy vết.** FR-10, DR-02 · TC-10, TC-12. AS-IS, xem mức bằng chứng tại D08.
+**Truy vết.** FR-09 · TC-09.
 
-### UC-11 · Đọc lịch sử trạng thái
+<!-- publication:photo 08-admin-catalog.png -->
 
-**Actor và trigger.** Operator hoặc khách; chọn phiên bản. **Điều kiện trước.** Target và quyền đọc đúng kênh. **Hậu điều kiện thành công.** Hiển thị lịch sử cùng source theo thứ tự version.
+### UC-19 · Kích hoạt gói phòng
 
-1. Chọn đối tượng và state type.
-2. Đọc history với after_version.
-3. Nếu còn trang, dùng cursor phiên bản để tiếp tục.
+**Mục đích.** Bảo trì. Cho người bảo trì đưa gói phòng đã kiểm vào hoạt động.
 
-**Nhánh thay thế, lỗi và ràng buộc.** 2. Subject bị ẩn hoặc sai scope trả từ chối/không tìm thấy; 3. Kết thúc khi hết trang.
+**Tác nhân.** Người bảo trì.
 
-**Truy vết.** FR-11 · TC-10. AS-IS, xem mức bằng chứng tại D08.
+**Tiền điều kiện.** Có gói phòng được phép dùng và cơ sở dữ liệu thử riêng đã xác minh.
 
-### UC-12 · Đồng bộ và phục hồi trạng thái
+**Hậu điều kiện.** Phiên bản hoạt động và 150 mã đối tượng P507 được đối chiếu.
 
-**Actor và trigger.** Khách hoặc Operator; kết nối hoặc mất stream. **Điều kiện trước.** Viewer có Catalog hợp lệ, Admin có session. **Hậu điều kiện thành công.** Viewer reconverge theo snapshot; Admin có dữ liệu mới theo quyền.
+<!-- publication:table Thao tác và phản hồi cho UC-19 -->
 
-1. Viewer kết nối public WS và áp snapshot đã đủ chunk.
-2. Áp delta mới và hiện heartbeat/freshness.
-3. Admin nhận invalidation private và đọc snapshot qua REST.
-4. Trong lỗi, hiện stale và kết nối lại.
+| Bước | Tác nhân thực hiện | Hệ thống phản hồi |
+| --- | --- | --- |
+| 1 | Người bảo trì kiểm tra tệp mô tả và mô hình. | Công cụ đối chiếu mã định danh, số đối tượng và mã băm. |
+| 2 | Người bảo trì đăng ký hoặc kích hoạt phiên bản. | Hệ thống ghi ánh xạ danh mục và trạng thái phiên bản trong giao dịch. |
+| 3 | Người bảo trì mở phòng. | Trang sử dụng phiên bản hoạt động để đối chiếu đối tượng. |
 
-**Nhánh thay thế, lỗi và ràng buộc.** 1/2. Duplicate không lặp state, chuỗi lỗi yêu cầu snapshot mới; 3. Hết session khóa dữ liệu Admin; 4. Giữ camera và bối cảnh chọn.
+**Luồng thay thế và ngoại lệ.** Ở bước 1 hoặc 2, sai đích, tệp thay đổi hoặc ánh xạ không khớp làm dừng trước khi lưu.
 
-**Truy vết.** FR-12 · TC-11. AS-IS, xem mức bằng chứng tại D08.
+**Quy tắc nghiệp vụ.** Hai mã chưa bố trí giữ trong hồ sơ mà không tính vào 150 đối tượng đã bố trí.
 
-### UC-13 · Bắt đầu phiên synthetic
+**Truy vết.** DR-01, NFR-03, NFR-04, NFR-06 · TC-15, TC-17.
 
-**Actor và trigger.** Khách fixture; chọn opt-in. **Điều kiện trước.** DEV gate và disposable DB sẵn sàng. **Hậu điều kiện thành công.** Một phiên và một server session_start cho mỗi intent tiêu thụ.
+<!-- publication:diagram DIA-16 -->
 
-1. Hiển thị scope và nhận đồng ý.
-2. Chuẩn bị intent và cookie.
-3. Tạo session với cùng attempt.
-4. Lưu dữ liệu resume sau khi nhận proof.
+## Quản lý thông tin và trạng thái
 
-**Nhánh thay thế, lỗi và ràng buộc.** 2/3. Retry cùng intent duy trì identity. Gate tắt hoặc nguồn sai bị từ chối; 4. Lỗi lưu báo trạng thái thay vì tuyên bố phục hồi.
+Các luồng dưới đây tách rõ thông tin khách được đọc, dữ liệu quản trị riêng và việc công bố có kiểm soát. Sơ đồ trạng thái và trình tự làm rõ khi nào thông tin có thể xuất hiện.
 
-**Truy vết.** FR-13 · TC-12. AS-IS, xem mức bằng chứng tại D08.
+<!-- publication:diagram DIA-05 -->
 
-### UC-14 · Khôi phục sau reload
+### UC-05 · Đọc trạng thái công khai
 
-**Actor và trigger.** Khách fixture; load lại page hoặc đổi tab. **Điều kiện trước.** Có metadata local và proof còn hiệu lực. **Hậu điều kiện thành công.** Khôi phục với dữ liệu server và queue chưa ACK.
+**Mục đích.** Cho khách biết tình trạng công khai và mức cập nhật.
 
-1. Đọc metadata và queue đã lưu.
-2. Đối chiếu phiên qua GET.
-3. Đồng bộ tab và gửi lại event chưa ACK.
+**Tác nhân.** Khách tham quan.
 
-**Nhánh thay thế, lỗi và ràng buộc.** 2. Proof hết hạn/thu hồi thì ngừng nhận phiên, hiển thị lỗi hoặc yêu cầu opt-in mới; 3. Storage lỗi hoặc offline giữ trạng thái phù hợp.
+**Tiền điều kiện.** Danh mục đã được đối chiếu cho phòng hoặc đối tượng.
 
-**Truy vết.** FR-14 · TC-12. AS-IS, xem mức bằng chứng tại D08.
+**Hậu điều kiện.** Khách đọc trạng thái, nguồn và thời điểm quan sát.
 
-### UC-15 · Đồng bộ hàng đợi M4
+<!-- publication:table Thao tác và phản hồi cho UC-05 -->
 
-**Actor và trigger.** Khách fixture; tương tác hoặc mạng trở lại. **Điều kiện trước.** Phiên synthetic hoạt động. **Hậu điều kiện thành công.** Các client ID tồn tại đúng một lần trong oracle.
+| Bước | Tác nhân thực hiện | Hệ thống phản hồi |
+| --- | --- | --- |
+| 1 | Khách mở phòng hoặc thông tin đối tượng. | Trang tải bản ghi công khai theo đúng chủ thể. |
+| 2 | Khách tiếp tục xem khi có thay đổi. | Trang làm mới bản ghi và hiển thị nguồn, thời điểm và độ mới. |
+| 3 | Khách thấy cảnh báo dữ liệu cũ. | Trang giữ trạng thái gần nhất trong lúc kết nối lại. |
 
-1. Tạo ID ổn định, xếp hàng event allowlist.
-2. Gửi batch trong giới hạn transport.
-3. Giữ tới ACK hợp lệ và chỉ bỏ đúng ID đã ACK.
-4. Đặt terminal vào slot riêng khi dừng.
+**Luồng thay thế và ngoại lệ.** Thiếu nguồn, thiếu danh mục và mất kết nối có thông báo tương ứng. Sai thứ tự cập nhật chuyển sang UC-12.
 
-**Nhánh thay thế, lỗi và ràng buộc.** 2. Offline giữ queue; 413 giảm kích thước batch theo client; 3. Mất ACK gửi lại cùng ID; 4. Hàng chờ legacy 128 vẫn có slot kết thúc.
+**Quy tắc nghiệp vụ.** Dữ liệu quản trị riêng không đi vào kênh công khai.
 
-**Truy vết.** FR-15, DR-02 · TC-12, TC-10. AS-IS, xem mức bằng chứng tại D08.
+**Truy vết.** FR-05 · TC-05.
 
-### UC-16 · Lưu phiên khách AIRC
+### UC-10 · Ghi tình trạng và nguồn quan sát
 
-**Actor và trigger.** Khách chọn bắt đầu ghi phiên. **Điều kiện trước.** Gate local/synthetic bật, Room Package đã active, mapping hợp lệ, browser có Web Locks và storage. **Hậu điều kiện thành công.** Một session có lần ghé đầu và proof HttpOnly.
+**Mục đích.** Ghi quan sát và nguồn trong phạm vi dữ liệu quản trị.
 
-1. Giải thích mục đích và tùy chọn từ chối.
-2. Nhận đồng thuận riêng trước khi gửi intent và mở phiên.
-3. Ghi thao tác theo lượt ghé hiện hành. Khi chuyển phòng có thể resolve, flush hàng đợi trước transition.
-4. Reload khôi phục bằng proof. Khách có thể kết thúc hoặc xác nhận xóa phiên.
+**Tác nhân.** Quản trị viên.
 
-**Nhánh thay thế, lỗi và ràng buộc.** Từ chối vẫn tham quan. Nếu timeout, retry cùng ID. Proof mất hoặc hết hạn thì dừng ghi và thông báo phạm vi xóa local. Các quyết định về dữ liệu thật và báo cáo sản phẩm cần quyền riêng.
+**Tiền điều kiện.** Chủ thể hợp lệ, loại trạng thái, nguồn, thời điểm và phiên bản hiện tại đã được chọn.
 
-**Truy vết.** FR-16 · TC-13. Local/synthetic, xem giới hạn kiểm chứng ở D08.
+**Hậu điều kiện.** Trạng thái hiện tại và lịch sử riêng được lưu nhất quán.
 
-### UC-17 · Gửi câu hỏi hoặc phản hồi
+<!-- publication:table Thao tác và phản hồi cho UC-10 -->
 
-**Actor và trigger.** Khách mở panel hỗ trợ. **Điều kiện trước.** Capability local bật và context phòng hợp lệ. **Hậu điều kiện thành công.** Máy chủ xác nhận đúng lượt gửi sau commit.
+| Bước | Tác nhân thực hiện | Hệ thống phản hồi |
+| --- | --- | --- |
+| 1 | Quản trị viên chọn chủ thể rồi nhập giá trị, nguồn và thời điểm. | Trang kiểm tra trường cần nhập theo loại trạng thái. |
+| 2 | Quản trị viên lưu. | Máy chủ đối chiếu phiên bản đã đọc với phiên bản đang lưu. |
+| 3 | Quản trị viên xem bản ghi sau khi lưu. | Trang hiển thị phiên bản mới và lịch sử tương ứng. |
 
-1. Chọn câu hỏi hoặc đánh giá, đối chiếu phạm vi đã điền sẵn và đồng thuận riêng.
-2. Nhập câu hỏi plain text, hoặc chấm điểm hài lòng và các mục tùy chọn.
-3. Gửi qua intent và giữ nguyên ID khi thử lại. Xóa bằng proof giới hạn theo lượt gửi.
-4. Operator đọc dữ liệu. Câu hỏi có thể chuyển trạng thái hoặc mở lại với expected revision.
+**Luồng thay thế và ngoại lệ.** Ở bước 1 hoặc 2, dữ liệu không hợp lệ được từ chối. Xung đột 409 giữ bản nháp, tránh ghi đè thông tin vừa thay đổi.
 
-**Nhánh thay thế, lỗi và ràng buộc.** Khách có thể gửi với tracking tắt. Proof hết hạn thì máy chủ từ chối xóa. Nếu status xung đột, Admin nạp bản mới và hiển thị lỗi.
+**Quy tắc nghiệp vụ.** Bản ghi quản trị là riêng. Luồng công bố dữ liệu mẫu thuộc UC-21.
 
-**Truy vết.** FR-17 · TC-13, môi trường local/synthetic.
+**Truy vết.** FR-10, DR-02 · TC-10, TC-12.
+
+<!-- publication:diagram DIA-21 -->
+
+<!-- publication:photo 09-admin-state.png -->
+
+### UC-11 · Tra cứu lịch sử trạng thái
+
+**Mục đích.** Giúp người có quyền xem lại các bản ghi theo phiên bản.
+
+**Tác nhân.** Khách hoặc quản trị viên.
+
+**Tiền điều kiện.** Đối tượng còn trong phạm vi xem và người dùng có đúng quyền.
+
+**Hậu điều kiện.** Lịch sử hiển thị theo thứ tự phiên bản và kèm nguồn.
+
+<!-- publication:table Thao tác và phản hồi cho UC-11 -->
+
+| Bước | Tác nhân thực hiện | Hệ thống phản hồi |
+| --- | --- | --- |
+| 1 | Người dùng mở phần lịch sử tương ứng. | Hệ thống xác minh quyền trên đối tượng và tải trang đầu. |
+| 2 | Người dùng chọn xem tiếp. | Hệ thống đọc các phiên bản sau vị trí đã trả. |
+
+**Luồng thay thế và ngoại lệ.** Ở bước 1 hoặc 2, đối tượng bị ẩn hoặc ngoài quyền cho kết quả từ chối hoặc không tìm thấy. Khi hết dữ liệu, không có trang tiếp theo.
+
+**Quy tắc nghiệp vụ.** Lịch sử công khai và lịch sử riêng dùng các phạm vi đọc khác nhau.
+
+**Truy vết.** FR-11 · TC-10.
+
+### UC-12 · Đồng bộ lại sau gián đoạn
+
+**Mục đích.** Đưa thông tin về trạng thái mới nhất sau khi kết nối gián đoạn.
+
+**Tác nhân.** Khách hoặc quản trị viên.
+
+**Tiền điều kiện.** Danh mục đã được xác minh hoặc người quản trị có phiên hợp lệ.
+
+**Hậu điều kiện.** Thông tin hội tụ về trạng thái máy chủ trong đúng phạm vi quyền.
+
+<!-- publication:table Thao tác và phản hồi cho UC-12 -->
+
+| Bước | Tác nhân thực hiện | Hệ thống phản hồi |
+| --- | --- | --- |
+| 1 | Khách mở trang tham quan. | Trang nhận trạng thái đầy đủ rồi áp lần lượt các thay đổi công khai. |
+| 2 | Kết nối bị ngắt hoặc bỏ sót thay đổi. | Trang đánh dấu dữ liệu cũ và yêu cầu tải lại trạng thái. |
+| 3 | Người quản trị tiếp tục dùng khu quản trị. | Trang chỉ nhận thông báo thay đổi và đọc lại chi tiết qua giao diện riêng. |
+
+**Luồng thay thế và ngoại lệ.** Khi đồng bộ ở bước 2, bản tin lặp không làm thay đổi lần nữa. Phiên hết hạn khóa dữ liệu riêng và yêu cầu đăng nhập.
+
+**Quy tắc nghiệp vụ.** Giữ góc nhìn và đối tượng đã chọn trong lúc khôi phục.
+
+**Truy vết.** FR-12 · TC-11.
+
+<!-- publication:diagram DIA-23 -->
+
+### UC-21 · Công bố quan sát mẫu
+
+**Mục đích.** Bảo trì. Cho người bảo trì công bố bản quan sát mẫu đã được xác định nguồn.
+
+**Tác nhân.** Người bảo trì được phép.
+
+**Tiền điều kiện.** Đúng cơ sở dữ liệu cục bộ, phiên bản phòng đã kích hoạt và quan sát hợp lệ.
+
+**Hậu điều kiện.** Quan sát đã ghi xuất hiện ở khu vực công khai cùng nguồn.
+
+<!-- publication:table Thao tác và phản hồi cho UC-21 -->
+
+| Bước | Tác nhân thực hiện | Hệ thống phản hồi |
+| --- | --- | --- |
+| 1 | Người bảo trì xác định chủ thể, loại, nguồn và phiên bản. | Công cụ kiểm phạm vi dữ liệu và đối chiếu cơ sở dữ liệu đích. |
+| 2 | Người bảo trì gửi quan sát. | Máy chủ so sánh phiên bản rồi lưu trạng thái, lịch sử và thông báo cùng giao dịch. |
+| 3 | Người bảo trì đối chiếu trang tham quan. | Quan sát được phép công bố xuất hiện theo UC-05. |
+
+**Luồng thay thế và ngoại lệ.** Ở bước 1 hoặc 2, sai chủ thể, nguồn hoặc phiên bản dừng ghi. Thử lại cùng quan sát có thể trả kết quả đã lưu.
+
+**Quy tắc nghiệp vụ.** Chỉ công bố dữ liệu mẫu đã cho phép; bản ghi riêng ở UC-10 giữ phạm vi riêng.
+
+**Truy vết.** FR-20 · TC-05, TC-10.
+
+<!-- publication:diagram DIA-22 -->
+
+## Quản lý phiên tham quan và thống kê
+
+Khách quyết định có ghi phiên hay không. Quản trị viên có thể đối chiếu lượt ghé và sự kiện trong báo cáo mẫu. Các bài thử riêng kiểm cách hệ thống giữ dữ liệu khi kết nối gián đoạn.
+
+<!-- publication:diagram DIA-37 -->
+
+### UC-16 · Ghi phiên tham quan AIRC
+
+**Mục đích.** Cho khách đồng thuận và theo dõi phiên của mình trong bản trình diễn.
+
+**Tác nhân.** Khách tham quan bản trình diễn.
+
+**Tiền điều kiện.** Chức năng mẫu được bật, phòng hợp lệ và trình duyệt hỗ trợ lưu/đồng bộ phiên.
+
+**Hậu điều kiện.** Phiên có một lượt ghé đầu, quyền ghi và quyền xóa theo phạm vi.
+
+<!-- publication:table Thao tác và phản hồi cho UC-16 -->
+
+| Bước | Tác nhân thực hiện | Hệ thống phản hồi |
+| --- | --- | --- |
+| 1 | Khách mở tab Phiên và chọn đồng thuận. | Trang giải thích mục đích và cho phép bắt đầu. |
+| 2 | Khách chọn Bắt đầu ghi phiên. | Máy chủ ghi phiên, lượt ghé và cấp quyền có thời hạn. |
+| 3 | Khách chuyển phòng tương thích, tải lại hoặc kết thúc. | Hệ thống giữ ngữ cảnh lượt ghé hoặc khôi phục theo quyền còn hạn. |
+
+**Luồng thay thế và ngoại lệ.** Ở bước 1, khách từ chối vẫn tham quan được. Khi chậm phản hồi, thử lại cùng mã. Khi mất quyền, trang báo phạm vi có thể xử lý trên máy.
+
+**Quy tắc nghiệp vụ.** Mỗi lượt ghé gắn với phiên bản gói phòng và chỉ nhận loại sự kiện được phép.
+
+**Truy vết.** FR-16 · TC-13.
+
+<!-- publication:diagram DIA-29 -->
+
+<!-- publication:photo 05-visitor.png -->
 
 ### UC-18 · Đọc và xuất báo cáo
 
-**Actor và trigger.** Operator; mở tab báo cáo. **Điều kiện trước.** Login hợp lệ, local Admin/Visitor cùng bật. **Hậu điều kiện thành công.** Kết quả tái tính được theo oracle synthetic.
+**Mục đích.** Cho quản trị viên xem và xuất số liệu theo bộ lọc và quyền truy cập.
 
-1. Nhập ngày UTC bắt đầu và đến trước ngày kết thúc.
-2. Xem page và chi tiết.
-3. Chọn CSV/JSON và gửi export với CSRF.
+**Tác nhân.** Quản trị viên.
 
-**Nhánh thay thế, lỗi và ràng buộc.** 1. Ngày/limit ngoài giới hạn bị từ chối; 3. Export vượt cap yêu cầu thu hẹp cửa sổ; dữ liệu chỉ có synthetic_local.
+**Tiền điều kiện.** Đã đăng nhập; tính năng báo cáo mẫu được bật.
 
-**Truy vết.** FR-18 · TC-14. AS-IS, xem mức bằng chứng tại D08.
+**Hậu điều kiện.** Danh sách, chi tiết và tệp xuất nhất quán trong phạm vi lọc.
 
-### UC-19 · Onboard Room Package
+<!-- publication:table Thao tác và phản hồi cho UC-18 -->
 
-**Actor và trigger.** Maintainer; nhận bundle đã khóa. **Điều kiện trước.** DB disposable và quyền dữ liệu hợp lệ. **Hậu điều kiện thành công.** 150 ID được onboard với revision mục tiêu.
+| Bước | Tác nhân thực hiện | Hệ thống phản hồi |
+| --- | --- | --- |
+| 1 | Quản trị viên mở Phân tích sản phẩm và chọn khoảng ngày, phòng. | Trang trả số phiên, lượt ghé, tương tác và đánh giá trong bộ lọc. |
+| 2 | Quản trị viên chọn xem phiên. | Trang hiển thị lượt ghé và sự kiện được phép xem. |
+| 3 | Quản trị viên yêu cầu xuất CSV hoặc JSON. | Máy chủ kiểm quyền xuất, kiểm giới hạn và tạo tệp. |
 
-1. Verify descriptor, manifest, hash và registry.
-2. Apply migrations qua DB guard.
-3. Chạy onboard đúng DB và revision.
-4. Đối chiếu mapping và lưu evidence.
+**Luồng thay thế và ngoại lệ.** Ở bước 1 hoặc 3, nếu khoảng ngày sai hoặc tệp vượt giới hạn, trang yêu cầu điều chỉnh bộ lọc.
 
-**Nhánh thay thế, lỗi và ràng buộc.** 1/3. Drift bị chặn trước commit; 4. Vòng nghiệm thu phòng thật, inventory và KPI chờ khảo sát/quyền/protocol.
+**Quy tắc nghiệp vụ.** Bộ lọc ngày tính theo UTC và dữ liệu báo cáo thuộc phạm vi mô phỏng.
 
-**Truy vết.** DR-01, NFR-03, NFR-04, NFR-06 · TC-15, TC-17. Kỹ thuật một phòng, field/KPI BLOCKED.
+**Truy vết.** FR-18 · TC-14.
 
-### UC-20 · Dừng ghi hoặc xóa phiên M4
+<!-- publication:diagram DIA-27 -->
 
-**Actor và trigger.** Khách fixture; chọn dừng hoặc xóa. **Điều kiện trước.** Phiên synthetic đã có proof. **Hậu điều kiện thành công.** Dừng giữ lịch sử; xóa thu hồi quyền phục hồi.
+<!-- publication:photo 11-admin-analytics.png -->
 
-1. Chọn dừng và xếp event kết thúc.
-2. Chờ ACK terminal để xác nhận trạng thái.
-3. Khi chọn xóa, xác nhận rồi gửi DELETE.
-4. Bỏ trạng thái phiên local sau khi xóa thành công.
+### UC-13 · Bắt đầu phiên trong môi trường kiểm thử
 
-**Nhánh thay thế, lỗi và ràng buộc.** 2. Thiếu ACK giữ trạng thái đang chờ; 3. Proof sai bị từ chối. Sau xóa, thử lại proof/intent cũ không khôi phục được phiên đã xóa.
+**Mục đích.** Kiểm thử. Kiểm nghiệm việc tạo phiên mẫu có đồng thuận.
 
-**Truy vết.** FR-19 · TC-12. AS-IS, xem mức bằng chứng tại D08.
+**Tác nhân.** Khách trong bài kiểm thử.
 
-### UC-21 · Công bố quan sát synthetic
+**Tiền điều kiện.** Chức năng thử nghiệm được bật và cơ sở dữ liệu riêng sẵn sàng.
 
-**Actor và trigger.** Maintainer nhận quan sát synthetic hợp lệ cho buổi demo. **Điều kiện trước.** Đúng DB loopback, revision Catalog đã được onboard. **Hậu điều kiện thành công.** Receipt tương ứng với giao dịch đã commit và trạng thái public có thể đồng bộ sau đó.
+**Hậu điều kiện.** Mỗi lần bắt đầu hợp lệ có một phiên và một sự kiện bắt đầu.
 
-1. Kiểm chuỗi định danh subject, loại và nguồn.
-2. Gọi CLI với DB/revision được xác nhận và expected version.
-3. Đọc receipt, đối chiếu History và Viewer theo UC-05.
+<!-- publication:table Thao tác và phản hồi cho UC-13 -->
 
-**Ngoại lệ và quyền.** Mismatch, CAS hoặc lỗi ghi khiến transaction dừng hoặc rollback. Retry đúng semantics idempotency giữ kết quả tương ứng. Admin private thuộc UC-10. **Truy vết.** FR-20 · TC-05, TC-10. AS-IS, scope synthetic.
+| Bước | Tác nhân thực hiện | Hệ thống phản hồi |
+| --- | --- | --- |
+| 1 | Khách đọc nội dung đồng thuận rồi chọn bắt đầu. | Trang chuẩn bị mã cho lần bắt đầu. |
+| 2 | Khách chờ phản hồi. | Máy chủ ghi phiên một lần và cấp bằng chứng quyền truy cập. |
+| 3 | Khách tiếp tục tương tác. | Trang giữ thông tin cần thiết để có thể tải lại phiên. |
+
+**Luồng thay thế và ngoại lệ.** Ở bước 2, thử lại cùng mã trả cùng phiên. Sai nguồn hoặc chức năng bị tắt sẽ bị từ chối.
+
+**Quy tắc nghiệp vụ.** Phiên kiểm thử dùng dữ liệu mẫu và phải có đồng thuận.
+
+**Truy vết.** FR-13 · TC-12.
+
+<!-- publication:diagram DIA-24 -->
+
+### UC-14 · Khôi phục phiên sau tải lại
+
+**Mục đích.** Kiểm thử. Kiểm nghiệm việc khôi phục phiên mẫu sau tải lại.
+
+**Tác nhân.** Khách trong bài kiểm thử.
+
+**Tiền điều kiện.** Trình duyệt còn thông tin của phiên và quyền truy cập còn hạn.
+
+**Hậu điều kiện.** Khôi phục cùng phiên và giữ tương tác chưa được xác nhận.
+
+<!-- publication:table Thao tác và phản hồi cho UC-14 -->
+
+| Bước | Tác nhân thực hiện | Hệ thống phản hồi |
+| --- | --- | --- |
+| 1 | Khách tải lại trang. | Trang đọc thông tin cục bộ và các sự kiện đang chờ. |
+| 2 | Khách trở lại phần ghi phiên. | Trang hỏi máy chủ về phiên, ghép dữ liệu đã lưu với sự kiện còn chờ. |
+
+**Luồng thay thế và ngoại lệ.** Ở bước 2, mất quyền hoặc hết hạn thì ngừng nối lại và thông báo. Khi mất mạng, trang giữ phần còn chờ trong phạm vi lưu được.
+
+**Quy tắc nghiệp vụ.** Máy chủ xác định phiên và trạng thái đã ghi.
+
+**Truy vết.** FR-14 · TC-12.
+
+<!-- publication:diagram DIA-26 -->
+
+### UC-15 · Gửi lại sự kiện đang chờ
+
+**Mục đích.** Kiểm thử. Kiểm nghiệm chuyển sự kiện đang chờ khi mạng trở lại.
+
+**Tác nhân.** Khách trong bài kiểm thử.
+
+**Tiền điều kiện.** Phiên mẫu đang ghi và có sự kiện chưa gửi hoặc chưa xác nhận.
+
+**Hậu điều kiện.** Mỗi mã sự kiện hợp lệ được ghi đúng một lần.
+
+<!-- publication:table Thao tác và phản hồi cho UC-15 -->
+
+| Bước | Tác nhân thực hiện | Hệ thống phản hồi |
+| --- | --- | --- |
+| 1 | Khách tương tác khi mạng yếu hoặc mất mạng. | Trang tạo mã riêng và giữ sự kiện hợp lệ trong hàng chờ. |
+| 2 | Kết nối trở lại. | Trang gửi theo lô và chỉ loại các mã máy chủ đã xác nhận. |
+| 3 | Khách kết thúc phiên. | Trang dùng vị trí dự phòng cho sự kiện kết thúc kể cả khi có 128 tương tác chờ. |
+
+**Luồng thay thế và ngoại lệ.** Ở bước 2 hoặc 3, nếu lô lớn quá giới hạn, trang chia nhỏ; khi mất xác nhận, gửi lại cùng mã.
+
+**Quy tắc nghiệp vụ.** Mã sự kiện giữ nguyên trong mọi lần gửi lại.
+
+**Truy vết.** FR-15, DR-02 · TC-12, TC-10.
+
+<!-- publication:diagram DIA-25 -->
+
+### UC-20 · Kết thúc hoặc xóa phiên kiểm thử
+
+**Mục đích.** Kiểm thử. Kiểm nghiệm kết thúc và xóa phiên mẫu có quyền phù hợp.
+
+**Tác nhân.** Khách trong bài kiểm thử.
+
+**Tiền điều kiện.** Phiên mẫu tồn tại và yêu cầu có bằng chứng quyền hợp lệ.
+
+**Hậu điều kiện.** Kết thúc giữ lịch sử; xóa loại bỏ phiên liên quan và thu hồi quyền khôi phục.
+
+<!-- publication:table Thao tác và phản hồi cho UC-20 -->
+
+| Bước | Tác nhân thực hiện | Hệ thống phản hồi |
+| --- | --- | --- |
+| 1 | Khách chọn kết thúc. | Trang dừng ghi tương tác mới và gửi sự kiện kết thúc. |
+| 2 | Khách chọn xóa riêng khi cần. | Máy chủ xác minh quyền, xóa phiên và bản ghi phụ thuộc. |
+| 3 | Khách kiểm tra trạng thái. | Trang chỉ báo hoàn tất sau phản hồi phù hợp. |
+
+**Luồng thay thế và ngoại lệ.** Ở bước 1 hoặc 2, mất xác nhận giữ trạng thái đang chờ. Sai quyền bị từ chối. Không thể khôi phục phiên đã xóa bằng quyền cũ.
+
+**Quy tắc nghiệp vụ.** Kết thúc và xóa có tác dụng khác nhau; sự kiện kết thúc chỉ ghi một lần.
+
+**Truy vết.** FR-19 · TC-12.
+
+## Câu hỏi và phản hồi
+
+Khách có thể đặt câu hỏi hoặc gửi đánh giá cho phạm vi phù hợp. Sơ đồ điều kiện làm rõ quan hệ giữa quyền gửi, đồng thuận riêng và chức năng ghi phiên.
+
+<!-- publication:diagram DIA-38 -->
+
+### UC-17 · Gửi câu hỏi hoặc đánh giá
+
+**Mục đích.** Tiếp nhận câu hỏi hoặc đánh giá, đồng thời cho quản trị viên xử lý câu hỏi.
+
+**Tác nhân.** Khách và quản trị viên.
+
+**Tiền điều kiện.** Phòng và chức năng mẫu đang khả dụng.
+
+**Hậu điều kiện.** Máy chủ xác nhận lượt gửi sau khi lưu, quản trị viên có thể xử lý câu hỏi.
+
+<!-- publication:table Thao tác và phản hồi cho UC-17 -->
+
+| Bước | Tác nhân thực hiện | Hệ thống phản hồi |
+| --- | --- | --- |
+| 1 | Khách mở Hỏi & Phản hồi rồi chọn câu hỏi hoặc đánh giá. | Trang hiển thị biểu mẫu, đối tượng nhận và yêu cầu đồng thuận tương ứng. |
+| 2 | Khách nhập nội dung hoặc điểm rồi gửi. | Máy chủ kiểm tra điều kiện và ghi theo mã lượt gửi. |
+| 3 | Quản trị viên mở Câu hỏi & Phản hồi. | Hệ thống hiển thị lượt gửi và cho cập nhật trạng thái câu hỏi theo quyền. |
+
+**Luồng thay thế và ngoại lệ.** Ở bước 2, ghi phiên có thể tắt khi gửi. Quyền xóa hết hạn hoặc xung đột trạng thái sẽ có phản hồi riêng.
+
+**Quy tắc nghiệp vụ.** Quyền gửi, quyền xóa và đồng thuận riêng cho từng lượt; sửa trạng thái có lịch sử.
+
+**Truy vết.** FR-17 · TC-13.
+
+<!-- publication:diagram DIA-33 -->
+
+<!-- publication:photo 06-questions.png -->
+
+## Quản trị hệ thống
+
+Quản trị viên xác thực trước khi thực hiện các tác vụ cần quyền. Quyền tiếp tục có hiệu lực theo phiên và được thu hồi khi đăng xuất.
+
+<!-- publication:diagram DIA-06 -->
+
+### UC-08 · Đăng nhập và đăng xuất quản trị
+
+**Mục đích.** Cấp và thu hồi quyền truy cập khu vực quản trị.
+
+**Tác nhân.** Quản trị viên.
+
+**Tiền điều kiện.** Bản cục bộ cho phép quản trị và có tài khoản hợp lệ.
+
+**Hậu điều kiện.** Phiên được cấp khi đăng nhập và thu hồi sau đăng xuất.
+
+<!-- publication:table Thao tác và phản hồi cho UC-08 -->
+
+| Bước | Tác nhân thực hiện | Hệ thống phản hồi |
+| --- | --- | --- |
+| 1 | Quản trị viên nhập tên và mật khẩu. | Hệ thống xác minh thông tin rồi mở khu vực quản trị khi hợp lệ. |
+| 2 | Quản trị viên thực hiện thao tác ghi. | Máy chủ xác minh phiên, nguồn yêu cầu và mã chống giả mạo. |
+| 3 | Quản trị viên chọn Đăng xuất. | Máy chủ thu hồi phiên và trang trở lại màn đăng nhập. |
+
+**Luồng thay thế và ngoại lệ.** Ở bước 1, sai thông tin hoặc vượt giới hạn được báo rõ. Phiên hết hạn yêu cầu đăng nhập lại.
+
+**Quy tắc nghiệp vụ.** Chỉ phiên hợp lệ mới được đọc dữ liệu riêng hoặc thay đổi bản ghi.
+
+**Truy vết.** FR-08, NFR-02 · TC-08.
+
+[Đặc tả yêu cầu](../requirements/D02-SRS.md) · [Kiểm thử và ma trận truy vết](../testing/D08-TEST-RTM.md) · [Thiết kế giao diện](../ui-ux/D07-INTERACTION.md).
+
+<!-- publication:diagram DIA-20 -->

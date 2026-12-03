@@ -1,5 +1,7 @@
 # P507 G1/G2 — Implementation Evidence & Acceptance Status
 
+**Phạm vi lịch sử.** Các trạng thái về phê duyệt hình thức dưới đây thuộc ứng viên đã ghi trong báo cáo. Chủ dự án đã chấp nhận hình thức và bố cục mô phỏng P507 sau PR #41. Xem [baseline hiện tại](../PROJECT_STATUS.md).
+
 ## Current R4 — virtual adaptation và bố cục34ghế
 
 Xem [R4 acceptance/limits](P507-G1-G2-R4-VIRTUAL-FREEZE.md) và [WebXR asset handoff](P507-WEBXR-ASSET-HANDOFF.md). Survey baseline giữ6×8.1×3.5m; virtual6.9×9.315×3.5m do owner chốt. G1_LAYOUT_34_CHAIRS theo actualGLB/browser, historical36IDs giữ nguyên. G1_CIRCULATION PARTIAL; G2_VISUAL PENDING OWNER APPROVAL; PHOTO_MATCH PARTIAL về chi tiết/không room1:1; REAL_DEVICE_WEBXR NOT RUN. FinalHEAD/CI/artifacts theo PRhandoff. R3 bên dưới là lịch sử.

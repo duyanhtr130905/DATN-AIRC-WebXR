@@ -1,6 +1,6 @@
 # Bản đồ tài liệu DATN AIRC WebXR
 
-Đọc [trạng thái hiện hành](PROJECT_STATUS.md), [D02 SRS](requirements/D02-SRS.md) và [D09](deployment/D09-OPERATIONS.md) để nắm phạm vi, yêu cầu và cách chạy. Agent làm thay đổi hệ thống cần đọc [AGENTS](../AGENTS.md), [Roadmap 2.0](ROADMAP.md), ADR liên quan, phần thiết kế và test theo bảng bên dưới.
+Hồ sơ canonical phiên bản 1.4 áp dụng cho main sau PR #41 tại `9d11cb8`. Đọc [trạng thái hiện hành](PROJECT_STATUS.md), [D02 SRS](requirements/D02-SRS.md) và [D09](deployment/D09-OPERATIONS.md) để nắm phạm vi, yêu cầu và cách chạy. Người tiếp quản cần đọc [AGENTS](../AGENTS.md), [Roadmap 2.0](ROADMAP.md), ADR liên quan, phần thiết kế và test theo bảng bên dưới.
 
 | ID | Nguồn chính thức | Dùng khi |
 | --- | --- | --- |
@@ -29,7 +29,7 @@
 
 ## Xuất bản trên Windows
 
-Cần Node.js, npm, Java, Chrome, Python có pypdf 6.21.4 và npm ci tại apps/web theo D09. Dùng một lần các lệnh chuẩn bị công cụ project-local. PDF sử dụng Chromium print CSS, với bảng có lặp header, SVG vector, Times New Roman, TOC liên kết và bookmark. Gói local và các report ở .local, tách khỏi mã nguồn và dữ liệu runtime.
+Cần Node.js, npm, Java, Chrome, Python có pypdf 6.21.4 và npm ci tại apps/web theo D09. Dùng một lần các lệnh chuẩn bị công cụ trong repository. PDF sử dụng Chromium print CSS, với bảng có lặp header, SVG vector, Times New Roman, TOC liên kết và bookmark. Gói local và các report ở .local, tách khỏi mã nguồn và dữ liệu runtime.
 
 ```powershell
 $pubTools = '.local/publication-tools'
@@ -37,9 +37,12 @@ npm.cmd install --prefix $pubTools --no-audit --no-fund --save-exact mermaid@12.
 curl.exe -fLsS 'https://repo.maven.apache.org/maven2/net/sourceforge/plantuml/plantuml/1.2025.10/plantuml-1.2025.10.jar' -o "$pubTools/plantuml-1.2025.10.jar"
 $env:CHROME_BIN = 'C:/Program Files/Google/Chrome/Application/chrome.exe'
 # Đặt PUBLICATION_PYTHON nếu Python có pypdf nằm ở một đường dẫn khác.
-node tools/publication/build.mjs $pubTools .local/publication "$pubTools/plantuml-1.2025.10.jar"
+$env:PUBLICATION_TECHNICAL_HEAD = '9d11cb88689d843ebe1e53d7a5c4c4ad663c7576'
+$env:PUBLICATION_UI_EVIDENCE = '.local/publication-evidence/ui'
+node --test tools/publication/metadata.test.mjs
+node tools/publication/build.mjs $pubTools .local/publication-v1.5 "$pubTools/plantuml-1.2025.10.jar"
 ```
 
-Lệnh Node kiểm tra chỉ mục/truy vết, render các sơ đồ canonical, dựng năm PDF, kiểm PDF và tạo publication manifest. Bìa lấy phiên bản, ngày cập nhật và trạng thái từ heading metadata của D01–D09. Nếu cần ghi checkpoint kỹ thuật trong PDF, đặt `PUBLICATION_TECHNICAL_HEAD` bằng SHA đầy đủ đã kiểm chứng thuộc lịch sử của source HEAD.
+Lệnh Node kiểm tra chỉ mục/truy vết, render các sơ đồ canonical, dựng năm PDF, kiểm PDF và tạo publication manifest. Dòng thứ ba của D01–D09 có dạng `**Phiên bản 1.5 · 03/12/2026 · IN_REVIEW**`. Trạng thái hồ sơ dùng `IN_REVIEW` hoặc `APPROVED` và mỗi tài liệu chỉ có một dòng metadata. Thông tin nguồn và ảnh nằm trong manifest. Dấu chèn hình trong nguồn D01–D09 xác định vị trí hình, còn phần sau dấu nội bộ ở D08 giữ truy vết thực thi. Ngày ở metadata là ngày cập nhật nội dung theo giờ Việt Nam. Manifest ghi riêng thời điểm build, SHA nguồn sạch và checkpoint kỹ thuật được truyền qua `PUBLICATION_TECHNICAL_HEAD`. Ảnh giao diện dùng thư mục local qua `PUBLICATION_UI_EVIDENCE`, kèm report và SHA-256 theo từng ảnh.
 
-Dùng commit sạch để bàn giao. Để kiểm trực quan, cài Pillow và dùng Poppler `pdftoppm` theo PATH, sau đó chạy `python tools/publication/render_review.py .local/publication/publication-manifest.json`. Xem từng cụm trang và phóng to bảng/hình phức tạp. Report kỹ thuật và source commit nằm cùng PDF. Để đối chiếu schema/API mới, chạy [export](../tools/export_design_contracts.py) từ môi trường apps/api sau migration với đúng DB disposable đã xác nhận theo D09.
+Dùng commit sạch để bàn giao. Để kiểm trực quan, cài Pillow và dùng Poppler `pdftoppm` theo PATH, sau đó chạy `python tools/publication/render_review.py .local/publication-v1.5/publication-manifest.json`. Xem từng cụm trang và phóng to bảng/hình phức tạp. Báo cáo kỹ thuật và manifest phục vụ tái lập. Gói bàn giao 1.5 gồm năm PDF, manifest và bảng đối chiếu F01–F10. Dấu chèn ảnh cận cảnh giữ tọa độ cắt trên ảnh gốc đã đối chiếu SHA-256. Để đối chiếu schema/API mới, chạy [export](../tools/export_design_contracts.py) từ môi trường apps/api sau migration với đúng DB disposable đã xác nhận theo D09.

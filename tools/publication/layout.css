@@ -10,29 +10,40 @@ a { color: #194575; text-decoration: underline; text-decoration-thickness: .4pt;
 code { font: .85em Consolas, "Liberation Mono", monospace; overflow-wrap: anywhere; }
 pre { white-space: pre-wrap; padding: 7pt 10pt; background: #f2f5f8; border: .5pt solid #d6dfe8; overflow-wrap: anywhere; }
 pre code { font-size: 9.3pt; }
+pre { break-inside: avoid; }
 .cover { break-after: page; padding-top: 40mm; }
 .cover .label { text-transform: uppercase; letter-spacing: 1.25pt; font-size: 10pt; color: #314965; }
 .cover h1 { font-size: 30pt; max-width: 150mm; margin: 10mm 0 8mm; }
 .cover .project { border-top: 1.5pt solid #27476a; padding-top: 6mm; max-width: 150mm; font-size: 16pt; }
 .cover dl { display: grid; grid-template-columns: 36mm 1fr; margin: 18mm 0 0; font-size: 11pt; gap: 3mm 2mm; }
 .cover dd { margin: 0; }
+.edition { margin-top: 18mm; font-size: 11pt; }
 .control { break-after: page; }
 .contents { break-after: page; }
 .contents ol { padding: 0; list-style: none; }
 .contents li { margin: 0 0 3pt; }
-.contents a { text-decoration: none; color: #20232a; }
+.contents a { display: flex; align-items: baseline; gap: 5pt; justify-content: space-between; text-decoration: none; color: #20232a; }
+.toc-page { font-variant-numeric: tabular-nums; min-width: 3ch; text-align: right; }
 .contents .sub { padding-left: 7mm; font-size: 11pt; }
+.contents .sub-sub { padding-left: 13mm; font-size: 10.5pt; }
 .contents .list-content { column-count: 2; column-gap: 9mm; font-size: 11pt; }
-.contents .list-content li { break-inside: avoid; }
-.section + .section { break-before: page; }
-table { border-collapse: collapse; margin: 9pt 0 12pt; width: 100%; font-size: 10pt; line-height: 1.23; table-layout: auto; }
-table.dense { font-size: 9.5pt; line-height: 1.22; }
+.contents .list-content li { break-inside: avoid; margin-bottom: 2pt; }
+.section + .section > h1 { margin-top: 22pt; }
+table { border-collapse: collapse; margin: 9pt 0 12pt; width: 100%; font-size: 10.5pt; line-height: 1.23; table-layout: auto; }
+table.dense { font-size: 10pt; line-height: 1.22; }
 @page { size: A4 portrait; }
 @page wide { size: A4 landscape; }
 .wide { page: wide; }
 table.wide th, table.wide td { padding-block: 2.5pt; }
 td:first-child code { white-space: nowrap; }
-figure.wide img { max-height: 150mm; }
+.api-contract { table-layout: fixed; }
+.api-contract th:first-child { width: 35%; }
+.api-contract th:nth-child(2) { width: 32%; }
+.api-contract.api-catalog th:nth-child(2) { width: 14%; }
+.api-contract.api-catalog th:nth-child(3) { width: 25%; }
+.api-contract td { overflow-wrap: anywhere; }
+.api-contract td:first-child code { white-space: normal; }
+figure.wide img { max-height: 149mm; }
 .stable-id { white-space: nowrap; }
 caption { text-align: left; font-size: 10pt; font-weight: bold; padding-bottom: 4pt; caption-side: top; }
 thead { display: table-header-group; break-after: avoid; }
@@ -47,3 +58,16 @@ figure p { font-size: 10.5pt; text-align: left; }
 figcaption { font-weight: bold; font-size: 10.5pt; text-align: left; margin-top: 5pt; break-after: auto; }
 .refs { margin-top: 18pt; break-inside: avoid; }
 .refs li { overflow-wrap: anywhere; margin-bottom: 6pt; }
+
+.capture-crop { position: relative; overflow: hidden; width: min(100%, 145mm); margin: 0 auto; }
+.capture-crop img { position: absolute; max-width: none; max-height: none; }
+.table-label { display: none; }
+section[data-source$="D08-TEST-RTM.md"] h3 { border-top: .6pt solid #c8d1db; padding-top: 8pt; }
+body:has(section[data-source$="D03-USE-CASES.md"]) .contents,
+body:has(section[data-source$="D08-TEST-RTM.md"]) .contents,
+body:has(section[data-source$="D09-OPERATIONS.md"]) .contents { break-after: auto; }
+.contents + .section > h1 { margin-top: 22pt; }
+body:has(.contents + .section[data-source$="D01-SURVEY.md"]) .contents + .section > h1,
+body:has(.contents + .section[data-source$="D07-INTERACTION.md"]) .contents + .section > h1 { margin-top: 0; }
+p:has(> strong):has(+ pre) { break-after: avoid; }
+section[data-source$="D05-DATABASE.md"] { break-before: page; }

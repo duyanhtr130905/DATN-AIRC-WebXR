@@ -1,81 +1,94 @@
-# D04 — Software Design Description (SDD)
+# D04 — Kiến trúc và thiết kế hệ thống
 
-**Phiên bản 1.2 · 02/12/2026 · Tích hợp qua PR #39** · [Baseline hiện hành](../PROJECT_STATUS.md) · [Checkpoint hồ sơ](../evidence/RESTRUCTURE.md#checkpoint-và-nguồn-xuất-bản)
+**Phiên bản 1.5 · 03/12/2026 · IN_REVIEW**
 
-## AS-IS — Context và ranh giới
+## Bối cảnh và ranh giới hệ thống
 
-Browser React/TypeScript/Vite tải asset R5 có kiểm tra toàn vẹn, tương tác qua Three.js/React Three Fiber/XR, và dùng REST/WS qua proxy cùng origin. FastAPI là Modular Monolith. PostgreSQL là nguồn giao dịch. Blender, GLB và Room Package thuộc pipeline chuẩn bị asset. Thiết kế ưu tiên khả năng truy vết ID, cô lập dữ liệu, chạy test tái lập trên máy demo và bảo toàn transactions. ADR đã chọn stack hiện hành. [ADR-0001](../decisions/0001-technology-options.md) · [Biểu đồ kiến trúc](DIAGRAMS.md).
+Khách và quản trị viên truy cập AIRC WebXR từ trình duyệt. Trang tham quan hiển thị cảnh P507 và dữ liệu được công bố. Trang quản trị xác thực người dùng trước khi đọc hoặc ghi dữ liệu riêng. Người bảo trì chuẩn bị gói phòng, kiểm tra tính toàn vẹn và đưa phiên bản được chọn vào hoạt động. Đại diện AIRC chịu trách nhiệm xác nhận dữ liệu và quyền sử dụng ngoài hệ thống.
 
-| Boundary | Trách nhiệm và chiều phụ thuộc |
+Sơ đồ bối cảnh cho thấy bốn vai trò và luồng trao đổi với hệ thống. Sơ đồ thành phần tiếp theo chỉ ra nơi giao diện đọc dữ liệu, trình duyệt dựng cảnh, và máy chủ chịu trách nhiệm kiểm quyền. Cảnh và danh mục được tải riêng để danh sách vẫn hữu ích khi phần hiển thị 3D gặp lỗi.
+
+<!-- publication:diagram DIA-01 -->
+
+<!-- publication:diagram DIA-02 -->
+
+## Lý do chọn kiến trúc
+
+| Quyết định | Lý do và hệ quả |
 | --- | --- |
-| Bootstrap và shell | `main.tsx` nạp design tokens, mount App. App dùng router client, lazy page, ErrorBoundary, Suspense, ToastProvider. |
-| Product pages | Home/Spaces/Viewer/Admin. Viewer và Admin product mở ở loopback trong Vite dev hoặc mode p507-local. Home/Spaces dùng AppShell. Hành vi foundation live và fixture offline vẫn có đường vào riêng. |
-| Viewer và adapter | Hook Digital Twin dùng phạm vi phòng từ Room Context. Catalog metadata và mapping nghiêm ngặt của P507 nằm ở adapter riêng. Viewer tải Catalog qua REST, rồi áp state từ public WS vào Replica. Admin dùng private WS để làm mới snapshot Admin. |
-| P507 runtime | Runtime quản lý stage, tài nguyên, input, camera, chair interactions, raycast, XR, timing. Dùng package/asset primitives, ở ngoài shell và diagnostics. |
-| Diagnostics | Màn hình dev giữ các contract và fixture R5/M4 đã dùng. R4 standalone thuộc pipeline nghiên cứu dispatch-only. Các entry HTML nghiên cứu nằm ngoài input build mặc định. |
-| Backend transport | `create_app` tạo DB/Broker/Dispatcher trong lifespan, mount router theo feature gate, chuẩn hóa lỗi HTTP/validation, dừng dispatcher rồi đóng pool. |
-| Backend business/data | Catalog và State Router đọc services; manual Admin/CLI gọi logic quan sát, auth và version; realtime chạy replay/snapshot/delta qua một process. SQLAlchemy quản lý transaction, Alembic là chuỗi schema. |
-| Visitor | Fixture M4 v1 dành cho DEV và báo cáo synthetic. Visitor sản phẩm v2 tách scope, gate và cookie, giữ các session trong cùng hệ lưu trữ và ghim từng Room Visit vào revision đã xác minh. |
-| Questions và Feedback | Intent, bản ghi nội dung và cookie xóa độc lập với Visitor. Câu hỏi xử lý nội bộ qua CAS và audit. Feedback giữ questionnaire version và answer riêng cho mỗi tiêu chí. |
-| Báo cáo sản phẩm | PostgreSQL tính phiên phân biệt, lượt ghé, số lần mở thông tin và thống kê lượt gửi. Operator đọc snapshot nhất quán và xuất với quyền riêng. |
+| React, TypeScript và Vite cho ứng dụng trình duyệt | Trang thông tin, danh mục và quản trị dùng chung thiết kế. Các điều khiển 3D có vòng đời riêng. Vite hỗ trợ chế độ phát triển và tạo bản trình diễn cục bộ. |
+| Three.js, React Three Fiber và WebXR | Một mô hình có thể dùng trong Web3D và các chế độ nhập vai khi trình duyệt hỗ trợ. AR và VR vẫn phụ thuộc thiết bị, quyền và điều kiện môi trường. |
+| FastAPI theo kiến trúc nguyên khối mô-đun | Danh mục, xác thực, trạng thái và báo cáo có ranh giới trách nhiệm riêng. Các nghiệp vụ dùng chung giao dịch có thể triển khai trong một ứng dụng. Bộ phát realtime hiện phục vụ một tiến trình. |
+| PostgreSQL | Khóa và giao dịch giữ nhất quán định danh, quan sát, lịch sử và các thông báo đang chờ phát. Khi mất kết nối, trạng thái có thể đọc lại từ dữ liệu bền vững. |
+| Blender và GLB chuẩn bị trước | Nhóm dựng cảnh có thể làm việc độc lập. Máy chạy sản phẩm chỉ cần tệp đã kiểm tra. Phiên bản mô hình và danh mục gắn với nhau bằng gói phòng. |
 
-[Frontend product](../../apps/web/src/app/App.tsx) · [Runtime](../../apps/web/src/runtime/p507) · [Backend factory](../../apps/api/app/main.py) · [Cấu hình chạy](../deployment/D09-OPERATIONS.md).
+### Các phương án đã được xem xét
 
-## Góc nhìn thiết kế và quyết định
+Thử nghiệm trình dựng đặt cùng một nhu cầu hiển thị cảnh và dữ liệu lên hai hướng đã triển khai thử, React Three Fiber với WebXR và Meta IWSDK. Báo cáo chọn hướng thứ nhất cho giao diện có phần thông tin chạy cùng DOM, khả năng kết hợp với các trang React và cách gắn metadata với phần tử quản lý. IWSDK được giữ làm phương án đối chứng về ECS và điều khiển nhập vai. Kết quả thử nguyên mẫu không dùng để kết luận ưu thế hiệu năng trên thiết bị thật. [Nghiên cứu công nghệ](../07-technology-research.md) · [So sánh PoC trình dựng](../11-renderer-poc-comparison.md).
 
-| Stakeholder | Mối quan tâm | Góc nhìn và bằng chứng thiết kế |
-| --- | --- | --- |
-| Khách tham quan | Tìm phòng, thao tác trong cảnh, biết khi dữ liệu stale | DIA-01/09 và D07. Ràng buộc tách cảnh local và kết nối Catalog giữ con đường dùng list khi WebGL hoặc backend lỗi. |
-| Operator | Kiểm quyền, CAS và giải thích lịch sử | DIA-10/20/21, D05/D06. State, history và audit ghi chung giao dịch theo scope private; stream theo cursor xác thực. |
-| Bảo trì | Package R5 bất biến, release local, phục hồi | DIA-02/13/16/17 và D09. Package identity, hash, transaction và interface có thể kiểm độc lập. |
-| Đầu mối AIRC và chủ đồ án | Nguồn, quyền, giá trị kiểm chứng | D01 và D08. Dữ liệu synthetic có nhãn, Digital Twin real-data, Visitor/Feedback, thiết bị và KPI cần xác nhận riêng. |
+Giao diện dùng cảnh và bảng thông tin song song. Khách có thể đối chiếu đối tượng từ danh sách khi cảnh gặp sự cố, còn nội dung, tiêu điểm bàn phím và điều hướng của trang vẫn nằm trong trình duyệt. Hướng dẫn theo tuyến là chế độ phụ theo ADR. Bố cục này giảm phụ thuộc của thông tin vào thiết bị nhập vai.
 
-Kiến trúc Modular Monolith giữ các giao dịch giữa State, History và Outbox trong một PostgreSQL, đồng thời cho test transport và module độc lập trong cùng ứng dụng. Trade-off là broker in-process và cấu hình local chưa có cơ chế phân phối cho nhiều process. Durable cursor và snapshot đóng khoảng hở khi phát tín hiệu; không dựa WS như nguồn lưu duy nhất. Tách pipeline asset khỏi request runtime giảm phụ thuộc vào Blender khi chạy demo, đổi lại người vận hành cần bundle có provenance và hash được xác minh.
+Máy chủ giữ ranh giới mô-đun trong cùng tiến trình để các thay đổi trạng thái, lịch sử và hàng phát tin có một giao dịch chung. REST phù hợp với thao tác yêu cầu–phản hồi có quyền xác định, còn WebSocket gửi thay đổi sau khi lưu. Khi kết nối lại, dữ liệu đọc bền vững là điểm xuất phát trước khi nhận thay đổi mới. Phương án triển khai phân tán cần một quyết định riêng nếu yêu cầu vận hành đòi hỏi quy mô hoặc cô lập dịch vụ lớn hơn.
 
-### Module, luồng phụ thuộc và quản lý tài nguyên
+GLB là hiện vật giao với ứng dụng, theo phương án dựng trước bằng Blender. Kiểm tra tệp và định danh diễn ra trước điều chỉnh trực quan trong lúc chạy, nhờ đó một bản gói có thể được tái lập và đối chiếu. Bố cục mô phỏng có điều chỉnh so với kích thước khảo sát sơ bộ. [ADR lựa chọn công nghệ](../decisions/0001-technology-options.md) · [Phương án kiến trúc đã nghiên cứu](../09-architecture-options.md) · [Quyết định khóa mô hình](../decisions/P507-R5-ACTIVE-BASELINE.md).
 
-| Thành phần sở hữu | Module và hành vi |
+## Thành phần và trách nhiệm
+
+- **Giao diện trình duyệt.** Trang chủ và Không gian giúp khách chọn phòng. Trang tham quan quản lý góc nhìn, thao tác, dữ liệu công khai và chuyển chế độ XR. Trang quản trị nhận tín hiệu thay đổi theo phiên đã xác thực và đọc lại dữ liệu riêng.
+- **Máy chủ ứng dụng.** FastAPI kiểm quyền và điều phối nghiệp vụ qua các mô-đun danh mục, trạng thái, xác thực, phiên khách, phản hồi và báo cáo. API trả thông tin lỗi theo từng trường hợp. Các API chỉ xuất hiện trong cấu hình được phép.
+- **Dữ liệu bền vững.** PostgreSQL giữ liên kết phòng, đối tượng, phiên bản, lịch sử và dữ liệu báo cáo. SQLAlchemy quản lý giao dịch. Alembic quản lý thay đổi cấu trúc theo thứ tự.
+- **Tài nguyên mô hình.** Gói phòng mô tả tệp, phiên bản, định danh và các ràng buộc để mô hình được liên kết đúng với danh mục. Trình duyệt kiểm tra tính toàn vẹn trước khi hiển thị.
+
+<!-- publication:diagram DIA-09 -->
+
+<!-- publication:diagram DIA-10 -->
+
+## Trao đổi dữ liệu trong lúc tham quan
+
+Khi khách mở P507, giao diện đọc danh mục của phòng và tải từng trang đối tượng. Giao diện kiểm tra tập mã, nguồn, loại và phiên bản để bảo đảm mỗi đối tượng trong cảnh được ghép với hồ sơ đúng. Chỉ sau khi đối chiếu thành công, giao diện đăng ký luồng thông tin công khai theo UUID của phòng.
+
+Máy chủ gửi một bản trạng thái đầy đủ, sau đó gửi từng thay đổi theo thứ tự. Giao diện phát hiện bản tin thiếu hoặc sai thứ tự, đánh dấu trạng thái đã cũ và kết nối lại để đồng bộ. Bộ đệm phía trình duyệt giữ dữ liệu gần nhất trong lúc chờ. Với trang quản trị, kênh riêng gửi tín hiệu thay đổi. Chi tiết được đọc lại qua API có xác thực.
+
+Khi người bảo trì công bố quan sát mẫu, máy chủ lưu trạng thái hiện hành, lịch sử, vị trí đồng bộ và bản ghi chờ phát trong cùng giao dịch. Bộ phát chỉ xử lý thông báo đã được ghi. Các sơ đồ ánh xạ và đồng bộ dưới đây giải thích vì sao cảnh 3D có thể dùng được trong khi tình trạng đối tượng chưa được xác minh. [Thiết kế giao diện lập trình](D06-INTERFACES.md).
+
+<!-- publication:diagram DIA-18 -->
+
+<!-- publication:diagram DIA-30 -->
+
+## Mô hình, định danh và trải nghiệm WebXR
+
+P507 R5 Compact có 150 đối tượng đã bố trí và hai mã được giữ cho đối tượng chưa bố trí. Mỗi đối tượng có một mã mô hình. Khi đối chiếu với danh mục, UUID cho biết bản ghi tương ứng trong cơ sở dữ liệu. Các vật trang trí không có định danh riêng để mở thông tin hoặc cập nhật trạng thái.
+
+Trình tải `load.ts` kiểm phiên bản gói, số byte, mã băm, định danh và giới hạn hình học của tệp nguồn. Sau đó `visualAlignment.ts` điều chỉnh một số cụm nội thất và vùng va chạm dùng lúc hiển thị. `visualArtwork.ts` sinh chữ và minh họa mô phỏng. Khâu căn chỉnh giữ tệp nguồn để có thể phục hồi và kiểm tra lại.
+
+Bộ điều khiển Web3D quản lý chuột, bàn phím và các giới hạn di chuyển. Khi có khả năng mở AR hoặc VR, khách chủ động yêu cầu phiên. Bộ điều khiển nhập vai phụ trách vị trí đặt mô hình trong AR và thao tác bằng thiết bị điều khiển VR. Khi rời phòng, hệ thống hủy yêu cầu đang chờ, đóng kết nối và giải phóng tài nguyên. Các sơ đồ vòng đời chỉ ra điểm kiểm tra, điều kiện chuyển chế độ và đường phục hồi.
+
+<!-- publication:diagram DIA-17 -->
+
+<!-- publication:diagram DIA-28 -->
+
+## Phiên tham quan, phản hồi và báo cáo
+
+Một phiên ghi trải nghiệm gồm một hoặc nhiều lượt ghé. Mỗi lượt ghé giữ phòng và phiên bản gói đang hoạt động khi bắt đầu lượt. Mỗi sự kiện có mã riêng. Khi kết nối bị gián đoạn, giao diện giữ những sự kiện còn chờ xác nhận và dùng lại mã cũ ở lần gửi sau.
+
+Khách cấp đồng thuận riêng khi gửi câu hỏi hoặc đánh giá. Máy chủ quản lý quyền gửi và quyền xóa của từng lượt. Quản trị viên xử lý câu hỏi theo phiên bản và có nhật ký. Báo cáo dùng dữ liệu mẫu, đếm phiên phân biệt và lọc theo thời gian UTC, phòng và quyền xuất.
+
+## Bảo mật, vận hành và giới hạn
+
+Bản hiện hành phục vụ trên địa chỉ cục bộ. Giao diện, API và luồng dữ liệu cùng nguồn truy cập. Máy chủ kiểm phiên, nguồn yêu cầu và mã chống giả mạo khi thay đổi hoặc xuất dữ liệu riêng. Phạm vi công khai được lọc tại API và luồng phát tin. Dữ liệu dành cho thử nghiệm và phiên trình diễn có phạm vi riêng.
+
+Thiết kế hiện tại dành cho một môi trường trình diễn và một tiến trình phát thông báo. Cần quyết định riêng về quyền dữ liệu, nguồn trạng thái thật, thực địa, mở rộng nhiều phòng và cụm triển khai. [Chính sách dữ liệu khách](../closure/VISITOR-POLICY.md) · [Triển khai](../deployment/D09-OPERATIONS.md).
+
+<!-- publication:diagram DIA-13 -->
+
+## Tham chiếu thực thi
+
+| Thành phần | Điểm tra cứu |
 | --- | --- |
-| Routing | `App.tsx` phân product/diagnostics. Route P507 dùng adapter R5 ghim. Route synthetic khác xác minh Room Context và Room Package active rồi vào Viewer chung, với vòng đời theo slug và revision. Khi rời phòng, các effect hủy request, subscription và dispose scene theo lifecycle của adapter. |
-| Asset và render | `load.ts` và `roomAsset.ts` xác minh bundle. `stageShared.tsx` quản vòng đời và cleanup. `P507Stage.tsx` điều phối cảnh, input, context recovery và fallback. |
-| Điều hướng | `Navigation.move` nhận vị trí và delta, kiểm collider và biên. `intersectLogical` ánh xạ raycast vào logical ID. `ChairRoom.actions` kiểm thao tác theo chế độ và trạng thái, cập nhật collider cùng pose. |
-| XR runtime | `session.ts` quản mode và vòng đời. `Immersive.tsx` tiếp nhận controller, hit-test hoặc tabletop; `Desktop.tsx` giữ input Web3D. |
-| API và persistence | `main.create_app` cấu hình routers, DB, broker và dispatcher. `catalog` đọc danh mục, `state.service` ghi current/history và cursor. `realtime.router` phối snapshot/replay, `dispatcher` claim/publish sau commit. |
-| Admin và Visitor | `admin_auth` quản phiên, `admin_catalog` cô lập CRUD và mutation. `visitor` và `product_visitor` giữ intent/proof, transaction và idempotency theo scope tương ứng. Frontend giữ pending IDs tới ACK. `visitor_reports` chỉ đọc scope M4 v1. |
+| Điều hướng ứng dụng | [App](../../apps/web/src/app/App.tsx) và [điều phối cảnh P507](../../apps/web/src/runtime/p507/P507Stage.tsx) |
+| Đối chiếu danh mục | [Bộ điều phối dữ liệu trang tham quan](../../apps/web/src/features/p507/useP507DigitalTwin.ts) và [bộ nhận thay đổi](../../apps/web/src/features/realtime/reducer.ts) |
+| Quản trị | [Trang quản trị](../../apps/web/src/pages/AdminPage.tsx) và [giao diện ghi trạng thái](../../apps/web/src/pages/admin/AdminStatesTab.tsx) |
+| Máy chủ và phát tin | [Khởi tạo API](../../apps/api/app/main.py), [giao dịch quan sát](../../apps/api/app/modules/state/service.py) và [bộ phát tin](../../apps/api/app/modules/realtime/dispatcher.py) |
+| Dữ liệu | [Thiết kế cơ sở dữ liệu](D05-DATABASE.md) và [giao diện tích hợp](D06-INTERFACES.md) |
 
-Căn cứ thiết kế được bảo toàn từ [kiến trúc lịch sử M0–M1-C](https://github.com/duyanhtr130905/DATN-AIRC-WebXR/blob/11d83a71fa2fca5e1bbd2ca252fb0d45bec879ec/docs/12-official-system-architecture.md), [mô hình dữ liệu trước hợp nhất](https://github.com/duyanhtr130905/DATN-AIRC-WebXR/blob/11d83a71fa2fca5e1bbd2ca252fb0d45bec879ec/docs/13-data-model.md) và [contracts M1–M4](https://github.com/duyanhtr130905/DATN-AIRC-WebXR/blob/11d83a71fa2fca5e1bbd2ca252fb0d45bec879ec/docs/14-api-contracts.md). SDD hiện hành dùng source và D05/D06 để xác định contract sau hợp nhất.
-
-## Digital Twin và giao dịch
-
-Room Package khóa identity, revision, asset và Catalog mapping. P507 đối chiếu 150 logical ID/UUID và hai UNPLACED. Viewer chung lấy mapping, spawn và collider từ package. TESTROOM là fixture để kiểm vòng đời và Room Visit. API phân trang bằng cursor, duy trì public và private riêng. Giá trị lịch phòng, thiết bị và trưng bày được validate theo loại. Giá trị đã công bố có nguồn/thời điểm, version và freshness. Người vận hành nhập manual private, với expected version để tránh ghi đè. Quan sát synthetic đủ điều kiện đi qua CLI. Public mutation áp dụng current, history, cursor và outbox trong cùng transaction, dispatcher claim/retry và broker phát trên một process. Cursor thiếu/gap dẫn tới replay hoặc resync. Private Admin dùng cursor riêng. [State service](../../apps/api/app/modules/state/service.py) · [Dispatcher](../../apps/api/app/modules/realtime/dispatcher.py) · [D05](D05-DATABASE.md) · [D06](D06-INTERFACES.md).
-
-Registry xác minh descriptor và bundle. Onboarding lưu projection của revision và logical ID → Catalog UUID trong PostgreSQL. Đăng ký cùng revision và nội dung trả projection hiện có. Activate bỏ trạng thái active ở revision cũ và bật revision được chọn trong cùng transaction. Retire ngừng resolve revision qua Room Context và giữ mapping lịch sử. P507 dùng adapter runtime riêng. Fixture thử nghiệm dùng profile riêng và nằm ngoài build sản phẩm. [D05](D05-DATABASE.md) · [D06](D06-INTERFACES.md).
-
-### Luồng Viewer và Admin
-
-1. `useP507DigitalTwin()` gọi `readRooms()` rồi `readObjects()`. `reconcileP507CatalogRows()` kiểm nguồn synthetic, tập object ID, loại, room và revision. Khi mapping ready, hook gọi `subscribe()` với UUID đã xác thực.
-2. `subscribe()` mở protocol 2, chuyển frame cho reducer. Replica áp snapshot sau frame end hợp lệ và áp delta theo sequence/version. Khi stale hoặc lệch chuỗi, kết nối lại để nhận snapshot mới. Nút reload chạy lại Catalog. Spaces đọc lịch phòng qua REST riêng.
-3. `AdminPage` dùng invalidation trên private WS, rồi đọc snapshot Admin bằng REST. `AdminStatesTab` quan sát sequence public để tải lại dữ liệu cho tab.
-
-[Viewer hook](../../apps/web/src/features/p507/useP507DigitalTwin.ts) · [Replica](../../apps/web/src/features/realtime/reducer.ts) · [Admin](../../apps/web/src/pages/AdminPage.tsx) · [Tab trạng thái](../../apps/web/src/pages/admin/AdminStatesTab.tsx).
-
-## WebXR và vòng đời asset
-
-Runtime xác minh metadata bundle và SHA-256/byte size trước khi dùng GLB. Loader ràng buộc scene theo asset contract và ánh xạ mesh/part với logical ID. Hook chia sẻ giữ thời hạn tải, abort, dispose tài nguyên và phục hồi khi có context. Stage áp dụng spawn/camera desktop-XR, collider, raycast và tương tác ghế. `Desktop` thực thi chuột/phím, `Immersive` xử lý VR controller và AR tabletop/hit-test; bộ session quản lý capability, request và thoát XR. Chế độ Web3D và danh sách bảo toàn đường sử dụng khi XR hoặc WebGL unavailable. [Asset primitives](../../apps/web/src/runtime/roomAsset.ts) · [Stage](../../apps/web/src/runtime/p507/P507Stage.tsx) · [XR lifecycle](../../apps/web/src/runtime/p507/session.ts).
-
-## Trust boundaries và vận hành
-
-| Rủi ro | Kiểm soát hiện có | Phép xác minh |
-| --- | --- | --- |
-| Nguồn hoặc host ngoài phạm vi | Preview bind 127.0.0.1, kiểm host và peer, allowlist Proxy target loopback. Admin/Visitor kiểm origin/loopback riêng. | Preview E2E, API auth/guard tests. |
-| CSRF, cookie hoặc privilege mismatch | Admin session hash/proof, cookie scoped, xác định origin và CSRF với write/export; kiểm auth trên stream private. | E2E 401/403, API/PG auth suite. |
-| Leak private | Public filters ở Catalog/State, cursor riêng, revalidate snapshot theo visibility. | Archive isolation, WS visibility và three-state E2E. |
-| Asset sai hoặc metadata giả | Registry và client hash/size/room/revision, render/list fallback với unavailable. | Layout/registry/browser negative paths. |
-| Mất hoặc lặp dữ liệu session | Gate synthetic, intent/proof, ACK theo ID, retry/reconcile, terminal capacity. | Oracle, PG và browser offline. |
-| Data thật và thiết bị | Owner/AIRC chốt quyền rồi xác nhận protocol và công bố riêng khi được duyệt. | M6 field và hardware, BLOCKED. |
-
-Deployment local dùng Vite hoặc Vite preview, cùng origin /api và /ws, API/Uvicorn loopback, PostgreSQL riêng, R5 served ngoài bundle. [D09](../deployment/D09-OPERATIONS.md).
-
-## TO-BE
-
-Mở rộng room thật, thu thập từ người dùng thật và công bố cần survey, quyền và policy được phê duyệt. Release public và multi-instance realtime cần quyết định độc lập. [Visitor policy](../closure/VISITOR-POLICY.md) · [Field/KPI](../closure/FIELD-AND-KPI-PROTOCOL.md).
+<!-- publication:diagram DIA-12 -->

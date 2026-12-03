@@ -5,6 +5,7 @@ import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { join, relative, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { chromium } from "../../apps/web/node_modules/playwright/index.mjs";
+import { publicationMetadata } from "./metadata.mjs";
 
 const root = fileURLToPath(new URL("../../", import.meta.url));
 const [toolsArg, outputArg, plantumlArg] = process.argv.slice(2);
@@ -18,6 +19,8 @@ const git = (...args) => execFileSync("git", args, { cwd: root, encoding: "utf8"
 const commit = git("rev-parse", "HEAD");
 const dirty = Boolean(git("status", "--porcelain", "--untracked-files=no"));
 const technicalCheckpoint = process.env.PUBLICATION_TECHNICAL_HEAD ?? null;
+assert.ok(!dirty, "Publication requires a clean tracked source commit");
+assert.ok(technicalCheckpoint, "Set PUBLICATION_TECHNICAL_HEAD to the verified product SHA");
 if (technicalCheckpoint) {
   assert.match(technicalCheckpoint, /^[0-9a-f]{40}$/, "Use a full verified technical SHA");
   git("merge-base", "--is-ancestor", technicalCheckpoint, commit);
@@ -33,20 +36,31 @@ assert.equal(await toolPackage("marked"), "15.0.12");
 assert.equal(await toolPackage("mermaid"), "12.4.0");
 const javaInfo = execFileSync("java", ["-jar", plantuml, "-version"], { encoding: "utf8" });
 assert.match(javaInfo, /PlantUML version 1\.2025\.10\b/);
-execFileSync(python, ["tools/verify_repository.py", "--test-system-docs"], { cwd: root, stdio: "inherit" });
-await mkdir(output, { recursive: true });
-execFileSync(process.execPath, ["tools/render_system_diagrams.mjs", join(tools, "node_modules/mermaid/dist/mermaid.min.js"), diagrams, plantuml], {
-  cwd: root, stdio: "inherit",
-});
 
 const volumes = [
   ["01", "Báo cáo khảo sát và đặc tả yêu cầu phần mềm", "01-khao-sat-va-dac-ta-yeu-cau", ["D01", "D02"], ["SWEBOK", "SRS"]],
-  ["02", "Tài liệu phân tích và thiết kế hệ thống", "02-phan-tich-va-thiet-ke-he-thong", ["D03", "D04", "D05", "D06"], ["SWEBOK", "UML", "C4", "ARCH", "SDD", "POSTGRES", "OAS"]],
+  ["02", "Tài liệu phân tích và thiết kế hệ thống", "02-phan-tich-va-thiet-ke-he-thong", ["D03", "D04", "D05", "D06"], ["ARC42", "ARC42_RUNTIME", "ARC42_EXAMPLES", "NASA_DESIGN", "UML", "C4", "ARCH", "POSTGRES", "OAS"]],
   ["03", "Tài liệu thiết kế giao diện và tương tác", "03-thiet-ke-giao-dien-va-tuong-tac", ["D07"], ["UML", "WCAG"]],
-  ["04", "Kế hoạch kiểm thử và ma trận truy vết yêu cầu", "04-ke-hoach-kiem-thu-va-rtm", ["D08"], ["SWEBOK", "TEST", "WCAG"]],
-  ["05", "Tài liệu triển khai và hướng dẫn sử dụng", "05-trien-khai-va-huong-dan-su-dung", ["D09"], ["POSTGRES", "WCAG"]],
+  ["04", "Kế hoạch kiểm thử và ma trận truy vết yêu cầu", "04-ke-hoach-kiem-thu-va-rtm", ["D08"], ["SWEBOK", "NASA_TEST", "TEST", "WCAG"]],
+  ["05", "Tài liệu triển khai và hướng dẫn sử dụng", "05-trien-khai-va-huong-dan-su-dung", ["D09"], ["DIATAXIS", "MS_STYLE", "GOOGLE_STYLE", "GOOGLE_EDIT", "POSTGRES"]],
 ];
+const volumeGuides = {
+  "01": { scope: "D01–D02. Dành cho người cần hiểu hiện trạng P507, nhu cầu sử dụng, phạm vi đã duyệt và cách đánh giá.", terms: ["SRS", "RTM", "WebXR"] },
+  "02": { scope: "D03, D04, D05 và D06. Dành cho người phân tích, thiết kế hoặc tiếp quản. Bắt đầu ở nghiệp vụ, rồi tra kiến trúc, quan hệ dữ liệu và hợp đồng tích hợp.", terms: ["UML", "ERD", "GLB", "CAS", "ACK", "WebXR"] },
+  "03": { scope: "D07. Dành cho người thiết kế, phát triển hoặc kiểm thử giao diện. Các màn hình thuộc bản trình diễn P507 dùng dữ liệu tổng hợp.", terms: ["WebXR", "Catalog"] },
+  "04": { scope: "D08. Dành cho người chuẩn bị, thực hiện và đọc kết quả kiểm thử. Thủ tục, quan sát đã ghi nhận và điều kiện thực địa được trình bày riêng.", terms: ["RTM", "WebXR"] },
+  "05": { scope: "D09. Dành cho người cài đặt bản trình diễn Windows, khách tham quan, quản trị viên và người bảo trì dữ liệu.", terms: ["GLB", "WebXR"] },
+};
 const refs = {
+  ARC42: ["arc42, Architecture Template Overview", "https://arc42.org/overview/"],
+  ARC42_RUNTIME: ["arc42, Runtime View", "https://docs.arc42.org/section-6/"],
+  ARC42_EXAMPLES: ["arc42, Architecture Examples", "https://examples.arc42.org/"],
+  NASA_DESIGN: ["NASA Software Engineering Handbook, Software Design Description", "https://swehb.nasa.gov/spaces/SWEHBVC/pages/50888776/5.13%2B-%2BSwDD%2B-%2BSoftware%2BDesign%2BDescription"],
+  NASA_TEST: ["NASA Software Engineering Handbook, Test Plan, Procedures, Reports", "https://swehb.nasa.gov/pages/viewpage.action?pageId=16452323"],
+  DIATAXIS: ["Daniele Procida, Diátaxis", "https://diataxis.fr/"],
+  MS_STYLE: ["Microsoft, Writing Step-by-Step Instructions", "https://learn.microsoft.com/en-us/style-guide/procedures-instructions/writing-step-by-step-instructions"],
+  GOOGLE_STYLE: ["Google, Developer Documentation Style Guide", "https://developers.google.com/style"],
+  GOOGLE_EDIT: ["Google, Technical Writing: Self-Editing", "https://developers.google.com/tech-writing/two/editing"],
   SWEBOK: ["IEEE Computer Society, SWEBOK Guide, v4.0a", "https://www.computer.org/education/bodies-of-knowledge/software-engineering/resources/"],
   SRS: ["ISO/IEC/IEEE 29148:2018, Requirements engineering", "https://www.iso.org/standard/72089.html"],
   ARCH: ["ISO/IEC/IEEE 42010:2022, Architecture description", "https://www.iso.org/standard/74393.html"],
@@ -57,14 +71,6 @@ const refs = {
   POSTGRES: ["PostgreSQL Global Development Group, PostgreSQL 18 Documentation", "https://www.postgresql.org/docs/18/"],
   OAS: ["OpenAPI Initiative, OpenAPI Specification, v3.1", "https://spec.openapis.org/oas/v3.1"],
   WCAG: ["W3C, Web Content Accessibility Guidelines, 2.2", "https://www.w3.org/TR/WCAG22/"],
-};
-const placements = {
-  D01: [["Phạm vi và tính khả thi", [31]]],
-  D03: [["Nhóm Use Case và actor", [3, 4, 5, 6]], ["UC-01 · Mở P507", [7]], ["UC-04 · Tương tác ghế", [8]], ["UC-03 · Chọn và xem vật thể", [19]], ["UC-17 · Gửi câu hỏi hoặc phản hồi", [33]], ["Mô hình nghiệp vụ", [11]]],
-  D04: [["AS-IS — Context và ranh giới", [1, 2, 9, 10, 13]], ["WebXR và vòng đời asset", [12, 17, 28]], ["Luồng Viewer và Admin", [18, 30]]],
-  D05: [["Từ khái niệm đến lược đồ logic", [14]], ["Transactions, lịch sử và phục hồi", [34, 35]]],
-  D06: [["Quyền, dữ liệu trả về và các lỗi tại runtime", [20, 21, 24, 25, 26, 27, 29]], ["Vòng đời stream và giao dịch CLI", [15, 16, 22, 23]]],
-  D07: [["AS-IS — Sitemap và layout Antigravity", [32]]],
 };
 const terms = {
   SRS: "Software Requirements Specification, đặc tả yêu cầu phần mềm",
@@ -88,13 +94,12 @@ const sources = Object.fromEntries([...index.matchAll(/^\| (D0[1-9]) \| \[[^\]]+
 const documents = Object.fromEntries(await Promise.all(
   Object.entries(sources).map(async ([id, path]) => [id, await load(path)]),
 ));
-const headers = Object.entries(documents).map(([id, text]) => {
-  const header = /^\*\*Phiên bản ([0-9.]+) · (\d{2}\/\d{2}\/\d{4}) · ([A-Z_]+)\*\*/m.exec(text);
-  assert.ok(header, `Missing version, date or status in ${id}`);
-  return header.slice(1);
+const { version, date: contentDate, status } = publicationMetadata(documents);
+execFileSync(python, ["tools/verify_repository.py", "--test-system-docs"], { cwd: root, stdio: "inherit" });
+await mkdir(output, { recursive: true });
+execFileSync(process.execPath, ["tools/render_system_diagrams.mjs", join(tools, "node_modules/mermaid/dist/mermaid.min.js"), diagrams, plantuml], {
+  cwd: root, stdio: "inherit",
 });
-const [version, contentDate, status] = headers[0];
-assert.ok(headers.every((header) => header.join() === headers[0].join()), "D01–D09 publication headers differ");
 const diagramSource = await load("docs/design/DIAGRAMS.md");
 const diagramCatalog = Object.fromEntries([...diagramSource.matchAll(/^## (DIA-\d+) · (.+?)\r?\n\s*([^\r\n]+)/gm)].map(([, id, title, explanation]) => [id, { title, explanation }]));
 const css = await readFile(new URL("./layout.css", import.meta.url), "utf8");
@@ -105,6 +110,21 @@ let captureProvenance;
 if (captureDirectory) {
   const reportBytes = await readFile(resolve(captureDirectory, "report.json"));
   const report = JSON.parse(reportBytes);
+  if (report.format === "airc-publication-ui-v1") {
+    assert.equal(report.technical_checkpoint, technicalCheckpoint);
+    assert.ok(Array.isArray(report.screenshots) && report.screenshots.length);
+    for (const entry of report.screenshots) {
+      assert.match(entry.file, /^[a-z0-9-]+\.png$/);
+      assert.match(entry.source_commit, /^[0-9a-f]{40}$/);
+      git("merge-base", "--is-ancestor", entry.source_commit, technicalCheckpoint);
+      assert.ok(entry.title && entry.profile && entry.renderer && entry.captured_at);
+      const image = await readFile(resolve(captureDirectory, entry.file));
+      assert.equal(image.subarray(0, 8).toString("hex"), "89504e470d0a1a0a", entry.file);
+      assert.equal(createHash("sha256").update(image).digest("hex"), entry.sha256, entry.file);
+      captures.push({ ...entry, image, width: image.readUInt32BE(16), height: image.readUInt32BE(20) });
+    }
+    captureProvenance = { report_sha256: createHash("sha256").update(reportBytes).digest("hex") };
+  } else {
   assert.match(report.head, /^[0-9a-f]{40}$/);
   git("merge-base", "--is-ancestor", report.head, commit);
   assert.equal(report.frontend, "vite-preview:p507-local");
@@ -137,6 +157,7 @@ if (captureDirectory) {
       width: image.readUInt32BE(16), height: image.readUInt32BE(20),
     });
   }
+  }
 }
 
 const browser = await chromium.launch({ ...(process.env.CHROME_BIN ? { executablePath: process.env.CHROME_BIN } : {}) });
@@ -145,45 +166,52 @@ const manifest = {
   tracked_changes: dirty,
   technical_checkpoint: technicalCheckpoint,
   content: { version, date: contentDate, status },
+  presentation: "product",
   build_date: buildDate,
+  publication_date: date,
   toolchain: { node: process.version, chromium: browser.version(), mermaid: "12.4.0", marked: "15.0.12", plantuml: "1.2025.10" },
   ...(captureProvenance && { ui_evidence: { ...captureProvenance, screenshots: captures.map(({ image, ...info }) => info) } }),
   documents: [],
 };
 try {
-  assert.equal(new Set(Object.values(placements).flat(3).filter(Number.isInteger)).size, Object.keys(diagramCatalog).length, "Each figure must be placed");
+  const placedDiagrams = new Set();
   for (const [id, title, stem, docs, references] of volumes) {
     const records = [];
     const usedFigures = [];
     for (const doc of docs) {
       const source = sources[doc];
-      const tokens = marked.lexer(documents[doc]);
-      const sections = new Map(placements[doc] ?? []);
+      const publicSource = documents[doc].split("<!-- publication:internal -->", 1)[0]
+        .replace(/^\*\*Phiên bản .*\*\*\r?$/m, "")
+        .replace(/^<!-- publication:table (.+?) -->\r?$/gm,
+          (_, caption) => `<div class="table-label">${esc(caption)}</div>`);
+      const tokens = marked.lexer(publicSource);
       const items = [];
-      const insertFigures = (numbers = []) => {
-        for (const number of numbers) {
-          const dia = "DIA-" + String(number).padStart(2, "0");
-          const diagram = diagramCatalog[dia];
-          assert.ok(diagram, `Missing ${dia}`);
-          usedFigures.push(dia);
-          items.push({ dia, ...diagram });
-        }
-      };
-      let previous;
       for (const token of tokens) {
-        if (token.type === "heading") {
-          insertFigures(sections.get(previous));
-          if (doc === "D07" && previous === "Ảnh chụp kiểm thử Windows") {
-            items.push(...captures.map((capture, index) => ({ capture, screenshotId: `UI-capture-${index + 1}` })));
-          }
-          sections.delete(previous);
-          previous = token.text;
+        const exhibit = /^<!-- publication:(diagram|photo|detail) ([^ ]+?)(?: (\d+) (\d+) (\d+) (\d+) (.+?))? -->$/.exec(token.raw.trim());
+        if (!exhibit) {
+          items.push(token);
+          continue;
         }
-        items.push(token);
+        const [, kind, name] = exhibit;
+        if (kind === "diagram") {
+          const diagram = diagramCatalog[name];
+          assert.ok(diagram, `Unknown diagram ${name} in ${doc}`);
+          assert.ok(!placedDiagrams.has(name), `Duplicate diagram ${name}`);
+          placedDiagrams.add(name);
+          usedFigures.push(name);
+          items.push({ dia: name, ...diagram });
+        } else {
+          const capture = captures.find(candidate => candidate.file === name);
+          assert.ok(capture, `Missing UI evidence ${name} in ${doc}`);
+          const [, , , x, y, width, height, title] = exhibit;
+          const crop = kind === "detail" ? [x, y, width, height].map(Number) : null;
+          if (crop) {
+            assert.ok(title && crop.every(Number.isInteger) && crop[2] > 0 && crop[3] > 0
+              && crop[0] + crop[2] <= capture.width && crop[1] + crop[3] <= capture.height, `Invalid crop for ${name}`);
+          }
+          items.push({ capture, crop, title, screenshotId: `${doc}-${name.replace(/\.png$/, "")}${crop ? "-" + crop.join("-") : ""}` });
+        }
       }
-      insertFigures(sections.get(previous));
-      sections.delete(previous);
-      assert.equal(sections.size, 0, JSON.stringify([...sections.keys()]));
       records.push({ source, items, links: tokens.links });
     }
 
@@ -201,8 +229,17 @@ try {
       for (const item of items) {
         if (item.capture) {
           flush();
-          const { image, title, file } = item.capture;
-          body.push(`<figure id="${item.screenshotId}"><img src="data:image/png;base64,${image.toString("base64")}" alt="${esc(title)}"><figcaption>${esc(`Hình ${++figureNo}. ${title}`)}</figcaption><p>${esc(`Chrome Windows · ${captureProvenance.renderer} · ${file} · ${captureProvenance.source_commit.slice(0, 7)}${captureProvenance.tracked_changes ? " + thay đổi kiểm thử trong working tree" : ""}`)}</p></figure>`);
+          const { image, title, profile } = item.capture;
+          const mobileNote = profile?.includes("emulation") ? "<p>Màn hình mobile trong trình duyệt giả lập.</p>" : "";
+          const imageUrl = "data:image/png;base64," + image.toString("base64");
+          const label = item.title ?? title;
+          let imageMarkup = `<img src="${imageUrl}" alt="${esc(label)}">`;
+          if (item.crop) {
+            const [x, y, w, h] = item.crop;
+            const style = `width:${item.capture.width / w * 100}%;left:${-x / w * 100}%;top:${-y / h * 100}%`;
+            imageMarkup = `<div class="capture-crop" style="aspect-ratio:${w}/${h};width:min(100%,145mm,${145 * w / h}mm)"><img src="${imageUrl}" style="${style}" alt="${esc(label)}"></div>`;
+          }
+          body.push(`<figure class="capture" id="${item.screenshotId}">${imageMarkup}<figcaption>${esc(`Hình ${++figureNo}. ${label}`)}</figcaption>${mobileNote}</figure>`);
           continue;
         }
         if (!item.dia) {
@@ -221,18 +258,18 @@ try {
       const [name, url] = refs[ref];
       return `<li><a href="${esc(url)}">${esc(name)}</a>.</li>`;
     }).join("");
-    const glossary = Object.entries(terms).filter(([key]) => body.join("").includes(key)).map(([key, value]) => `<li><strong>${esc(key)}.</strong> ${esc(value)}.</li>`).join("");
+    const guide = volumeGuides[id];
+    const glossary = guide.terms.map((key) => `<li><strong>${esc(key)}.</strong> ${esc(terms[key])}.</li>`).join("");
     const html = `<!doctype html><html lang="vi"><head><meta charset="utf-8"><title>${title}</title><style>${css}</style></head><body>
       <section class="cover"><p class="label">Hồ sơ phân tích và thiết kế · Tập ${id} / 05</p><h1>${title}</h1><p class="project">${project}</p>
-      <dl><dt>Phiên bản</dt><dd>${version}</dd><dt>Cập nhật nội dung</dt><dd>${contentDate}</dd><dt>Ngày xuất</dt><dd>${date}</dd><dt>Trạng thái</dt><dd>${status}${dirty ? " · bản dựng kiểm tra" : ""}</dd></dl></section>
-      <section class="control"><h1>Thông tin tài liệu</h1><p><strong>Nguồn xuất bản.</strong> <code>${commit}</code></p>
-      ${technicalCheckpoint ? `<p><strong>Checkpoint kỹ thuật.</strong> <code>${technicalCheckpoint}</code></p>` : ""}
-      <p><strong>Nguồn nội dung.</strong> ${docs.join(", ")}.</p>
-      <p>Quy cách trình bày hồ sơ kỹ thuật A4 cho đề tài.</p>
+      <p class="edition">Ấn bản ${version} · ${date}</p></section>
+      <section class="control"><h1>Phạm vi tài liệu</h1>
+      <p>${esc(guide.scope)}</p>
+      <p>Ấn bản ${version} · Cập nhật ${contentDate} · ${status === "APPROVED" ? "Đã phê duyệt" : "Đang thẩm định"}</p>
       ${glossary ? `<h2>Thuật ngữ và viết tắt</h2><ul>${glossary}</ul>` : ""}</section>
       <nav class="contents" aria-label="Mục lục"><h1>Mục lục</h1><ol id="toc"></ol><div id="lists"></div></nav>
       ${body.join("\n")}
-      <section class="refs" id="references"><h1>Tài liệu tham khảo</h1><ol>${refItems}<li><a href="${branchUrl}docs/research/sources.md">Sổ nguồn và phương pháp dự án</a>.</li><li><a href="${branchUrl}docs/evidence/RESTRUCTURE.md">Baseline và chỉ mục bằng chứng</a>.</li></ol></section>
+      <section class="refs" id="references"><h1>Tài liệu tham khảo</h1><ol>${refItems}<li><a href="${branchUrl}docs/research/sources.md">Sổ nguồn và phương pháp dự án</a>.</li></ol></section>
       </body></html>`;
     const page = await browser.newPage();
     try {
@@ -242,13 +279,16 @@ try {
         const slug = (s) => s.toLowerCase().replace(/[^\p{L}\p{N}\s-]/gu, "").trim().replace(/\s+/g, "-");
         const toc = document.querySelector("#toc");
         const links = new Map();
+        let chapter = 0, section = 0, subsection = 0;
         const headings = document.querySelectorAll(".section h1, .section h2, .section h3, .refs h1");
         function append(list, href, label, className = "") {
           const item = document.createElement("li");
           item.className = className;
           const link = document.createElement("a");
           link.href = "#" + href;
-          link.textContent = label;
+          const text = document.createElement("span");
+          text.textContent = label;
+          link.append(text);
           item.append(link);
           list.append(item);
         }
@@ -257,7 +297,24 @@ try {
           const key = source ? source + "#" + slug(heading.textContent) : "#references";
           heading.id = source ? "sec-" + links.size : "references-heading";
           links.set(key, heading.id);
-          if (heading.tagName !== "H3") append(toc, heading.id, heading.textContent, heading.tagName === "H1" ? "" : "sub");
+          if (source && heading.tagName === "H1") {
+            links.set(source + "#", heading.id);
+            chapter++;
+            section = 0;
+          } else if (source && heading.tagName === "H2") {
+            section++;
+            subsection = 0;
+          } else if (source) {
+            subsection++;
+          }
+          const label = heading.tagName === "H1" ? String(chapter)
+            : heading.tagName === "H2" ? `${chapter}.${section}` : `${chapter}.${section}.${subsection}`;
+          if (source && heading.tagName === "H1") heading.textContent = heading.textContent.replace(/^D0[1-9] — /, "");
+          if (source) heading.prepend(label + "  ");
+          const dictionary = source?.endsWith("D05-DATABASE.md");
+          if (heading.tagName !== "H3" || !dictionary) {
+            append(toc, heading.id, heading.textContent, heading.tagName === "H1" ? "" : heading.tagName === "H2" ? "sub" : "sub-sub");
+          }
         }
         const sectionFor = (node) => node.closest("section[data-source]");
         for (const link of document.querySelectorAll(".section a")) {
@@ -291,17 +348,38 @@ try {
           node.replaceWith(parts);
         }
         const figures = [...document.querySelectorAll("figure")];
-        document.querySelector("#DIA-14")?.classList.add("wide");
+        for (const id of ["DIA-02", "DIA-03", "DIA-14", "DIA-34", "DIA-35", "DIA-40", "DIA-42"]) {
+          document.getElementById(id)?.classList.add("wide");
+        }
         const tables = [...document.querySelectorAll(".section table")];
         for (const [index, table] of tables.entries()) {
-          table.classList.toggle("dense", table.rows[0].cells.length >= 6);
           const columnNames = [...table.rows[0].cells].map((cell) => cell.textContent);
-          table.classList.toggle("wide", columnNames.includes("Approval") || columnNames[0] === "Requirement");
+          if (columnNames[0] === "Yêu cầu" && columnNames.includes("Bằng chứng và giới hạn")) {
+            const coverage = new Map([...document.querySelectorAll("tr")].filter(row => row.cells.length === 4 &&
+              /^TC-\d{2}$/.test(row.cells[0].textContent)).map(row => [row.cells[0].textContent, row.cells[1].textContent]));
+            for (const [rowIndex, row] of [...table.rows].entries()) {
+              const key = row.cells[0].textContent;
+              const testIds = row.cells[4].textContent.match(/TC-\d{2}/g) ?? [];
+              const states = [...new Set(testIds.map(test => coverage.get(test)))];
+              row.cells[5].textContent = rowIndex === 0 ? "Tình trạng"
+                : key.startsWith("MT") || testIds.includes("TC-17") ? "Chờ điều kiện thực địa" : states.join(" / ");
+              row.deleteCell(3);
+              row.deleteCell(2);
+            }
+          }
+          table.classList.toggle("dense", table.rows[0].cells.length >= 6);
+          table.classList.toggle("wide", columnNames.includes("Approval"));
+          table.classList.toggle("api-contract", ["Method / path", "Operation"].includes(columnNames[0]) &&
+            ["Profile", "Đầu vào và điều kiện"].includes(columnNames[1]));
+          table.classList.toggle("api-catalog", columnNames[0] === "Method / path");
           table.id = "table-" + (index + 1);
           let previous = table.previousElementSibling;
           while (previous && !/^H[1-4]$/.test(previous.tagName)) previous = previous.previousElementSibling;
           const preceding = previous ?? sectionFor(table)?.querySelector("h1");
-          table.createCaption().textContent = "Bảng " + (index + 1) + ". " + (preceding?.textContent ?? "Danh mục");
+          const marker = table.previousElementSibling;
+          const title = marker?.classList.contains("table-label") ? marker.textContent : preceding?.textContent;
+          if (marker?.classList.contains("table-label")) marker.remove();
+          table.createCaption().textContent = "Bảng " + (index + 1) + ". " + (title ?? "Danh mục");
         }
         for (const [selector, name, values] of [["figcaption", "Danh mục hình", figures], ["caption", "Danh mục bảng", tables]]) {
           if (!values.length) continue;
@@ -312,7 +390,7 @@ try {
           for (const item of values) append(list, item.id, item.querySelector(selector).textContent);
           document.querySelector("#lists").append(title, list);
         }
-        return { figures: figures.length, tables: tables.length, typefaces: document.fonts.check('13pt "Times New Roman"') };
+        return { figures: figures.length, tables: tables.length };
       }, { branchUrl });
       await page.evaluate(async () => {
         await document.fonts.ready;
@@ -323,25 +401,57 @@ try {
         return [...document.querySelectorAll("table, pre, figure")].filter((element) => element.getBoundingClientRect().right > width + 1).map((element) => element.id || element.tagName);
       });
       assert.deepEqual(overflow, [], stem + " horizontal overflow");
-      assert.equal(check.figures, usedFigures.length + (docs.includes("D07") ? captures.length : 0));
+      const captureCount = records.flatMap(record => record.items).filter(item => item.capture).length;
+      assert.equal(check.figures, usedFigures.length + captureCount);
       const filename = stem + ".pdf";
-      const buffer = await page.pdf({
-        path: join(output, filename), format: "A4", preferCSSPageSize: true, printBackground: true, outline: true, tagged: true,
+      const pdfOptions = {
+        format: "A4", preferCSSPageSize: true, printBackground: true, outline: true, tagged: true,
         displayHeaderFooter: true,
         headerTemplate: "<div></div>",
         footerTemplate: `<div style="font:9px Arial;color:#49556a;width:100%;margin:0 19mm;display:flex;justify-content:space-between"><span>AIRC WebXR · Tập ${id}</span><span><span class="pageNumber"></span> / <span class="totalPages"></span></span></div>`,
         margin: { top: "17mm", right: "16mm", bottom: "18mm", left: "20mm" },
-      });
+      };
+      const pdfPath = join(output, filename);
+      await page.pdf({ ...pdfOptions, path: pdfPath });
+      const destinationPages = () => JSON.parse(execFileSync(python, ["tools/publication/verify_pdf.py", "--destinations", pdfPath], { cwd: root, encoding: "utf8" }));
+      let destinations = destinationPages();
+      let stable = false;
+      let buffer;
+      for (let attempt = 0; attempt < 4; attempt++) {
+        await page.evaluate((pages) => {
+          for (const link of document.querySelectorAll(".contents a")) {
+            const destination = link.getAttribute("href").slice(1);
+            if (!pages[destination]) throw new Error(`Missing PDF destination: ${destination}`);
+            let number = link.querySelector(".toc-page");
+            if (!number) {
+              number = document.createElement("span");
+              number.className = "toc-page";
+              link.append(number);
+            }
+            number.textContent = String(pages[destination]);
+          }
+        }, destinations);
+        buffer = await page.pdf({ ...pdfOptions, path: pdfPath });
+        const observed = destinationPages();
+        stable = Object.entries(destinations).every(([key, value]) => observed[key] === value);
+        if (stable) break;
+        destinations = observed;
+      }
+      assert.ok(stable, `${stem}: table of contents did not converge`);
       manifest.documents.push({
         document_id: "PDF-" + id, filename, title, sources: docs.map((doc) => sources[doc]),
-        diagrams: usedFigures, tables: check.tables, bytes: buffer.length,
+        diagrams: usedFigures, figures: check.figures, tables: check.tables, bytes: buffer.length,
         sha256: createHash("sha256").update(buffer).digest("hex"),
         expected_text: docs,
+        screenshot_crops: records.flatMap(record => record.items)
+          .filter(item => item.crop).map(item => ({ exhibit: item.screenshotId, file: item.capture.file,
+            title: item.title, crop: item.crop, original_sha256: item.capture.sha256 })),
       });
     } finally {
       await page.close();
     }
   }
+  assert.deepEqual([...placedDiagrams].sort(), Object.keys(diagramCatalog).sort(), "Every diagram must be placed once");
 } finally {
   await browser.close();
 }

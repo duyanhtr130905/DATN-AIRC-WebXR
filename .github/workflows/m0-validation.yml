@@ -3,7 +3,7 @@ name: M0 validation
 on:
   pull_request:
   push:
-    branches: [main]
+    branches: [main, docs/professional-documentation-v1.3]
 
 permissions:
   contents: read
@@ -42,7 +42,9 @@ jobs:
       - name: Browser runner discovery and cleanup tests
         run: python -m unittest discover -s tools/webxr-capability-check/tests -p test_runner.py -v
       - name: Repository, links and secret patterns
-        run: python tools/verify_repository.py
+        run: python tools/verify_repository.py --test-system-docs
+      - name: Publication metadata contract
+        run: node --test tools/publication/metadata.test.mjs
       - name: Whitespace across PR branch
         run: git diff --check "${{ github.event.pull_request.base.sha || github.event.before }}" HEAD
 

@@ -1,10 +1,24 @@
-# D06 — Thiết kế API và luồng dữ liệu
+# D06 — Giao diện tích hợp và luồng dữ liệu
 
-**Phiên bản 1.2 · 02/12/2026 · Tích hợp qua PR #39** · [Baseline hiện hành](../PROJECT_STATUS.md) · [Checkpoint hồ sơ](../evidence/RESTRUCTURE.md#checkpoint-và-nguồn-xuất-bản)
+**Phiên bản 1.5 · 03/12/2026 · IN_REVIEW**
 
-## AS-IS — REST
+## Giao tiếp theo nhóm chức năng
 
-OpenAPI được tạo từ factory với profile default, local demo M4 và local product synthetic. Các router sản phẩm có cờ độc lập, mặc định tắt. Report M4 mount khi bật cả Admin và Visitor fixture. Dấu — có thể là response rỗng hoặc OpenAPI không khai báo schema.
+Người phát triển dùng tài liệu này để xác định bộ phận nào gửi dữ liệu, quyền cần có và cách ứng dụng phản hồi khi yêu cầu không thể hoàn tất. REST dùng cho việc đọc hoặc ghi theo yêu cầu. WebSocket dùng để nhận thông báo thay đổi. Công cụ dòng lệnh dành cho người bảo trì gói phòng và công bố quan sát mẫu.
+
+| Nghiệp vụ | Giao diện sử dụng | Quyền và dữ liệu trao đổi |
+| --- | --- | --- |
+| Chọn phòng, đọc danh mục và tình trạng | REST công khai, ngữ cảnh phòng, WebSocket trạng thái | Trả định danh, danh mục và tình trạng có quyền công bố. Một phòng chưa được kích hoạt không có ngữ cảnh dùng được. |
+| Duy trì hồ sơ và ghi nhận tình trạng | REST quản trị và kênh thông báo riêng | Phiên quản trị hợp lệ. Khi ghi, máy chủ còn kiểm nguồn yêu cầu, CSRF và phiên bản tương ứng. |
+| Ghi trải nghiệm và lượt ghé | REST phiên tham quan | Đồng thuận, quyền phiên có hạn, định danh thao tác và ngữ cảnh phòng. Các lần gửi lại giữ cùng mã. |
+| Câu hỏi, đánh giá và thống kê | REST lượt gửi, xử lý câu hỏi, báo cáo | Quyền gửi và xóa gắn với từng lượt. Báo cáo và xuất dữ liệu chỉ dùng trong cấu hình và quyền cho phép. |
+| Đăng ký, kích hoạt và công bố | Công cụ dòng lệnh | Người bảo trì xác nhận đích và phiên bản, kiểm nguồn trước khi làm thay đổi dữ liệu. |
+
+Yêu cầu ứng dụng được trình bày theo phương thức, đường dẫn, đầu vào và kết quả. Các ví dụ dùng dữ liệu mẫu. Các sơ đồ trình tự đi cùng phần hợp đồng để chỉ ra bước kiểm quyền, xử lý xung đột và thời điểm xác nhận dữ liệu.
+
+## Hợp đồng REST theo cấu hình
+
+Đặc tả OpenAPI được sinh từ ứng dụng với profile default, local demo M4 và local product synthetic. Mỗi nhóm chức năng có cấu hình bật riêng và mặc định tắt. Báo cáo kiểm thử chỉ xuất hiện khi bật đồng thời quản trị và ghi phiên thử. Dấu — có thể là response rỗng hoặc OpenAPI không khai báo schema.
 
 | Method / path | Profile | Body và parameters | Responses |
 | --- | --- | --- | --- |
@@ -34,7 +48,7 @@ OpenAPI được tạo từ factory với profile default, local demo M4 và loc
 | `POST /api/v1/visitor/sessions/{session_id}/events` | local có gate | —, session_id (path, string bắt buộc) | 200 —, 422 HTTPValidationError |
 | `GET /api/v1/visitor/status` | local có gate | — | 200 — |
 
-### Payload, phân trang và kiểm quyền
+### Cấu trúc dữ liệu, phân trang và quyền truy cập
 
 - Catalog dùng UUID keyset với limit/cursor, trả `data` và `meta` chứa `schema_version: 1` và `next_cursor`. Cursor có version/scope/after, vẫn áp public allowlist. ObjectDetail trả metadata được phép.
 - State mang type, ID chủ thể, value, version, source và timestamp. History phân trang after_version. Admin ghi expected_version, observed_at và provenance. Catalog manual giữ name, kind, group, description, location, modeling, archived và revision. [Schemas Catalog](../../apps/api/app/modules/catalog/schemas.py) · [Schemas State](../../apps/api/app/modules/state/schemas.py) · [Admin Catalog](../../apps/api/app/modules/admin_catalog.py).
@@ -55,7 +69,7 @@ Ví dụ trang Catalog rỗng hợp lệ.
 
 Validator cấm trường thừa trong value và giới hạn payload chuẩn hóa 4.096 byte. Phản hồi chứa UUID trạng thái, phòng và chủ thể, version dương, nguồn synthetic, `source_observed_at` có offset hoặc null và `committed_at` có offset. History dùng `meta.next_after_version`. CAS conflict không tạo phiên bản mới.
 
-### Quyền, dữ liệu trả về và các lỗi tại runtime
+### Xác thực, lỗi và phản hồi theo nghiệp vụ
 
 Bảng operation ở trên phản ánh hai OpenAPI sinh từ factory. Các nhóm bên dưới bổ sung hợp đồng do source và test xác định. GET public không yêu cầu session, các list dùng cursor scoped. Readiness kiểm PostgreSQL và có thể trả 503; health xác nhận process. Input validation mặc định trả 422 với `error.code=VALIDATION_ERROR`, kể cả khi OpenAPI khai báo schema mặc định FastAPI. HTTP exceptions dùng `error.code` và `error.message`. Catalog có code chuyên biệt. Handler login trả `error` dạng chuỗi cho busy, throttle hoặc credentials sai.
 
@@ -72,30 +86,35 @@ Bảng operation ở trên phản ánh hai OpenAPI sinh từ factory. Các nhóm
 
 Synthetic event hợp lệ gồm `room_enter`, `object_select`, `info_open`, `info_close`, `session_end`. Server tự cấp `session_start`. Mẫu tương tác hợp lệ có `room_id: "demo-room-foundation"`, `event_type: "object_select"`, `object_id: "demo-object-cube"`, `schema_version: 1`, cùng UUID v4 mới và thời gian ISO có offset. Client giữ event khi network/ACK mất, gửi lại cùng ID. Nếu batch quá lớn, client chia nhỏ khi có thể. Xung đột giữa cùng ID và payload khác bị từ chối. Dừng gửi terminal và giữ lịch sử; xóa thu hồi proof và quyền phục hồi.
 
-### API sản phẩm local/synthetic
+### Phiên tham quan, phản hồi và báo cáo
 
 | Operation | Đầu vào và điều kiện | Kết quả |
 | --- | --- | --- |
 | `POST /api/v1/visitor/product/sessions/intent` | UUID v4 attempt, scope consent `product_tracking_v1`, slug, package revision, manifest digest và hai proof ngẫu nhiên độc lập cho ghi và xóa. | Intent tạm và cookie HttpOnly, retry cùng proof/nội dung. |
-| `POST /api/v1/visitor/product/sessions` | Cùng identity/consent/context với intent và cookie hợp lệ. | 201 session v2, Room Visit đầu, cookie ghi 8 giờ, cookie xóa ghim URL phiên và hạn 24 giờ. ACK sau commit. |
+| `POST /api/v1/visitor/product/sessions` | Cùng identity/consent/context với intent và cookie hợp lệ. | 201 session v2, Room Visit đầu, cookie ghi 8 giờ, cookie xóa ghim URL phiên và hạn 24 giờ. Máy chủ chỉ xác nhận sau khi lưu giao dịch. |
 | `GET /api/v1/visitor/product/sessions/current` | Cookie ghi còn hạn hoặc cookie intent gốc hợp lệ. | Trả phiên đã commit và khôi phục cookie của phiên đó khi mất ACK. Intent chưa tiêu thụ trả 409 với `X-AIRC-Pending-Attempt` để retry cùng ID/context. Phiên active/ended giữ revision/digest, tương tác gần nhất và hạn xóa nếu có. |
-| `POST /api/v1/visitor/product/sessions/{id}/room-visits` | Operation UUID, expected Room Visit, slug, revision và manifest digest của Viewer. | Atomically ghi room exit và enter. Retry trả lượt ghé đã commit của operation cùng trạng thái hiện hành. |
-| `POST /api/v1/visitor/product/sessions/{id}/events` | Tối đa 32 event/8 KiB, mỗi event có UUID, schema 2, type, Room Visit và ISO time. Object có Catalog UUID, XR có mode và lifecycle UUID. | ACK sau commit. 500 ordinal thường và một slot terminal. Không áp event từ lượt ghé cũ vào ngữ cảnh mới. |
-| `DELETE /api/v1/visitor/product/sessions/{id}` | Cookie xóa độc lập của phiên mới. Phiên đã tạo trước 0011 dùng quyền ghi cũ đến hạn. | Xóa session, lượt ghé và event sau commit. Phiên mới trả cùng ID và biên nhận ở các lần retry trong 24 giờ. Intent đã tiêu thụ chống replay. |
+| `POST /api/v1/visitor/product/sessions/{session_id}/room-visits` | Operation UUID, expected Room Visit, slug, revision và manifest digest của Viewer. | Ghi lượt rời và lượt vào trong cùng giao dịch. Retry trả lượt ghé đã commit của operation cùng trạng thái hiện hành. |
+| `POST /api/v1/visitor/product/sessions/{session_id}/events` | Tối đa 32 event/8 KiB, mỗi event có UUID, schema 2, type, Room Visit và ISO time. Object có Catalog UUID, XR có mode và lifecycle UUID. | Máy chủ chỉ xác nhận sau khi lưu giao dịch. 500 ordinal thường và một slot terminal. Không áp event từ lượt ghé cũ vào ngữ cảnh mới. |
+| `DELETE /api/v1/visitor/product/sessions/{session_id}` | Cookie xóa độc lập của phiên mới. Phiên đã tạo trước 0011 dùng quyền ghi cũ đến hạn. | Xóa session, lượt ghé và event sau commit. Phiên mới trả cùng ID và biên nhận ở các lần retry trong 24 giờ. Intent đã tiêu thụ chống replay. |
 | `POST /api/v1/submissions/{kind}/{id}/intent` | `kind` questions/feedback, UUID v4 và hai proof ngẫu nhiên độc lập. | Cookie gửi 15 phút và cookie xóa 24 giờ ghim đường dẫn. Quota 24 intent mới/5 phút, tối đa 60 quyền xóa còn hạn trên database. |
 | `POST /api/v1/submissions/{kind}/{id}` | Cookie gửi và consent tương ứng. Question có target AIRC/phòng/đối tượng và message 1–1.000 ký tự. Feedback có target AIRC/phòng, questionnaire `airc-experience-v1` và rating 1–5. | 201 chỉ sau commit, retry nội dung chuẩn hóa trả cùng lượt gửi. Question chấp nhận plain text. Feedback phân biệt bỏ qua và XR không áp dụng. |
 | `GET /api/v1/submissions/{kind}/{id}` | Cookie xóa đúng kind/ID và còn hạn. | Body trả ID, kind và `prepared`, `submitted` hoặc `deleted`. `X-AIRC-Submission-Send-Until` chỉ có khi trạng thái là `prepared` và cookie gửi còn hiệu lực. |
 | `DELETE /api/v1/submissions/{kind}/{id}` | Proof xóa giới hạn đúng kind/ID. | Xóa nội dung. Retry nhận biên nhận xóa trong hạn proof. |
-| `GET /api/v1/admin/submissions/questions`, `/feedback`, hoặc mỗi route kèm `/{id}` | Operator. List có limit/offset, room và cặp ngày UTC tùy chọn. Questions thêm status. | Danh sách phân trang và chi tiết. |
+| `GET /api/v1/admin/submissions/questions` | Operator. Limit/offset, room, khoảng ngày UTC tùy chọn và status. | Danh sách câu hỏi phân trang. |
+| `GET /api/v1/admin/submissions/questions/{id}` | Operator và ID câu hỏi. | Chi tiết câu hỏi hoặc 404 khi không tìm thấy. |
+| `GET /api/v1/admin/submissions/feedback` | Operator. Limit/offset, room và khoảng ngày UTC tùy chọn. | Danh sách đánh giá phân trang. |
+| `GET /api/v1/admin/submissions/feedback/{id}` | Operator và ID đánh giá. | Chi tiết đánh giá hoặc 404 khi không tìm thấy. |
 | `PATCH /api/v1/admin/submissions/questions/{id}/status` | Operator, origin/CSRF, status và expected_revision. | Đổi trạng thái và audit. 409 khi xung đột. Resolved ghi đã xử lý nội bộ. |
-| `GET /api/v1/admin/product-reports/sessions`, `/sessions/{id}`, `/analytics` | Operator, start inclusive và until exclusive UTC, tối đa 31 ngày, room UUID tùy chọn. Sessions list thêm filter status và phân trang. | Summary, chi tiết lượt ghé/event, metrics Questions/Feedback. |
+| `GET /api/v1/admin/product-reports/sessions` | Operator. Start bao gồm và until loại trừ theo UTC, tối đa 31 ngày. Room UUID, status và phân trang. | Danh sách phiên tổng hợp. |
+| `GET /api/v1/admin/product-reports/sessions/{session_id}` | Operator, ID phiên, khoảng ngày và room UUID tùy chọn. | Chi tiết lượt ghé và sự kiện trong phạm vi lọc. |
+| `GET /api/v1/admin/product-reports/analytics` | Operator, khoảng ngày UTC, room UUID và phân trang. | Chỉ số phiên, sự kiện, câu hỏi và đánh giá. |
 | `POST /api/v1/admin/product-reports/export` | Cờ xuất riêng, operator và CSRF. Query format csv/json và detail tùy chọn, giữ filter ngày/phòng. | Mặc định tổng hợp. Chi tiết tối đa 200 phiên/10.000 event, cùng audit. |
 
-Visitor product yêu cầu `X-AIRC-Visitor: 1`. Mặc định một database demo nhận tối đa 120 intent mới trong 5 phút, retry cùng ID vẫn qua kiểm proof. Quyền ghi và quyền xóa dùng cùng lượt cấp intent, không có định danh khách xuyên phiên. Questions/Feedback yêu cầu `X-AIRC-Submission: 1`. Ghi và xóa đều kiểm explicit origin/cookie scope ở backend. Room Context xác minh package active và Catalog. Viewer loại dữ liệu của subscription cũ khi đổi phòng. Khi FastAPI ngắt, Viewer báo STALE và dùng snapshot mới khi WebSocket kết nối lại. API readiness của product yêu cầu cả database và schema ở trạng thái ready. `/api/ready` trong product profile trả `schema: migration_mismatch` khi PostgreSQL kết nối được nhưng revision chưa khớp.
+Visitor product yêu cầu `X-AIRC-Visitor: 1`. Mặc định một database demo nhận tối đa 120 intent mới trong 5 phút, retry cùng ID vẫn qua kiểm proof. Quyền ghi và quyền xóa dùng cùng lượt cấp intent, không có định danh khách xuyên phiên. Questions/Feedback yêu cầu `X-AIRC-Submission: 1`. Ghi và xóa đều kiểm explicit origin/cookie scope ở backend. Ngữ cảnh phòng xác minh phiên bản gói đang hoạt động và danh mục. Viewer loại dữ liệu của subscription cũ khi đổi phòng. Khi FastAPI ngắt, Viewer báo STALE và dùng snapshot mới khi WebSocket kết nối lại. API readiness của product yêu cầu cả database và schema ở trạng thái ready. `/api/ready` trong product profile trả `schema: migration_mismatch` khi PostgreSQL kết nối được nhưng revision chưa khớp.
 
 Analytics chọn Room Visit theo thời điểm vào do server ghi trong khoảng UTC. Lọc phòng áp vào lượt ghé và các event của lượt đó. Tổng AIRC đếm distinct session. `info_open` đếm lượt và phiên riêng. Duration lấy session đã kết thúc hợp lệ. Feedback trung bình chỉ dùng rating đã chấm. Báo cáo chi tiết loại nội dung câu hỏi và credential, với CSV bảo vệ công thức ở các cột chuỗi.
 
-### Mẫu gọi và phản hồi theo operation
+### Ví dụ yêu cầu và phản hồi
 
 Các khóa dưới đây mô tả shape thành công theo DTO hoặc handler. UUID mẫu đại diện bản ghi fixture đã seed, cursor sử dụng lại giá trị từ response. Header của Admin mutation và export gồm cookie phiên, Origin và `X-Admin-CSRF` lấy lúc đăng nhập. Giá trị bí mật nằm ở client demo. Guard Visitor dùng origin/cookie proof theo operation.
 
@@ -136,11 +155,11 @@ Ví dụ observation CLI cho phòng đã onboard, khi chưa có trạng thái c�
 {"logical_id":null,"state_type":"room_schedule","expected_version":0,"observed_at":"2026-12-01T08:00:00+07:00","value":{"activity":"Demo synthetic","status":"free"}}
 ```
 
-## AS-IS — WebSocket và CLI
+## Đồng bộ trực tiếp và công cụ bảo trì
 
 | Kênh | Contract | Reconnect và kiểm quyền |
 | --- | --- | --- |
-| /ws/v1/state?room_id=UUID | Public read-only synthetic, protocol 1 mặc định. Snapshot đơn tối đa 32 states, delta/heartbeat/cursor theo phòng. | Origin allowlist, UUID không cấp quyền. Client frames dẫn tới close 1008. Gap/resync tạo snapshot mới. |
+| /ws/v1/state?room_id=UUID | Public read-only synthetic, protocol 1 mặc định. Snapshot đơn tối đa 32 states, delta/bản tin duy trì kết nối/cursor theo phòng. | Origin allowlist, UUID không cấp quyền. Client frames dẫn tới close 1008. Gap/resync tạo snapshot mới. |
 | /ws/v1/state?room_id=UUID&protocol=2 | Snapshot start/chunk/end với snapshot ID, watermark, chunk index, 512 state tối đa, 16/chunk, 32 KiB/frame, 2 MiB snapshot. | Áp snapshot khi đủ end. Kiểm lại visibility, replay tối đa 32, timeout/backpressure có cleanup/resync. Viewer áp snapshot/delta vào Replica sau khi REST Catalog xác minh mapping. |
 | /ws/v1/admin/p507 | Origin và session Admin. Cursor private phát `admin.invalidate` khi thay đổi. | Hết phiên/đứt mạng cần xác thực hoặc đọc snapshot lại. |
 
@@ -148,16 +167,347 @@ Ví dụ observation CLI cho phòng đã onboard, khi chưa có trạng thái c�
 
 Room Package Registry/assemble kiểm descriptor và asset. P507 CLI onboard-bundle yêu cầu xác nhận tên DB và revision, verify hash/manifest rồi upsert mapping. Observation nhận JSON synthetic qua guard DB/revision, validation và CAS. Admin bootstrap dùng prompt, Alembic xác nhận đúng DB. Startup FastAPI quản lý pool/dispatcher, readiness trả 503 nếu DB chưa sẵn sàng. [CLI](../../apps/api/app/modules/p507_cli.py) · [Runbook](../deployment/D09-OPERATIONS.md) · [Các sequence diagram](DIAGRAMS.md).
 
-### Vòng đời stream và giao dịch CLI
+### Vòng đời kết nối và cập nhật có điều kiện
 
-Public server gắn `schema_version`, `type`, `message_id`, room và sequence hoặc watermark theo frame. Protocol 2 nhận `snapshot.start`, `snapshot.chunk`, `snapshot.end`, rồi `state.updated` và heartbeat. Snapshot phải đủ chunk và đúng watermark trước khi thay Replica. Message trùng hoặc không nối tiếp được xử lý theo reducer; gap hoặc backpressure gửi `resync.required` rồi đóng 1013. Origin hoặc client ghi lên stream read-only bị từ chối với 1008. Lỗi đọc dữ liệu có thể phát `STATE_UNAVAILABLE` rồi đóng 1011. Khi reconnect server dựng snapshot mới và chơi lại delta sau watermark. Stream Admin gửi `{"type":"admin.invalidate","sequence":…}` theo cursor đã commit và kiểm phiên khi lặp; client tải lại snapshot qua REST.
+Public server gắn `schema_version`, `type`, `message_id`, room và sequence hoặc watermark theo frame. Protocol 2 nhận `snapshot.start`, `snapshot.chunk`, `snapshot.end`, rồi `state.updated` và bản tin duy trì kết nối. Snapshot phải đủ chunk và đúng watermark trước khi thay Replica. Message trùng hoặc không nối tiếp được xử lý theo reducer; gap hoặc backpressure gửi `resync.required` rồi đóng 1013. Origin hoặc client ghi lên stream read-only bị từ chối với 1008. Lỗi đọc dữ liệu có thể phát `STATE_UNAVAILABLE` rồi đóng 1011. Khi reconnect server dựng snapshot mới và chơi lại delta sau watermark. Stream Admin gửi `{"type":"admin.invalidate","sequence":…}` theo cursor đã commit và kiểm phiên khi lặp; client tải lại snapshot qua REST.
 
-CLI `p507_cli` nhận đúng một trong `--onboard-bundle`, `--seed-manifest`, `--observation`. Kiểm driver, host loopback, tên database xác nhận, danh tính server và `--authorize-synthetic`. Onboard kiểm descriptor, manifest, pinned lock và 150 mapping. `--package-action` chọn register (mặc định), activate hoặc retire. Receipt thêm `package_active` và `package_retired`. Observation JSON giới hạn 8.192 byte, validate source/time/target, so expected_version trong giao dịch. Trùng quan sát đúng phiên bản có thể nhận kết quả hiện hành. Conflict hoặc lỗi ghi rollback. Chỉ in receipt sau commit. Dấu `published_at` là tiến trình outbox.
+CLI `p507_cli` nhận đúng một trong `--onboard-bundle`, `--seed-manifest`, `--observation`. Kiểm driver, host loopback, tên database xác nhận, danh tính server và `--authorize-synthetic`. Onboard kiểm descriptor, manifest, pinned lock và 150 mapping. `--package-action` chọn register (mặc định), activate hoặc retire. Receipt thêm `package_active` và `package_retired`. Observation JSON giới hạn 8.192 byte, validate source/time/target, so expected_version trong giao dịch. Trùng quan sát đúng phiên bản có thể nhận kết quả hiện hành. Conflict hoặc lỗi ghi làm hủy giao dịch. Chỉ in receipt sau commit. Dấu `published_at` là tiến trình outbox.
 
-### Đối chiếu
+<!-- publication:diagram DIA-15 -->
 
-Evidence schema ghi hai OpenAPI sinh mới và response Catalog trên DB trống sau migration. Suite Windows 92/92 tại review base kiểm validation, provenance, CAS, runtime REST, WebSocket, Visitor và export theo các test liên kết ở D08. Evidence DEV và preview cổng 4173 giữ checkpoint từng lượt.
+## Đặc tả luồng API chính
 
-## TO-BE — Visitor và Feedback với dữ liệu thực địa
+Ví dụ dùng UUID, thời điểm và bản ghi tổng hợp. Các URL đọc dưới đây không có thân yêu cầu. Trường mã phiên, mã chống giả mạo, mật khẩu và bằng chứng quyền phải lấy hoặc tạo trong môi trường thử theo hợp đồng; các chuỗi minh họa đã được thay thế. Một số phản hồi được rút từng dòng trình bày nhưng giữ cấu trúc của ví dụ. [Định nghĩa DTO danh mục](../../apps/api/app/modules/catalog/schemas.py) · [Kiểu tình trạng](../../apps/api/app/modules/state/schemas.py).
+
+### Đọc phòng và đối tượng
+
+Khách đọc `GET /api/v1/rooms`, `GET /api/v1/rooms/{room_id}/objects` hoặc `GET /api/v1/objects/{object_id}`. Hai mã đường dẫn là UUID. Danh sách nhận `limit` nguyên 1–100, mặc định 25, và `cursor` chuỗi tối đa 400 ký tự. Khi `next_cursor` có giá trị, dùng nguyên chuỗi đó cho trang tiếp. Dữ liệu chỉ gồm trường được phép công bố. Trả 404 khi đối tượng/phòng không hiển thị, 422 khi đầu vào sai và 503 khi PostgreSQL không sẵn sàng.
+
+**Yêu cầu đọc trang đầu.**
+
+```http
+GET /api/v1/rooms?limit=1
+GET /api/v1/rooms/{room_id}/objects?limit=1
+```
+
+**200 khi trả một phòng.**
+
+```json
+{
+  "data": [
+    {
+      "id": "00000000-0000-4000-8000-000000000501",
+      "code": "P507",
+      "name": "Phòng mẫu P507",
+      "source_kind": "synthetic",
+      "metadata": {
+        "label": "P507",
+        "description": null
+      },
+      "created_at": "2026-12-01T08:00:00Z",
+      "updated_at": "2026-12-01T08:00:00Z"
+    }
+  ],
+  "meta": {
+    "schema_version": 1,
+    "next_cursor": null
+  }
+}
+```
+
+**200 khi trả một đối tượng trong danh sách.**
+
+```json
+{
+  "data": [
+    {
+      "id": "00000000-0000-4000-8000-000000000502",
+      "room_id": "00000000-0000-4000-8000-000000000501",
+      "name": "Bàn mẫu",
+      "type": "furniture",
+      "source_kind": "synthetic",
+      "metadata": {
+        "label": "Bàn mẫu",
+        "description": null
+      },
+      "created_at": "2026-12-01T08:00:00Z",
+      "updated_at": "2026-12-01T08:00:00Z"
+    }
+  ],
+  "meta": {
+    "schema_version": 1,
+    "next_cursor": null
+  }
+}
+```
+
+### Đăng nhập quản trị
+
+`POST /api/v1/admin/login` dùng từ bản chạy cục bộ. JSON nhận tên 1–64 và mật khẩu 1–256 ký tự. Máy chủ trả 200 với tên tài khoản, mã chống giả mạo và cookie phiên `airc_admin` có HttpOnly. Khi ghi hoặc xuất, trình duyệt gửi cookie, đúng nguồn và header `X-Admin-CSRF` theo phiên. Sai thông tin trả 401, vượt giới hạn hoặc đăng nhập đồng thời trả 429, giao thức hoặc quyền không hợp lệ bị từ chối. Các giá trị bên dưới chỉ minh họa hình dạng dữ liệu.
+
+**Thân POST.**
+
+```json
+{
+  "username": "demo_operator",
+  "password": "<nhập mật khẩu tài khoản thử>"
+}
+```
+
+**Dạng phản hồi 200.**
+
+```json
+{
+  "username": "demo_operator",
+  "csrf": "<mã do máy chủ cấp>"
+}
+```
+
+**401 khi thông tin đăng nhập sai.**
+
+```json
+{
+  "error": "INVALID_CREDENTIALS"
+}
+```
+
+### Thêm, sửa và lưu trữ đối tượng
+
+Quản trị viên gửi `POST /api/v1/admin/p507/objects` khi tạo mới và `PUT /api/v1/admin/p507/objects/{identity}` khi sửa. `identity` là UUID do máy chủ cấp. Tên dài 1–256, loại và nhóm dài 1–64, mô tả tối đa 512, vị trí tối đa 256 ký tự. `modeling` nhận `MODELED`, `NOT_MODELED` hoặc `INFO_ONLY`; máy chủ kiểm độ phù hợp với dữ liệu mô hình. `archived` là boolean. `expected_version` là số nguyên từ 0 đến 2⁵³−2; gửi 0 khi tạo và phiên bản đã đọc khi sửa. Lưu trữ qua PUT với `archived: true`. Tạo thành công trả 201, sửa trả 200. Trả 404 khi UUID hoặc phòng không phù hợp, 409 khi xung đột hoặc chạm giới hạn và 422 khi trường không hợp lệ. [DTO và xử lý danh mục](../../apps/api/app/modules/admin_catalog.py).
+
+**Thân POST tạo đối tượng.**
+
+```json
+{
+  "name": "Bàn mẫu",
+  "kind": "furniture",
+  "group_name": "P507",
+  "description": "Mục thử nghiệm",
+  "location": "Khu bàn",
+  "modeling": "INFO_ONLY",
+  "archived": false,
+  "expected_version": 0
+}
+```
+
+**201 khi tạo thành công.**
+
+```json
+{
+  "name": "Bàn mẫu",
+  "kind": "furniture",
+  "group_name": "P507",
+  "description": "Mục thử nghiệm",
+  "location": "Khu bàn",
+  "modeling": "INFO_ONLY",
+  "archived": false,
+  "id": "00000000-0000-4000-8000-000000000502",
+  "logical_id": null,
+  "version": 1,
+  "provenance": "UNKNOWN",
+  "operator": "demo_operator",
+  "source_observed_at": null,
+  "committed_at": "2026-12-01T08:00:00Z",
+  "source_note": null
+}
+```
+
+### Cập nhật tình trạng và đọc lịch sử
+
+`PUT /api/v1/admin/p507/state` cần quyền ghi. `target_id` là UUID phòng đối với `room_schedule`, hoặc UUID đối tượng với `equipment_status` và `exhibit_info`. `observed_at` phải có múi giờ. `value` theo loại và tối đa 4.096 byte sau chuẩn hóa. `source_note` tối đa 256 ký tự, `expected_version` là số nguyên 0–2⁵³−2. Khi có bản mới, nhận 409 và giữ nháp ở giao diện. Mục tiêu vắng mặt trả 404 và giá trị sai trả 422.
+
+`GET /api/v1/admin/p507/state/{identity}/history?after_version=0` dùng UUID của bản ghi trạng thái, khác mã đối tượng. `after_version` là số nguyên từ 0 đến 2⁵³−1. Trả tối đa 100 mục theo phiên bản; `next_after_version: null` báo hết trang. Bản ghi khác phạm vi quyền đọc trả 404; phiên hết hạn trả 401. Khách có thể đọc lịch sử công khai của đối tượng qua `GET /api/v1/objects/{object_id}/states/{state_type}/history` với hợp đồng `data` và `meta` của API công khai.
+
+**Thân PUT ghi lịch mẫu.**
+
+```json
+{
+  "target_id": "00000000-0000-4000-8000-000000000501",
+  "state_type": "room_schedule",
+  "value": {
+    "activity": "Buổi thử nghiệm",
+    "status": "free"
+  },
+  "observed_at": "2026-12-01T08:00:00Z",
+  "expected_version": 0
+}
+```
+
+**200 sau khi lưu.**
+
+```json
+{
+  "state": {
+    "id": "00000000-0000-4000-8000-000000000503",
+    "room_id": "00000000-0000-4000-8000-000000000501",
+    "target_kind": "room",
+    "target_id": "00000000-0000-4000-8000-000000000501",
+    "state_type": "room_schedule",
+    "value": {
+      "activity": "Buổi thử nghiệm",
+      "status": "free"
+    },
+    "version": 1,
+    "source_kind": "unknown",
+    "source_observed_at": "2026-12-01T08:00:00Z",
+    "committed_at": "2026-12-01T08:00:00Z",
+    "provenance": "UNKNOWN",
+    "operator": "demo_operator",
+    "source_note": ""
+  },
+  "message_id": "00000000-0000-4000-8000-000000000509",
+  "sequence": 1
+}
+```
+
+**200 cho trang lịch sử chưa có mục sau phiên bản đã đọc.**
+
+```json
+{
+  "data": [],
+  "next_after_version": null
+}
+```
+
+### Bắt đầu và khôi phục phiên tham quan
+
+Trong cấu hình trình diễn có bật ghi phiên, `POST /api/v1/visitor/product/sessions/intent` chuẩn bị lần bắt đầu. Thân nhận các trường của yêu cầu bắt đầu cùng `proof` và `delete_proof` khác nhau để ghi và xóa. Máy chủ trả 200, `prepared: true` cùng cookie chuẩn bị. `POST /api/v1/visitor/product/sessions` dùng cookie đó, phiên bản đồng thuận `product_tracking_v1`, UUID v4 cho lần bắt đầu, mã phòng, bản gói tối đa 96 ký tự và mã băm gồm 64 ký tự hex thường. Giá trị mã băm minh họa dưới đây phải được thay bằng mã của gói đang mở khi thử qua máy chủ.
+
+`GET /api/v1/visitor/product/sessions/current` không có thân; trình duyệt gửi cookie phiên hoặc cookie chuẩn bị còn hợp lệ để phục hồi sau khi mất xác nhận. POST trả 201; GET trả 200 với cùng cấu trúc khi phiên đã lưu. Có thể nhận 409 nếu ngữ cảnh lệch hoặc lần bắt đầu chưa hoàn tất. Khi GET trả 409 kèm `X-AIRC-Pending-Attempt`, thử lại với đúng bối cảnh và mã cũ. Quyền không hợp lệ hoặc tính năng tắt có thể trả 401/403/404; đầu vào sai trả 422, quá giới hạn trả 429. [Điều kiện và dữ liệu phiên](../../apps/api/app/modules/product_visitor.py).
+
+**Thân POST bắt đầu sau khi chuẩn bị.**
+
+```json
+{
+  "attempt_id": "00000000-0000-4000-8000-000000000504",
+  "consent": "product_tracking_v1",
+  "room_slug": "p507",
+  "package_revision": "p507-r5-synthetic-v1",
+  "manifest_digest": "0000000000000000000000000000000000000000000000000000000000000000"
+}
+```
+
+**Dạng phản hồi 201 hoặc GET 200.**
+
+```json
+{
+  "id": "00000000-0000-4000-8000-000000000505",
+  "delete_expires_at": "2026-12-02T08:00:00Z",
+  "scope": "product_synthetic",
+  "status": "active",
+  "consent_version": "product_tracking_v1",
+  "started_at": "2026-12-01T08:00:00Z",
+  "ended_at": null,
+  "expires_at": "2026-12-01T16:00:00Z",
+  "remaining_events": 498,
+  "room_visit": {
+    "id": "00000000-0000-4000-8000-000000000506",
+    "room_id": "00000000-0000-4000-8000-000000000501",
+    "package_revision": "p507-r5-synthetic-v1",
+    "manifest_digest": "0000000000000000000000000000000000000000000000000000000000000000",
+    "room_slug": "p507",
+    "entered_at": "2026-12-01T08:00:00Z"
+  },
+  "latest_interaction": null
+}
+```
+
+### Gửi câu hỏi hoặc đánh giá
+
+`POST /api/v1/submissions/{kind}/{id}/intent` chuẩn bị lượt gửi và trả trạng thái chuẩn bị, với hai bằng chứng ngẫu nhiên khác nhau cho gửi và xóa. `kind` là `questions` hoặc `feedback`; `id` là UUID v4. Sau khi đồng ý, gửi `POST /api/v1/submissions/{kind}/{id}` cùng cookie đã cấp. Câu hỏi dài 1–1.000 ký tự văn bản, có thể gắn AIRC, phòng hoặc đối tượng. Đánh giá gắn AIRC hoặc phòng; `overall_satisfaction` bắt buộc, điểm nguyên 1–5. `xr_experience` có thể là `not_applicable`. Với phòng cần mã phòng và phiên bản gói; với đối tượng còn cần UUID. 201 ghi nhận lượt mới, 404 khi chức năng hoặc đích không khả dụng, 409 khi dùng lại mã với nội dung khác, 422 khi trường sai và 429 khi vượt hạn mức. [DTO và xử lý lượt gửi](../../apps/api/app/modules/submissions.py).
+
+**POST questions với đích AIRC.**
+
+```json
+{
+  "target_type": "airc",
+  "consent": "question_synthetic_v1",
+  "message": "Phòng mẫu có thể tham quan khi nào?"
+}
+```
+
+**201 cho câu hỏi.**
+
+```json
+{
+  "id": "00000000-0000-4000-8000-000000000507",
+  "kind": "questions",
+  "submitted_at": "2026-12-01T08:00:00Z"
+}
+```
+
+**POST feedback với đích AIRC.**
+
+```json
+{
+  "target_type": "airc",
+  "consent": "feedback_synthetic_v1",
+  "questionnaire_version": "airc-experience-v1",
+  "answers": {
+    "overall_satisfaction": 4,
+    "xr_experience": "not_applicable"
+  }
+}
+```
+
+**201 cho đánh giá.**
+
+```json
+{
+  "id": "00000000-0000-4000-8000-000000000508",
+  "kind": "feedback",
+  "submitted_at": "2026-12-01T08:00:00Z"
+}
+```
+
+### Đọc và xuất báo cáo
+
+Quản trị viên đọc `GET /api/v1/admin/product-reports/analytics`; xem phiên qua `GET /api/v1/admin/product-reports/sessions` và `GET /api/v1/admin/product-reports/sessions/{session_id}`. `start` gồm ngày đầu, `until` loại ngày cuối theo UTC, khoảng 1–31 ngày; `room_id` là UUID tùy chọn. Danh sách phiên nhận `status` (`active`, `completed`, `expired`), `page` nguyên 1–1.000 và `limit` nguyên 1–50. Gọi `POST /api/v1/admin/product-reports/export` với cookie, nguồn đúng và mã chống giả mạo. Tham số truy vấn `format=json|csv` và `detail` boolean. Phản hồi 200 có dạng JSON cùng cấu trúc tổng hợp dưới đây khi `detail=false`, hoặc dạng tệp CSV. Trả 401 khi hết phiên, 403 khi thiếu quyền ghi/xuất hợp lệ, 404 khi chức năng tắt, 413 khi vượt giới hạn xuất chi tiết 200 phiên hoặc 10.000 lượt ghé/sự kiện, 422 khi bộ lọc sai và 503 nếu cơ sở dữ liệu không sẵn sàng. [Hợp đồng báo cáo](../../apps/api/app/modules/product_reports.py).
+
+**Yêu cầu tổng hợp và xuất tệp JSON.**
+
+```http
+GET /api/v1/admin/product-reports/analytics?start=2026-12-01&until=2026-12-02
+POST /api/v1/admin/product-reports/export?start=2026-12-01&until=2026-12-02&format=json&detail=false
+```
+
+**200 minh họa báo cáo rỗng với câu hỏi và đánh giá tắt.**
+
+```json
+{
+  "schema_version": 1,
+  "scope": "product_synthetic",
+  "start": "2026-12-01",
+  "until": "2026-12-02",
+  "room_id": null,
+  "visitors": {
+    "distinct_sessions": 0,
+    "room_visits": 0,
+    "completed_sessions": 0,
+    "expired_sessions": 0,
+    "completed_duration_seconds": {
+      "average": null,
+      "sample_size": 0
+    },
+    "object_info_open_events": 0,
+    "object_info_open_sessions": 0,
+    "objects": [],
+    "rooms": []
+  },
+  "questions": {
+    "enabled": false,
+    "counts": null,
+    "reopened": null,
+    "resolution_rate": null
+  },
+  "feedback": {
+    "enabled": false,
+    "submission_count": null,
+    "criteria": []
+  }
+}
+```
+
+## Điều kiện sử dụng dữ liệu thực địa
 
 Viewer dùng chung đã có Visitor v2, Questions, Feedback và Analytics trong profile local/synthetic. Với dữ liệu thực địa, chủ dự án còn phải duyệt phạm vi thu thập, consent, bằng chứng quyền xóa, văn bản tự do, thời hạn lưu giữ, quyền truy cập và xuất dữ liệu trước khi áp dụng API cho phạm vi này. [Visitor Policy](../closure/VISITOR-POLICY.md)

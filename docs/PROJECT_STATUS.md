@@ -2,20 +2,26 @@
 
 ## Baseline và các PR
 
+Ấn bản 1.4 đã được chủ dự án đọc và đánh giá tại `f53ddc4`. Ấn bản 1.5 trên [Draft PR #42](https://github.com/duyanhtr130905/DATN-AIRC-WebXR/pull/42) hoàn thiện các ca kiểm thử, đặc tả API, giao diện, hướng dẫn và phân trang sơ đồ. Baseline kỹ thuật P507 và các điều kiện dữ liệu, thiết bị, KPI tiếp tục áp dụng. [Chỉ mục hồ sơ](README.md) · [Hồ sơ nội bộ](evidence/RESTRUCTURE.md#hiệu-đính-hồ-sơ-15).
+
 | Nhóm | Trạng thái đã đối chiếu |
 | --- | --- |
-| Baseline phát triển duy nhất | `main` tích hợp P507 synthetic tại [`1f8f67d`](https://github.com/duyanhtr130905/DATN-AIRC-WebXR/commit/1f8f67d1309589cda8e0484e4b7b2cae0875645b) qua [PR #39](https://github.com/duyanhtr130905/DATN-AIRC-WebXR/pull/39), **MERGED**. Baseline asset đang dùng là [P507 R5 Compact](decisions/P507-R5-ACTIVE-BASELINE.md). R4 phục vụ tái lập và khôi phục. |
+| Checkpoint tích hợp | `main` đã tích hợp P507 synthetic tại [`1f8f67d`](https://github.com/duyanhtr130905/DATN-AIRC-WebXR/commit/1f8f67d1309589cda8e0484e4b7b2cae0875645b) qua [PR #39](https://github.com/duyanhtr130905/DATN-AIRC-WebXR/pull/39), **MERGED**. Baseline asset đang dùng là [P507 R5 Compact](decisions/P507-R5-ACTIVE-BASELINE.md). R4 phục vụ tái lập và khôi phục. |
 | Ứng viên đã duyệt | [`fcf8aaf`](https://github.com/duyanhtr130905/DATN-AIRC-WebXR/commit/fcf8aaf81d964d6bacd84a99418014f78d4e4177), được nghiệm thu source, CI và evidence ZIP trong phạm vi synthetic. Tree của merge commit trùng tree ứng viên. |
-| PR tiền nhiệm | GitHub ghi nhận [#34](https://github.com/duyanhtr130905/DATN-AIRC-WebXR/pull/34) đã merge. Sáu PR còn Draft mở được đối chiếu bên dưới. |
+| PR tiền nhiệm | GitHub ghi nhận [#34](https://github.com/duyanhtr130905/DATN-AIRC-WebXR/pull/34) đã merge. Sáu PR tiền nhiệm đã đóng và được đối chiếu bên dưới. |
 | Nhánh có commit riêng | `docs/project-roadmap-source-of-truth` giữ đề xuất cũ. Các nhánh `docs/m0-foundation`, `feat/m0-b1-renderer-poc`, `feat/m0-b2-app-foundation`, `feat/m1-a-catalog`, `feat/m1-b-state-realtime` và `feat/m1-c-digital-twin-vertical-slice` giữ commit nguồn riêng của các phần đã tích hợp trong #6–#11. Giữ refs để truy xuất lịch sử và bằng chứng. |
 
-### Checkpoint tích hợp và CI
+Baseline kỹ thuật sau PR #41 là [`9d11cb88689d843ebe1e53d7a5c4c4ad663c7576`](https://github.com/duyanhtr130905/DATN-AIRC-WebXR/commit/9d11cb88689d843ebe1e53d7a5c4c4ad663c7576). [PR #39](https://github.com/duyanhtr130905/DATN-AIRC-WebXR/pull/39) tích hợp sản phẩm P507 synthetic. [PR #40](https://github.com/duyanhtr130905/DATN-AIRC-WebXR/pull/40) đồng bộ hồ sơ và kiểm tra baseline. [PR #41](https://github.com/duyanhtr130905/DATN-AIRC-WebXR/pull/41) hoàn thiện lớp Visual Alignment. Chủ dự án đã chấp nhận hình thức và bố cục mô phỏng qua bảy cặp ảnh cùng góc nhìn. Digital Twin nâng cao và tương tác đồ vật kiểu game tạm hoãn.
+
+Ba workflow hậu merge #41 đã hoàn tất thành công trên `9d11cb8`. [M0](https://github.com/duyanhtr130905/DATN-AIRC-WebXR/actions/runs/46913531128) · [Application](https://github.com/duyanhtr130905/DATN-AIRC-WebXR/actions/runs/46913531246) · [M6](https://github.com/duyanhtr130905/DATN-AIRC-WebXR/actions/runs/46913531254).
+
+### AS-OF PR #39 · checkpoint tích hợp và CI
 
 Merge commit `1f8f67d` có hai parent là main trước tích hợp `bd2d0ba` và ứng viên `fcf8aaf`. Phạm vi từ main cũ đến ứng viên gồm 46 commit và 250 tệp. CI trước merge đạt 5/5 trên SHA ứng viên. CI hậu merge đạt 5/5 trên SHA merge. [M0](https://github.com/duyanhtr130905/DATN-AIRC-WebXR/actions/runs/46828159746) · [Application](https://github.com/duyanhtr130905/DATN-AIRC-WebXR/actions/runs/46828159754) · [M6](https://github.com/duyanhtr130905/DATN-AIRC-WebXR/actions/runs/46828159812).
 
 ### Đối chiếu PR tiền nhiệm
 
-Cả sáu PR còn Draft mở trên GitHub. Từng HEAD là tổ tiên của `1f8f67d` và có 0 commit ở phía PR trong phép so sánh `main..HEAD`. Đề xuất chủ dự án đóng từng PR sau khi liên kết mốc tích hợp và lưu thảo luận, evidence cần truy xuất.
+GitHub xác nhận cả sáu PR đã đóng. Từng HEAD là tổ tiên của `1f8f67d` tại lượt đối chiếu PR #39. Giữ các liên kết để truy xuất lịch sử, thảo luận và bằng chứng.
 
 | PR | HEAD GitHub | Nội dung đã tích hợp và mốc lưu hồ sơ |
 | --- | --- | --- |
@@ -30,7 +36,7 @@ Giữ các ref trong lượt chốt này. Chủ dự án quyết định việc 
 
 ## Sản phẩm và mức kiểm chứng
 
-- **P507 · tinh chỉnh trực quan một lượt (IN REVIEW).** Cảnh Viewer dùng R5 Compact đã kiểm checksum, sau đó áp dụng chữ AIRC, ảnh minh họa tổng hợp, thiết bị bàn làm việc, phụ kiện và tỷ lệ tủ kính/kệ giày. Hai vùng va chạm nội thất được căn theo mesh tương ứng. Bảy góc Chrome trước/sau dùng cùng camera để nghiệm thu. Độ giống tổng thể với phòng thật và hiệu năng thiết bị đại diện chờ đánh giá độc lập.
+- **P507 · đã chấp nhận hình thức mô phỏng.** Cảnh Viewer dùng R5 Compact đã kiểm checksum, sau đó áp dụng chữ AIRC, ảnh minh họa tổng hợp, thiết bị bàn làm việc, phụ kiện và tỷ lệ tủ kính/kệ giày. Hai vùng va chạm nội thất được căn theo mesh tương ứng. Bảy góc Chrome trước/sau dùng cùng camera để nghiệm thu. Độ giống tổng thể với phòng thật và hiệu năng thiết bị đại diện chờ đánh giá độc lập.
 - **Implementation.** Viewer dùng chung đọc Room Package và Room Context trong profile local synthetic. P507 R5 giữ adapter hình học, WebXR và ghế riêng. TESTROOM là fixture kỹ thuật ngoài danh sách phòng AIRC và KPI. Catalog, State, Visitor v2, Questions/Feedback và Admin dùng cùng dịch vụ. [D08](testing/D08-TEST-RTM.md) · [D09](deployment/D09-OPERATIONS.md).
 - **Kiểm chứng kỹ thuật tại `711627f`.** PR #39 ghi nhận 74 web unit, 79 API unit, 103 PostgreSQL, 9 Chrome product preview và 9 Chrome R5/IWER đạt trên Windows. Một fixture chỉ dành cho DEV được bỏ qua trong preview và đã chạy trong bộ PostgreSQL. Oracle đối chiếu 50 phiên, 100 lượt ghé, 1.000 client event ID và 200 bản ghi lifecycle. CI M0, Application và M6 thành công trên SHA này. Đây là checkpoint trước khi nghiệm thu kỹ thuật phạm vi tích hợp tại `fcf8aaf`. [Bằng chứng và ma trận PR #39](https://github.com/duyanhtr130905/DATN-AIRC-WebXR/pull/39).
 - **Launcher Windows.** Đã kiểm Home → Spaces → P507 với GLB R5 và lệnh vẽ WebGL2 trong Chrome (SwiftShader), cùng Visitor, Questions, Feedback và Admin Analytics trên PostgreSQL demo. Lệnh chạy lặp giữ nguyên tiến trình. Dừng rồi mở lại giữ câu hỏi, đánh giá và phiên synthetic. Ca thiếu PostgreSQL, thiếu bundle và xung đột cổng đều báo lỗi. Chủ dự án đã trải nghiệm P507 và đánh giá khá ổn. [Cách chạy](deployment/D09-OPERATIONS.md#khởi-chạy-windows-bằng-launcher).
@@ -41,6 +47,6 @@ Giữ các ref trong lượt chốt này. Chủ dự án quyết định việc 
 - **Baseline P507 synthetic · MERGED.** Phạm vi hiện tại gồm Launcher, Viewer, Visitor/Questions/Feedback và Admin synthetic. Tại checkpoint kiểm thử `5c7f6ff`, từng ca Chrome tổng hợp đã đạt, kể cả STALE → CONNECTED. Runner ghi log riêng của hai worker, giữ deadline 30 giây và đối chiếu 404 dự kiến trước kích hoạt. R5/IWER đầu cuối và phục hồi native cũng đã đạt. Launcher Windows đã trả HTTP 200 sau stop/start với fingerprint 12 bảng demo khớp. Chrome 390 × 844 đã kiểm Viewer, consent, Questions/Feedback và màn đăng nhập Admin. Xem kết quả kỹ thuật tại [ma trận G01–G26](testing/D08-TEST-RTM.md#ma-trận-chốt-baseline-p507-g01g26). Spaces và Admin đa phòng chờ dữ liệu phòng thật đã được cấp quyền.
 - **Smoke hậu merge tại `1f8f67d` · PASS.** Chrome Windows xác nhận Home → Spaces → P507, tải và di chuyển trong R5, mở thông tin đối tượng, bắt đầu/khôi phục cùng ID/kết thúc phiên, gửi Questions và Feedback, đăng nhập Admin và đọc Analytics. Launcher chạy trên bản trích xuất của main với ba cổng loopback riêng và PostgreSQL synthetic mới. Sau stop/start, readiness đạt và fingerprint của 12 bảng khớp. Demo đang chạy ở cổng mặc định được kiểm HTTP ở chế độ chỉ đọc.
 - **Giới hạn nghiệm thu.** G10, G11, G14, G18, G23 và G26 giữ trạng thái PARTIAL theo ma trận đã duyệt. TESTROOM là fixture kỹ thuật. Baseline tích hợp phục vụ khảo sát và chuẩn bị thực nghiệm trong phạm vi được cấp quyền.
-- **Nghiệm thu thực địa.** Còn chờ visual R5 (#20/#33), khảo sát và quyền nguồn AIRC (#1–#3), chính sách Visitor/Feedback thật, AR/HMD (#4/#5), quyền CI vault (#22) và nghiệm thu MT1–MT3. [Protocol thực địa](closure/FIELD-AND-KPI-PROTOCOL.md) · [Visitor policy](closure/VISITOR-POLICY.md) · [13 KPI gốc](02-requirements-kpi.md).
+- **Nghiệm thu thực địa.** Còn chờ khảo sát và quyền nguồn AIRC (#1–#3), chính sách Visitor/Feedback thật, AR/HMD (#4/#5), quyền CI vault (#22) và nghiệm thu MT1–MT3. [Protocol thực địa](closure/FIELD-AND-KPI-PROTOCOL.md) · [Visitor policy](closure/VISITOR-POLICY.md) · [13 KPI gốc](02-requirements-kpi.md).
 
 Các mốc và DoD nằm trong [Roadmap](ROADMAP.md). Hồ sơ [D01–D09](README.md) là nguồn chính thức. Bằng chứng #35 và hồ sơ xuất bản trước đó nằm tại [checkpoint `f5528c7`](https://github.com/duyanhtr130905/DATN-AIRC-WebXR/blob/f5528c7add67d9360a60d865486b28ddc2adc371/docs/evidence/RESTRUCTURE.md). [Snapshot trạng thái trước hội tụ R5](https://github.com/duyanhtr130905/DATN-AIRC-WebXR/blob/11d83a71fa2fca5e1bbd2ca252fb0d45bec879ec/docs/PROJECT_STATUS.md) lưu lại lịch sử trước đó. Xem [thứ tự thực hiện](ROADMAP.md#thứ-tự-thực-hiện) để tiếp tục.
