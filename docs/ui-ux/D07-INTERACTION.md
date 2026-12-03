@@ -70,7 +70,7 @@ Trang chủ giới thiệu mục đích dự án và dẫn khách tới nơi ch�
 
 **Trạng thái bố cục và dữ liệu.** Khi đang tải mô hình, cảnh có thông báo tiến trình. Khi WebGL hoặc tệp không dùng được, trang báo lỗi và duy trì khu chọn đối tượng. Khi chưa chọn, bảng nhắc chọn từ cảnh hoặc danh mục. Với đối tượng thiếu dữ liệu đã đối chiếu, bảng vẫn ghi lựa chọn và mức xác minh. Trang khách chỉ đọc thông tin công khai. Tab không có chức năng khả dụng vẫn giữ việc tham quan. Có thể rời trang qua **Không gian** mà không cần thay đổi dữ liệu quản trị.
 
-<!-- publication:detail 04-inspector.png 1050 205 375 550 Bảng Thông tin của đối tượng ở cỡ đọc A4 -->
+<!-- publication:detail 04-inspector.png 1081 118 357 507 Bảng Thông tin của đối tượng ở cỡ đọc A4 -->
 
 ## Phiên tham quan, câu hỏi và đánh giá
 
@@ -99,9 +99,9 @@ Các bảng bên cạnh cảnh giữ khách tại phòng đang xem. Tab Phiên g
 
 Từ trang tham quan mở **Phiên** hoặc **Hỏi & Phản hồi**. Chuyển về **Thông tin** để quay lại hồ sơ đối tượng. Khi chức năng chưa bật, tab không cung cấp thao tác tương ứng. Khi đang chờ xác nhận, biểu mẫu giữ lượt hiện tại và cho tra trạng thái. Khách chỉ thao tác được với quyền do trình duyệt giữ cho lượt đó.
 
-<!-- publication:detail 06-questions.png 1040 160 388 510 Biểu mẫu câu hỏi và ô đồng thuận -->
+<!-- publication:detail 06-questions.png 1081 117 357 454 Biểu mẫu câu hỏi và ô đồng thuận -->
 
-<!-- publication:detail 07-feedback.png 1040 160 388 704 Các trường điểm trong biểu mẫu đánh giá -->
+<!-- publication:detail 07-feedback.png 1081 117 357 735 Các trường điểm trong biểu mẫu đánh giá -->
 
 ## Khu vực quản trị
 
@@ -137,11 +137,11 @@ Từ điều hướng **Quản trị**, người dùng nhập tên tài khoản 
 | Câu hỏi & Phản hồi | Lọc theo phòng, thời gian và trạng thái câu hỏi. Câu hỏi có trạng thái mở, đã xem hoặc đã xử lý. Phiên bản hiện hành được gửi cùng thay đổi. | Mở chi tiết, chọn **Đánh dấu đã xem**, **Đánh dấu đã xử lý** hoặc **Mở lại**. Nếu bản đã thay đổi, tải lại trước khi áp dụng. Đánh giá là dữ liệu đọc trong màn hình này. |
 | Phân tích sản phẩm | **Từ ngày UTC** và **Trước ngày UTC** bắt buộc, khoảng 1–31 ngày, chọn phòng tùy chọn. Có bộ lọc trạng thái riêng ở **Phiên tham quan**. | **Áp dụng** tải lại kết quả. Chức năng xuất có **Xuất JSON** và **Xuất CSV**. Khi tắt, thiếu quyền hoặc lỗi, giao diện hiển thị thông báo thay vì xác nhận đã xuất. |
 
-<!-- publication:detail 08-admin-catalog.png 940 235 485 525 Trường bắt buộc và tùy chọn trong biểu mẫu danh mục -->
+<!-- publication:detail 08-admin-catalog.png 965 222 455 675 Trường bắt buộc và tùy chọn trong biểu mẫu danh mục -->
 
-<!-- publication:detail 09-admin-state.png 425 248 992 320 Biểu mẫu lưu lịch phòng, nguồn và thời điểm quan sát -->
+<!-- publication:detail 09-admin-state.png 272 305 1148 421 Biểu mẫu lưu lịch phòng, nguồn và thời điểm quan sát -->
 
-<!-- publication:detail 11-admin-analytics.png 330 86 1020 390 Bộ lọc ngày UTC, phòng và các nút xuất báo cáo -->
+<!-- publication:detail 11-admin-analytics.png 271 170 1148 285 Bộ lọc ngày UTC, phòng và các nút xuất báo cáo -->
 
 ## Điều khiển và bố cục thích ứng
 

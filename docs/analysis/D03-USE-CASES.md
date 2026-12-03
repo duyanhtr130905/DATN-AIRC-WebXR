@@ -57,7 +57,7 @@ Khách chọn phòng từ danh mục và nhận thông tin rõ khi một phòng 
 | 1 | Khách mở Không gian. | Hệ thống liệt kê các phòng và cho biết phòng nào có thể mở. |
 | 2 | Khách chọn P507. | Hệ thống mở trang tham quan và tải mô hình, danh mục theo hai tiến trình riêng. |
 
-**Luồng thay thế và ngoại lệ.** Phòng khóa vẫn hiện lý do. Có thể tiếp tục xem danh sách khi mô hình gặp lỗi theo UC-07.
+**Luồng thay thế và ngoại lệ.** Ở bước 2, phòng khóa vẫn hiện lý do. Có thể tiếp tục xem danh sách khi mô hình gặp lỗi theo UC-07.
 
 **Quy tắc nghiệp vụ.** Chỉ mở phòng có định danh và cấu hình phù hợp.
 
@@ -83,7 +83,7 @@ Khách chọn phòng từ danh mục và nhận thông tin rõ khi một phòng 
 | 2 | Khách chọn thử lại. | Hệ thống tải lại tệp mô hình, kiểm tra toàn vẹn và đối chiếu định danh. |
 | 3 | Khách tiếp tục tham quan. | Cảnh chỉ mở sau khi toàn bộ điều kiện kiểm tra đạt. |
 
-**Luồng thay thế và ngoại lệ.** Nếu lỗi tiếp diễn, danh sách vẫn dùng được. Rời trang sẽ hủy tải và dọn tài nguyên.
+**Luồng thay thế và ngoại lệ.** Ở bước 2, nếu lỗi tiếp diễn, danh sách vẫn dùng được. Rời trang sẽ hủy tải và dọn tài nguyên.
 
 **Quy tắc nghiệp vụ.** Không hiển thị cảnh khi mô hình thiếu hoặc sai toàn vẹn.
 
@@ -115,7 +115,7 @@ Khách dùng chế độ web mặc định. Các thao tác trên cảnh được
 | 2 | Khách dùng phím di chuyển hoặc xoay. | Hệ thống cập nhật góc nhìn và chặn đường đi xuyên vật cản. |
 | 3 | Khách chọn Đặt lại. | Góc nhìn trở lại vị trí được cấu hình. |
 
-**Luồng thay thế và ngoại lệ.** Đổi đối tượng không đổi góc nhìn. Nếu WebGL gặp lỗi, khách vẫn có thể dùng danh sách.
+**Luồng thay thế và ngoại lệ.** Ở bước 2 hoặc 3, đổi đối tượng không đổi góc nhìn. Nếu WebGL gặp lỗi, khách vẫn có thể dùng danh sách.
 
 **Quy tắc nghiệp vụ.** Giới hạn di chuyển theo vùng va chạm, phù hợp với chế độ hiện hành.
 
@@ -167,7 +167,7 @@ Khách dùng chế độ web mặc định. Các thao tác trên cảnh được
 | 2 | Khách yêu cầu ngồi. | Trang kiểm tra ghế đã kéo và vị trí ngồi còn trống. |
 | 3 | Khách đứng dậy rồi cất ghế. | Trang đưa ghế về vị trí cất nếu đường đi hợp lệ. |
 
-**Luồng thay thế và ngoại lệ.** Vật cản có thể ngăn kéo hoặc cất. Cách thao tác phụ thuộc Web3D, AR hoặc VR.
+**Luồng thay thế và ngoại lệ.** Ở bước 1 hoặc 3, vật cản có thể ngăn kéo hoặc cất. Cách thao tác phụ thuộc Web3D, AR hoặc VR.
 
 **Quy tắc nghiệp vụ.** Ghế cần được bỏ trống trước khi cất; có 34 ghế được thiết kế tương tác.
 
@@ -193,7 +193,7 @@ Khách dùng chế độ web mặc định. Các thao tác trên cảnh được
 | 2 | Khách tìm bề mặt trong AR hoặc điều khiển hướng nhìn trong VR. | Trang hiển thị cảnh theo chế độ và nhận điều khiển khả dụng. |
 | 3 | Khách thoát phiên. | Trang giải phóng tài nguyên nhập vai và trở về chế độ web. |
 
-**Luồng thay thế và ngoại lệ.** Trình duyệt từ chối, thiếu bề mặt AR hoặc mất ngữ cảnh hiển thị thì giữ hoặc phục hồi chế độ web.
+**Luồng thay thế và ngoại lệ.** Ở bước 1 hoặc 2, trình duyệt từ chối, thiếu bề mặt AR hoặc mất ngữ cảnh hiển thị thì giữ hoặc phục hồi chế độ web.
 
 **Quy tắc nghiệp vụ.** Tùy chọn được mở theo khả năng thực tế. Kiểm thử giả lập và thiết bị thật được đánh giá riêng.
 
@@ -223,7 +223,7 @@ Danh mục cho biết hệ thống đang quản lý phòng và đối tượng n
 | 2 | Quản trị viên nhập hoặc sửa thuộc tính. | Hệ thống kiểm tra dữ liệu và phiên bản, rồi lưu nếu hợp lệ. |
 | 3 | Quản trị viên lưu trữ bản ghi. | Hệ thống yêu cầu xác nhận và loại bản ghi đã ẩn khỏi danh mục công khai. |
 
-**Luồng thay thế và ngoại lệ.** Khi có xung đột phiên bản, bản nháp được giữ để so sánh trước khi lưu lại.
+**Luồng thay thế và ngoại lệ.** Ở bước 2, khi có xung đột phiên bản, bản nháp được giữ để so sánh trước khi lưu lại.
 
 **Quy tắc nghiệp vụ.** Việc sửa hoặc ẩn không thay UUID và không xóa lịch sử hợp lệ.
 
@@ -249,7 +249,7 @@ Danh mục cho biết hệ thống đang quản lý phòng và đối tượng n
 | 2 | Người bảo trì đăng ký hoặc kích hoạt phiên bản. | Hệ thống ghi ánh xạ danh mục và trạng thái phiên bản trong giao dịch. |
 | 3 | Người bảo trì mở phòng. | Trang sử dụng phiên bản hoạt động để đối chiếu đối tượng. |
 
-**Luồng thay thế và ngoại lệ.** Sai đích, tệp thay đổi hoặc ánh xạ không khớp làm dừng trước khi lưu.
+**Luồng thay thế và ngoại lệ.** Ở bước 1 hoặc 2, sai đích, tệp thay đổi hoặc ánh xạ không khớp làm dừng trước khi lưu.
 
 **Quy tắc nghiệp vụ.** Hai mã chưa bố trí giữ trong hồ sơ mà không tính vào 150 đối tượng đã bố trí.
 
@@ -305,7 +305,7 @@ Các luồng dưới đây tách rõ thông tin khách được đọc, dữ li�
 | 2 | Quản trị viên lưu. | Máy chủ đối chiếu phiên bản đã đọc với phiên bản đang lưu. |
 | 3 | Quản trị viên xem bản ghi sau khi lưu. | Trang hiển thị phiên bản mới và lịch sử tương ứng. |
 
-**Luồng thay thế và ngoại lệ.** Dữ liệu không hợp lệ được từ chối. Xung đột 409 giữ bản nháp, tránh ghi đè thông tin vừa thay đổi.
+**Luồng thay thế và ngoại lệ.** Ở bước 1 hoặc 2, dữ liệu không hợp lệ được từ chối. Xung đột 409 giữ bản nháp, tránh ghi đè thông tin vừa thay đổi.
 
 **Quy tắc nghiệp vụ.** Bản ghi quản trị là riêng. Luồng công bố dữ liệu mẫu thuộc UC-21.
 
@@ -332,7 +332,7 @@ Các luồng dưới đây tách rõ thông tin khách được đọc, dữ li�
 | 1 | Người dùng mở phần lịch sử tương ứng. | Hệ thống xác minh quyền trên đối tượng và tải trang đầu. |
 | 2 | Người dùng chọn xem tiếp. | Hệ thống đọc các phiên bản sau vị trí đã trả. |
 
-**Luồng thay thế và ngoại lệ.** Đối tượng bị ẩn hoặc ngoài quyền cho kết quả từ chối hoặc không tìm thấy. Khi hết dữ liệu, không có trang tiếp theo.
+**Luồng thay thế và ngoại lệ.** Ở bước 1 hoặc 2, đối tượng bị ẩn hoặc ngoài quyền cho kết quả từ chối hoặc không tìm thấy. Khi hết dữ liệu, không có trang tiếp theo.
 
 **Quy tắc nghiệp vụ.** Lịch sử công khai và lịch sử riêng dùng các phạm vi đọc khác nhau.
 
@@ -356,7 +356,7 @@ Các luồng dưới đây tách rõ thông tin khách được đọc, dữ li�
 | 2 | Kết nối bị ngắt hoặc bỏ sót thay đổi. | Trang đánh dấu dữ liệu cũ và yêu cầu tải lại trạng thái. |
 | 3 | Người quản trị tiếp tục dùng khu quản trị. | Trang chỉ nhận thông báo thay đổi và đọc lại chi tiết qua giao diện riêng. |
 
-**Luồng thay thế và ngoại lệ.** Bản tin lặp không làm thay đổi lần nữa. Phiên hết hạn khóa dữ liệu riêng và yêu cầu đăng nhập.
+**Luồng thay thế và ngoại lệ.** Khi đồng bộ ở bước 2, bản tin lặp không làm thay đổi lần nữa. Phiên hết hạn khóa dữ liệu riêng và yêu cầu đăng nhập.
 
 **Quy tắc nghiệp vụ.** Giữ góc nhìn và đối tượng đã chọn trong lúc khôi phục.
 
@@ -382,7 +382,7 @@ Các luồng dưới đây tách rõ thông tin khách được đọc, dữ li�
 | 2 | Người bảo trì gửi quan sát. | Máy chủ so sánh phiên bản rồi lưu trạng thái, lịch sử và thông báo cùng giao dịch. |
 | 3 | Người bảo trì đối chiếu trang tham quan. | Quan sát được phép công bố xuất hiện theo UC-05. |
 
-**Luồng thay thế và ngoại lệ.** Sai chủ thể, nguồn hoặc phiên bản dừng ghi. Thử lại cùng quan sát có thể trả kết quả đã lưu.
+**Luồng thay thế và ngoại lệ.** Ở bước 1 hoặc 2, sai chủ thể, nguồn hoặc phiên bản dừng ghi. Thử lại cùng quan sát có thể trả kết quả đã lưu.
 
 **Quy tắc nghiệp vụ.** Chỉ công bố dữ liệu mẫu đã cho phép; bản ghi riêng ở UC-10 giữ phạm vi riêng.
 
@@ -414,7 +414,7 @@ Khách quyết định có ghi phiên hay không. Quản trị viên có thể �
 | 2 | Khách chọn Bắt đầu ghi phiên. | Máy chủ ghi phiên, lượt ghé và cấp quyền có thời hạn. |
 | 3 | Khách chuyển phòng tương thích, tải lại hoặc kết thúc. | Hệ thống giữ ngữ cảnh lượt ghé hoặc khôi phục theo quyền còn hạn. |
 
-**Luồng thay thế và ngoại lệ.** Khách từ chối vẫn tham quan được. Khi chậm phản hồi, thử lại cùng mã. Khi mất quyền, trang báo phạm vi có thể xử lý trên máy.
+**Luồng thay thế và ngoại lệ.** Ở bước 1, khách từ chối vẫn tham quan được. Khi chậm phản hồi, thử lại cùng mã. Khi mất quyền, trang báo phạm vi có thể xử lý trên máy.
 
 **Quy tắc nghiệp vụ.** Mỗi lượt ghé gắn với phiên bản gói phòng và chỉ nhận loại sự kiện được phép.
 
@@ -442,7 +442,7 @@ Khách quyết định có ghi phiên hay không. Quản trị viên có thể �
 | 2 | Quản trị viên chọn xem phiên. | Trang hiển thị lượt ghé và sự kiện được phép xem. |
 | 3 | Quản trị viên yêu cầu xuất CSV hoặc JSON. | Máy chủ kiểm quyền xuất, kiểm giới hạn và tạo tệp. |
 
-**Luồng thay thế và ngoại lệ.** Nếu khoảng ngày sai hoặc tệp vượt giới hạn, trang yêu cầu điều chỉnh bộ lọc.
+**Luồng thay thế và ngoại lệ.** Ở bước 1 hoặc 3, nếu khoảng ngày sai hoặc tệp vượt giới hạn, trang yêu cầu điều chỉnh bộ lọc.
 
 **Quy tắc nghiệp vụ.** Bộ lọc ngày tính theo UTC và dữ liệu báo cáo thuộc phạm vi mô phỏng.
 
@@ -470,7 +470,7 @@ Khách quyết định có ghi phiên hay không. Quản trị viên có thể �
 | 2 | Khách chờ phản hồi. | Máy chủ ghi phiên một lần và cấp bằng chứng quyền truy cập. |
 | 3 | Khách tiếp tục tương tác. | Trang giữ thông tin cần thiết để có thể tải lại phiên. |
 
-**Luồng thay thế và ngoại lệ.** Thử lại cùng mã trả cùng phiên. Sai nguồn hoặc chức năng bị tắt sẽ bị từ chối.
+**Luồng thay thế và ngoại lệ.** Ở bước 2, thử lại cùng mã trả cùng phiên. Sai nguồn hoặc chức năng bị tắt sẽ bị từ chối.
 
 **Quy tắc nghiệp vụ.** Phiên kiểm thử dùng dữ liệu mẫu và phải có đồng thuận.
 
@@ -495,7 +495,7 @@ Khách quyết định có ghi phiên hay không. Quản trị viên có thể �
 | 1 | Khách tải lại trang. | Trang đọc thông tin cục bộ và các sự kiện đang chờ. |
 | 2 | Khách trở lại phần ghi phiên. | Trang hỏi máy chủ về phiên, ghép dữ liệu đã lưu với sự kiện còn chờ. |
 
-**Luồng thay thế và ngoại lệ.** Mất quyền hoặc hết hạn thì ngừng nối lại và thông báo. Khi mất mạng, trang giữ phần còn chờ trong phạm vi lưu được.
+**Luồng thay thế và ngoại lệ.** Ở bước 2, mất quyền hoặc hết hạn thì ngừng nối lại và thông báo. Khi mất mạng, trang giữ phần còn chờ trong phạm vi lưu được.
 
 **Quy tắc nghiệp vụ.** Máy chủ xác định phiên và trạng thái đã ghi.
 
@@ -521,7 +521,7 @@ Khách quyết định có ghi phiên hay không. Quản trị viên có thể �
 | 2 | Kết nối trở lại. | Trang gửi theo lô và chỉ loại các mã máy chủ đã xác nhận. |
 | 3 | Khách kết thúc phiên. | Trang dùng vị trí dự phòng cho sự kiện kết thúc kể cả khi có 128 tương tác chờ. |
 
-**Luồng thay thế và ngoại lệ.** Nếu lô lớn quá giới hạn, trang chia nhỏ; khi mất xác nhận, gửi lại cùng mã.
+**Luồng thay thế và ngoại lệ.** Ở bước 2 hoặc 3, nếu lô lớn quá giới hạn, trang chia nhỏ; khi mất xác nhận, gửi lại cùng mã.
 
 **Quy tắc nghiệp vụ.** Mã sự kiện giữ nguyên trong mọi lần gửi lại.
 
@@ -547,7 +547,7 @@ Khách quyết định có ghi phiên hay không. Quản trị viên có thể �
 | 2 | Khách chọn xóa riêng khi cần. | Máy chủ xác minh quyền, xóa phiên và bản ghi phụ thuộc. |
 | 3 | Khách kiểm tra trạng thái. | Trang chỉ báo hoàn tất sau phản hồi phù hợp. |
 
-**Luồng thay thế và ngoại lệ.** Mất xác nhận giữ trạng thái đang chờ. Sai quyền bị từ chối. Không thể khôi phục phiên đã xóa bằng quyền cũ.
+**Luồng thay thế và ngoại lệ.** Ở bước 1 hoặc 2, mất xác nhận giữ trạng thái đang chờ. Sai quyền bị từ chối. Không thể khôi phục phiên đã xóa bằng quyền cũ.
 
 **Quy tắc nghiệp vụ.** Kết thúc và xóa có tác dụng khác nhau; sự kiện kết thúc chỉ ghi một lần.
 
@@ -577,7 +577,7 @@ Khách có thể đặt câu hỏi hoặc gửi đánh giá cho phạm vi phù h
 | 2 | Khách nhập nội dung hoặc điểm rồi gửi. | Máy chủ kiểm tra điều kiện và ghi theo mã lượt gửi. |
 | 3 | Quản trị viên mở Câu hỏi & Phản hồi. | Hệ thống hiển thị lượt gửi và cho cập nhật trạng thái câu hỏi theo quyền. |
 
-**Luồng thay thế và ngoại lệ.** Ghi phiên có thể tắt khi gửi. Quyền xóa hết hạn hoặc xung đột trạng thái sẽ có phản hồi riêng.
+**Luồng thay thế và ngoại lệ.** Ở bước 2, ghi phiên có thể tắt khi gửi. Quyền xóa hết hạn hoặc xung đột trạng thái sẽ có phản hồi riêng.
 
 **Quy tắc nghiệp vụ.** Quyền gửi, quyền xóa và đồng thuận riêng cho từng lượt; sửa trạng thái có lịch sử.
 
@@ -611,7 +611,7 @@ Quản trị viên xác thực trước khi thực hiện các tác vụ cần q
 | 2 | Quản trị viên thực hiện thao tác ghi. | Máy chủ xác minh phiên, nguồn yêu cầu và mã chống giả mạo. |
 | 3 | Quản trị viên chọn Đăng xuất. | Máy chủ thu hồi phiên và trang trở lại màn đăng nhập. |
 
-**Luồng thay thế và ngoại lệ.** Sai thông tin hoặc vượt giới hạn được báo rõ. Phiên hết hạn yêu cầu đăng nhập lại.
+**Luồng thay thế và ngoại lệ.** Ở bước 1, sai thông tin hoặc vượt giới hạn được báo rõ. Phiên hết hạn yêu cầu đăng nhập lại.
 
 **Quy tắc nghiệp vụ.** Chỉ phiên hợp lệ mới được đọc dữ liệu riêng hoặc thay đổi bản ghi.
 

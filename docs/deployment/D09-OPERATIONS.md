@@ -53,7 +53,7 @@ Nếu cần tài khoản quản trị, giữ ứng dụng đang chạy và dùng
 3. Chọn vật bằng chuột, nhấn Enter khi tâm ngắm trỏ đúng vật, hoặc dùng danh mục. Kiểm tên và nguồn tại **Thông tin**. Lựa chọn giữ nguyên góc nhìn.
 4. Dùng **Đặt lại** để về góc nhìn đầu. Dùng Escape để rời điều khiển chuột khi cần.
 
-<!-- publication:detail 03-viewer.png 299 770 776 110 Thanh điều khiển trong chế độ Web3D -->
+<!-- publication:detail 03-viewer.png 324 830 715 65 Thanh điều khiển trong chế độ Web3D -->
 
 ### Tương tác với ghế
 
@@ -75,9 +75,9 @@ Các nút phụ thuộc trạng thái của ghế đang chọn. [Quy tắc tươ
 3. Để gửi nội dung, mở **Hỏi & Phản hồi** và chọn **Câu hỏi** hoặc **Đánh giá**. Kiểm tra phạm vi nhận, điền nội dung hoặc mức đánh giá, rồi đồng ý cho lượt gửi đó.
 4. Chọn **Gửi câu hỏi** hoặc **Gửi đánh giá**. Chờ thông báo đã ghi nhận trước khi rời. Nếu thao tác chưa được xác nhận, đọc hướng dẫn trên bảng trước khi gửi lại.
 
-<!-- publication:detail 06-questions.png 1040 160 388 510 Phạm vi, câu hỏi và đồng thuận trước khi gửi -->
+<!-- publication:detail 06-questions.png 1081 117 357 454 Phạm vi, câu hỏi và đồng thuận trước khi gửi -->
 
-<!-- publication:detail 07-feedback.png 1040 160 388 704 Mức hài lòng bắt buộc và các tiêu chí tùy chọn -->
+<!-- publication:detail 07-feedback.png 1081 117 357 735 Mức hài lòng bắt buộc và các tiêu chí tùy chọn -->
 
 ### Dùng chế độ nhập vai
 
@@ -94,7 +94,7 @@ Chọn **Quản trị** và đăng nhập bằng tài khoản cục bộ đã đ
 3. Để lưu trữ, mở bản ghi, chọn **Lưu trữ đối tượng**, chọn **Lưu danh mục** và xác nhận. Bản ghi rời danh sách hoạt động, lịch sử vẫn giữ được.
 4. Nếu hệ thống báo có phiên bản mới, kiểm lại bản nháp rồi chọn **Nạp bản mới** để xem dữ liệu hiện hành. Chỉ áp lại thay đổi còn phù hợp.
 
-<!-- publication:detail 08-admin-catalog.png 940 235 485 525 Biểu mẫu quản lý và nguồn dữ liệu của đối tượng -->
+<!-- publication:detail 08-admin-catalog.png 965 222 455 675 Biểu mẫu quản lý và nguồn dữ liệu của đối tượng -->
 
 ### Ghi tình trạng và xử lý xung đột
 
@@ -103,7 +103,7 @@ Chọn **Quản trị** và đăng nhập bằng tài khoản cục bộ đã đ
 3. Nếu nhận cảnh báo bản mới, đọc giá trị đã ghi và đối chiếu nháp được giữ. Sau khi chọn bản cần dùng, lưu lại với phiên bản mới. Mở **Lịch sử thay đổi** để đối chiếu.
 4. Kiểm rằng thông tin vừa ghi thuộc vùng riêng của quản trị. Trạng thái được công bố cho khách có quy trình riêng.
 
-<!-- publication:detail 09-admin-state.png 425 248 992 320 Biểu mẫu ghi lịch phòng của quản trị viên -->
+<!-- publication:detail 09-admin-state.png 272 305 1148 421 Biểu mẫu ghi lịch phòng của quản trị viên -->
 
 ### Đọc và xử lý câu hỏi
 
@@ -117,7 +117,7 @@ Chọn **Quản trị** và đăng nhập bằng tài khoản cục bộ đã đ
 2. Chọn **Áp dụng**. Ở **Tổng hợp**, đọc thống kê; ở **Phiên tham quan**, dùng thêm bộ lọc trạng thái và mở từng mục để tra chi tiết.
 3. Khi cần tệp, chọn **Xuất JSON** hoặc **Xuất CSV**. Chỉ bật **Xuất cả phiên và từng sự kiện** khi cần dữ liệu chi tiết và tài khoản có quyền. Kiểm thời gian và phòng trong tệp đã tải.
 
-<!-- publication:detail 11-admin-analytics.png 330 86 1020 390 Màn hình lọc và xuất báo cáo theo ngày UTC -->
+<!-- publication:detail 11-admin-analytics.png 271 170 1148 285 Màn hình lọc và xuất báo cáo theo ngày UTC -->
 
 ## Lỗi thường gặp và cách xử lý
 
