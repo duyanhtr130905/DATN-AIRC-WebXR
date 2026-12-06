@@ -185,7 +185,12 @@ class RoomContext(BaseModel):
 
 
 def active_context(
-    db: Session, slug: str, *, profile: str = PRODUCT_PROFILE, lock: bool = False
+    db: Session,
+    slug: str,
+    *,
+    profile: str = PRODUCT_PROFILE,
+    lock: bool = False,
+    approved_digests: tuple[str, str] | None = None,
 ) -> RoomContext | None:
     query = (
         select(RoomPackageRevision, Room)
@@ -197,6 +202,12 @@ def active_context(
             Room.source_kind == "synthetic",
         )
     )
+    if approved_digests is not None:
+        descriptor, mapping = approved_digests
+        query = query.where(
+            RoomPackageRevision.descriptor_digest == descriptor,
+            RoomPackageRevision.mapping_digest == mapping,
+        )
     if lock:
         query = query.with_for_update(read=True, of=RoomPackageRevision)
     row = db.execute(query).one_or_none()

@@ -6,6 +6,7 @@ from uuid import UUID, uuid4
 from fastapi import APIRouter, WebSocket, WebSocketDisconnect
 from sqlalchemy.exc import SQLAlchemyError
 
+from app.database.session import ReadScopeUnavailable
 from app.modules.realtime.snapshot_protocol import MAX_SAFE_INTEGER
 from app.modules.state.read import replay, revalidate_snapshot_visibility, snapshot, snapshot_v2
 from app.modules.state.service import StateUnavailable
@@ -167,7 +168,7 @@ async def websocket_state(socket: WebSocket):
                         "sequence": sequence,
                     },
                 )
-    except (SQLAlchemyError, StateUnavailable, ValueError, KeyError):
+    except (SQLAlchemyError, ReadScopeUnavailable, StateUnavailable, ValueError, KeyError):
         try:
             await deliver(
                 {

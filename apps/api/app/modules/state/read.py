@@ -4,6 +4,7 @@ from uuid import UUID, uuid4
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
+from app.database.session import verify_read_scope
 from app.database.state_models import CurrentState, Outbox, RoomStateCursor, StateHistory
 from app.modules.state.service import StateUnavailable, public_state, visible_room, visible_states
 
@@ -12,6 +13,7 @@ def consistent_snapshot(engine, room_id: UUID, capacity: int) -> dict:
     with engine.connect().execution_options(isolation_level="REPEATABLE READ") as connection:
         with connection.begin(), Session(bind=connection) as session:
             connection.exec_driver_sql("SET TRANSACTION READ ONLY")
+            verify_read_scope(session)
             visible_room(session, room_id)
             cursor = session.get(RoomStateCursor, room_id)
             rows = list(
@@ -45,6 +47,7 @@ def snapshot_v2(engine, room_id: UUID) -> list[dict]:
 
 def revalidate_snapshot_visibility(engine, room_id: UUID, state_ids: list[UUID]) -> None:
     with Session(engine) as session, session.begin():
+        verify_read_scope(session)
         visible_room(session, room_id)
         if state_ids:
             visible = set(
@@ -60,6 +63,7 @@ def revalidate_snapshot_visibility(engine, room_id: UUID, state_ids: list[UUID])
 
 def replay(engine, room_id: UUID, after: int) -> tuple[list[dict], bool]:
     with Session(engine) as session, session.begin():
+        verify_read_scope(session)
         visible_room(session, room_id)
         # Durable cursor reads include published rows; notification is only a wake-up hint.
         rows = list(
@@ -84,7 +88,18 @@ def replay(engine, room_id: UUID, after: int) -> tuple[list[dict], bool]:
             from app.modules.state.schemas import StateResponse
 
             safe = StateResponse.model_validate(row.payload["state"]).model_dump(mode="json")
-            if safe["room_id"] != str(room_id) or safe["id"] != str(state.id):
+            identity = public_state(state)
+            if any(
+                safe[key] != identity[key]
+                for key in (
+                    "room_id",
+                    "id",
+                    "target_kind",
+                    "target_id",
+                    "state_type",
+                    "source_kind",
+                )
+            ):
                 raise StateUnavailable("Invalid durable payload scope")
             result.append(
                 {

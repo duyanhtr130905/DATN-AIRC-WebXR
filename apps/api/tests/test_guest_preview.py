@@ -26,7 +26,12 @@ MARKER = '<meta name="airc-profile" content="guest-preview">'
 @pytest.fixture
 def static_build(tmp_path):
     (tmp_path / "index.html").write_text(MARKER, encoding="utf-8")
+    (tmp_path / ".vite").mkdir()
+    (tmp_path / ".vite/manifest.json").write_text(
+        json.dumps({"index.html": {"file": "assets/index-12345678.js"}}), encoding="utf-8"
+    )
     (tmp_path / "assets").mkdir()
+    (tmp_path / "assets" / "unlisted-12345678.js").write_text("export {}", encoding="utf-8")
     (tmp_path / "assets" / "index-12345678.js").write_text("export {}", encoding="utf-8")
     (tmp_path / "assets" / "internal.txt").write_text("private fixture", encoding="utf-8")
     return tmp_path
@@ -69,6 +74,7 @@ def test_guest_serves_only_the_approved_frontend_and_methods(static_build):
         "/visit/%70507",
         "/assets/%2e%2e%2fadmin",
         "/assets/internal.txt",
+        "/assets/unlisted-12345678.js",
         "/.local/demo",
         "/.env",
         "/docs",
@@ -105,7 +111,7 @@ def test_guest_uses_actual_host_and_checks_websocket_scope(static_build):
     ):
         with (
             pytest.raises(WebSocketDisconnect) as error,
-            client.websocket_connect(path, headers=headers),
+            client.websocket_connect("wss://guest.example.test" + path, headers=headers),
         ):
             pytest.fail("Guest accepted a disallowed upgrade")
         assert error.value.code == 1008
@@ -182,3 +188,166 @@ def test_guest_reads_validated_r5_with_real_db_and_rejects_corruption(
             manifest = folder / package["manifest"]["file"]
             manifest.write_bytes(b"corrupt")
             assert guest.get(f"{prefix}/{manifest.name}").status_code == 404
+
+
+@pytest.mark.postgres
+@pytest.mark.guest_fixture
+def test_guest_scope_rechecked_in_rest_bundle_snapshot_and_delta(
+    static_build, tmp_path, monkeypatch
+):
+    """Uses the neutral M6 fixture. The application still pins P507 in production."""
+    from datetime import UTC, datetime
+    from uuid import UUID, uuid4
+
+    from sqlalchemy import delete, update
+
+    from app.core.config import Settings
+    from app.database.models import Object, Room
+    from app.database.package_models import RoomPackageObject, RoomPackageRevision
+    from app.database.state_models import Outbox
+    from app.modules.p507 import ROOT
+    from app.modules.state.service import change_state
+
+    source = Path(os.environ.get("AIRC_ROOM_TEST_BUNDLE", ROOT / ".local/m6/test-room"))
+    if not (source / "room-package.json").is_file():
+        pytest.fail("Assemble the neutral M6 bundle with the repository assembler first")
+    package = json.loads((source / "room-package.json").read_bytes())
+    template = json.loads((ROOT / "tools/room_packages/test-survey.json").read_bytes())
+    package["routing"] = {**template["package"]["routing"], "profile": "local-synthetic"}
+    slug = package["routing"]["slug"]
+    revision = package["revision"]
+    room = UUID(package["room"]["id"])
+    unexpected_room, unexpected_object = uuid4(), uuid4()
+    root = tmp_path / "bundles"
+    folder = root / slug / revision
+    shutil.copytree(source, folder)
+    (folder / "room-package.json").write_text(json.dumps(package), encoding="utf-8")
+    monkeypatch.setattr("app.guest_preview.load_pinned_package", lambda: package)
+    monkeypatch.setattr("app.guest_preview.PACKAGE_BUNDLES", root)
+    monkeypatch.setattr("app.modules.room_packages.PACKAGE_BUNDLES", root)
+
+    def observation(db, target, *, version=0):
+        change_state(
+            db,
+            room_id=room,
+            target_kind="object",
+            target_id=target,
+            state_type="equipment_status",
+            value={"status": "available"},
+            expected_version=version,
+        )
+        db.execute(
+            update(Outbox).where(Outbox.room_id == room).values(published_at=datetime.now(UTC))
+        )
+
+    with isolated_catalog_database() as (database, url):
+        with Session(database.engine) as db, db.begin():
+            db.add(
+                Room(
+                    id=room,
+                    code=package["routing"]["catalog_code"],
+                    name="Neutral CI room",
+                    source_kind="synthetic",
+                )
+            )
+            db.flush()
+            for logical, value in package["catalog"].items():
+                db.add(
+                    Object(
+                        id=UUID(value),
+                        room_id=room,
+                        external_reference=logical,
+                        name=logical,
+                        type="equipment",
+                        source_kind="synthetic",
+                    )
+                )
+            db.flush()
+            onboard(db, package, folder, action="activate")
+        target = UUID(next(iter(package["catalog"].values())))
+        context = f"/api/v1/room-contexts/{slug}"
+        model = f"{context}/bundle/{revision}/{package['model']['file']}"
+        paths = (
+            "/api/v1/rooms?limit=1",
+            f"/api/v1/rooms/{room}/objects?limit=1",
+            f"/api/v1/rooms/{room}/states?limit=1",
+            context,
+            model,
+        )
+        ws_url = f"wss://guest.example.test/ws/v1/state?room_id={room}"
+        local = create_app(
+            Settings(_env_file=None, database_url=url, realtime_dispatcher_enabled=False)
+        )
+        with (
+            TestClient(create_guest(ORIGIN, url, static_build), base_url=ORIGIN) as guest,
+            TestClient(local) as existing,
+        ):
+            assert [guest.get(path).status_code for path in paths] == [200] * len(paths)
+            assert guest.get(model).content == (source / package["model"]["file"]).read_bytes()
+            assert guest.get(f"{context}/bundle/outside/room-package.json").status_code == 404
+            with Session(database.engine) as db, db.begin():
+                db.add(
+                    Room(
+                        id=unexpected_room,
+                        code="OUTSIDE",
+                        name="Outside room",
+                        source_kind="synthetic",
+                    )
+                )
+            assert guest.get(paths[0]).status_code == 503
+            assert len(existing.get("/api/v1/rooms").json()["data"]) == 2
+            with Session(database.engine) as db, db.begin():
+                db.execute(delete(Room).where(Room.id == unexpected_room))
+                db.execute(
+                    update(RoomPackageObject)
+                    .where(RoomPackageObject.object_id == target)
+                    .values(logical_id="UNAPPROVED-MAPPING")
+                )
+            assert guest.get(context).status_code == 503
+            with Session(database.engine) as db, db.begin():
+                logical = next(iter(package["catalog"]))
+                db.execute(
+                    update(RoomPackageObject)
+                    .where(RoomPackageObject.object_id == target)
+                    .values(logical_id=logical)
+                )
+                revision_row = db.get(RoomPackageRevision, (room, revision))
+                revision_row.active = False
+            assert guest.get(model).status_code == 503
+            with Session(database.engine) as db, db.begin():
+                db.get(RoomPackageRevision, (room, revision)).active = True
+            assert guest.get(context).status_code == 200
+            binary = folder / package["model"]["file"]
+            original = binary.read_bytes()
+            binary.write_bytes(b"invalid fixture binary")
+            assert guest.get(model).status_code == 404
+            binary.write_bytes(original)
+            assert guest.get(model).status_code == 200
+            with guest.websocket_connect(
+                ws_url,
+                headers={"Origin": ORIGIN},
+            ) as socket:
+                assert socket.receive_json()["states"] == []
+                with Session(database.engine) as db, db.begin():
+                    observation(db, target)
+                assert socket.receive_json()["state"]["target_id"] == str(target)
+                with Session(database.engine) as db, db.begin():
+                    db.add(
+                        Object(
+                            id=unexpected_object,
+                            room_id=room,
+                            name="Outside package",
+                            type="equipment",
+                            source_kind="synthetic",
+                        )
+                    )
+                    db.flush()
+                    observation(db, unexpected_object)
+                assert socket.receive_json()["code"] == "STATE_UNAVAILABLE"
+            for path in paths:
+                assert guest.get(path).status_code == 503, path
+            with guest.websocket_connect(
+                f"wss://guest.example.test/ws/v1/state?room_id={room}&protocol=2",
+                headers={"Origin": ORIGIN},
+            ) as socket:
+                assert socket.receive_json()["code"] == "STATE_UNAVAILABLE"

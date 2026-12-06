@@ -1,17 +1,19 @@
 """Explicit, same-origin, read-only Guest Preview for the approved P507 fixture."""
 
 import argparse
+import json
 import os
 import re
 from importlib import import_module
 from pathlib import Path
 from urllib.parse import urlsplit
+from uuid import UUID
 
 import uvicorn
 from fastapi import FastAPI
 from fastapi.responses import FileResponse, PlainTextResponse
 from pydantic import SecretStr
-from sqlalchemy import select
+from sqlalchemy import exists, select
 from sqlalchemy.engine import make_url
 from sqlalchemy.orm import Session
 from starlette.datastructures import Headers, MutableHeaders, QueryParams
@@ -20,6 +22,7 @@ from starlette.types import ASGIApp, Receive, Scope, Send
 from app.core.config import Settings
 from app.database.connection import Database
 from app.database.models import Object, Room
+from app.database.session import ReadScopeUnavailable
 from app.database.visitor_guard import (
     database_identity,
     disposable_visitor_database,
@@ -31,6 +34,7 @@ from app.modules.p507_cli import load_pinned_package
 from app.modules.room_packages import (
     PACKAGE_BUNDLES,
     active_context,
+    mapping_digest,
     register_room_package_reads,
 )
 
@@ -58,9 +62,10 @@ def approved_origin(value: str) -> str:
 
 
 class GuestAccess:
-    def __init__(self, app: ASGIApp, origin: str, package: dict):
+    def __init__(self, app: ASGIApp, origin: str, package: dict, assets: frozenset[str]):
         self.app = app
         self.origin = origin
+        self.assets = assets
         self.host = urlsplit(origin).netloc
         self.room = package["room"]["id"]
         slug = package["routing"]["slug"]
@@ -110,18 +115,9 @@ class GuestAccess:
                 await send({"type": "websocket.close", "code": 1008})
                 return
         else:
-            allow = (
-                path in self.pages
-                or path in self.reads
-                or (
-                    path.startswith("/assets/")
-                    and ASSET_NAME.fullmatch(path.removeprefix("/assets/"))
-                )
-            )
+            allow = path in self.pages or path in self.reads or path in self.assets
             if not trusted or scope["method"] != "GET" or not allow:
-                await PlainTextResponse("Không khả dụng.", status_code=404)(
-                    scope, receive, send
-                )
+                await PlainTextResponse("Không khả dụng.", status_code=404)(scope, receive, send)
                 return
 
         # The origin decision uses the configured public Host, never client proxy headers.
@@ -156,30 +152,56 @@ class GuestAccess:
         await self.app(scope, receive, respond)
 
 
+def guest_read_scope(package: dict):
+    """Fail closed when the current transaction no longer contains the pinned fixture."""
+    room = UUID(package["room"]["id"])
+    mapping = {logical: UUID(value) for logical, value in package["catalog"].items()}
+    expected_objects = frozenset(mapping.values())
+    registry = import_module("tools.room_packages.registry")
+    expected_descriptor = registry.descriptor_digest(package)
+    expected_mapping = mapping_digest(mapping)
+    revision = package["revision"]
+    slug = package["routing"]["slug"]
+
+    def verify(session: Session) -> None:
+        context = active_context(
+            session, slug, approved_digests=(expected_descriptor, expected_mapping)
+        )
+        if (
+            context is None
+            or context.room_id != room
+            or context.package_revision != revision
+            or context.asset_revision != package["asset_revision"]
+            or context.mapping != "ready"
+            or context.catalog_code != package["routing"]["catalog_code"]
+            or context.package_code != package["room"]["code"]
+            or context.manifest_digest != package["manifest"]["sha256"]
+        ):
+            raise ReadScopeUnavailable("Guest fixture scope changed")
+        extra_room, extra_object = session.execute(
+            select(
+                exists().where(Room.id != room),
+                exists().where(Object.id.not_in(expected_objects)),
+            )
+        ).one()
+        if extra_room or extra_object:
+            raise ReadScopeUnavailable("Guest fixture scope changed")
+
+    return verify
+
+
 def verify_fixture(database: Database, package: dict):
     if database.engine is None:
         raise ValueError("Guest requires a dedicated disposable database")
-    with Session(database.engine) as session:
+    with Session(database.engine) as session, session.begin():
         name, host = database_identity(session)
-        room = package["room"]["id"]
-        expected_objects = frozenset(package["catalog"].values())
         if (
             host != HOST
             or not disposable_visitor_database(name)
             or not verified_local_server(database.engine.url, name, host)
         ):
             raise ValueError("Guest database identity is invalid")
-        context = active_context(session, package["routing"]["slug"])
-        if (
-            context is None
-            or str(context.room_id) != room
-            or context.package_revision != package["revision"]
-            or context.manifest_digest != package["manifest"]["sha256"]
-            or context.mapping != "ready"
-            or {str(value) for value in session.scalars(select(Room.id))} != {room}
-            or {str(value) for value in session.scalars(select(Object.id))} != expected_objects
-        ):
-            raise ValueError("Guest requires the isolated P507 synthetic fixture")
+        database.engine.get_execution_options()["airc_read_scope"](session)
     registry = import_module("tools.room_packages.registry")
     folder = PACKAGE_BUNDLES / package["routing"]["slug"] / package["revision"]
     descriptor = folder / "room-package.json"
@@ -196,6 +218,21 @@ def verify_fixture(database: Database, package: dict):
     ):
         raise ValueError("Guest bundle differs from the approved P507 fixture")
     registry.Registry().register(package, folder)
+
+
+def frontend_assets(dist: Path) -> frozenset[str]:
+    manifest = json.loads((dist / ".vite/manifest.json").read_bytes())
+    files = {
+        path
+        for chunk in manifest.values()
+        for path in (chunk["file"], *chunk.get("css", []), *chunk.get("assets", []))
+    }
+    # Non-executable inlined files and development metadata cannot be requested separately.
+    return frozenset(
+        "/" + path
+        for path in files
+        if path.startswith("assets/") and ASSET_NAME.fullmatch(path.removeprefix("assets/"))
+    )
 
 
 def create_guest(origin: str, database_url: SecretStr, dist: Path = DIST) -> FastAPI:
@@ -223,7 +260,11 @@ def create_guest(origin: str, database_url: SecretStr, dist: Path = DIST) -> Fas
         database = Database(config)
         try:
             if database.engine is not None:
-                database.engine.update_execution_options(postgresql_readonly=True)
+                database.engine.update_execution_options(
+                    postgresql_readonly=True,
+                    isolation_level="REPEATABLE READ",
+                    airc_read_scope=guest_read_scope(package),
+                )
             verify_fixture(database, package)
         except Exception:
             database.close()
@@ -245,7 +286,7 @@ def create_guest(origin: str, database_url: SecretStr, dist: Path = DIST) -> Fas
         realtime_dispatcher_enabled=False,
     )
     app = create_app(config, guest_database, expose_docs=False)
-    app.add_middleware(GuestAccess, origin=origin, package=package)
+    app.add_middleware(GuestAccess, origin=origin, package=package, assets=frontend_assets(dist))
 
     register_room_package_reads(app, [])
 
