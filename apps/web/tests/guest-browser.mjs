@@ -85,9 +85,13 @@ try {
   await page.evaluate(() => window.guestXR.approveProbe(true));
   assert.equal(await page.locator("#tab-btn-session, #tab-btn-qa").count(), 0);
   await page.locator("#mob-tab-inspector").tap();
-  await page.getByRole("tablist", { name: "Chế độ bảng thông tin" }).getByRole("tab", { name: "Thông tin", exact: true }).focus();
+  await page.getByRole("region", { name: "Thông tin phòng và đối tượng" }).waitFor();
+  assert.equal(await page.getByRole("tablist", { name: "Chế độ bảng thông tin" }).count(), 0);
+  await page.locator("#mob-tab-inspector").focus();
+  await page.keyboard.press("ArrowLeft");
+  assert.equal(await page.locator("#mob-tab-list").getAttribute("aria-selected"), "true");
   await page.keyboard.press("ArrowRight");
-  assert.equal(await page.locator("#tab-btn-info").evaluate(el => document.activeElement === el), true);
+  await page.getByRole("region", { name: "Thông tin phòng và đối tượng" }).waitFor();
   if (assetFree) {
     await page.waitForFunction(() => document.querySelector('[data-testid="asset-status"]')?.getAttribute("data-result") === "HASH_MISMATCH");
     assert.equal(await ar.isDisabled(), true);

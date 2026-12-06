@@ -957,60 +957,63 @@ export function ViewerPage<T extends ViewerRuntime>({
             aria-label={guest ? "Bảng thông tin Digital Twin" : "Bảng thông tin Digital Twin và phiên tham quan"}
             data-mobile-hidden={mobilePane !== "inspector"}
           >
-            <div
-              className="panel-tabs"
-              role="tablist"
-              aria-label="Chế độ bảng thông tin"
-              onKeyDown={(e) => handleTabListKeyDown(e, inspectorTabs, rightTab, changeRightTab)}
-            >
-              <button
-                id="tab-btn-info"
-                type="button"
-                className="panel-tab"
-                role="tab"
-                tabIndex={rightTab === "info" ? 0 : -1}
-                aria-selected={rightTab === "info"}
-                aria-controls="tabpanel-info"
-                onClick={() => changeRightTab("info")}
+            {inspectorTabs.length > 1 && (
+              <div
+                className="panel-tabs"
+                role="tablist"
+                aria-label="Chế độ bảng thông tin"
+                onKeyDown={(e) => handleTabListKeyDown(e, inspectorTabs, rightTab, changeRightTab)}
               >
-                Thông tin
-              </button>
-              {sessionTab && (
                 <button
-                  id="tab-btn-session"
+                  id="tab-btn-info"
                   type="button"
                   className="panel-tab"
                   role="tab"
-                  tabIndex={rightTab === "session" ? 0 : -1}
-                  aria-selected={rightTab === "session"}
-                  aria-controls="tabpanel-session"
-                  onClick={() => changeRightTab("session")}
+                  tabIndex={rightTab === "info" ? 0 : -1}
+                  aria-selected={rightTab === "info"}
+                  aria-controls="tabpanel-info"
+                  onClick={() => changeRightTab("info")}
                 >
-                  Phiên
+                  Thông tin
                 </button>
-              )}
-              {questionsTab && (
-                <button
-                  id="tab-btn-qa"
-                  type="button"
-                  className="panel-tab"
-                  role="tab"
-                  tabIndex={rightTab === "qa" ? 0 : -1}
-                  aria-selected={rightTab === "qa"}
-                  aria-controls="tabpanel-qa"
-                  onClick={() => changeRightTab("qa")}
-                >
-                  Hỏi &amp; Phản hồi
-                </button>
-              )}
-            </div>
+                {sessionTab && (
+                  <button
+                    id="tab-btn-session"
+                    type="button"
+                    className="panel-tab"
+                    role="tab"
+                    tabIndex={rightTab === "session" ? 0 : -1}
+                    aria-selected={rightTab === "session"}
+                    aria-controls="tabpanel-session"
+                    onClick={() => changeRightTab("session")}
+                  >
+                    Phiên
+                  </button>
+                )}
+                {questionsTab && (
+                  <button
+                    id="tab-btn-qa"
+                    type="button"
+                    className="panel-tab"
+                    role="tab"
+                    tabIndex={rightTab === "qa" ? 0 : -1}
+                    aria-selected={rightTab === "qa"}
+                    aria-controls="tabpanel-qa"
+                    onClick={() => changeRightTab("qa")}
+                  >
+                    Hỏi &amp; Phản hồi
+                  </button>
+                )}
+              </div>
+            )}
 
             <div className="pane-scroll">
               {rightTab === "info" && (
                 <div
                   id="tabpanel-info"
-                  role="tabpanel"
-                  aria-labelledby="tab-btn-info"
+                  role={inspectorTabs.length > 1 ? "tabpanel" : "region"}
+                  aria-labelledby={inspectorTabs.length > 1 ? "tab-btn-info" : undefined}
+                  aria-label={inspectorTabs.length === 1 ? "Thông tin phòng và đối tượng" : undefined}
                   data-testid="digital-twin-panel"
                   style={{ display: "flex", flexDirection: "column", gap: "14px" }}
                 >
