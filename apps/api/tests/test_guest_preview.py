@@ -1,4 +1,5 @@
 import hashlib
+import json
 import os
 import shutil
 from pathlib import Path
@@ -143,8 +144,6 @@ def test_guest_reads_validated_r5_with_real_db_and_rejects_corruption(
     descriptor = Path(source) / "room-package.json"
     if descriptor.exists():
         assert descriptor_digest(read(descriptor)) == descriptor_digest(package)
-    import json
-
     (folder / "room-package.json").write_text(json.dumps(package), encoding="utf-8")
     for key in ("manifest", "model"):
         filename = package[key]["file"]
@@ -168,7 +167,8 @@ def test_guest_reads_validated_r5_with_real_db_and_rejects_corruption(
             assert guest.get(f"/api/v1/rooms/{room}/objects").json()["data"]
             assert guest.get(f"/api/v1/rooms/{room}/states").status_code == 200
             with guest.websocket_connect(
-                f"/ws/v1/state?room_id={room}", headers={"Origin": LOCAL_ORIGIN}
+                LOCAL_ORIGIN.replace("http:", "ws:") + f"/ws/v1/state?room_id={room}",
+                headers={"Origin": LOCAL_ORIGIN},
             ) as ws:
                 assert ws.receive_json()["room_id"] == room
                 ws.send_text("fixture")
