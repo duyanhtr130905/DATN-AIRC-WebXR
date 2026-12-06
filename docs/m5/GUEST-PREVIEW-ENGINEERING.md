@@ -15,3 +15,11 @@ Baseline main `a92201c9a7061f218d7ee95e43b8da9802fe2dd1`, baseline kỹ thuật 
 | Vận hành | `airc_demo.py` điều khiển local. `p507_cli` onboard descriptor pinned trên database disposable. | Guest có tiến trình loopback riêng, dùng lại CLI và frontend build Vite cùng source. |
 
 Guest phục vụ frontend và API cùng origin bằng FastAPI sau HTTPS gateway. R4/R5, UUID, schema, launcher local, Web3D và VR giữ contract hiện hành. Publication P507 và bằng chứng thiết bị do chủ dự án xác nhận.
+
+## Kiểm tra tích hợp và tự review
+
+- Guest chỉ chạy sau khi bật tường minh. FastAPI dùng cùng renderer và handler Room Package, Catalog, State và realtime. Chính sách tuyến, HTTP method, Host và Origin tách ở ASGI. Giữ guard loopback trên router local. Uvicorn bỏ diễn giải proxy header. Class GuestAccess chỉ nhận HTTP GET và WS đọc đúng phòng.
+- Cơ sở dữ liệu Guest được khởi tạo qua Alembic và CLI hiện hành, xác minh room, revision, Catalog và bundle khi tiến trình khởi động. Các kết nối ứng dụng dùng transaction PostgreSQL chỉ đọc. Build Guest từ cùng mã nguồn, bỏ các entry của Admin, offline, diagnostics và emulator của XR. Không thêm dependency, migration hoặc tài sản mô hình.
+- Chỉ Viewer hiện hành quản lý cảnh và phiên WebXR. Sau khi cảnh vẽ frame đầu tiên, action AR gọi WebXR trên cùng call stack của thao tác chạm. Kiểm tra lúc đóng và kiểm thế hệ của request bảo vệ trường hợp rời trang, đổi renderer hoặc mất context trong lúc request đang chờ.
+- Build local baseline có 74 tệp assets với 8.300.821 byte. Build Guest có 53 tệp với 2.046.879 byte. Đây là hai cấu hình build, gồm các chunk tải theo yêu cầu. Dung lượng tải một lượt cần đo trên thiết bị và mạng tương ứng. Chrome mô phỏng ghi nhận một canvas và hai lượt đọc bundle khi vào P507. Kết quả này không dùng để nghiệm thu FPS hay định lượng cải thiện tốc độ trên điện thoại.
+- Browser Guest chạy FastAPI, PostgreSQL và bundle R5 thật trên loopback; riêng kết quả cấp quyền đến từ fixture trình duyệt. IWER chứng minh hit-test, placement và selection trên mặt bàn tổng hợp. Kiểm đầy đủ Galaxy A17 5G và quyền HTTPS vẫn mở. CI và review độc lập theo SHA được ghi trong bàn giao.

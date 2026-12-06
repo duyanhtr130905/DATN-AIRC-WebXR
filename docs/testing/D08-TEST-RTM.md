@@ -323,6 +323,8 @@ Các ca kiểm thử xác định việc cần thực hiện. Kết quả quan s
 | Phân quyền | TC-08, TC-13, TC-14. Gọi trực tiếp tuyến sai Host, Origin, method, phòng và phạm vi WebSocket. API quản trị, lưu phiên, phản hồi và xuất báo cáo bị từ chối trên profile khách. |
 | TC-17 | Chủ dự án thử Samsung Galaxy A17 5G qua URL HTTPS đã duyệt, kiểm quyền camera, nhận diện bàn, đặt, chọn, thoát, vào lại và ghi hiện tượng khi chuyển nền hoặc mất mạng. |
 
+Trong Chrome ở viewport 390 × 844, khách mở được P507 và trình dựng tải đúng manifest và mô hình, mỗi tệp một lần. Bài kiểm mô phỏng trình duyệt từ chối quyền ghi nhận một yêu cầu khi chạm, chặn thao tác lặp khi đang xin quyền và cho phép thử lại. Cảnh Web3D tiếp tục hiển thị. Phép thử IWER ghi nhận đặt mô hình trên bàn tổng hợp, chọn đối tượng và thoát. Trên PostgreSQL synthetic, tuyến đọc và WebSocket đúng phòng hoạt động, còn revision lỗi, tuyến ghi và phạm vi không được cấp quyền bị từ chối.
+
 Kết quả Chrome mô phỏng và kiểm API trên database synthetic chỉ áp dụng cho cấu hình kiểm thử. Thiết bị vật lý, camera và FPS đại diện thuộc lượt nghiệm thu riêng.
 
 ## Báo cáo thực thi theo ca

@@ -95,7 +95,8 @@ try {
   await page.evaluate(() => window.guestXR.approveProbe(true));
   await ar.and(page.locator(":enabled")).waitFor({ timeout: 45000 });
   await mkdir(output, { recursive: true });
-  await page.screenshot({ path: resolve(output, "guest-viewer-mobile.png") });
+  await page.screenshot({ path: resolve(output, "guest-viewer-mobile.png"), animations: "disabled" });
+  assert.deepEqual(errors, []);
   Object.assign(report, { result: "PASS", initial, assetsBeforeReload: 2,
     interaction: "one trusted AR request per tap, duplicate blocked, permission failure and retry",
     browserErrors: errors });
