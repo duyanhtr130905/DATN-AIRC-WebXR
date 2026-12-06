@@ -56,7 +56,6 @@ import { isWebGL2Supported } from "../runtime/RendererLifecycle.tsx";
 import { XR_STATUS_LABELS, XR_SUPPORT_LABELS } from "../runtime/p507/session.ts";
 import type { RoomViewerAdapter, ViewerRuntime } from "../runtime/viewerAdapter.ts";
 import { roomHref } from "../features/rooms/registry.ts";
-import { modes as xrModes } from "../runtime/p507/session.ts";
 
 export interface ViewerRouteProps {
   search: string;
@@ -99,7 +98,7 @@ export function ViewerPage<T extends ViewerRuntime>({
   const roomSlug = room.slug;
   const { pushToast } = useToast();
   const params = useMemo(() => new URLSearchParams(search), [search]);
-  const webglParam = params.get("webgl");
+  const webglParam = import.meta.env.MODE === "guest-preview" ? null : params.get("webgl");
 
   const [selectedId, setSelectedId] = useState<string | null>(() => params.get("obj") || null);
   const [blockedReason, setBlockedReason] = useState<string | null>(null);
@@ -143,6 +142,14 @@ export function ViewerPage<T extends ViewerRuntime>({
   const twin = useRoomDigitalTwin(adapter.catalog);
   const visitor = useVisitor(Boolean(adapter.legacyVisitor));
   const productVisitor = useProductVisitor(room);
+  const guest = import.meta.env.MODE === "guest-preview";
+  const sessionTab = !guest || productVisitor.enabled;
+  const questionsTab = !guest || productVisitor.submissions.questions || productVisitor.submissions.feedback;
+  const inspectorTabs = [
+    "info",
+    ...(sessionTab ? ["session" as const] : []),
+    ...(questionsTab ? ["qa" as const] : []),
+  ] as const;
   const submissionDraft = useRef<SubmissionDraft | null>(null);
   const xrTracking = useRef<{
     mode: "immersive-ar" | "immersive-vr";
@@ -354,7 +361,18 @@ export function ViewerPage<T extends ViewerRuntime>({
     !rendererReady ||
     runtime.xr.contextLost ||
     runtime.xr.status === "requesting" ||
+    runtime.xr.status === "ending" ||
     Boolean(runtime.xr.active);
+
+  const entryBlocked = xrDisabled || !runtime.asset || renderCalls === 0 || adapter.immersiveBlocked?.(runtime) === true;
+  const arSupport = runtime.xr.support[1];
+  const arHint = runtime.xr.status !== "idle"
+    ? XR_STATUS_LABELS[runtime.xr.status]
+    : arSupport !== "supported"
+      ? `${XR_SUPPORT_LABELS[arSupport]}. Bạn có thể tiếp tục với Web 3D.`
+      : entryBlocked
+        ? "AR sẽ khả dụng khi cảnh sẵn sàng và bạn đã kết thúc thao tác ghế."
+        : "Hướng camera về mặt bàn, di chuyển nhẹ và chạm để đặt mô hình.";
 
   async function toggleFullscreen() {
     if (!stageRef.current) return;
@@ -437,6 +455,20 @@ export function ViewerPage<T extends ViewerRuntime>({
             <span>{showRightPane ? "Ẩn thông tin" : "Hiện thông tin"}</span>
           </button>
 
+          {adapter.xrAvailable && !runtime.xr.active && (
+            <button
+              type="button"
+              className="btn btn-primary viewer-ar-button"
+              data-testid="xr-enter-immersive-ar"
+              data-support={arSupport}
+              disabled={entryBlocked || arSupport !== "supported"}
+              aria-describedby="viewer-ar-status"
+              onClick={() => void runtime.xr.enter("immersive-ar")}
+            >
+              <Smartphone size={16} aria-hidden="true" />
+              <span>Trải nghiệm AR</span>
+            </button>
+          )}
           <button
             type="button"
             className="btn btn-secondary btn-sm"
@@ -447,6 +479,10 @@ export function ViewerPage<T extends ViewerRuntime>({
           </button>
         </div>
       </div>
+
+      {adapter.xrAvailable && (
+        <p className="viewer-ar-status" id="viewer-ar-status" role="status">{arHint}</p>
+      )}
 
       {(wsStale ||
         twin.connectionStatus === "error" ||
@@ -690,7 +726,8 @@ export function ViewerPage<T extends ViewerRuntime>({
                   Không tải được gói 3D {runtime.revision} ({runtime.assetError})
                 </h2>
                 <p style={{ color: "#cbd5e1", fontSize: "0.9rem" }}>
-                  Kiểm tra tệp asset đã chuẩn bị ở `.local/` và chạy lại bước kiểm chứng SHA-256.
+                  {guest ? "Hãy thử tải lại mô hình hoặc báo người phụ trách."
+                    : "Kiểm tra tệp asset đã chuẩn bị ở `.local/` và chạy lại bước kiểm chứng SHA-256."}
                   Bạn vẫn có thể tra cứu toàn bộ danh mục đối tượng ở bảng bên cạnh.
                 </p>
                 <div style={{ display: "flex", gap: "8px", flexWrap: "wrap", justifyContent: "center" }}>
@@ -807,34 +844,25 @@ export function ViewerPage<T extends ViewerRuntime>({
                   <span>{isFullscreen ? "Thoát rộng" : "Toàn màn hình"}</span>
                 </button>
 
-                {adapter.xrAvailable && xrModes.map((mode, idx) => {
-                  const support = runtime.xr.support[idx];
-                  const isVr = mode === "immersive-vr";
-                  return (
-                    <button
-                      key={mode}
-                      type="button"
-                      className="hud-btn"
-                      data-testid={`xr-enter-${mode}`}
-                      data-support={support}
-                      disabled={
-                        xrDisabled ||
-                        adapter.immersiveBlocked?.(runtime) === true ||
-                        support !== "supported"
-                      }
-                      title={XR_SUPPORT_LABELS[support]}
-                      onClick={() => runtime.xr.enter(mode)}
-                    >
-                      {isVr ? <Glasses size={14} aria-hidden="true" /> : <Smartphone size={14} aria-hidden="true" />}
-                      <span>{isVr ? "Vào VR" : "Vào AR"}</span>
-                    </button>
-                  );
-                })}
+                {adapter.xrAvailable && (
+                  <button
+                    type="button"
+                    className="hud-btn"
+                    data-testid="xr-enter-immersive-vr"
+                    data-support={runtime.xr.support[0]}
+                    disabled={entryBlocked || runtime.xr.support[0] !== "supported"}
+                    title={XR_SUPPORT_LABELS[runtime.xr.support[0]]}
+                    onClick={() => void runtime.xr.enter("immersive-vr")}
+                  >
+                    <Glasses size={14} aria-hidden="true" />
+                    <span>Vào VR</span>
+                  </button>
+                )}
               </>
             )}
 
             {runtime.xr.active && (
-              <button type="button" className="hud-btn" onClick={runtime.xr.exit}>
+              <button type="button" className="hud-btn" disabled={runtime.xr.status === "ending"} onClick={runtime.xr.exit}>
                 Thoát XR
               </button>
             )}
@@ -919,66 +947,73 @@ export function ViewerPage<T extends ViewerRuntime>({
             aria-selected={mobilePane === "inspector"}
             onClick={() => setMobilePane("inspector")}
           >
-            Thông tin &amp; Phiên
+            {guest ? "Thông tin" : "Thông tin & Phiên"}
           </button>
         </div>
 
           <aside
             className="viewer-sidebar-right"
             style={showRightPane ? undefined : { display: "none" }}
-            aria-label="Bảng thông tin Digital Twin và phiên tham quan"
+            aria-label={guest ? "Bảng thông tin Digital Twin" : "Bảng thông tin Digital Twin và phiên tham quan"}
             data-mobile-hidden={mobilePane !== "inspector"}
           >
-            <div
-              className="panel-tabs"
-              role="tablist"
-              aria-label="Chế độ bảng thông tin"
-              onKeyDown={(e) => handleTabListKeyDown(e, ["info", "session", "qa"] as const, rightTab, changeRightTab)}
-            >
-              <button
-                id="tab-btn-info"
-                type="button"
-                className="panel-tab"
-                role="tab"
-                tabIndex={rightTab === "info" ? 0 : -1}
-                aria-selected={rightTab === "info"}
-                aria-controls="tabpanel-info"
-                onClick={() => changeRightTab("info")}
+            {inspectorTabs.length > 1 && (
+              <div
+                className="panel-tabs"
+                role="tablist"
+                aria-label="Chế độ bảng thông tin"
+                onKeyDown={(e) => handleTabListKeyDown(e, inspectorTabs, rightTab, changeRightTab)}
               >
-                Thông tin
-              </button>
-              <button
-                id="tab-btn-session"
-                type="button"
-                className="panel-tab"
-                role="tab"
-                tabIndex={rightTab === "session" ? 0 : -1}
-                aria-selected={rightTab === "session"}
-                aria-controls="tabpanel-session"
-                onClick={() => changeRightTab("session")}
-              >
-                Phiên
-              </button>
-              <button
-                id="tab-btn-qa"
-                type="button"
-                className="panel-tab"
-                role="tab"
-                tabIndex={rightTab === "qa" ? 0 : -1}
-                aria-selected={rightTab === "qa"}
-                aria-controls="tabpanel-qa"
-                onClick={() => changeRightTab("qa")}
-              >
-                Hỏi &amp; Phản hồi
-              </button>
-            </div>
+                <button
+                  id="tab-btn-info"
+                  type="button"
+                  className="panel-tab"
+                  role="tab"
+                  tabIndex={rightTab === "info" ? 0 : -1}
+                  aria-selected={rightTab === "info"}
+                  aria-controls="tabpanel-info"
+                  onClick={() => changeRightTab("info")}
+                >
+                  Thông tin
+                </button>
+                {sessionTab && (
+                  <button
+                    id="tab-btn-session"
+                    type="button"
+                    className="panel-tab"
+                    role="tab"
+                    tabIndex={rightTab === "session" ? 0 : -1}
+                    aria-selected={rightTab === "session"}
+                    aria-controls="tabpanel-session"
+                    onClick={() => changeRightTab("session")}
+                  >
+                    Phiên
+                  </button>
+                )}
+                {questionsTab && (
+                  <button
+                    id="tab-btn-qa"
+                    type="button"
+                    className="panel-tab"
+                    role="tab"
+                    tabIndex={rightTab === "qa" ? 0 : -1}
+                    aria-selected={rightTab === "qa"}
+                    aria-controls="tabpanel-qa"
+                    onClick={() => changeRightTab("qa")}
+                  >
+                    Hỏi &amp; Phản hồi
+                  </button>
+                )}
+              </div>
+            )}
 
             <div className="pane-scroll">
               {rightTab === "info" && (
                 <div
                   id="tabpanel-info"
-                  role="tabpanel"
-                  aria-labelledby="tab-btn-info"
+                  role={inspectorTabs.length > 1 ? "tabpanel" : "region"}
+                  aria-labelledby={inspectorTabs.length > 1 ? "tab-btn-info" : undefined}
+                  aria-label={inspectorTabs.length === 1 ? "Thông tin phòng và đối tượng" : undefined}
                   data-testid="digital-twin-panel"
                   style={{ display: "flex", flexDirection: "column", gap: "14px" }}
                 >
@@ -1267,7 +1302,7 @@ export function ViewerPage<T extends ViewerRuntime>({
               <li><strong>Di chuyển:</strong> Nhấp vào khung 3D rồi dùng phím WASD, hoặc dùng các nút Tiến / Lùi / Xoay ở thanh công cụ phía dưới.</li>
               <li><strong>Chọn đối tượng:</strong> Nhấp trực tiếp vào vật thể 3D, nhấn <code>Enter</code> tại tâm ngắm hoặc chọn từ danh mục bên trái.</li>
               {adapter.interactionHelp}
-              {adapter.xrAvailable && <li><strong>WebXR VR/AR:</strong> Nút <em>Vào VR</em> / <em>Vào AR</em> chỉ bật khi trình duyệt và thiết bị báo hỗ trợ ngữ cảnh an toàn.</li>}
+              {adapter.xrAvailable && <li><strong>WebXR VR/AR:</strong> Nút <em>Vào VR</em> / <em>Trải nghiệm AR</em> chỉ bật khi trình duyệt và thiết bị báo hỗ trợ ngữ cảnh an toàn.</li>}
             </ul>
             <div className="modal-actions">
               <button type="button" className="btn btn-primary" onClick={() => setHelpOpen(false)}>

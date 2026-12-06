@@ -68,9 +68,9 @@ export default function Visitor() {
     const clearSelection = useCallback(() => select(null), []);
     const xr = useP507Session(clearSelection);
     const attach = useCallback((renderer: WebGLRenderer | undefined) => {
-        xr.renderer.current = renderer;
+        xr.attachRenderer(renderer);
         setReady(Boolean(renderer));
-    }, [xr.renderer]);
+    }, [xr.attachRenderer]);
     const record = useEvidence();
     const chairRoom = useMemo(() => asset
         ? new ChairRoom(asset.layout, asset.manifest.starting_pose.feet_survey, () => chairUpdate(n => n + 1))

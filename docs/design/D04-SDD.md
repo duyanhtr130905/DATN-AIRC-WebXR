@@ -1,6 +1,6 @@
 # D04 — Kiến trúc và thiết kế hệ thống
 
-**Phiên bản 1.5 · 03/12/2026 · IN_REVIEW**
+**Phiên bản 1.6 · 06/12/2026 · IN_REVIEW**
 
 ## Bối cảnh và ranh giới hệ thống
 
@@ -54,6 +54,16 @@ Khi người bảo trì công bố quan sát mẫu, máy chủ lưu trạng thá
 <!-- publication:diagram DIA-18 -->
 
 <!-- publication:diagram DIA-30 -->
+
+## Cấu hình truy cập Guest Preview
+
+Điện thoại kết nối qua cổng HTTPS đã được phê duyệt. FastAPI phục vụ giao diện đã build và API đọc dưới cùng origin. Guest Preview xác minh Host, Origin và đường dẫn ở biên ứng dụng. WebSocket đọc chỉ nhận room ID của P507 và dùng cùng dữ liệu công khai với REST. Cấu hình dùng tiến trình loopback và cơ sở dữ liệu P507 dùng một lần, tách khỏi launcher Windows và dữ liệu của chủ dự án.
+
+Máy chủ lấy manifest và GLB theo Room Package đã đăng ký. Frontend kiểm hash và dùng adapter P507 để đối chiếu mã đối tượng. Admin, ghi phiên, gửi câu hỏi, đánh giá và báo cáo nằm ngoài phạm vi truy cập khách. Cổng HTTPS chỉ mở sau khi người vận hành xác nhận quyền đối với mô hình và dữ liệu.
+
+Ở mỗi giao dịch đọc, máy chủ kiểm tra đúng phòng, tập đối tượng và phiên bản gói đã đăng ký. Khi dữ liệu thay đổi ngoài phạm vi, yêu cầu đọc dừng an toàn. Kết nối trạng thái cũng kiểm trên từng lần lấy ảnh chụp trạng thái hoặc phát lại thay đổi. Khách có thể kết nối lại khi người vận hành khôi phục bộ dữ liệu đúng.
+
+<!-- publication:diagram DIA-44 -->
 
 ## Mô hình, định danh và trải nghiệm WebXR
 

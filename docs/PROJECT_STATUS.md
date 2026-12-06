@@ -1,8 +1,12 @@
-# Trạng thái dự án · 02/12/2026
+# Trạng thái dự án · 06/12/2026
+
+## M5 · Mobile WebXR và Guest Preview
+
+Sau thẩm định Draft PR #43, ứng viên bổ sung kiểm phạm vi Guest ngay trong giao dịch đọc, sửa vòng đời cấp quyền WebXR và kiểm định bằng fixture CI. Ứng viên dùng Viewer và Room Package P507 R5 hiện hành, với nút **Trải nghiệm AR** trên giao diện di động và profile đọc riêng. Quyền mở HTTPS cho P507 đang `BLOCKED_PUBLICATION_RIGHTS`. Điện thoại thật chờ chủ dự án thực hiện và kính VR đang `HARDWARE_BLOCKED`. [Vận hành và kiểm thiết bị](m5/GUEST-PREVIEW.md) · [Hồ sơ kỹ thuật](m5/GUEST-PREVIEW-ENGINEERING.md).
 
 ## Baseline và các PR
 
-Ấn bản 1.4 đã được chủ dự án đọc và đánh giá tại `f53ddc4`. Ấn bản 1.5 trên [Draft PR #42](https://github.com/duyanhtr130905/DATN-AIRC-WebXR/pull/42) hoàn thiện các ca kiểm thử, đặc tả API, giao diện, hướng dẫn và phân trang sơ đồ. Baseline kỹ thuật P507 và các điều kiện dữ liệu, thiết bị, KPI tiếp tục áp dụng. [Chỉ mục hồ sơ](README.md) · [Hồ sơ nội bộ](evidence/RESTRUCTURE.md#hiệu-đính-hồ-sơ-15).
+Ấn bản 1.4 đã được chủ dự án đọc và đánh giá tại `f53ddc4`. Ấn bản 1.5 đã tích hợp qua [PR #42](https://github.com/duyanhtr130905/DATN-AIRC-WebXR/pull/42) hoàn thiện các ca kiểm thử, đặc tả API, giao diện, hướng dẫn và phân trang sơ đồ. Baseline kỹ thuật P507 và các điều kiện dữ liệu, thiết bị, KPI tiếp tục áp dụng. [Chỉ mục hồ sơ](README.md) · [Hồ sơ nội bộ](evidence/RESTRUCTURE.md#hiệu-đính-hồ-sơ-15).
 
 | Nhóm | Trạng thái đã đối chiếu |
 | --- | --- |

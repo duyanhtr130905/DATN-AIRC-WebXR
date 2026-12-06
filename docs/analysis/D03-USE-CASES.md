@@ -1,6 +1,6 @@
 # D03 — Phân tích nghiệp vụ
 
-**Phiên bản 1.5 · 03/12/2026 · IN_REVIEW**
+**Phiên bản 1.6 · 06/12/2026 · IN_REVIEW**
 
 ## Cách đọc các đặc tả
 
@@ -181,7 +181,7 @@ Khách dùng chế độ web mặc định. Các thao tác trên cảnh được
 
 **Tác nhân.** Khách tham quan.
 
-**Tiền điều kiện.** Trình duyệt và thiết bị hỗ trợ chế độ; người dùng đồng ý cấp quyền khi được hỏi.
+**Tiền điều kiện.** P507 đã tải và dựng được cảnh. Guest Preview dùng HTTPS. Bản chạy tại máy có thể dùng một ngữ cảnh an toàn được trình duyệt công nhận, chẳng hạn localhost. Trình duyệt và thiết bị phải hỗ trợ chế độ đã chọn. AR cần quyền camera và khả năng nhận diện mặt phẳng.
 
 **Hậu điều kiện.** Phiên nhập vai kết thúc và trang Web3D dùng lại được.
 
@@ -189,11 +189,11 @@ Khách dùng chế độ web mặc định. Các thao tác trên cảnh được
 
 | Bước | Tác nhân thực hiện | Hệ thống phản hồi |
 | --- | --- | --- |
-| 1 | Khách chọn Vào AR hoặc Vào VR. | Trang yêu cầu trình duyệt mở chế độ đã chọn. |
-| 2 | Khách tìm bề mặt trong AR hoặc điều khiển hướng nhìn trong VR. | Trang hiển thị cảnh theo chế độ và nhận điều khiển khả dụng. |
+| 1 | Khách nhấn **Trải nghiệm AR** hoặc **Vào VR**. | Trang yêu cầu trình duyệt mở phiên ngay từ lần nhấn. |
+| 2 | Trong AR, khách cấp quyền khi được hỏi, hướng camera về mặt bàn, di chuyển nhẹ và chạm để đặt mô hình. Trong VR, khách điều khiển hướng nhìn. | Cảnh AR được đặt khi có bề mặt phù hợp. Khách có thể xem và chọn đối tượng. |
 | 3 | Khách thoát phiên. | Trang giải phóng tài nguyên nhập vai và trở về chế độ web. |
 
-**Luồng thay thế và ngoại lệ.** Ở bước 1 hoặc 2, trình duyệt từ chối, thiếu bề mặt AR hoặc mất ngữ cảnh hiển thị thì giữ hoặc phục hồi chế độ web.
+**Luồng thay thế và ngoại lệ.** Khi thiếu hỗ trợ hoặc khách từ chối quyền, trang báo trạng thái và giữ Web3D. Trong AR, khách có thể tiếp tục dò mặt bàn hoặc chọn **Thoát XR**. Nếu trang chuyển nền trước khi trình duyệt cấp phiên, khách quay lại trang và thử lại sau khi yêu cầu cũ kết thúc. Với phiên đã hoạt động, trình duyệt quản lý khả năng hiển thị. Trang đóng phiên khi người dùng rời trang hoặc mất ngữ cảnh WebGL.
 
 **Quy tắc nghiệp vụ.** Tùy chọn được mở theo khả năng thực tế. Kiểm thử giả lập và thiết bị thật được đánh giá riêng.
 

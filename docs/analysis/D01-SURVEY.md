@@ -1,6 +1,10 @@
 # D01 — Khảo sát hiện trạng và nhu cầu sử dụng
 
-**Phiên bản 1.5 · 03/12/2026 · IN_REVIEW**
+**Phiên bản 1.6 · 06/12/2026 · IN_REVIEW**
+
+## Nhu cầu truy cập trên điện thoại
+
+Khách cần mở phòng P507 từ đường dẫn HTTPS bằng trình duyệt trên điện thoại cá nhân. Khi thiết bị hỗ trợ WebXR, khách có thể tự mở AR, cấp quyền camera và đặt mô hình thu nhỏ trên mặt bàn. Danh sách và cảnh Web3D tiếp tục phục vụ nhu cầu tham quan khi AR chưa khả dụng.
 
 ## Giới thiệu đề tài
 

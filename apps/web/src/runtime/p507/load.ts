@@ -8,7 +8,9 @@ import { alignP507Visuals } from "./visualAlignment.ts";
 
 const names = ["P507_R5_PROPOSAL.glb", "asset-manifest.json"] as const;
 type Name = typeof names[number];
-const directory = "/p507-r5-assets/";
+const directory = import.meta.env.MODE === "guest-preview"
+    ? `/api/v1/room-contexts/${p507Package.routing.slug}/bundle/${p507Package.revision}/`
+    : "/p507-r5-assets/";
 const historicalUnplaced = ["P507-CHAIR-C-09", "P507-CHAIR-C-10"];
 
 export type R5Manifest = Manifest & {

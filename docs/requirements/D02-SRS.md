@@ -1,12 +1,14 @@
 # D02 — Đặc tả yêu cầu phần mềm
 
-**Phiên bản 1.5 · 03/12/2026 · IN_REVIEW**
+**Phiên bản 1.6 · 06/12/2026 · IN_REVIEW**
 
 ## Mục tiêu và phạm vi
 
 Hệ thống cho phép khách tham quan phòng P507 trên trình duyệt và tra cứu thông tin theo từng đối tượng. Quản trị viên duy trì danh mục, ghi nhận tình trạng và xem thống kê trong môi trường trình diễn. Việc theo dõi trải nghiệm và tiếp nhận phản hồi dùng dữ liệu mẫu trong phạm vi hiện hành. Khách, người vận hành, nhóm bảo trì và đơn vị sử dụng có quyền và trách nhiệm khác nhau, được mô tả trong [khảo sát hiện trạng](../analysis/D01-SURVEY.md).
 
 Đề tài sử dụng ba nhóm yêu cầu. FR mô tả chức năng, DR mô tả dữ liệu và NFR mô tả thuộc tính chất lượng. Mã ở cột truy vết dẫn đến nghiệp vụ tương ứng ở D03 và kịch bản kiểm thử tại D08.
+
+Cấu hình Guest Preview phục vụ P507 với dữ liệu tổng hợp đã được cấp quyền. Khách truy cập bằng HTTPS, chọn **Trải nghiệm AR** khi thiết bị, trình duyệt và cảnh đã sẵn sàng. Nếu thiếu khả năng WebXR, không cấp quyền hoặc thiếu nhận diện bề mặt, khách có thể tiếp tục bằng Web3D và danh sách đối tượng. Cấu hình dành cho khách cung cấp quyền đọc Catalog và trạng thái của P507.
 
 ## Yêu cầu chức năng
 

@@ -1,6 +1,6 @@
 # D09 — Triển khai, sử dụng và vận hành
 
-**Phiên bản 1.5 · 03/12/2026 · IN_REVIEW**
+**Phiên bản 1.6 · 06/12/2026 · IN_REVIEW**
 
 ## Hệ thống và điều kiện cài đặt
 
@@ -33,6 +33,10 @@ Nếu cần tài khoản quản trị, giữ ứng dụng đang chạy và dùng
 
 ## Hướng dẫn khách tham quan
 
+Trên điện thoại, mở liên kết HTTPS được người vận hành cung cấp và chọn P507. Kiểm cảnh Web3D, nhấn **Trải nghiệm AR** và cấp quyền camera nếu trình duyệt hỏi. Hướng máy về mặt bàn trống, di chuyển nhẹ đến khi thấy lời nhắc đặt, rồi chạm để đặt mô hình. Chạm vào đối tượng để xem thông tin. Chọn **Thoát XR** hoặc thoát từ menu hệ thống để quay lại Web3D. Khi AR không khả dụng, tiếp tục bằng cảnh Web3D hoặc danh sách đối tượng.
+
+Guest Preview cho phép xem Catalog và trạng thái. Người vận hành chuẩn bị bản đọc và lượt kiểm thiết bị theo [runbook Guest Preview](../m5/GUEST-PREVIEW.md). Trong Guest Preview, mở **Thông tin** để xem Catalog và trạng thái. Môi trường quản trị cục bộ có quy trình ghi phiên, hỏi đáp và phản hồi riêng.
+
 ### Mở phòng và xem đối tượng
 
 1. Từ thanh điều hướng, chọn **Không gian**.
@@ -53,7 +57,7 @@ Nếu cần tài khoản quản trị, giữ ứng dụng đang chạy và dùng
 3. Chọn vật bằng chuột, nhấn Enter khi tâm ngắm trỏ đúng vật, hoặc dùng danh mục. Kiểm tên và nguồn tại **Thông tin**. Lựa chọn giữ nguyên góc nhìn.
 4. Dùng **Đặt lại** để về góc nhìn đầu. Dùng Escape để rời điều khiển chuột khi cần.
 
-<!-- publication:detail 03-viewer.png 324 830 715 65 Thanh điều khiển trong chế độ Web3D -->
+<!-- publication:detail 12-viewer-mobile.png 0 594 390 91 Thanh điều khiển Web3D trên màn hình hẹp -->
 
 ### Tương tác với ghế
 
@@ -81,7 +85,7 @@ Các nút phụ thuộc trạng thái của ghế đang chọn. [Quy tắc tươ
 
 ### Dùng chế độ nhập vai
 
-Khi trình duyệt bật **Vào AR** hoặc **Vào VR**, chọn chế độ và cấp quyền nếu được hỏi. Trong AR, hướng thiết bị để tìm bề mặt đặt mô hình. Trong VR, sử dụng bộ điều khiển của phiên. Khi thoát, trang trở về chế độ web. Nếu nút bị vô hiệu hóa, tiếp tục bằng cảnh Web3D hoặc danh mục.
+Khi trình duyệt bật **Trải nghiệm AR** hoặc **Vào VR**, chọn chế độ và cấp quyền nếu được hỏi. Trong AR, hướng thiết bị để tìm bề mặt đặt mô hình. Trong VR, sử dụng bộ điều khiển của phiên. Khi thoát, trang trở về chế độ web. Nếu nút bị vô hiệu hóa, tiếp tục bằng cảnh Web3D hoặc danh mục.
 
 ## Hướng dẫn quản trị viên
 

@@ -86,7 +86,7 @@ export function useP507Runtime({
     const hide = () => chairRoom.reset();
     document.addEventListener("visibilitychange", handleVisibility);
     window.addEventListener("pagehide", hide);
-    const evidence = window.__P507_M5__;
+    const evidence = import.meta.env.MODE === "guest-preview" ? undefined : window.__P507_M5__;
     if (evidence) {
       evidence.snapshotR5 = () => ({
         moving: chairRoom.moving,
@@ -197,11 +197,11 @@ export function P507Canvas({
 
   const attach = useCallback(
     (renderer: WebGLRenderer | undefined) => {
-      xr.renderer.current = renderer;
+      xr.attachRenderer(renderer);
       setReady(Boolean(renderer));
       callbacksRef.current.onAttachRenderer?.(Boolean(renderer));
     },
-    [xr.renderer, setReady],
+    [xr.attachRenderer, setReady],
   );
 
   const detail = selectedId ? details.get(selectedId) : undefined;

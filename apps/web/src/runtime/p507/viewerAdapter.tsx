@@ -15,7 +15,7 @@ export const p507Viewer: RoomViewerAdapter<P507RuntimeController & ViewerRuntime
   assetLabel: "R5 Compact",
   geometryLabel: "R5 Compact (150 ID bố trí)",
   geometryEvidence: "E0 PASS",
-  legacyVisitor: true,
+  legacyVisitor: import.meta.env.MODE !== "guest-preview",
   geometryHeading: "E0",
   interactionHelp: <li><strong>Tương tác ghế (R5):</strong> Chọn ghế <code>P507-CHAIR-*</code> để kéo ghế, ngồi thử hoặc cất ghế (34 ghế bố trí).</li>,
   ObjectActions: P507ChairActions,

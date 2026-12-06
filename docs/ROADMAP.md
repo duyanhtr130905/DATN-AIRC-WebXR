@@ -4,6 +4,8 @@
 
 Mốc áp dụng của hồ sơ 1.3 là [main sau PR #41](PROJECT_STATUS.md) tại `9d11cb8`. #39 hợp nhất luồng P507 local/synthetic, #40 đồng bộ hồ sơ, #41 chốt hình thức và bố cục mô phỏng P507 R5 Compact cùng Visual Alignment. Digital Twin nâng cao và tương tác đồ vật kiểu game tạm hoãn. Quyền dữ liệu, Visitor policy, thiết bị AR/VR thật và nghiệm thu KPI thực địa tiếp tục theo các điều kiện M3–M7 dưới đây.
 
+Mobile WebXR và Guest Preview thuộc M5. Vòng khắc phục tập trung vào quyền đọc Guest, vòng đời WebXR và kiểm thử hồi quy. Cấu hình dùng baseline R5 Compact và quy trình nghiệm thu vật lý hiện hành. Quyền công bố P507 và bằng chứng Galaxy A17 5G tiếp tục mở. [Trạng thái dự án](PROJECT_STATUS.md).
+
 ## Thứ tự thực hiện
 
 Hồ sơ 1.5 cập nhật đặc tả, ca kiểm thử và hướng dẫn tiếp quản theo các mốc bên dưới. Phạm vi nghiệm thu tiếp tục căn cứ tám milestone và quy trình KPI ban đầu. [Chỉ mục hồ sơ](README.md).
