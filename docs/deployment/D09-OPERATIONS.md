@@ -57,7 +57,7 @@ Guest Preview cho phép xem Catalog và trạng thái. Người vận hành chu�
 3. Chọn vật bằng chuột, nhấn Enter khi tâm ngắm trỏ đúng vật, hoặc dùng danh mục. Kiểm tên và nguồn tại **Thông tin**. Lựa chọn giữ nguyên góc nhìn.
 4. Dùng **Đặt lại** để về góc nhìn đầu. Dùng Escape để rời điều khiển chuột khi cần.
 
-<!-- publication:detail 03-viewer.png 324 830 715 65 Thanh điều khiển trong chế độ Web3D -->
+<!-- publication:detail 12-viewer-mobile.png 0 594 390 91 Thanh điều khiển Web3D trên màn hình hẹp -->
 
 ### Tương tác với ghế
 

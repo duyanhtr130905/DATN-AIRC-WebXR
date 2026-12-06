@@ -36,7 +36,7 @@ Các ca kiểm thử xác định việc cần thực hiện. Kết quả quan s
 | TC-14 | Đọc và xuất báo cáo theo bộ lọc |
 | TC-15 | Kiểm và kích hoạt gói phòng |
 | TC-16 | Duyệt bằng bàn phím và màn hình hẹp |
-| Điện thoại thật | TC-17. Đánh giá thực địa theo MT1–MT3 |
+| TC-17 | Đánh giá thực địa theo MT1–MT3 |
 
 ## Thủ tục theo ca
 
@@ -316,12 +316,12 @@ Các ca kiểm thử xác định việc cần thực hiện. Kết quả quan s
 
 <!-- publication:table Truy vết kiểm thử Guest Preview và AR trên điện thoại -->
 
-| Ca hiện hành | Điều kiện và hành vi cần kiểm |
+| Phạm vi | Ca hiện hành và hành vi cần kiểm |
 | --- | --- |
 | Gói phòng | TC-01, TC-15. Guest Preview tắt mặc định. Bản hoạt động mở đúng P507, trả đúng revision và từ chối bundle sai hash. |
 | Giao diện và vòng đời | TC-06, TC-16. Trên màn hình hẹp, nhấn nút AR một lần từ cử chỉ của khách. Nhấn liên tiếp khi đang xin quyền vẫn chỉ tạo một yêu cầu. Từ chối quyền, thoát và mở lại giữ đường về Web3D. |
 | Phân quyền | TC-08, TC-13, TC-14. Gọi trực tiếp tuyến sai Host, Origin, method, phòng và phạm vi WebSocket. API quản trị, lưu phiên, phản hồi và xuất báo cáo bị từ chối trên profile khách. |
-| TC-17 | Chủ dự án thử Samsung Galaxy A17 5G qua URL HTTPS đã duyệt, kiểm quyền camera, nhận diện bàn, đặt, chọn, thoát, vào lại và ghi hiện tượng khi chuyển nền hoặc mất mạng. |
+| Điện thoại thật | TC-17. Chủ dự án thử Samsung Galaxy A17 5G qua URL HTTPS đã duyệt, kiểm quyền camera, nhận diện bàn, đặt, chọn, thoát, vào lại và ghi hiện tượng khi chuyển nền hoặc mất mạng. |
 
 Trong Chrome ở viewport 390 × 844, khách mở được P507 và trình dựng tải đúng manifest và mô hình, mỗi tệp một lần. Bài kiểm mô phỏng trình duyệt từ chối quyền ghi nhận một yêu cầu khi chạm, chặn thao tác lặp khi đang xin quyền và cho phép thử lại. Cảnh Web3D tiếp tục hiển thị. Phép thử IWER ghi nhận đặt mô hình trên bàn tổng hợp, chọn đối tượng và thoát. Trên PostgreSQL synthetic, tuyến đọc và WebSocket đúng phòng hoạt động, còn revision lỗi, tuyến ghi và phạm vi không được cấp quyền bị từ chối.
 
