@@ -205,6 +205,7 @@ def test_guest_scope_rechecked_in_rest_bundle_snapshot_and_delta(
     from app.database.models import Object, Room
     from app.database.package_models import RoomPackageObject, RoomPackageRevision
     from app.database.state_models import Outbox
+    from app.modules.catalog.service import encode_cursor
     from app.modules.p507 import ROOT
     from app.modules.state.service import change_state
 
@@ -284,6 +285,9 @@ def test_guest_scope_rechecked_in_rest_bundle_snapshot_and_delta(
         ):
             assert [guest.get(path).status_code for path in paths] == [200] * len(paths)
             assert guest.get(model).content == (source / package["model"]["file"]).read_bytes()
+            end_cursor = encode_cursor("rooms", room)
+            assert guest.get(f"{paths[0]}&cursor={end_cursor}").json()["data"] == []
+            assert guest.get(f"{paths[1]}&cursor={end_cursor}").status_code == 422
             assert guest.get(f"{context}/bundle/outside/room-package.json").status_code == 404
             with Session(database.engine) as db, db.begin():
                 db.add(
@@ -323,6 +327,26 @@ def test_guest_scope_rechecked_in_rest_bundle_snapshot_and_delta(
             assert guest.get(model).status_code == 404
             binary.write_bytes(original)
             assert guest.get(model).status_code == 200
+            descriptor = folder / "room-package.json"
+            saved = descriptor.read_bytes()
+            descriptor.write_text(
+                json.dumps({**package, "conditions": ["forged"]}), encoding="utf-8"
+            )
+            assert guest.get(model).status_code == 404
+            descriptor.write_bytes(saved)
+            with Session(database.engine) as db, db.begin():
+                change_state(
+                    db,
+                    room_id=room,
+                    target_kind="object",
+                    target_id=target,
+                    state_type="equipment_status",
+                    value={"status": "available"},
+                    expected_version=0,
+                    source_observed_at=datetime.now(UTC),
+                    audience="admin",
+                )
+            assert guest.get(paths[2]).json()["data"] == []
             with guest.websocket_connect(
                 ws_url,
                 headers={"Origin": ORIGIN},
@@ -331,6 +355,10 @@ def test_guest_scope_rechecked_in_rest_bundle_snapshot_and_delta(
                 with Session(database.engine) as db, db.begin():
                     observation(db, target)
                 assert socket.receive_json()["state"]["target_id"] == str(target)
+                public_rows = guest.get(paths[2]).json()["data"]
+                assert [(state["target_id"], state["source_kind"]) for state in public_rows] == [
+                    (str(target), "synthetic")
+                ]
                 with Session(database.engine) as db, db.begin():
                     db.add(
                         Object(
