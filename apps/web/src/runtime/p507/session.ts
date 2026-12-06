@@ -1,6 +1,6 @@
 import { createXRStore } from "@react-three/xr";
 import type { WebGLRenderer } from "three";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 export const modes = ["immersive-vr", "immersive-ar"] as const;
 export type Mode = typeof modes[number];
@@ -25,6 +25,25 @@ function createStore() {
 }
 export type P507XRStore = ReturnType<typeof createStore>;
 
+// A permission prompt can outlive a route. Keep the claim until that request settles
+// or the granted native session ends.
+let pageClaim: symbol | undefined;
+
+const closing = new WeakMap<XRSession, Promise<void>>();
+
+function endSession(session: XRSession): Promise<void> {
+    const existing = closing.get(session);
+    if (existing) return existing;
+    const request = session.end().catch(error => {
+        if ((error as DOMException | null)?.name !== "InvalidStateError") {
+            closing.delete(session);
+            throw error;
+        }
+    });
+    closing.set(session, request);
+    return request;
+}
+
 export function useP507Session(clearSelection: () => void) {
     const [store, setStore] = useState<P507XRStore>();
     const [support, setSupport] = useState<Support[]>(["checking", "checking"]);
@@ -34,11 +53,32 @@ export function useP507Session(clearSelection: () => void) {
     const [contextLost, setContextLost] = useState(false);
     const renderer = useRef<WebGLRenderer>(undefined);
     const owner = useRef<P507XRStore>(undefined);
-    const busy = useRef(false);
+    const pending = useRef<symbol>(undefined);
+    const awaitingPermission = useRef(false);
     const ending = useRef(false);
     const lost = useRef(false);
     const pageOpen = useRef(true);
     const pageGeneration = useRef(0);
+
+    const exit = useCallback(() => {
+        const current = owner.current;
+        const session = current?.getState().session;
+        if (!session || ending.current) return;
+        ending.current = true;
+        if (!lost.current) setStatus("ending");
+        void endSession(session).catch(() => {
+            if (owner.current !== current || current?.getState().session !== session) return;
+            ending.current = false;
+            if (!lost.current) setStatus("failed");
+        });
+    }, []);
+
+    const attachRenderer = useCallback((next: WebGLRenderer | undefined) => {
+        if (renderer.current === next) return;
+        renderer.current = next;
+        pageGeneration.current++;
+        exit();
+    }, [exit]);
 
     useEffect(() => {
         const current = createStore();
@@ -73,10 +113,15 @@ export function useP507Session(clearSelection: () => void) {
             pageGeneration.current++;
             exit();
         };
+        const visibilityChanged = () => {
+            // XRSession owns visibility once granted. System overlays can hide the DOM.
+            if (document.hidden && awaitingPermission.current) pageGeneration.current++;
+        };
         const pageShown = () => { pageOpen.current = true; void refresh(); };
         void refresh();
         xr?.addEventListener("devicechange", refresh);
         window.addEventListener("focus", refresh);
+        document.addEventListener("visibilitychange", visibilityChanged);
         window.addEventListener("pagehide", pageHidden);
         window.addEventListener("pageshow", pageShown);
         return () => {
@@ -85,20 +130,27 @@ export function useP507Session(clearSelection: () => void) {
             unsubscribe();
             xr?.removeEventListener("devicechange", refresh);
             window.removeEventListener("focus", refresh);
+            document.removeEventListener("visibilitychange", visibilityChanged);
             window.removeEventListener("pagehide", pageHidden);
             window.removeEventListener("pageshow", pageShown);
-            void current.getState().session?.end().catch(() => {});
+            const session = current.getState().session;
+            if (session && !ending.current) void endSession(session).catch(() => {});
+            ending.current = false;
             current.destroy();
         };
-    }, [clearSelection]);
+    }, [clearSelection, exit]);
 
     async function enter(mode: Mode) {
         const current = owner.current;
         const manager = renderer.current?.xr;
         const runtime = navigator.xr;
-        if (!current || !manager || !runtime || lost.current || busy.current || current.getState().session || !pageOpen.current || document.hidden ||
+        if (!current || !manager || !runtime || lost.current || pageClaim || current.getState().session || !pageOpen.current || document.hidden ||
             !window.isSecureContext || support[modes.indexOf(mode)] !== "supported") return;
-        busy.current = true;
+        const claim = Symbol(mode);
+        pageClaim = claim;
+        pending.current = claim;
+        awaitingPermission.current = true;
+        const release = () => { if (pageClaim === claim) pageClaim = undefined; };
         const generation = pageGeneration.current;
         const stale = () => owner.current !== current || renderer.current?.xr !== manager ||
             lost.current || pageGeneration.current !== generation;
@@ -114,35 +166,35 @@ export function useP507Session(clearSelection: () => void) {
                 requiredFeatures: [space],
                 optionalFeatures: mode === "immersive-ar" ? ["hit-test"] : [],
             });
+            awaitingPermission.current = false;
+            opened.addEventListener("end", release, { once: true });
             if (!stale()) await manager.setSession(opened);
-            if (stale()) {
-                await opened.end().catch(() => {});
+            if (stale() || current.getState().session !== opened) {
+                await endSession(opened);
+                release();
                 if (owner.current === current && !lost.current) setStatus("aborted");
-                return;
-            }
-            if (current.getState().session !== opened) {
-                setStatus("aborted");
                 return;
             }
             setActive(mode);
             setStatus("active");
         } catch (error) {
-            if (opened) await opened.end().catch(() => {});
-            if (owner.current === current && !lost.current) setStatus(stale() ? "aborted" : sessionError(error));
+            let result = stale() ? "aborted" : sessionError(error);
+            if (opened) {
+                try {
+                    await endSession(opened);
+                    release();
+                } catch {
+                    // Keep the claim until the runtime reports end; opening again could overlap.
+                    result = "failed";
+                }
+            } else release();
+            if (owner.current === current && !lost.current) setStatus(result);
         } finally {
-            if (owner.current === current) busy.current = false;
+            if (pending.current === claim) {
+                pending.current = undefined;
+                awaitingPermission.current = false;
+            }
         }
-    }
-
-    function exit() {
-        const session = owner.current?.getState().session;
-        if (!session || ending.current) return;
-        ending.current = true;
-        if (!lost.current) setStatus("ending");
-        void session.end().catch(() => {
-            ending.current = false;
-            if (owner.current?.getState().session === session && !lost.current) setStatus("failed");
-        });
     }
 
     function lostContext() {
@@ -160,7 +212,7 @@ export function useP507Session(clearSelection: () => void) {
         setStatus("idle");
     }
 
-    return { store, renderer, support, requested, active, status, contextLost, enter, exit, lostContext, restoredContext };
+    return { store, attachRenderer, support, requested, active, status, contextLost, enter, exit, lostContext, restoredContext };
 }
 
 export const XR_SUPPORT_LABELS = {

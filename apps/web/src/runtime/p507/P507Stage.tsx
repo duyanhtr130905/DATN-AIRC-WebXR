@@ -197,11 +197,11 @@ export function P507Canvas({
 
   const attach = useCallback(
     (renderer: WebGLRenderer | undefined) => {
-      xr.renderer.current = renderer;
+      xr.attachRenderer(renderer);
       setReady(Boolean(renderer));
       callbacksRef.current.onAttachRenderer?.(Boolean(renderer));
     },
-    [xr.renderer, setReady],
+    [xr.attachRenderer, setReady],
   );
 
   const detail = selectedId ? details.get(selectedId) : undefined;

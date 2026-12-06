@@ -142,6 +142,14 @@ export function ViewerPage<T extends ViewerRuntime>({
   const twin = useRoomDigitalTwin(adapter.catalog);
   const visitor = useVisitor(Boolean(adapter.legacyVisitor));
   const productVisitor = useProductVisitor(room);
+  const guest = import.meta.env.MODE === "guest-preview";
+  const sessionTab = !guest || productVisitor.enabled;
+  const questionsTab = !guest || productVisitor.submissions.questions || productVisitor.submissions.feedback;
+  const inspectorTabs = [
+    "info",
+    ...(sessionTab ? ["session" as const] : []),
+    ...(questionsTab ? ["qa" as const] : []),
+  ] as const;
   const submissionDraft = useRef<SubmissionDraft | null>(null);
   const xrTracking = useRef<{
     mode: "immersive-ar" | "immersive-vr";
@@ -718,7 +726,8 @@ export function ViewerPage<T extends ViewerRuntime>({
                   Không tải được gói 3D {runtime.revision} ({runtime.assetError})
                 </h2>
                 <p style={{ color: "#cbd5e1", fontSize: "0.9rem" }}>
-                  Kiểm tra tệp asset đã chuẩn bị ở `.local/` và chạy lại bước kiểm chứng SHA-256.
+                  {guest ? "Hãy thử tải lại mô hình hoặc báo người phụ trách."
+                    : "Kiểm tra tệp asset đã chuẩn bị ở `.local/` và chạy lại bước kiểm chứng SHA-256."}
                   Bạn vẫn có thể tra cứu toàn bộ danh mục đối tượng ở bảng bên cạnh.
                 </p>
                 <div style={{ display: "flex", gap: "8px", flexWrap: "wrap", justifyContent: "center" }}>
@@ -938,21 +947,21 @@ export function ViewerPage<T extends ViewerRuntime>({
             aria-selected={mobilePane === "inspector"}
             onClick={() => setMobilePane("inspector")}
           >
-            Thông tin &amp; Phiên
+            {guest ? "Thông tin" : "Thông tin & Phiên"}
           </button>
         </div>
 
           <aside
             className="viewer-sidebar-right"
             style={showRightPane ? undefined : { display: "none" }}
-            aria-label="Bảng thông tin Digital Twin và phiên tham quan"
+            aria-label={guest ? "Bảng thông tin Digital Twin" : "Bảng thông tin Digital Twin và phiên tham quan"}
             data-mobile-hidden={mobilePane !== "inspector"}
           >
             <div
               className="panel-tabs"
               role="tablist"
               aria-label="Chế độ bảng thông tin"
-              onKeyDown={(e) => handleTabListKeyDown(e, ["info", "session", "qa"] as const, rightTab, changeRightTab)}
+              onKeyDown={(e) => handleTabListKeyDown(e, inspectorTabs, rightTab, changeRightTab)}
             >
               <button
                 id="tab-btn-info"
@@ -966,30 +975,34 @@ export function ViewerPage<T extends ViewerRuntime>({
               >
                 Thông tin
               </button>
-              <button
-                id="tab-btn-session"
-                type="button"
-                className="panel-tab"
-                role="tab"
-                tabIndex={rightTab === "session" ? 0 : -1}
-                aria-selected={rightTab === "session"}
-                aria-controls="tabpanel-session"
-                onClick={() => changeRightTab("session")}
-              >
-                Phiên
-              </button>
-              <button
-                id="tab-btn-qa"
-                type="button"
-                className="panel-tab"
-                role="tab"
-                tabIndex={rightTab === "qa" ? 0 : -1}
-                aria-selected={rightTab === "qa"}
-                aria-controls="tabpanel-qa"
-                onClick={() => changeRightTab("qa")}
-              >
-                Hỏi &amp; Phản hồi
-              </button>
+              {sessionTab && (
+                <button
+                  id="tab-btn-session"
+                  type="button"
+                  className="panel-tab"
+                  role="tab"
+                  tabIndex={rightTab === "session" ? 0 : -1}
+                  aria-selected={rightTab === "session"}
+                  aria-controls="tabpanel-session"
+                  onClick={() => changeRightTab("session")}
+                >
+                  Phiên
+                </button>
+              )}
+              {questionsTab && (
+                <button
+                  id="tab-btn-qa"
+                  type="button"
+                  className="panel-tab"
+                  role="tab"
+                  tabIndex={rightTab === "qa" ? 0 : -1}
+                  aria-selected={rightTab === "qa"}
+                  aria-controls="tabpanel-qa"
+                  onClick={() => changeRightTab("qa")}
+                >
+                  Hỏi &amp; Phản hồi
+                </button>
+              )}
             </div>
 
             <div className="pane-scroll">

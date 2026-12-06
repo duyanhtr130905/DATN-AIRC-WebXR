@@ -39,6 +39,10 @@ jobs:
           test -f apps/web/dist-guest/index.html
           test -z "$(find apps/web/dist-guest/assets -type f -name 'emulate-*')"
           ! grep -RlE '__P507_R5_VR_TEST__|__P507_M5__|__P507_DESKTOP_TEST__' apps/web/dist-guest/assets --include='*.js'
+      - name: Guest production UI without private assets
+        run: node apps/web/tests/guest-browser.mjs --asset-free
+      - name: XR lifecycle with deterministic browser events
+        run: node apps/web/tests/xr-lifecycle-browser.mjs
       - run: npm test --prefix apps/web
       - name: P507 R5 layout and contract units (asset-free)
         run: python -m unittest discover -s experiments/p507-r5 -p 'test_*.py' -v
@@ -54,6 +58,8 @@ jobs:
             .local/app-browser/report.json
             .local/app-browser/*.png
             .local/p507-m5/report.json
+            .local/xr-lifecycle/report.json
+            .local/guest-browser-asset-free/report.json
           include-hidden-files: true
           retention-days: 14
           if-no-files-found: error
@@ -96,12 +102,33 @@ jobs:
       - run: npm run build --prefix apps/web
         env:
           VITE_TEST_DIAGNOSTICS: '1'
-      - run: python -m pytest -v -m postgres --junitxml=../../.local/m1-b-postgres.xml
+      - run: python -m pytest -v -m 'postgres and not guest_fixture' --junitxml=../../.local/m1-b-postgres.xml
         working-directory: apps/api
         env:
           CHROME_BIN: /usr/bin/google-chrome
           AIRC_ALLOW_TEST_DATABASES: '1'
           TEST_DATABASE_URL: postgresql+psycopg://airc_ci:ci-only-ephemeral@127.0.0.1:5432/airc_foundation_test
+      - name: Build the neutral Room Package
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends blender python3-numpy
+          if [ ! -x "$(pg_config --bindir)/initdb" ]; then
+            sudo apt-get install -y --no-install-recommends postgresql
+          fi
+          blender --background --factory-startup --disable-autoexec --python-exit-code 1 --python tools/room_packages/assemble.py -- tools/room_packages/test-survey.json .local/m6/test-room
+          python tools/room_packages/test_registry.py
+      - name: Test Guest runtime scope on dedicated PostgreSQL loopback
+        run: |
+          pg_bin="$(pg_config --bindir)"
+          state="$(mktemp -d "$RUNNER_TEMP/airc-guest.XXXXXX")"
+          "$pg_bin/initdb" -D "$state/data" -U airc_guest_ci -A trust
+          "$pg_bin/pg_ctl" -D "$state/data" -l "$state/postgres.log" -o "-h 127.0.0.1 -p 55498" -w start
+          trap '"$pg_bin/pg_ctl" -D "$state/data" -m fast -w stop' EXIT
+          "$pg_bin/createdb" -h 127.0.0.1 -p 55498 -U airc_guest_ci airc_foundation_test
+          export TEST_DATABASE_URL=postgresql+psycopg://airc_guest_ci@127.0.0.1:55498/airc_foundation_test
+          export AIRC_ALLOW_TEST_DATABASES=1
+          cd apps/api
+          python -m pytest -v -m guest_fixture --junitxml=../../.local/guest-postgres.xml
       - name: Upload PostgreSQL migration and Catalog test results
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -109,6 +136,7 @@ jobs:
           name: postgres-${{ github.event.pull_request.head.sha || github.sha }}
           path: |
             .local/m1-b-postgres.xml
+            .local/guest-postgres.xml
             .local/m1-b-metrics.json
             .local/m1-c-browser/
             .local/m3-browser/report.json

@@ -27,7 +27,7 @@ export default defineConfig(({ mode }) => ({
         } satisfies Plugin] : [p507ExperimentAssets(), p507R5Assets()]),
     ],
     // Owner-local previews in public/ are only for DEV, including the standalone E1 comparison.
-    build: { copyPublicDir: false },
+    build: { copyPublicDir: false, manifest: mode === "guest-preview" },
     server: {
         host: "127.0.0.1",
         fs: { deny: [".env", ".env.*", "*.{crt,pem}", "**/.git/**", "**/.local/**"] },
