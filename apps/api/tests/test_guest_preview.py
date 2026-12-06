@@ -209,6 +209,7 @@ def test_guest_scope_rechecked_in_rest_bundle_snapshot_and_delta(
     from app.modules.p507 import ROOT
     from app.modules.state.service import change_state
 
+    monkeypatch.syspath_prepend(str(ROOT))
     source = Path(os.environ.get("AIRC_ROOM_TEST_BUNDLE", ROOT / ".local/m6/test-room"))
     if not (source / "room-package.json").is_file():
         pytest.fail("Assemble the neutral M6 bundle with the repository assembler first")
