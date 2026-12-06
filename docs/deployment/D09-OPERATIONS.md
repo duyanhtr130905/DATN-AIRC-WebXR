@@ -35,7 +35,7 @@ Nếu cần tài khoản quản trị, giữ ứng dụng đang chạy và dùng
 
 Trên điện thoại, mở liên kết HTTPS được người vận hành cung cấp và chọn P507. Kiểm cảnh Web3D, nhấn **Trải nghiệm AR** và cấp quyền camera nếu trình duyệt hỏi. Hướng máy về mặt bàn trống, di chuyển nhẹ đến khi thấy lời nhắc đặt, rồi chạm để đặt mô hình. Chạm vào đối tượng để xem thông tin. Chọn **Thoát XR** hoặc thoát từ menu hệ thống để quay lại Web3D. Khi AR không khả dụng, tiếp tục bằng cảnh Web3D hoặc danh sách đối tượng.
 
-Guest Preview cho phép xem Catalog và trạng thái. Người vận hành chuẩn bị bản đọc và lượt kiểm thiết bị theo [runbook Guest Preview](../m5/GUEST-PREVIEW.md). Các chức năng ghi phiên, hỏi đáp, phản hồi và quản trị chỉ khả dụng trong môi trường được cấp quyền tương ứng.
+Guest Preview cho phép xem Catalog và trạng thái. Người vận hành chuẩn bị bản đọc và lượt kiểm thiết bị theo [runbook Guest Preview](../m5/GUEST-PREVIEW.md). Trong Guest Preview, mở **Thông tin** để xem Catalog và trạng thái. Môi trường quản trị cục bộ có quy trình ghi phiên, hỏi đáp và phản hồi riêng.
 
 ### Mở phòng và xem đối tượng
 

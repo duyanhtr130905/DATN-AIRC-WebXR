@@ -325,6 +325,8 @@ Các ca kiểm thử xác định việc cần thực hiện. Kết quả quan s
 
 Trong Chrome ở viewport 390 × 844, khách mở được P507 và trình dựng tải đúng manifest và mô hình, mỗi tệp một lần. Bài kiểm mô phỏng trình duyệt từ chối quyền ghi nhận một yêu cầu khi chạm, chặn thao tác lặp khi đang xin quyền và cho phép thử lại. Cảnh Web3D tiếp tục hiển thị. Phép thử IWER ghi nhận đặt mô hình trên bàn tổng hợp, chọn đối tượng và thoát. Trên PostgreSQL synthetic, tuyến đọc và WebSocket đúng phòng hoạt động, còn revision lỗi, tuyến ghi và phạm vi không được cấp quyền bị từ chối.
 
+Khi thêm phòng hoặc đối tượng ngoài phạm vi sau lúc máy chủ khởi động, bài kiểm PostgreSQL gửi lại các yêu cầu đọc và quan sát dịch vụ từ chối. Bài kiểm cũng sửa mapping, bỏ kích hoạt revision và thay tệp mô hình để kiểm đường từ chối và phục hồi. Bài kiểm trình duyệt điều khiển thời điểm cấp phiên để tái hiện chuyển nền, rời trang và đổi trình dựng, rồi kiểm phiên cũ đã đóng trước khi thử lại. Giao diện dành cho khách chỉ có bảng **Thông tin**.
+
 Kết quả Chrome mô phỏng và kiểm API trên database synthetic chỉ áp dụng cho cấu hình kiểm thử. Thiết bị vật lý, camera và FPS đại diện thuộc lượt nghiệm thu riêng.
 
 ## Báo cáo thực thi theo ca

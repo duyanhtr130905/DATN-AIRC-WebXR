@@ -61,6 +61,10 @@ Khi người bảo trì công bố quan sát mẫu, máy chủ lưu trạng thá
 
 Máy chủ lấy manifest và GLB theo Room Package đã đăng ký. Frontend kiểm hash và dùng adapter P507 để đối chiếu mã đối tượng. Admin, ghi phiên, gửi câu hỏi, đánh giá và báo cáo nằm ngoài phạm vi truy cập khách. Cổng HTTPS chỉ mở sau khi người vận hành xác nhận quyền đối với mô hình và dữ liệu.
 
+Ở mỗi giao dịch đọc, máy chủ kiểm tra đúng phòng, tập đối tượng và phiên bản gói đã đăng ký. Khi dữ liệu thay đổi ngoài phạm vi, yêu cầu đọc dừng an toàn. Kết nối trạng thái cũng kiểm trên từng lần lấy ảnh chụp trạng thái hoặc phát lại thay đổi. Khách có thể kết nối lại khi người vận hành khôi phục bộ dữ liệu đúng.
+
+<!-- publication:diagram DIA-44 -->
+
 ## Mô hình, định danh và trải nghiệm WebXR
 
 P507 R5 Compact có 150 đối tượng đã bố trí và hai mã được giữ cho đối tượng chưa bố trí. Mỗi đối tượng có một mã mô hình. Khi đối chiếu với danh mục, UUID cho biết bản ghi tương ứng trong cơ sở dữ liệu. Các vật trang trí không có định danh riêng để mở thông tin hoặc cập nhật trạng thái.

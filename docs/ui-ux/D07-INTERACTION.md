@@ -151,6 +151,8 @@ Khi AR hoặc VR khả dụng, người dùng bấm nút của chế độ tươ
 
 Trên điện thoại, nút **Trải nghiệm AR** nằm trên thanh đầu trang P507. Trạng thái ngay bên dưới cho biết trình duyệt đang kiểm tra, mô hình đang nạp, quyền bị từ chối hay phiên đã đóng. Khi vào AR, khách hướng camera về mặt bàn, di chuyển nhẹ để nhận diện và chạm để đặt mô hình. Điều khiển **Thoát XR** đưa khách trở lại Web3D.
 
+Guest Preview chỉ hiện bảng **Thông tin** về phòng và đối tượng. Các thẻ **Phiên** và **Hỏi & Phản hồi** chỉ xuất hiện trong cấu hình có chức năng phù hợp. Hình dưới là ảnh chụp Chromium ở màn hình hẹp với khả năng WebXR được mô phỏng.
+
 <!-- publication:photo 12-viewer-mobile.png -->
 
 <!-- publication:photo 13-viewer-fallback.png -->

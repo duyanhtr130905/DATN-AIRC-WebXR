@@ -16,6 +16,13 @@ Baseline main `a92201c9a7061f218d7ee95e43b8da9802fe2dd1`, baseline kỹ thuật 
 
 Guest phục vụ frontend và API cùng origin bằng FastAPI sau HTTPS gateway. R4/R5, UUID, schema, launcher local, Web3D và VR giữ contract hiện hành. Publication P507 và bằng chứng thiết bị do chủ dự án xác nhận.
 
+## Khắc phục sau thẩm định
+
+- REST, bundle và các lần đọc snapshot, visibility, replay đều kiểm package và tập định danh trong cùng giao dịch PostgreSQL chỉ đọc với cùng snapshot. Drift làm dừng đọc hoặc đóng luồng realtime. Sau khi phục hồi fixture hợp lệ, yêu cầu mới có thể tiếp tục. Tài nguyên frontend lấy từ manifest của bản build Guest.
+- XR giữ quyền mở phiên xuyên chuyển route khi trình duyệt còn đang xử lý. Chuyển nền trong lúc chờ cấp quyền đánh dấu yêu cầu cũ để đóng ngay nếu được cấp muộn. Sau khi cấp, dùng trạng thái visibility của phiên để điều khiển tương tác. Rời route, đổi renderer hay mất context kết thúc quyền sở hữu cũ.
+- CI dùng Room Package trung tính sinh bằng assembler hiện có và PostgreSQL loopback riêng để kiểm drift. Playwright chạy kiểm giao diện Guest của bản build và thử vòng đời với thời điểm grant điều khiển được. R5 owner-local vẫn dùng cho sự kiện đặt mô hình, chọn và thao tác VR với hình học thật.
+- Capability của Room Context quyết định các tab ghi trong giao diện Guest. Viewer cục bộ tiếp tục hiển thị các chức năng và trạng thái hiện hành của profile local.
+
 ## Kiểm tra tích hợp và tự review
 
 - Guest chỉ chạy sau khi bật tường minh. FastAPI dùng cùng renderer và handler Room Package, Catalog, State và realtime. Chính sách tuyến, HTTP method, Host và Origin tách ở ASGI. Giữ guard loopback trên router local. Uvicorn bỏ diễn giải proxy header. Class GuestAccess chỉ nhận HTTP GET và WS đọc đúng phòng.

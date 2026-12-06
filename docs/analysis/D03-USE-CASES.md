@@ -181,7 +181,7 @@ Khách dùng chế độ web mặc định. Các thao tác trên cảnh được
 
 **Tác nhân.** Khách tham quan.
 
-**Tiền điều kiện.** P507 đã mở và dựng được cảnh. Khách truy cập Guest Preview từ đường dẫn HTTPS. Trình duyệt và thiết bị hỗ trợ chế độ đã chọn. AR cần quyền camera và khả năng nhận diện mặt phẳng để đặt mô hình.
+**Tiền điều kiện.** P507 đã tải và dựng được cảnh. Guest Preview dùng HTTPS. Bản chạy tại máy có thể dùng một ngữ cảnh an toàn được trình duyệt công nhận, chẳng hạn localhost. Trình duyệt và thiết bị phải hỗ trợ chế độ đã chọn. AR cần quyền camera và khả năng nhận diện mặt phẳng.
 
 **Hậu điều kiện.** Phiên nhập vai kết thúc và trang Web3D dùng lại được.
 
@@ -193,7 +193,7 @@ Khách dùng chế độ web mặc định. Các thao tác trên cảnh được
 | 2 | Trong AR, khách cấp quyền khi được hỏi, hướng camera về mặt bàn, di chuyển nhẹ và chạm để đặt mô hình. Trong VR, khách điều khiển hướng nhìn. | Cảnh AR được đặt khi có bề mặt phù hợp. Khách có thể xem và chọn đối tượng. |
 | 3 | Khách thoát phiên. | Trang giải phóng tài nguyên nhập vai và trở về chế độ web. |
 
-**Luồng thay thế và ngoại lệ.** Khi thiếu hỗ trợ hoặc khách từ chối quyền, trang báo trạng thái và giữ Web3D. Trong AR, khách có thể tiếp tục dò mặt bàn hoặc chọn **Thoát XR**. Trang đóng phiên khi người dùng rời trang hoặc mất ngữ cảnh hiển thị.
+**Luồng thay thế và ngoại lệ.** Khi thiếu hỗ trợ hoặc khách từ chối quyền, trang báo trạng thái và giữ Web3D. Trong AR, khách có thể tiếp tục dò mặt bàn hoặc chọn **Thoát XR**. Nếu trang chuyển nền trước khi trình duyệt cấp phiên, khách quay lại trang và thử lại sau khi yêu cầu cũ kết thúc. Với phiên đã hoạt động, trình duyệt quản lý khả năng hiển thị. Trang đóng phiên khi người dùng rời trang hoặc mất ngữ cảnh WebGL.
 
 **Quy tắc nghiệp vụ.** Tùy chọn được mở theo khả năng thực tế. Kiểm thử giả lập và thiết bị thật được đánh giá riêng.
 

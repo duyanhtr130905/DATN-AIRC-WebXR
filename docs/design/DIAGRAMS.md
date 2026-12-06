@@ -51,6 +51,7 @@ Biểu đồ đọc cùng [D03](../analysis/D03-USE-CASES.md), [D04](D04-SDD.md)
 | DIA-41 | Tài khoản, danh mục riêng và phiên bắt đầu | AS-IS | D05 · Các nhóm bảng phụ trợ được tách khỏi thông tin tham quan. Bảng alembic_version lưu dấu phiên bản lược đồ và đứng riêng trong từ điển. |
 | DIA-42 | Phiên, lượt ghé và sự kiện tham quan | AS-IS | D05 · Khóa ghép gắn sự kiện với lượt ghé, phiên, phòng và phiên bản đúng. Khóa lượt ghé trước theo cùng phiên. |
 | DIA-43 | Phạm vi phòng và quyền xử lý lượt gửi | AS-IS | D05 · Câu hỏi có thể gắn với đối tượng của một phiên bản gói. Quản trị viên phụ trách được gắn trên bản ghi câu hỏi. |
+| DIA-44 | Ranh giới triển khai Guest Preview | AS-IS | D04/D09 · đường truy cập của khách và cấu hình quản trị cục bộ |
 
 ## DIA-01 · Context hệ thống
 
@@ -923,4 +924,26 @@ room_package_revisions |o--o{ visitor_questions : "room_id + package_revision"
 room_package_objects |o--o{ visitor_questions : "room_id + package_revision + object_id"
 room_package_revisions |o--o{ feedback_submissions : "room_id + package_revision"
 admin_accounts |o--o{ visitor_questions : operator_id
+```
+
+
+## DIA-44 · Ranh giới triển khai Guest Preview
+
+Điện thoại chỉ thấy giao diện và dịch vụ đọc cùng origin HTTPS. Tiến trình Guest kiểm phạm vi trong giao dịch đọc trước khi trả dữ liệu. Cùng mã dịch vụ có thể chạy trong cấu hình quản trị cục bộ với quyền và cơ sở dữ liệu riêng.
+
+```mermaid
+flowchart TB
+  phone["Điện thoại khách"] --> edge["Cổng HTTPS đã cấp quyền"]
+  admin["Trình duyệt quản trị"] --> local["FastAPI local · quyền Admin"]
+  subgraph guest["Guest Preview · loopback"]
+    web["Frontend đã build"]
+    api["API đọc cùng origin"]
+    core["Mã dùng chung<br/>Catalog · State · Room Package"]
+    api --> core
+  end
+  edge --> web
+  edge --> api
+  core --> model["Room Package P507"]
+  core --> db[("PostgreSQL Guest riêng")]
+  local --> localdb[("PostgreSQL local riêng")]
 ```

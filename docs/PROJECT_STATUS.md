@@ -2,7 +2,7 @@
 
 ## M5 · Mobile WebXR và Guest Preview
 
-Ứng viên dùng Viewer và Room Package P507 R5 hiện hành, với nút **Trải nghiệm AR** trên giao diện di động và profile đọc riêng. Quyền mở HTTPS cho P507 đang `BLOCKED_PUBLICATION_RIGHTS`. Điện thoại thật chờ chủ dự án thực hiện và kính VR đang `HARDWARE_BLOCKED`. [Vận hành và kiểm thiết bị](m5/GUEST-PREVIEW.md) · [Hồ sơ kỹ thuật](m5/GUEST-PREVIEW-ENGINEERING.md).
+Sau thẩm định Draft PR #43, ứng viên bổ sung kiểm phạm vi Guest ngay trong giao dịch đọc, sửa vòng đời cấp quyền WebXR và kiểm định bằng fixture CI. Ứng viên dùng Viewer và Room Package P507 R5 hiện hành, với nút **Trải nghiệm AR** trên giao diện di động và profile đọc riêng. Quyền mở HTTPS cho P507 đang `BLOCKED_PUBLICATION_RIGHTS`. Điện thoại thật chờ chủ dự án thực hiện và kính VR đang `HARDWARE_BLOCKED`. [Vận hành và kiểm thiết bị](m5/GUEST-PREVIEW.md) · [Hồ sơ kỹ thuật](m5/GUEST-PREVIEW-ENGINEERING.md).
 
 ## Baseline và các PR
 
