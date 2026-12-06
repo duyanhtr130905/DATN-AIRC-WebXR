@@ -1,6 +1,6 @@
 # D09 — Triển khai, sử dụng và vận hành
 
-**Phiên bản 1.5 · 03/12/2026 · IN_REVIEW**
+**Phiên bản 1.6 · 06/12/2026 · IN_REVIEW**
 
 ## Hệ thống và điều kiện cài đặt
 
@@ -32,6 +32,10 @@ Khi cài xong, thư mục môi trường có Python và giao diện đã có cá
 Nếu cần tài khoản quản trị, giữ ứng dụng đang chạy và dùng `python tools/airc_demo.py admin`. Nhập mật khẩu riêng dài 14–256 ký tự tại lời nhắc. Tên mặc định là `demo_operator`. Thêm `--username` khi cần tên khác. Địa chỉ quản trị nằm tại [Quản trị](http://127.0.0.1:4173/admin).
 
 ## Hướng dẫn khách tham quan
+
+Trên điện thoại, mở liên kết HTTPS được người vận hành cung cấp và chọn P507. Kiểm cảnh Web3D, nhấn **Trải nghiệm AR** và cấp quyền camera nếu trình duyệt hỏi. Hướng máy về mặt bàn trống, di chuyển nhẹ đến khi thấy lời nhắc đặt, rồi chạm để đặt mô hình. Chạm vào đối tượng để xem thông tin. Chọn **Thoát XR** hoặc thoát từ menu hệ thống để quay lại Web3D. Khi AR không khả dụng, tiếp tục bằng cảnh Web3D hoặc danh sách đối tượng.
+
+Guest Preview cho phép xem Catalog và trạng thái. Người vận hành chuẩn bị bản đọc và lượt kiểm thiết bị theo [runbook Guest Preview](../m5/GUEST-PREVIEW.md). Các chức năng ghi phiên, hỏi đáp, phản hồi và quản trị chỉ khả dụng trong môi trường được cấp quyền tương ứng.
 
 ### Mở phòng và xem đối tượng
 
@@ -81,7 +85,7 @@ Các nút phụ thuộc trạng thái của ghế đang chọn. [Quy tắc tươ
 
 ### Dùng chế độ nhập vai
 
-Khi trình duyệt bật **Vào AR** hoặc **Vào VR**, chọn chế độ và cấp quyền nếu được hỏi. Trong AR, hướng thiết bị để tìm bề mặt đặt mô hình. Trong VR, sử dụng bộ điều khiển của phiên. Khi thoát, trang trở về chế độ web. Nếu nút bị vô hiệu hóa, tiếp tục bằng cảnh Web3D hoặc danh mục.
+Khi trình duyệt bật **Trải nghiệm AR** hoặc **Vào VR**, chọn chế độ và cấp quyền nếu được hỏi. Trong AR, hướng thiết bị để tìm bề mặt đặt mô hình. Trong VR, sử dụng bộ điều khiển của phiên. Khi thoát, trang trở về chế độ web. Nếu nút bị vô hiệu hóa, tiếp tục bằng cảnh Web3D hoặc danh mục.
 
 ## Hướng dẫn quản trị viên
 

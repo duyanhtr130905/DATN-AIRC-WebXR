@@ -1,6 +1,19 @@
 # D06 — Giao diện tích hợp và luồng dữ liệu
 
-**Phiên bản 1.5 · 03/12/2026 · IN_REVIEW**
+**Phiên bản 1.6 · 06/12/2026 · IN_REVIEW**
+
+## Phạm vi giao diện Guest Preview
+
+<!-- publication:table Các kênh đọc dành cho khách -->
+
+| Kênh | Truy cập được cấp |
+| --- | --- |
+| Web | GET trang tổng quan, danh sách không gian, trang P507 và tệp frontend đã build. |
+| Room Context và bundle | GET Room Context P507, descriptor, manifest và GLB của revision được phép. Dùng cùng cấu trúc phản hồi với profile local. |
+| Catalog và State | GET danh sách phòng từ cơ sở dữ liệu P507 riêng, đối tượng và snapshot theo ID P507. |
+| WebSocket | `/ws/v1/state` với Origin đã cấu hình, đúng ID P507 và protocol được hỗ trợ. Kênh chỉ đọc. |
+
+Máy chủ từ chối tuyến và phương thức ngoài bảng. Lượt tham quan, phản hồi, báo cáo và tuyến riêng của quản trị viên chỉ khả dụng trong cấu hình có cấp quyền tương ứng. Cấu hình local vẫn áp dụng kiểm tra loopback và Origin của chính nó.
 
 ## Giao tiếp theo nhóm chức năng
 

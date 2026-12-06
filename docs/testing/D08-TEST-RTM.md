@@ -1,6 +1,6 @@
 # D08 — Kế hoạch, kịch bản và kết quả kiểm thử
 
-**Phiên bản 1.5 · 03/12/2026 · IN_REVIEW**
+**Phiên bản 1.6 · 06/12/2026 · IN_REVIEW**
 
 ## Mục đích và phạm vi
 
@@ -36,7 +36,7 @@ Các ca kiểm thử xác định việc cần thực hiện. Kết quả quan s
 | TC-14 | Đọc và xuất báo cáo theo bộ lọc |
 | TC-15 | Kiểm và kích hoạt gói phòng |
 | TC-16 | Duyệt bằng bàn phím và màn hình hẹp |
-| TC-17 | Đánh giá thực địa theo MT1–MT3 |
+| Điện thoại thật | TC-17. Đánh giá thực địa theo MT1–MT3 |
 
 ## Thủ tục theo ca
 
@@ -133,7 +133,7 @@ Các ca kiểm thử xác định việc cần thực hiện. Kết quả quan s
 | Bước | Thao tác | Kết quả mong đợi |
 | --- | --- | --- |
 | 1 | Kiểm tra tùy chọn với và không có khả năng phù hợp | Mỗi tùy chọn phản ánh khả năng; Web3D vẫn dùng được. |
-| 2 | Vào AR và VR, dùng điều khiển tương ứng | Mở đúng chế độ và cho phép thao tác phù hợp với chế độ. |
+| 2 | Chọn Trải nghiệm AR hoặc Vào VR, dùng điều khiển tương ứng | Mở đúng chế độ và cho phép thao tác phù hợp với chế độ. |
 | 3 | Thoát hoặc gây lỗi phiên | Giải phóng tài nguyên phiên và trở lại chế độ web. |
 
 ### TC-07 · Xử lý thiếu hoặc sai tệp mô hình
@@ -311,6 +311,19 @@ Các ca kiểm thử xác định việc cần thực hiện. Kết quả quan s
 | 1 | Kiểm điều kiện và phiên bản theo quy trình | Chỉ bắt đầu khi đủ phê duyệt và đầu vào. |
 | 2 | Chạy tác vụ và phép đo theo từng KPI | Bằng chứng giữ cấu hình, mẫu, nhật ký lỗi và phép đo. |
 | 3 | Tính chỉ tiêu và đối chiếu ngưỡng gốc | Mỗi KPI có kết luận riêng dựa trên bằng chứng đã xác nhận. |
+
+## Đối chiếu bản tham quan trên điện thoại
+
+<!-- publication:table Truy vết kiểm thử Guest Preview và AR trên điện thoại -->
+
+| Ca hiện hành | Điều kiện và hành vi cần kiểm |
+| --- | --- |
+| Gói phòng | TC-01, TC-15. Guest Preview tắt mặc định. Bản hoạt động mở đúng P507, trả đúng revision và từ chối bundle sai hash. |
+| Giao diện và vòng đời | TC-06, TC-16. Trên màn hình hẹp, nhấn nút AR một lần từ cử chỉ của khách. Nhấn liên tiếp khi đang xin quyền vẫn chỉ tạo một yêu cầu. Từ chối quyền, thoát và mở lại giữ đường về Web3D. |
+| Phân quyền | TC-08, TC-13, TC-14. Gọi trực tiếp tuyến sai Host, Origin, method, phòng và phạm vi WebSocket. API quản trị, lưu phiên, phản hồi và xuất báo cáo bị từ chối trên profile khách. |
+| TC-17 | Chủ dự án thử Samsung Galaxy A17 5G qua URL HTTPS đã duyệt, kiểm quyền camera, nhận diện bàn, đặt, chọn, thoát, vào lại và ghi hiện tượng khi chuyển nền hoặc mất mạng. |
+
+Kết quả Chrome mô phỏng và kiểm API trên database synthetic chỉ áp dụng cho cấu hình kiểm thử. Thiết bị vật lý, camera và FPS đại diện thuộc lượt nghiệm thu riêng.
 
 ## Báo cáo thực thi theo ca
 
