@@ -6,8 +6,9 @@ import { p507RoomIdentity, visitSlug } from "../features/rooms/registry.ts";
 import { useRouter } from "../hooks/useRouter.ts";
 import { isLoopback } from "../runtime/p507/local.ts";
 
-const OfflineDemo = lazy(() => import("./OfflineDemo.tsx"));
-const LiveApp = lazy(() => import("./LiveApp.tsx"));
+const guest = import.meta.env.MODE === "guest-preview";
+const OfflineDemo = guest ? null : lazy(() => import("./OfflineDemo.tsx"));
+const LiveApp = guest ? null : lazy(() => import("./LiveApp.tsx"));
 const P507App = import.meta.env.DEV ? lazy(() => import("../diagnostics/p507/P507App.tsx")) : null;
 const Visitor = import.meta.env.DEV ? lazy(() => import("../diagnostics/p507/Visitor.tsx")) : null;
 const AdminApp = import.meta.env.DEV ? lazy(() => import("../diagnostics/p507/AdminApp.tsx")) : null;
@@ -15,7 +16,7 @@ const AdminApp = import.meta.env.DEV ? lazy(() => import("../diagnostics/p507/Ad
 const HomePage = lazy(() => import("../pages/HomePage.tsx").then((m) => ({ default: m.HomePage })));
 const SpacesPage = lazy(() => import("../pages/SpacesPage.tsx").then((m) => ({ default: m.SpacesPage })));
 const localProduct = import.meta.env.DEV || import.meta.env.MODE === "p507-local";
-const P507Viewer = localProduct ? lazy(() => import("../runtime/p507/P507ViewerRoute.tsx")) : null;
+const P507Viewer = localProduct || guest ? lazy(() => import("../runtime/p507/P507ViewerRoute.tsx")) : null;
 const PackageViewer = localProduct
   ? lazy(() => import("../pages/PackageViewerRoute.tsx").then((m) => ({ default: m.PackageViewerRoute })))
   : null;
@@ -33,8 +34,8 @@ export default function App() {
   const visitor = import.meta.env.DEV && loopback && mode === "p507-visit";
   const admin = import.meta.env.DEV && mode === "admin";
   const p507 = import.meta.env.DEV && mode === "p507";
-  const offline = mode === "offline";
-  const live = mode === "live" || (!localProduct && !mode && pathname === "/");
+  const offline = !guest && mode === "offline";
+  const live = !guest && (mode === "live" || (!localProduct && !mode && pathname === "/"));
 
   if (visitor || admin || p507 || offline || live) {
     return (
@@ -47,11 +48,11 @@ export default function App() {
               <AdminApp />
             ) : p507 && P507App ? (
               <P507App />
-            ) : offline ? (
+            ) : offline && OfflineDemo ? (
               <OfflineDemo />
-            ) : (
+            ) : LiveApp ? (
               <LiveApp />
-            )}
+            ) : null}
           </Suspense>
         </ErrorBoundary>
       </div>
@@ -62,7 +63,7 @@ export default function App() {
   const isHome = normalized === "/";
   const isSpaces = normalized === "/spaces";
   const roomSlug = visitSlug(normalized);
-  const viewerSlug = localProduct && loopback ? roomSlug : null;
+  const viewerSlug = (localProduct && loopback) || (guest && roomSlug === p507RoomIdentity.slug) ? roomSlug : null;
   const isAdmin = localProduct && loopback && normalized === "/admin" && AdminPage;
 
   return (

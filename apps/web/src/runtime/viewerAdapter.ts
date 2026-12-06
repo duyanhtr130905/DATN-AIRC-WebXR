@@ -1,3 +1,4 @@
+import type { Mode } from "./p507/session.ts";
 import type { ComponentType, ReactNode } from "react";
 import type { RoomIdentity } from "../features/rooms/registry.ts";
 import type { RoomCatalogProfile } from "../features/p507/useP507DigitalTwin.ts";
@@ -13,7 +14,7 @@ export interface ViewerRuntime extends Pick<
   asset?: { hash: string; geometry: { placedIDs: number } };
   canvasAvailable: boolean;
   xr: Pick<P507RuntimeController["xr"], "active" | "contextLost" | "status" | "support" |
-    "enter" | "exit" | "restoredContext">;
+    "exit" | "restoredContext"> & { enter(mode: Mode): void };
 }
 
 export interface ViewerCanvasProps<T extends ViewerRuntime> {

@@ -78,14 +78,14 @@ export function HomePage({ onNavigate }: HomePageProps) {
               >
                 <span>Danh sách không gian</span>
               </a>
-              <a
+              {import.meta.env.MODE !== "guest-preview" && <a
                 href="/admin"
                 className="btn btn-ghost"
                 onClick={(e) => onNavigate(e, "/admin")}
               >
                 <ShieldCheck size={17} aria-hidden="true" />
                 <span>Trang Quản trị</span>
-              </a>
+              </a>}
             </div>
 
             {summary.status === "error" && (
@@ -284,7 +284,7 @@ export function HomePage({ onNavigate }: HomePageProps) {
                 <h3>Web3D trên trình duyệt</h3>
                 <span className="badge badge-ok">
                   <CheckCircle2 size={13} aria-hidden="true" />
-                  Khả dụng (DEV)
+                  {import.meta.env.MODE === "guest-preview" ? "Khả dụng" : "Khả dụng (DEV)"}
                 </span>
               </div>
               <p style={{ fontSize: "0.9rem" }}>

@@ -248,11 +248,11 @@ export function Immersive({ nav, chairRoom, footprint, ids, model, mount, detail
         const lines = detail ? [detail.id, detail.kind + " · " + detail.status,
             chairState ? chairMessage || chairState : "Nguồn " + detail.source] : [
             ar ? "P507 · Mô hình để bàn có mặt cắt" : "P507 · Tham quan VR",
-            ar ? (preview === "unavailable" ? "Hit test không khả dụng" :
+            ar ? (preview === "unavailable" ? "Thiết bị không nhận diện mặt phẳng. Hãy thoát XR." :
                 preview === "placed" ? "Chạm để chọn đối tượng" :
-                preview === "surface" ? "Chạm để đặt mô hình" : "Hướng máy về mặt phẳng gần") :
+                preview === "surface" ? "Chạm để đặt mô hình" : "Hướng máy về mặt bàn và di chuyển nhẹ") :
                 stationary ? "Dừng lại và trở về vị trí hợp lệ" : "Chọn bằng tia · Di chuyển bằng cần điều khiển",
-            ar ? "Mô hình ảo thu nhỏ, không căn chỉnh 1:1" : "Thiết bị nhập " + inputs,
+            ar ? "Mô hình để bàn thu nhỏ · Thoát XR để về Web 3D" : "Thiết bị nhập " + inputs,
         ];
         ctx.fillStyle = "#17332e";
         ctx.fillRect(0, 0, 1024, 320);

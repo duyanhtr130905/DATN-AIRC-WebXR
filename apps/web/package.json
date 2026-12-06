@@ -7,6 +7,7 @@
     "dev": "vite --host 127.0.0.1",
     "typecheck": "tsc --noEmit",
     "build": "npm run typecheck && vite build",
+    "build:guest": "npm run typecheck && vite build --mode guest-preview --outDir dist-guest",
     "build:p507-local": "npm run typecheck && vite build --mode p507-local --outDir dist-p507-local",
     "preview": "vite preview --host 127.0.0.1",
     "preview:p507-local": "vite preview --mode p507-local --outDir dist-p507-local --host 127.0.0.1 --port 4173 --strictPort",

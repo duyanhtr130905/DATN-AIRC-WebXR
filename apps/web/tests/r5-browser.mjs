@@ -576,7 +576,7 @@ try {
             const page = await context.newPage();
             await page.goto(origin + iwer);
             await waitLoaded(page, hash);
-            await page.getByRole("button", { name: "Vào AR" }).click();
+            await page.getByRole("button", { name: "Trải nghiệm AR" }).click();
             await page.evaluate(() => window.iwer.device.quaternion.set(-Math.sin(.35), 0, 0, Math.cos(.35)));
             await event(page, "ar:surface");
             await aim(page, [0, 1.45, 0], [0, .7, -1]);

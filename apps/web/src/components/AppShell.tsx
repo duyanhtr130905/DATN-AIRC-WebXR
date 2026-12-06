@@ -10,11 +10,12 @@ interface AppShellProps {
   devOnlyNotice?: boolean;
 }
 
+const guest = import.meta.env.MODE === "guest-preview";
 const NAV_ITEMS = [
   { href: "/", label: "Tổng quan", icon: Home },
   { href: "/spaces", label: "Không gian", icon: Building2 },
   { href: "/visit/p507", label: "Tham quan P507", icon: Compass },
-  { href: "/admin", label: "Quản trị", icon: ShieldCheck },
+  ...(guest ? [] : [{ href: "/admin", label: "Quản trị", icon: ShieldCheck }]),
 ];
 
 export function AppShell({ pathname, onNavigate, children, hideFooter = false }: AppShellProps) {
@@ -74,7 +75,7 @@ export function AppShell({ pathname, onNavigate, children, hideFooter = false }:
 
           <div className="header-right">
             <span className="badge badge-info header-env-badge">
-              Provisional · Synthetic DEV
+              {guest ? "Tham quan đọc thông tin mô phỏng" : "Provisional · Synthetic DEV"}
             </span>
             <button
               type="button"
@@ -138,7 +139,7 @@ export function AppShell({ pathname, onNavigate, children, hideFooter = false }:
               })}
             </nav>
             <div style={{ marginTop: "auto", paddingTop: "16px", borderTop: "1px solid var(--border-hairline)" }}>
-              <span className="badge badge-info">Provisional · Synthetic DEV</span>
+              <span className="badge badge-info">{guest ? "Tham quan đọc thông tin mô phỏng" : "Provisional · Synthetic DEV"}</span>
             </div>
           </div>
         </div>
@@ -153,7 +154,7 @@ export function AppShell({ pathname, onNavigate, children, hideFooter = false }:
           <div className="container site-footer-grid">
             <div>
               <strong style={{ color: "var(--ink-primary)" }}>
-                AIRC WebXR Digital Twin — Phiên bản tích hợp giao diện (DEV / Loopback)
+                {guest ? "AIRC WebXR Digital Twin · Tham quan P507" : "AIRC WebXR Digital Twin — Phiên bản tích hợp giao diện (DEV / Loopback)"}
               </strong>
               <p style={{ marginTop: "4px", maxWidth: "66ch" }}>
                 Phòng P507 sử dụng baseline R5 Compact (7,26 × 10,76 × 3,50 m) với dữ liệu
@@ -163,7 +164,7 @@ export function AppShell({ pathname, onNavigate, children, hideFooter = false }:
             </div>
             <div style={{ textAlign: "left" }}>
               <div>Ký hiệu hình học chỉ là biểu trưng giao diện, không phải logo chính thức của AIRC.</div>
-              <div style={{ marginTop: "4px" }}>
+              {!guest && <div style={{ marginTop: "4px" }}>
                 <a href="/?mode=offline" style={{ textDecoration: "underline" }}>
                   DEMO offline &amp; phiên M4 mẫu
                 </a>
@@ -171,7 +172,7 @@ export function AppShell({ pathname, onNavigate, children, hideFooter = false }:
                 <a href="/?mode=live" style={{ textDecoration: "underline" }}>
                   M1-C Vertical Slice
                 </a>
-              </div>
+              </div>}
             </div>
           </div>
         </footer>

@@ -783,3 +783,15 @@
     padding: var(--space-4);
   }
 }
+
+.viewer-ar-button {
+  min-height: 44px;
+}
+
+.viewer-ar-status {
+  margin: 0;
+  padding: 6px 12px;
+  color: var(--ink-secondary);
+  background: var(--bg-surface);
+  font-size: 0.84rem;
+}

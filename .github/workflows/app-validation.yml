@@ -33,6 +33,12 @@ jobs:
       - run: npm run build --prefix apps/web
         env:
           VITE_TEST_DIAGNOSTICS: '1'
+      - name: Build Guest Preview without diagnostics
+        run: |
+          npm run build:guest --prefix apps/web
+          test -f apps/web/dist-guest/index.html
+          test -z "$(find apps/web/dist-guest/assets -type f -name 'emulate-*')"
+          ! grep -RlE '__P507_R5_VR_TEST__|__P507_M5__|__P507_DESKTOP_TEST__' apps/web/dist-guest/assets --include='*.js'
       - run: npm test --prefix apps/web
       - name: P507 R5 layout and contract units (asset-free)
         run: python -m unittest discover -s experiments/p507-r5 -p 'test_*.py' -v

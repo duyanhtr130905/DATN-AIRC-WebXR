@@ -5,7 +5,7 @@ import { useEffect, useRef, useState } from "react";
 export const modes = ["immersive-vr", "immersive-ar"] as const;
 export type Mode = typeof modes[number];
 type Support = "checking" | "supported" | "unsupported" | "denied" | "unavailable" | "insecure";
-type Status = "idle" | "requesting" | "active" | "ended" | "denied" | "unsupported" | "aborted" | "failed" | "context-lost";
+type Status = "idle" | "requesting" | "active" | "ending" | "ended" | "denied" | "unsupported" | "aborted" | "failed" | "context-lost";
 
 export function sessionError(error: unknown): Status {
     const name = (error as { name?: string } | null)?.name;
@@ -38,6 +38,7 @@ export function useP507Session(clearSelection: () => void) {
     const ending = useRef(false);
     const lost = useRef(false);
     const pageOpen = useRef(true);
+    const pageGeneration = useRef(0);
 
     useEffect(() => {
         const current = createStore();
@@ -45,7 +46,6 @@ export function useP507Session(clearSelection: () => void) {
         setStore(current);
         const unsubscribe = current.subscribe((state, previous) => {
             if (previous.session && !state.session) {
-                busy.current = false;
                 ending.current = false;
                 setActive(undefined);
                 setStatus(lost.current ? "context-lost" : "ended");
@@ -70,7 +70,8 @@ export function useP507Session(clearSelection: () => void) {
         pageOpen.current = true;
         const pageHidden = () => {
             pageOpen.current = false;
-            void current.getState().session?.end().catch(() => {});
+            pageGeneration.current++;
+            exit();
         };
         const pageShown = () => { pageOpen.current = true; void refresh(); };
         void refresh();
@@ -91,54 +92,53 @@ export function useP507Session(clearSelection: () => void) {
         };
     }, [clearSelection]);
 
-    function enter(mode: Mode) {
+    async function enter(mode: Mode) {
         const current = owner.current;
         const manager = renderer.current?.xr;
         const runtime = navigator.xr;
         if (!current || !manager || !runtime || lost.current || busy.current || current.getState().session || !pageOpen.current || document.hidden ||
             !window.isSecureContext || support[modes.indexOf(mode)] !== "supported") return;
         busy.current = true;
+        const generation = pageGeneration.current;
+        const stale = () => owner.current !== current || renderer.current?.xr !== manager ||
+            lost.current || pageGeneration.current !== generation;
         setRequested(mode);
         clearSelection();
         setStatus("requesting");
         // This invocation stays on the trusted click stack. Capability probing happens earlier.
         const space = mode === "immersive-ar" ? "local" : "local-floor";
-        manager.setReferenceSpaceType(space);
         let opened: XRSession | undefined;
-        void runtime.requestSession(mode, {
-            requiredFeatures: [space],
-            optionalFeatures: mode === "immersive-ar" ? ["hit-test"] : [],
-        }).then(async session => {
-            opened = session;
-            if (owner.current !== current || lost.current || !pageOpen.current) {
-                await session.end().catch(() => {});
+        try {
+            manager.setReferenceSpaceType(space);
+            opened = await runtime.requestSession(mode, {
+                requiredFeatures: [space],
+                optionalFeatures: mode === "immersive-ar" ? ["hit-test"] : [],
+            });
+            if (!stale()) await manager.setSession(opened);
+            if (stale()) {
+                await opened.end().catch(() => {});
                 if (owner.current === current && !lost.current) setStatus("aborted");
                 return;
             }
-            await manager.setSession(session);
-            if (owner.current !== current || lost.current || !pageOpen.current) {
-                await session?.end().catch(() => {});
-                if (owner.current === current && !lost.current) setStatus("aborted");
-                return;
-            }
-            if (!session || current.getState().session !== session) {
+            if (current.getState().session !== opened) {
                 setStatus("aborted");
                 return;
             }
             setActive(mode);
             setStatus("active");
-        }).catch(async error => {
-            await opened?.end().catch(() => {});
-            if (owner.current === current && !lost.current) setStatus(sessionError(error));
-        }).finally(() => {
+        } catch (error) {
+            if (opened) await opened.end().catch(() => {});
+            if (owner.current === current && !lost.current) setStatus(stale() ? "aborted" : sessionError(error));
+        } finally {
             if (owner.current === current) busy.current = false;
-        });
+        }
     }
 
     function exit() {
         const session = owner.current?.getState().session;
         if (!session || ending.current) return;
         ending.current = true;
+        if (!lost.current) setStatus("ending");
         void session.end().catch(() => {
             ending.current = false;
             if (owner.current?.getState().session === session && !lost.current) setStatus("failed");
@@ -147,6 +147,7 @@ export function useP507Session(clearSelection: () => void) {
 
     function lostContext() {
         lost.current = true;
+        pageGeneration.current++;
         setContextLost(true);
         setStatus("context-lost");
         clearSelection();
@@ -175,6 +176,7 @@ export const XR_STATUS_LABELS = {
   idle: "Bạn đang ở chế độ Web 3D.",
   requesting: "Đang yêu cầu phiên XR…",
   active: "Phiên XR đang hoạt động.",
+  ending: "Đang đóng phiên XR…",
   ended: "Đã thoát XR và trở về Web 3D.",
   denied: "Quyền XR bị từ chối. Bạn vẫn có thể dùng Web 3D.",
   unsupported: "Runtime không hỗ trợ chế độ này. Bạn vẫn có thể dùng Web 3D.",

@@ -250,7 +250,6 @@ def local_read(request: Request, response: Response):
     response.headers["Cache-Control"] = "no-store"
 
 
-@router.get("/{slug}", dependencies=[Depends(local_read)])
 def resolve_context(
     request: Request,
     slug: RoomSlug,
@@ -269,7 +268,6 @@ def resolve_context(
     return context
 
 
-@router.get("/{slug}/bundle/{revision}/{filename}", dependencies=[Depends(local_read)])
 def read_bundle(
     slug: RoomSlug,
     revision: BundlePart,
@@ -325,3 +323,16 @@ def read_bundle(
         asset, media_type="application/octet-stream",
         headers={"Cache-Control": "no-store", "X-Content-Type-Options": "nosniff"},
     )
+
+
+def register_room_package_reads(target, dependencies, *, prefix: str = "/api/v1/room-contexts"):
+    target.add_api_route(
+        f"{prefix}/{{slug}}", resolve_context, methods=["GET"], dependencies=dependencies,
+    )
+    target.add_api_route(
+        f"{prefix}/{{slug}}/bundle/{{revision}}/{{filename}}", read_bundle,
+        methods=["GET"], dependencies=dependencies,
+    )
+
+
+register_room_package_reads(router, [Depends(local_read)], prefix="")

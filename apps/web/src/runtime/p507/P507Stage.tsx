@@ -86,7 +86,7 @@ export function useP507Runtime({
     const hide = () => chairRoom.reset();
     document.addEventListener("visibilitychange", handleVisibility);
     window.addEventListener("pagehide", hide);
-    const evidence = window.__P507_M5__;
+    const evidence = import.meta.env.MODE === "guest-preview" ? undefined : window.__P507_M5__;
     if (evidence) {
       evidence.snapshotR5 = () => ({
         moving: chairRoom.moving,

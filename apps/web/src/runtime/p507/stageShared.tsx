@@ -201,7 +201,7 @@ export function ShadowSync({ chairRoom }: { chairRoom?: ChairRoom }) {
 export function ChairFrames({ model, room }: { model: Group; room: ChairRoom }) {
   const syncMesh = useMemo(() => bindChairMeshes(model, room), [model, room]);
   useEffect(() => {
-    const evidence = window.__P507_M5__;
+    const evidence = import.meta.env.MODE === "guest-preview" ? undefined : window.__P507_M5__;
     if (!evidence) return;
     const known = new Set(room.chairIDs);
     evidence.r5Bounds = (id) => {

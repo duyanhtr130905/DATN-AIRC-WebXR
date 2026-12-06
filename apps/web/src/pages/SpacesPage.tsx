@@ -74,6 +74,8 @@ export function SpacesPage({ onNavigate }: SpacesPageProps) {
       scheduleActivity: scheduleVal?.activity,
     };
 
+    if (import.meta.env.MODE === "guest-preview") return [p507Entry];
+
     const extraCatalogRooms: SpaceEntry[] = summary.rooms
       .filter((r) => r.id !== P507_ROOM_ID)
       .map((r) => ({

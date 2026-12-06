@@ -29,6 +29,8 @@ from app.modules.visitor_reports import router as visitor_reports_router
 def create_app(
     settings: Settings | None = None,
     database_factory: Callable[[Settings], Database] = Database,
+    *,
+    expose_docs: bool = True,
 ) -> FastAPI:
     config = settings if settings is not None else Settings()
 
@@ -49,7 +51,10 @@ def create_app(
             finally:
                 app.state.database.close()
 
-    application = FastAPI(title="DATN AIRC Foundation API", version="0.1.0", lifespan=lifespan)
+    application = FastAPI(
+        title="DATN AIRC Foundation API", version="0.1.0", lifespan=lifespan,
+        openapi_url="/openapi.json" if expose_docs else None,
+    )
     application.add_middleware(
         CORSMiddleware,
         allow_origins=config.origins,
