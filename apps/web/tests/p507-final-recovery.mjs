@@ -5,7 +5,8 @@ import { chromium } from "playwright";
 
 // Run from the repository root while the Windows launcher is ready.
 // Per-scenario browser storage and intercepted writes leave demo records alone.
-const origin = process.env.PRODUCT_RECOVERY_ORIGIN ?? "http://127.0.0.1:4173";
+const assetFree = process.argv.includes("--asset-free");
+let origin = process.env.PRODUCT_RECOVERY_ORIGIN ?? "http://127.0.0.1:4173";
 assert.match(origin, /^http:\/\/127\.0\.0\.1:\d+$/);
 const visitorKey = "airc-product-visitor-v2";
 const submissionKey = "airc-submission-pending-v1";
@@ -13,10 +14,8 @@ const receiptsKey = "airc-submission-receipts-v1";
 const pkg = JSON.parse(await readFile("docs/m6/p507-r5-room-package.json", "utf8"));
 const target = { room_slug: "p507", package_revision: pkg.revision, manifest_digest: pkg.manifest.sha256 };
 const base = "/api/v1/visitor/product/sessions";
-const browser = await chromium.launch({
-  executablePath: process.env.CHROME_BIN || "C:/Program Files/Google/Chrome/Application/chrome.exe",
-  headless: true,
-});
+let browser;
+let server;
 function fixtureSession() {
   const future = new Date(Date.now() + 60_000).toISOString();
   return {
@@ -37,8 +36,17 @@ async function scenario(storage, routes, verify) {
     // Block all product mutations unless this scenario responds explicitly.
     await page.route("**/api/**", async (route) => {
       if (route.request().method() !== "GET") return route.fulfill({ status: 405, json: {} });
+      if (assetFree) return route.fulfill({ status: 404, json: {} });
       return route.fallback();
     });
+    if (assetFree) {
+      await page.route("**/p507-r5-assets/**", route => route.fulfill({ status: 404 }));
+      await page.route("**/api/v1/room-contexts/p507", route => route.fulfill({
+        json: { route_slug: "p507", room_id: pkg.room.id, mapping: "ready",
+          package_revision: pkg.revision, manifest_digest: pkg.manifest.sha256,
+          visitor_enabled: true, questions_enabled: true, feedback_enabled: true },
+      }));
+    }
     await routes(page);
     await page.goto(origin + "/visit/p507?webgl=off");
     await verify(page);
@@ -49,6 +57,17 @@ async function scenario(storage, routes, verify) {
 const respond = (route, status, json, headers) => route.fulfill({ status, json, headers });
 const saved = (page, key) => page.evaluate((key) => JSON.parse(localStorage.getItem(key)), key);
 try {
+  if (assetFree) {
+    const { preview } = await import("vite");
+    server = await preview({ root: "apps/web", mode: "p507-local",
+      build: { outDir: "dist-p507-local" }, preview: { host: "127.0.0.1", port: 0 } });
+    const { port } = server.httpServer.address();
+    origin = "http://127.0.0.1:" + port;
+  }
+  browser = await chromium.launch({
+    executablePath: process.env.CHROME_BIN || "C:/Program Files/Google/Chrome/Application/chrome.exe",
+    headless: true,
+  });
   for (const failure of ["locks unavailable", "read denied", "write denied"]) {
     const writes = [];
     await scenario({}, async (page) => {
@@ -127,6 +146,53 @@ try {
     assert.deepEqual(delivered, [pendingEvent.id, pendingEvent.id, pendingEvent.id]);
   });
   console.log("PASS G10 lost ACK plus storage failure and reload retains the original event ID");
+
+  const expiring = fixtureSession();
+  const queued = { ...pendingEvent, id: randomUUID(), room_visit_id: expiring.room_visit.id };
+  const expiredPath = base + "/" + expiring.id;
+  let expired = false;
+  let confirmDelete = false;
+  const retries = [];
+  await scenario({ [visitorKey]: { session: expiring, pending: [queued] } }, async (page) => {
+    await page.route("**" + expiredPath + "/events", async (route) => {
+      assert.deepEqual(route.request().postDataJSON(), { events: [queued] });
+      retries.push(queued.id);
+      return expired ? respond(route, 401, {}) : route.abort("failed");
+    });
+    await page.route("**" + expiredPath, (route) => {
+      assert.equal(route.request().method(), "DELETE");
+      return confirmDelete ? respond(route, 200, { id: expiring.id, cleared: true }) : route.abort("failed");
+    });
+  }, async (page) => {
+    const openPanel = () => page.locator("#tab-btn-session").click();
+    const panel = page.getByTestId("product-visitor");
+    await openPanel();
+    await panel.getByRole("alert").filter({ hasText: "Chưa đồng bộ được phiên" }).waitFor();
+    assert.equal(retries.length, 3);
+    expired = true;
+    await page.reload({ waitUntil: "domcontentloaded" });
+    await openPanel();
+    await panel.getByRole("alert").filter({ hasText: "không còn xác nhận quyền ghi phiên" }).waitFor();
+    await panel.getByRole("status").filter({ hasText: "1 thao tác đang chờ đồng bộ" }).waitFor();
+    assert.ok(await panel.getByRole("button", { name: "Kết thúc phiên" }).isDisabled());
+    assert.equal(await panel.getByRole("button", { name: "Bắt đầu ghi phiên" }).count(), 0);
+    const retried = page.waitForResponse(response =>
+      new URL(response.url()).pathname === expiredPath + "/events" && response.status() === 401);
+    await panel.getByRole("button", { name: "Thử đồng bộ" }).click();
+    await retried;
+    assert.deepEqual(retries, Array(5).fill(queued.id));
+    assert.deepEqual((await saved(page, visitorKey)).pending, [queued]);
+    assert.equal((await saved(page, visitorKey)).session.id, expiring.id);
+    await panel.getByRole("button", { name: "Xóa dữ liệu phiên" }).click();
+    await panel.getByRole("button", { name: "Xác nhận xóa phiên" }).click();
+    await panel.getByRole("alert").filter({ hasText: "Máy chủ chưa xác nhận xóa phiên" }).waitFor();
+    assert.deepEqual((await saved(page, visitorKey)).pending, [queued]);
+    confirmDelete = true;
+    await panel.getByRole("button", { name: "Thử đồng bộ" }).click();
+    await panel.getByRole("alert").filter({ hasText: "Máy chủ đã xác nhận xóa phiên" }).waitFor();
+    assert.deepEqual((await saved(page, visitorKey)).pending, []);
+  });
+  console.log("PASS C01 expired write proof preserves pending identity and independent deletion until ACK");
 
   const attempt = { ...target, attempt_id: randomUUID(), consent: "product_tracking_v1" };
   const session = fixtureSession();
@@ -253,5 +319,9 @@ try {
   });
   console.log("PASS F15 older deletion failure leaves the active session writable; unrecorded clears locally");
 } finally {
-  await browser.close();
+  try {
+    await browser?.close();
+  } finally {
+    await server?.close();
+  }
 }

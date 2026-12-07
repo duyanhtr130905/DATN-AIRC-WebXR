@@ -41,6 +41,10 @@ jobs:
           ! grep -RlE '__P507_R5_VR_TEST__|__P507_M5__|__P507_DESKTOP_TEST__' apps/web/dist-guest/assets --include='*.js'
       - name: Guest production UI without private assets
         run: node apps/web/tests/guest-browser.mjs --asset-free
+      - name: Visitor recovery with asset-free browser fixtures
+        run: |
+          npm run build:p507-local --prefix apps/web
+          node apps/web/tests/p507-final-recovery.mjs --asset-free
       - name: XR lifecycle with deterministic browser events
         run: node apps/web/tests/xr-lifecycle-browser.mjs
       - run: npm test --prefix apps/web

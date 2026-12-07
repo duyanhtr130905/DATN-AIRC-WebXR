@@ -247,6 +247,8 @@ Các ca kiểm thử xác định việc cần thực hiện. Kết quả quan s
 | 1 | Thử khi tính năng tắt và khi khách từ chối | Khách vẫn tham quan được, không mở phiên ghi khi chưa đồng ý. |
 | 2 | Đồng ý, bắt đầu phiên, tải lại rồi kết thúc | Phiên có trạng thái đúng và được khôi phục trong phạm vi còn quyền. |
 | 3 | Gửi câu hỏi và đánh giá riêng, rồi cập nhật câu hỏi bằng Admin | Từng lượt có xác nhận riêng; quản trị viên đọc và cập nhật đúng quyền. |
+| 4 | Gián đoạn khi còn thao tác chờ, hết quyền ghi rồi tải lại và thử đồng bộ | Giữ mã sự kiện và lượt ghé gốc, báo dừng ghi và giữ thao tác chờ. Quyền xóa độc lập có thể dùng trong thời hạn còn lại, với xác nhận từ máy chủ. |
+| 5 | Mất xác nhận sau khi ghi thao tác, chuyển sang phòng thử rồi đồng bộ lại | Sự kiện được đối chiếu ở lượt ghé gốc. Lượt ghé mới chỉ có hiệu lực khi máy chủ xác nhận và mỗi lượt có một mã riêng. |
 
 ### TC-14 · Đọc và xuất báo cáo theo bộ lọc
 
@@ -349,7 +351,7 @@ Bảng tóm tắt kết quả đã có bằng chứng từ các lần kiểm tra
 | `TC-10` | Đạt trong phạm vi đã kiểm | Bài PostgreSQL kiểm xung đột phiên bản, lịch sử, vùng dữ liệu và hủy giao dịch lỗi. | Dữ liệu mẫu; kết quả theo đúng cấu hình thử. |
 | `TC-11` | Đạt trong phạm vi đã kiểm | Đã kiểm khởi động lại dịch vụ và giao diện chuyển từ báo dữ liệu cũ sang đồng bộ. | Chưa đo độ trễ theo tải thực địa. |
 | `TC-12` | Một phần | Kiểm mất xác nhận, tải lại, hai tab, gửi trùng và kết thúc khi hàng chờ đầy. | Chưa đủ tổ hợp mất khóa trình duyệt, lỗi lưu trữ và chuyển lượt sát giới hạn. |
-| `TC-13` | Một phần | Đã thử đồng thuận, kết thúc, phục hồi, câu hỏi/đánh giá và xử lý quản trị. | Còn tổ hợp gián đoạn toàn luồng; chỉ có dữ liệu tổng hợp. |
+| `TC-13` | Một phần | Đã thử đồng thuận, phục hồi, hết quyền ghi khi còn thao tác chờ, đổi phòng khi mất xác nhận, câu hỏi/đánh giá và xử lý quản trị. | Kết quả dùng dữ liệu tổng hợp. Chính sách và nghiệm thu dữ liệu thực còn chờ. |
 | `TC-14` | Đạt với dữ liệu tổng hợp | Tập tham chiếu đã đối chiếu 50 phiên, 100 lượt ghé và 1.000 mã sự kiện với dữ liệu báo cáo và xuất. | Số phiên mẫu không đại diện số người dùng thật. |
 | `TC-15` | Đạt trong phạm vi đã kiểm | Đã đối chiếu gói, 150 ánh xạ, kích hoạt lại và cô lập phiên bản/gói trên PostgreSQL riêng. | Áp dụng cho các gói được kiểm. |
 | `TC-16` | Một phần | Có bài thử nhiều viewport, tiêu điểm và phân tích tự động ở các bảng đã ghi trong hồ sơ. | Chưa đánh giá đầy đủ thủ công hoặc với thiết bị thật. |
@@ -448,6 +450,10 @@ Các chuỗi sau `::` nhận diện hàm Python hoặc tiền tố tên kịch b
 
 Report Windows lưu cho `bfec4f7` có luồng Chrome product, WebGL và IWER. Kết quả phản ánh mô hình R5 khóa và vòng đời phiên XR giả lập. Xác nhận của chủ dự án dựa trên bảy cặp ảnh so sánh hình thức và bố cục. Kiểm tra trên AR di động, HMD VR, thiết bị đại diện và người dùng thực địa vẫn theo protocol gốc. Bảng G01–G26 giữ các kết quả theo phạm vi ghi tại từng hàng. Guest Preview bổ sung kiểm trình duyệt màn hình hẹp, vòng đời XR với sự kiện kiểm soát được và PostgreSQL loopback cho giới hạn đọc trên fixture Room Package. Xem [hồ sơ kỹ thuật Guest](../m5/GUEST-PREVIEW-ENGINEERING.md).
 
+### Xác minh recovery trước dữ liệu thật
+
+C01 chạy qua UI Viewer dùng tuyến API giả lập trong production preview asset-free và qua PostgreSQL với fixture có sẵn. C02 kiểm trình tự P507 → TESTROOM → P507 trên Chrome/PostgreSQL và kiểm replay, ownership, scope và authoritative Room Visit trong fixture PostgreSQL không cần GLB. CI chạy các ca asset-free và PostgreSQL trung tính. Chrome với Room Package thật vẫn dùng bộ R5 được phép và fixture M6 trên máy vận hành. G11 và G14 được đối chiếu từ luồng tích hợp, lịch sử kết quả giữ theo commit đã chạy.
+
 ## Ma trận chốt baseline P507 G01–G26
 
 PASS áp dụng cho phạm vi synthetic đã kiểm. PARTIAL giữ phần thiếu bằng chứng và điều kiện độc lập. Ma trận tại `711627f` và review độc lập được giữ làm snapshot lịch sử. [Trạng thái và các mốc review](../PROJECT_STATUS.md).
@@ -463,22 +469,22 @@ PASS áp dụng cho phạm vi synthetic đã kiểm. PARTIAL giữ phần thiế
 | G07 | PASS | Chuyển Room Visit nguyên tử, ghim revision/digest và retry theo operation ID. |
 | G08 | PASS | PostgreSQL đối chiếu ID, thứ tự, retry và batch lệch scope. |
 | G09 | PASS | Chrome gây mất ACK sau commit ở start/event/submission/delete và đối chiếu kết quả phục hồi. |
-| G10 | PARTIAL | Đạt reload, mất metadata, hai tab và F13–F15. Runner recovery có ca thiếu Web Locks, từ chối đọc và thất bại ghi storage. Runner mô phỏng mất ACK cùng lỗi ghi rồi reload, với cùng event ID. Hết phiên còn queue và đổi phòng khi recovery vẫn cần bằng chứng riêng. |
-| G11 | PARTIAL | Đạt kết thúc khi queue đầy và giới hạn terminal. Kiểm tích hợp bổ sung chuyển lượt khi còn đúng hai slot, rollback batch 413, retry theo ID và terminal ở ngưỡng đầy. Hai request đồng thời tranh cùng lượt hiện tại qua hai client có cùng proof. |
+| G10 | PASS | Synthetic. C01 kiểm hết quyền ghi trong lúc còn thao tác chờ, reload và retry cùng ID; xóa độc lập chỉ xác nhận sau ACK. C02 kiểm chuyển phòng khi mất ACK, giữ ID và Room Visit gốc. Có thêm ca thiếu Web Locks và lỗi storage, reload, hai tab, F13–F15. |
+| G11 | PASS | Synthetic. Kiểm kết thúc khi đầy queue, 413 nguyên lô, chuyển khi còn hai slot, request cạnh tranh, retry cùng ID và terminal. |
 | G12 | PASS | Questions synthetic giữ target và operator cập nhật trạng thái trong Admin. |
 | G13 | PASS | Feedback kiểm overall, giá trị N/A và Analytics trong profile synthetic. |
-| G14 | PARTIAL | Kiểm proof hết hạn, xóa/replay và recovery theo F13–F15. Runner product mô phỏng gián đoạn trước khi gửi xóa, reload, mất ACK sau commit và nhận lại xác nhận cùng ID. Chính sách phục hồi khi mất toàn bộ proof còn mở. |
+| G14 | PASS | Synthetic. Kiểm mất mạng trước xóa, reload, mất ACK sau commit, xác nhận lại cùng phiên, proof hết hạn và xóa riêng phiên cũ. Chính sách xử lý khi mất toàn bộ proof và dữ liệu thật còn chờ. |
 | G15 | PASS | Auth, logout, expiry, quyền, CAS và audit trong profile đã kiểm. |
 | G16 | PASS | Analytics đối chiếu oracle, khoảng UTC và scope. |
 | G17 | PASS | JSON/CSV đối chiếu dữ liệu và audit, có kiểm quyền xuất. |
-| G18 | PARTIAL | Có guard loopback/origin, quota, validation và fault injection COMMIT. Guest có kiểm ranh giới đọc, descriptor drift và REST/WebSocket trên PostgreSQL. Quyền vault và kết luận review tích lũy còn mở. |
+| G18 | PARTIAL | Đã đối chiếu source review, negative test Admin/Visitor/Guest, export, Host/Origin và WebSocket, kiểm phụ thuộc và khóa asset. Trusted-main của vault còn cần phê duyệt riêng. |
 | G19 | PASS | Migration 0010 → 0011 giữ nhóm dữ liệu cũ, đối chiếu schema Alembic 0011 trên DB riêng. |
 | G20 | PASS | Restore logic và pg_dump/pg_restore 18.7 trên PostgreSQL 18.6 disposable đạt. So schema sau replay, từng hàng, Room Context, Analytics và JSON/CSV. |
 | G21 | PASS | Catalog 121/150, cập nhật State qua CLI/WS và cô lập public/private. Chrome kiểm worker cũ thoát, readiness ngừng phục vụ, worker mới ready và Viewer STALE → CONNECTED. |
 | G22 | PASS | R5 keyboard/raycast/ghế, fallback và IWER. AR/HMD vật lý còn chờ. |
-| G23 | PARTIAL | Chrome launcher 390 × 844 kiểm WebGL, consent, Questions đúng target, trường Feedback và đăng nhập Admin. Có bằng chứng axe trong các panel preview. Guest có ca viewport 390 × 844 và XR lifecycle giả lập. Thiết bị thật còn chờ. |
+| G23 | PARTIAL | Viewport 1440 × 900, 1280 × 720, 768 × 1024 và 390 × 844 qua browser emulation. Axe không ghi vi phạm tại các route đã scan; kiểm tự động không kết luận tương phản trên nền canvas. Galaxy và HMD chưa chạy. |
 | G24 | PASS | Oracle synthetic tại `711627f` đối chiếu 50 phiên, 100 lượt ghé, 1.000 event ID và 200 lifecycle record. |
 | G25 | PASS | D01–D09 cùng phiên bản, KPI gốc, ERD theo schema 0011 và RTM. Năm PDF ở checkpoint xuất bản, kèm manifest và ảnh Chrome synthetic. |
-| G26 | PARTIAL | Handoff đối chiếu chính xác SHA, regression Windows và CI; Đối chứng M1-C dùng hai checkout và lưu báo cáo riêng. Review độc lập cho lượt chốt còn mở. |
+| G26 | PARTIAL | Đã đối chiếu provenance M1-C A/B, kiểm tích hợp Visitor và Room Package, backup/restore, vận hành Guest độc lập và bộ PDF 1.7. Còn chờ thẩm định độc lập trên HEAD của Draft PR. |
 
 Các gate thực địa dùng [protocol riêng](../closure/FIELD-AND-KPI-PROTOCOL.md). TESTROOM phục vụ kỹ thuật. Spaces và Admin đa phòng sẽ bổ sung khi có dữ liệu thực đã được cấp quyền.
