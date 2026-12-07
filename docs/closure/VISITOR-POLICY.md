@@ -44,3 +44,14 @@ Các cờ ghi phiên, phản hồi và export mặc định tắt ở máy chủ
 Migration đề xuất theo hướng bổ sung sau duyệt, giữ scope synthetic và hợp đồng hiện hành cho phiên cũ. Kiểm upgrade trên snapshot tổng hợp đã có phiên và outbox, giữ package revision cũ để diễn giải lịch sử. Khi rollback, tắt cờ ghi trước, bảo toàn dữ liệu đã commit dưới quyền hạn chế và xác minh bản ứng dụng cũ đọc được scope cũ. Mọi downgrade có nguy cơ mất dữ liệu cần quyết định riêng và kiểm restore trước.
 
 Oracle độc lập giữ fixture phiên bản cố định với expected IDs, thứ tự nhận, package revision, mapping và phản hồi. Đối chiếu theo từng hàng với DB, JSON và CSV, gồm thao tác cấp quyền, consent riêng, rút quyền, retry sau mất ACK, sai revision, hai tab, xóa, retention và upgrade/rollback. Bằng chứng phê duyệt cần ghi rõ trường được phép, người có quyền, mục đích, TTL và quy trình xóa trước khi mở cờ.
+
+
+## Phiếu đồng thuận và ghi tác vụ
+
+**DRAFT — CHƯA ĐƯỢC PHÊ DUYỆT THU THẬP DỮ LIỆU THẬT**
+
+Bản đọc cho người tham gia nêu mục đích đánh giá khả năng sử dụng của Viewer, tác vụ dự kiến, quyền từ chối hoặc dừng, kênh liên hệ và các loại dữ liệu sẽ ghi theo quyết định đã duyệt. Trước khi đưa phiếu vào sử dụng, điền mã protocol và phê duyệt, đơn vị chịu trách nhiệm, thông tin liên hệ, quyền truy cập/xuất, thời hạn lưu, quy trình xóa và cách xử lý khi mất proof. Các mục này đang `PENDING`. Ghi lựa chọn đồng thuận, ngày giờ và phiên bản thông báo theo quy trình được duyệt.
+
+Đề xuất tác vụ gồm tìm phòng, đọc lịch, tìm đối tượng, xem tình trạng, mở nội dung trưng bày và quay lại phiên. Duyệt trước điều kiện bắt đầu, giới hạn thời gian, mức trợ giúp và tiêu chí từng tác vụ. Mỗi hàng phiếu kết quả dùng mã nghiên cứu, mã tác vụ, thiết bị, giờ bắt đầu/kết thúc, thành công/thất bại/bỏ cuộc, mức trợ giúp, nguyên nhân và tham chiếu bằng chứng. Giữ riêng hồ sơ đồng thuận theo quyết định được duyệt.
+
+MT2-05 cần tối thiểu 15 người đồng thuận và ≥90% lượt tác vụ thành công trên toàn bộ lượt được giao, gồm cả thất bại và bỏ cuộc. Xem [nguồn KPI](../02-requirements-kpi.md) và [phiếu thực nghiệm](FIELD-AND-KPI-PROTOCOL.md).

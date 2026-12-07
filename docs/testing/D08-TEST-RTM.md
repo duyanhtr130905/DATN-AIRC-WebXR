@@ -1,6 +1,6 @@
 # D08 — Kế hoạch, kịch bản và kết quả kiểm thử
 
-**Phiên bản 1.6 · 06/12/2026 · IN_REVIEW**
+**Phiên bản 1.7 · 07/12/2026 · IN_REVIEW**
 
 ## Mục đích và phạm vi
 
@@ -446,7 +446,7 @@ Các chuỗi sau `::` nhận diện hàm Python hoặc tiền tố tên kịch b
 | PR #41 · `bfec4f7` | [4 kiểm tra thành công](https://github.com/duyanhtr130905/DATN-AIRC-WebXR/pull/41/checks) | Tinh chỉnh trực quan trên R5 Compact. |
 | Hậu merge · `9d11cb8` | [M0, Application và M6 thành công](../PROJECT_STATUS.md) | Ba workflow của main theo SHA merge. |
 
-Report Windows lưu cho `bfec4f7` có luồng Chrome product, WebGL và IWER. Kết quả phản ánh mô hình R5 khóa và vòng đời phiên XR giả lập. Xác nhận của chủ dự án dựa trên bảy cặp ảnh so sánh hình thức và bố cục. Kiểm tra trên AR di động, HMD VR, thiết bị đại diện và người dùng thực địa vẫn theo protocol gốc. Bảng G01–G26 bên dưới giữ kết quả theo checkpoint đã review và nguồn đánh giá ghi tại từng hàng.
+Report Windows lưu cho `bfec4f7` có luồng Chrome product, WebGL và IWER. Kết quả phản ánh mô hình R5 khóa và vòng đời phiên XR giả lập. Xác nhận của chủ dự án dựa trên bảy cặp ảnh so sánh hình thức và bố cục. Kiểm tra trên AR di động, HMD VR, thiết bị đại diện và người dùng thực địa vẫn theo protocol gốc. Bảng G01–G26 giữ các kết quả theo phạm vi ghi tại từng hàng. Guest Preview bổ sung kiểm trình duyệt màn hình hẹp, vòng đời XR với sự kiện kiểm soát được và PostgreSQL loopback cho giới hạn đọc trên fixture Room Package. Xem [hồ sơ kỹ thuật Guest](../m5/GUEST-PREVIEW-ENGINEERING.md).
 
 ## Ma trận chốt baseline P507 G01–G26
 
@@ -463,22 +463,22 @@ PASS áp dụng cho phạm vi synthetic đã kiểm. PARTIAL giữ phần thiế
 | G07 | PASS | Chuyển Room Visit nguyên tử, ghim revision/digest và retry theo operation ID. |
 | G08 | PASS | PostgreSQL đối chiếu ID, thứ tự, retry và batch lệch scope. |
 | G09 | PASS | Chrome gây mất ACK sau commit ở start/event/submission/delete và đối chiếu kết quả phục hồi. |
-| G10 | PARTIAL | Đạt reload, mất metadata, hai tab và F13–F15. Chưa đủ tổ hợp mất Web Locks và lỗi storage. |
-| G11 | PARTIAL | Đạt kết thúc khi queue đầy và giới hạn terminal. Còn kịch bản chuyển lượt sát ngưỡng. |
+| G10 | PARTIAL | Đạt reload, mất metadata, hai tab và F13–F15. Runner recovery có ca thiếu Web Locks, từ chối đọc và thất bại ghi storage. Tổ hợp mất ACK cùng lỗi ghi, hết phiên còn queue và đổi phòng khi recovery vẫn cần bằng chứng riêng. |
+| G11 | PARTIAL | Đạt kết thúc khi queue đầy và giới hạn terminal. Kiểm tích hợp bổ sung chuyển lượt khi còn đúng hai slot, rollback batch 413, retry theo ID và terminal ở ngưỡng đầy. Cạnh tranh đồng thời sát ngưỡng cần bằng chứng riêng. |
 | G12 | PASS | Questions synthetic giữ target và operator cập nhật trạng thái trong Admin. |
 | G13 | PASS | Feedback kiểm overall, giá trị N/A và Analytics trong profile synthetic. |
 | G14 | PARTIAL | Kiểm proof hết hạn, xóa/replay và recovery theo F13–F15. Tổ hợp gián đoạn toàn luồng còn mở. |
 | G15 | PASS | Auth, logout, expiry, quyền, CAS và audit trong profile đã kiểm. |
 | G16 | PASS | Analytics đối chiếu oracle, khoảng UTC và scope. |
 | G17 | PASS | JSON/CSV đối chiếu dữ liệu và audit, có kiểm quyền xuất. |
-| G18 | PARTIAL | Có guard loopback/origin, quota, validation và fault injection COMMIT. Chờ review bảo mật tích lũy và quyền vault. |
+| G18 | PARTIAL | Có guard loopback/origin, quota, validation và fault injection COMMIT. Guest có kiểm ranh giới đọc, descriptor drift và REST/WebSocket trên PostgreSQL. Quyền vault và kết luận review tích lũy còn mở. |
 | G19 | PASS | Migration 0010 → 0011 giữ nhóm dữ liệu cũ, đối chiếu schema Alembic 0011 trên DB riêng. |
 | G20 | PASS | Restore logic và pg_dump/pg_restore 18.7 trên PostgreSQL 18.6 disposable đạt. So schema sau replay, từng hàng, Room Context, Analytics và JSON/CSV. |
 | G21 | PASS | Catalog 121/150, cập nhật State qua CLI/WS và cô lập public/private. Chrome kiểm worker cũ thoát, readiness ngừng phục vụ, worker mới ready và Viewer STALE → CONNECTED. |
 | G22 | PASS | R5 keyboard/raycast/ghế, fallback và IWER. AR/HMD vật lý còn chờ. |
-| G23 | PARTIAL | Chrome launcher 390 × 844 kiểm WebGL, consent, Questions đúng target, trường Feedback và đăng nhập Admin. Có bằng chứng axe trong các panel preview. Thiết bị thật còn chờ. |
+| G23 | PARTIAL | Chrome launcher 390 × 844 kiểm WebGL, consent, Questions đúng target, trường Feedback và đăng nhập Admin. Có bằng chứng axe trong các panel preview. Guest có ca viewport 390 × 844 và XR lifecycle giả lập. Thiết bị thật còn chờ. |
 | G24 | PASS | Oracle synthetic tại `711627f` đối chiếu 50 phiên, 100 lượt ghé, 1.000 event ID và 200 lifecycle record. |
 | G25 | PASS | D01–D09 cùng phiên bản, KPI gốc, ERD theo schema 0011 và RTM. Năm PDF ở checkpoint xuất bản, kèm manifest và ảnh Chrome synthetic. |
-| G26 | PARTIAL | Handoff đối chiếu chính xác SHA, regression Windows và CI; review độc lập closure còn mở. |
+| G26 | PARTIAL | Handoff đối chiếu chính xác SHA, regression Windows và CI; Đối chứng M1-C dùng hai checkout và lưu báo cáo riêng. Review độc lập cho lượt chốt còn mở. |
 
 Các gate thực địa dùng [protocol riêng](../closure/FIELD-AND-KPI-PROTOCOL.md). TESTROOM phục vụ kỹ thuật. Spaces và Admin đa phòng sẽ bổ sung khi có dữ liệu thực đã được cấp quyền.

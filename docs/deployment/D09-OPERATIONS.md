@@ -1,6 +1,6 @@
 # D09 — Triển khai, sử dụng và vận hành
 
-**Phiên bản 1.6 · 06/12/2026 · IN_REVIEW**
+**Phiên bản 1.7 · 07/12/2026 · IN_REVIEW**
 
 ## Hệ thống và điều kiện cài đặt
 
@@ -10,7 +10,7 @@ Hướng dẫn này dành cho người chuẩn bị bản trình diễn P507 tr�
 
 1. Chuẩn bị một bản checkout được cấp quyền. Mở PowerShell tại thư mục đã tải. Dùng `py -3.13 --version`, `node --version` và `npm.cmd --version` để kiểm công cụ. Kiểm PostgreSQL 18 và Chrome trước khi chạy.
 2. Tạo môi trường Python và cài các thư viện khóa phiên bản theo lệnh dưới đây.
-3. Đặt `P507_R5_PROPOSAL.glb` và `asset-manifest.json` đã được cấp quyền vào `.local/p507-r5/served`. Giữ nguyên tên tệp.
+3. Đặt `P507_R5_PROPOSAL.glb` và `asset-manifest.json` đã được cấp quyền vào `.local/p507-r5/served`. Giữ nguyên tên tệp và đối chiếu SHA-256 theo [asset lock R5](../../experiments/p507-r5/asset-lock.json). Dùng `Get-FileHash -Algorithm SHA256` cho cả hai tệp; nếu khác, dùng lại bản sao owner-local đã được cấp quyền.
 4. Chuẩn bị PostgreSQL 18. Nếu thư mục lệnh PostgreSQL không ở vị trí chuẩn hoặc ngoài PATH, đặt `PG_BIN_DIR` đến thư mục chứa `initdb.exe`, `pg_ctl.exe` và `psql.exe`. Lần chạy đầu dùng môi trường riêng do launcher quản lý.
 
 ```powershell

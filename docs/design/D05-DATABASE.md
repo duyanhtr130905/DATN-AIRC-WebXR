@@ -1,6 +1,6 @@
 # D05 — Thiết kế cơ sở dữ liệu
 
-**Phiên bản 1.6 · 06/12/2026 · IN_REVIEW**
+**Phiên bản 1.7 · 07/12/2026 · IN_REVIEW**
 
 ## Nhóm thực thể và quan hệ
 

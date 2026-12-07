@@ -2,7 +2,9 @@
 
 **02/12/2026 · Viewer local dùng chung.** P507 R5 giữ adapter riêng. Phòng synthetic đã kích hoạt có thể mở bằng Room Package chuẩn mà không sao chép Viewer hay nghiệp vụ. TESTROOM chỉ dùng làm fixture kỹ thuật. [D09](../deployment/D09-OPERATIONS.md#thêm-room-package-synthetic).
 
-**IN_REVIEW · 29/11/2026.** Công việc chuẩn bị trước M6 theo Roadmap 2.0. Mốc base cục bộ và GitHub PR #36 là `d08d3ffb9a278338338a0aa99a00dc625d874797`. Base này chứa đúng HEAD R5 của PR #34 và main `bd2d0baf4a593e73dfe1c6e8d8a5e74fd45ae3be`. Nhánh này xếp trên PR #36 để diff chỉ thể hiện công việc M6. [PR #34](https://github.com/duyanhtr130905/DATN-AIRC-WebXR/pull/34), [PR #35](https://github.com/duyanhtr130905/DATN-AIRC-WebXR/pull/35), [PR #36](https://github.com/duyanhtr130905/DATN-AIRC-WebXR/pull/36)
+**PLANNED · 07/12/2026.** Room Package đã tích hợp qua PR #39. Hồ sơ chuẩn bị gồm [phiếu thực địa và KPI](../closure/FIELD-AND-KPI-PROTOCOL.md) và [template mỗi phòng](field-intake.template.json). M6 chờ xác nhận phòng, kiểm kê, quyền và nghiệm thu MT1–MT3.
+
+**AS-OF · 29/11/2026 · IN_REVIEW.** Công việc chuẩn bị trước M6 theo Roadmap 2.0. Mốc base cục bộ và GitHub PR #36 là `d08d3ffb9a278338338a0aa99a00dc625d874797`. Base này chứa đúng HEAD R5 của PR #34 và main `bd2d0baf4a593e73dfe1c6e8d8a5e74fd45ae3be`. Nhánh này xếp trên PR #36 để diff chỉ thể hiện công việc M6. [PR #34](https://github.com/duyanhtr130905/DATN-AIRC-WebXR/pull/34), [PR #35](https://github.com/duyanhtr130905/DATN-AIRC-WebXR/pull/35), [PR #36](https://github.com/duyanhtr130905/DATN-AIRC-WebXR/pull/36)
 
 ## Kiến trúc và ranh giới
 

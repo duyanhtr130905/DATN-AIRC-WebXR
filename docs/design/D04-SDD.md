@@ -1,6 +1,6 @@
 # D04 — Kiến trúc và thiết kế hệ thống
 
-**Phiên bản 1.6 · 06/12/2026 · IN_REVIEW**
+**Phiên bản 1.7 · 07/12/2026 · IN_REVIEW**
 
 ## Bối cảnh và ranh giới hệ thống
 

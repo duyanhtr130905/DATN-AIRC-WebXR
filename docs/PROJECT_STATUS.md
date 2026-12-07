@@ -1,8 +1,12 @@
-# Trạng thái dự án · 06/12/2026
+# Trạng thái dự án · 07/12/2026
 
 ## M5 · Mobile WebXR và Guest Preview
 
-Sau thẩm định Draft PR #43, ứng viên bổ sung kiểm phạm vi Guest ngay trong giao dịch đọc, sửa vòng đời cấp quyền WebXR và kiểm định bằng fixture CI. Ứng viên dùng Viewer và Room Package P507 R5 hiện hành, với nút **Trải nghiệm AR** trên giao diện di động và profile đọc riêng. Quyền mở HTTPS cho P507 đang `BLOCKED_PUBLICATION_RIGHTS`. Điện thoại thật chờ chủ dự án thực hiện và kính VR đang `HARDWARE_BLOCKED`. [Vận hành và kiểm thiết bị](m5/GUEST-PREVIEW.md) · [Hồ sơ kỹ thuật](m5/GUEST-PREVIEW-ENGINEERING.md).
+PR #43 đã được nghiệm thu kỹ thuật và tích hợp vào main tại `f9a3df9256fe76d62028edf6ac41bc929f5bfb49` với HEAD đã review `cb0604d2c8fd0e29cf1000060641263662f8c90a`. Phạm vi Guest được kiểm trong giao dịch đọc. Bản tích hợp sửa vòng đời cấp quyền WebXR, có fixture CI và dùng Viewer và Room Package P507 R5 hiện hành, với nút **Trải nghiệm AR** trên giao diện di động và profile đọc riêng. Quyền mở HTTPS cho P507 đang `BLOCKED_PUBLICATION_RIGHTS`. Điện thoại thật chờ chủ dự án thực hiện và kính VR đang `HARDWARE_BLOCKED`. [Vận hành và kiểm thiết bị](m5/GUEST-PREVIEW.md) · [Hồ sơ kỹ thuật](m5/GUEST-PREVIEW-ENGINEERING.md).
+
+Ba workflow hậu merge đều thành công. [M0](https://github.com/duyanhtr130905/DATN-AIRC-WebXR/actions/runs/47623900720) · [Application](https://github.com/duyanhtr130905/DATN-AIRC-WebXR/actions/runs/47623900781) · [M6](https://github.com/duyanhtr130905/DATN-AIRC-WebXR/actions/runs/47623900698).
+
+Đợt chốt trước dữ liệu thật đang chờ nghiệm thu độc lập. Xem [ma trận kỹ thuật](testing/D08-TEST-RTM.md#ma-trận-chốt-baseline-p507-g01g26), [11 issue mở](backlog/README.md), [phiếu M6](closure/FIELD-AND-KPI-PROTOCOL.md) và [chuẩn bị M7](m7/THESIS-AND-DEMO.md). M0 và M1 đã hoàn tất. M2 đã hoàn tất trong phạm vi prototype chức năng. M3 đến M5 đang triển khai với các điều kiện nguồn, quyền, chính sách và thiết bị. M6 và M7 đang ở giai đoạn chuẩn bị.
 
 ## Baseline và các PR
 
