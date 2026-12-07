@@ -147,7 +147,7 @@ async function withExpectedHttpErrors(rule, fn) {
 }
 
 const finishConsoleChecks = [];
-function attachListeners(page, label = "page") {
+function attachListeners(page, label = "page", expectedFixtureResponse) {
   const expectedResponses = [];
   const httpConsoleErrors = [];
   const pendingPackageContext = `${origin}/api/v1/room-contexts/${pkg.routing.slug}`;
@@ -175,7 +175,8 @@ function attachListeners(page, label = "page") {
     const isInitialVisitorProbe = urlPath === "/api/v1/visitor/product/sessions/current"
       && (status === 401 || status === 409);
     const isExpected = expectedResponseRule && expectedResponseRule(urlPath, status);
-    if (isInitialAdminProbe || isUnregisteredRoom || isInitialVisitorProbe || isExpected) {
+    if (isInitialAdminProbe || isUnregisteredRoom || isInitialVisitorProbe || isExpected
+        || expectedFixtureResponse?.(res)) {
       expectedResponses.push({ url: res.url(), status });
       report.expectedNegativeHttpEvents.push({ urlPath, status });
     } else {
@@ -1123,7 +1124,10 @@ room_package_cli.main()
     const [fixtureObject, fixtureUuid] = Object.entries(fixture.catalog)[0];
     const isolate = await browser.newContext({ viewport: { width: 1440, height: 900 } });
     const page = await isolate.newPage();
-    attachListeners(page, "two-room");
+    let eventUrl;
+    attachListeners(page, "two-room", response =>
+      response.url() === eventUrl && response.request().method() === "POST" &&
+      response.status() === 503 && response.headers()["x-airc-test-fault"] === "c02-ack-unavailable");
     const socketRoom = (socket) => new URL(socket.url()).searchParams.get("room_id");
     const openSocket = (roomId) => page.waitForEvent("websocket", { predicate: socket => socketRoom(socket) === roomId });
     const stageReady = async (sha) => {
@@ -1165,7 +1169,7 @@ room_package_cli.main()
       const first = await sessionIn({ slug: "p507" });
       await page.locator("#tab-btn-info").click();
       const firstObject = "P507-COMPUTER-03";
-      const eventUrl = origin + "/api/v1/visitor/product/sessions/" + first.id + "/events";
+      eventUrl = origin + "/api/v1/visitor/product/sessions/" + first.id + "/events";
       const attempts = [];
       let dropAck = true;
       const interrupt = async (route) => {
@@ -1173,16 +1177,17 @@ room_package_cli.main()
         attempts.push(events);
         if (!dropAck) return route.continue();
         if (attempts.length === 1) assert.equal((await route.fetch()).status(), 200);
-        return route.abort("failed");
+        // The true receipt is lost after commit. Give the disconnection a response
+        // identity so the listener can pair even a late console message to this fault.
+        return route.fulfill({
+          status: 503, json: {}, headers: { "X-AIRC-Test-Fault": "c02-ack-unavailable" },
+        });
       };
       await page.route(eventUrl, interrupt);
-      const lostAck = (path, status) => path === "console" && status.includes("ERR_FAILED");
-      await withExpectedHttpErrors(lostAck, async () => {
-        await page.getByRole("button", { name: new RegExp(firstObject) }).click();
-        const p = page.getByTestId("product-visitor");
-        await page.locator("#tab-btn-session").click();
-        await p.getByRole("alert").filter({ hasText: "Chưa đồng bộ được phiên" }).waitFor();
-      });
+      await page.getByRole("button", { name: new RegExp(firstObject) }).click();
+      await page.locator("#tab-btn-session").click();
+      const recovery = page.getByTestId("product-visitor");
+      await recovery.getByRole("alert").filter({ hasText: "Chưa đồng bộ được phiên" }).waitFor();
       const pendingSelection = attempts.flat().find(event => event.event_type === "object_select");
       assert.ok(pendingSelection);
       assert.equal(pendingSelection.room_visit_id, first.room_visit.id);
@@ -1192,17 +1197,14 @@ room_package_cli.main()
 
       const p507Closed = p507Socket.waitForEvent("close");
       const enteringFixture = openSocket(fixture.room.id);
-      await withExpectedHttpErrors(lostAck, async () => {
-        await go("/visit/testroom");
-        await stageReady(fixture.model.sha256);
-        await page.locator("#tab-btn-session").click();
-        const recovery = page.getByTestId("product-visitor");
-        await recovery.getByRole("alert").filter({ hasText: "Chưa đồng bộ được phiên" }).waitFor();
-        const committed = await sessionIn({ slug: "p507", sessionId: first.id });
-        assert.equal(committed.room_visit.id, first.room_visit.id);
-        dropAck = false;
-        await recovery.getByRole("button", { name: "Thử đồng bộ" }).click();
-      });
+      await go("/visit/testroom");
+      await stageReady(fixture.model.sha256);
+      await page.locator("#tab-btn-session").click();
+      await recovery.getByRole("alert").filter({ hasText: "Chưa đồng bộ được phiên" }).waitFor();
+      const committed = await sessionIn({ slug: "p507", sessionId: first.id });
+      assert.equal(committed.room_visit.id, first.room_visit.id);
+      dropAck = false;
+      await recovery.getByRole("button", { name: "Thử đồng bộ" }).click();
       const second = await sessionIn({ slug: "testroom", sessionId: first.id });
       await page.waitForFunction(id => {
         const saved = JSON.parse(localStorage.getItem("airc-product-visitor-v2"));
