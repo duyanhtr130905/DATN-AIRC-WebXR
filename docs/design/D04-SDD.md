@@ -57,7 +57,7 @@ Khi người bảo trì công bố quan sát mẫu, máy chủ lưu trạng thá
 
 ## Cấu hình truy cập Guest Preview
 
-Điện thoại kết nối qua cổng HTTPS đã được phê duyệt. FastAPI phục vụ giao diện đã build và API đọc dưới cùng origin. Guest Preview xác minh Host, Origin và đường dẫn ở biên ứng dụng. WebSocket đọc chỉ nhận room ID của P507 và dùng cùng dữ liệu công khai với REST. Cấu hình dùng tiến trình loopback và cơ sở dữ liệu P507 dùng một lần, tách khỏi launcher Windows và dữ liệu của chủ dự án.
+Khi được cấp quyền công bố, điện thoại có thể kết nối qua cổng HTTPS theo phạm vi phê duyệt. FastAPI phục vụ giao diện đã build và API đọc dưới cùng origin. Guest Preview xác minh Host, Origin và đường dẫn ở biên ứng dụng. WebSocket đọc chỉ nhận room ID của P507 và dùng cùng dữ liệu công khai với REST. Cấu hình dùng tiến trình loopback và cơ sở dữ liệu P507 dùng một lần, tách khỏi launcher Windows và dữ liệu của chủ dự án.
 
 Máy chủ lấy manifest và GLB theo Room Package đã đăng ký. Frontend kiểm hash và dùng adapter P507 để đối chiếu mã đối tượng. Admin, ghi phiên, gửi câu hỏi, đánh giá và báo cáo nằm ngoài phạm vi truy cập khách. Cổng HTTPS chỉ mở sau khi người vận hành xác nhận quyền đối với mô hình và dữ liệu.
 

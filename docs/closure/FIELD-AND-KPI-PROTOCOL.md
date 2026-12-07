@@ -8,6 +8,38 @@ Dùng [JSON intake](../m6/field-intake.template.json) để lưu một bản cho
 
 P507 R5 Compact là bản mô phỏng đang dùng. Kích thước ảo là 7,26 × 10,76 × 3,50 m, gồm 150 logical ID đã đặt và hai UNPLACED. Đo đường đi, vị trí và hành trình ghế theo hệ tọa độ khảo sát trước khi so sánh với collision hoặc camera. Nghiệm thu hình thức mô phỏng qua ảnh là đánh giá chủ quan. [Baseline R5](../decisions/P507-R5-ACTIVE-BASELINE.md)
 
+## Mẫu phiếu dùng tại hiện trường
+
+Sao chép khối tương ứng cho từng phòng, nguồn, quyền hoặc lượt đo. Để trạng thái `PENDING` đến khi có bằng chứng và người xác nhận. Giữ bản đã điền ở nơi có quyền.
+
+```text
+PHÒNG
+Room reference / mục đích:
+Ngày giờ và múi giờ / người khảo sát / phương pháp:
+Kích thước, đơn vị và độ không chắc chắn:
+Gốc tọa độ / trục / điểm mốc:
+Cửa, cửa sổ, tường, trần / vị trí nội thất:
+Ảnh, góc chụp, quyền, tham chiếu sơ đồ:
+Phần chưa xác nhận / trạng thái: PENDING
+
+NGUỒN
+Source ref / loại trạng thái / room hoặc object ID:
+Người chịu trách nhiệm / phương pháp quan sát:
+Thời điểm kèm múi giờ / cadence / correction:
+Provenance / quyền / tham chiếu bằng chứng:
+Người xác minh / trạng thái: PENDING
+
+LƯỢT THỰC NGHIỆM
+KPI ID / protocol revision / approval ref:
+Code SHA / asset revision và SHA-256:
+Ngày giờ / môi trường / thiết bị và cấu hình / điều kiện:
+Workload và oracle / expected:
+Actual / raw evidence ref / deviation / result: NOT_RUN
+Người thực hiện / người nghiệm thu:
+```
+
+Với AR/VR thiết bị thật, bổ sung OS, trình duyệt, runtime/firmware, mode, quyền, hit-test hoặc controller, vòng đời vào/thoát, frame timing và lý do dừng theo [runbook thiết bị](SECURE-DEVICE-AND-VAULT.md). Giữ số serial ngoài phiếu chia sẻ.
+
 ## Đối chứng R4 lịch sử
 
 Đường thử dưới đây dùng manifest R4 đã khóa, tọa độ Three `[x,z]` mét, survey tương ứng `[x,-z]`. Vùng sàn dùng camera/player height 1,80 m, radius 0,30 m, kiểm full swept circle và union proxy tĩnh/có người dùng kéo ghế lùi 0,15 m. Các khoảng dưới đây là khoảng từ đường thử tới cạnh proxy tại điểm gần nhất, làm tròn theo manifest.

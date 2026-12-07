@@ -30,6 +30,8 @@ Từ 13 ảnh tham chiếu, có thể nhận ra các khu bàn ghế và máy tí
 
 Số đo sơ bộ của phòng là 6,00 × 8,10 × 3,50 m, theo thông tin chủ dự án cung cấp. Mô hình ảo P507 R5 Compact có kích thước 7,26 × 10,76 × 3,50 m, do bố trí và lối đi trong mô phỏng được điều chỉnh. Chủ dự án đã chấp nhận hình thức mô phỏng sau khi xem bảy cặp ảnh dựng cùng góc nhìn. Mức tương đồng 90–95% là định hướng cảm quan khi thiết kế. Đợt khảo sát chưa đo sai số hình học hoặc tỷ lệ tương đồng bằng phương pháp định lượng.
 
+Danh mục kỹ thuật của R5 gồm 150 định danh đối tượng đã đặt trong mô hình và hai mục UNPLACED được lưu để truy vết. Đợt kiểm kê thực địa cần đối chiếu từng định danh với đối tượng, vị trí và bằng chứng được phép sử dụng. Hai phòng còn lại chưa có phiếu khảo sát đủ để dựng và nghiệm thu.
+
 ## Bài toán và nhóm sử dụng
 
 Khách cần biết phòng nào có thể tham quan, di chuyển trong phòng và tìm thông tin về một đối tượng mà không phải biết khái niệm về mô hình 3D. Người vận hành cần có cách cập nhật thông tin, biết bản ghi có nguồn nào và kiểm soát nội dung khách được xem. Đại diện AIRC xác nhận dữ liệu, quyền sử dụng và người chịu trách nhiệm cập nhật. Chủ đồ án và giảng viên xác nhận phạm vi và cách đánh giá. Nhóm tiếp quản duy trì danh mục, mô hình và hệ thống kỹ thuật.

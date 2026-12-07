@@ -1,8 +1,11 @@
 import json
 import os
 import secrets
+from concurrent.futures import ThreadPoolExecutor
+from copy import copy
 from datetime import UTC, datetime
 from pathlib import Path
+from threading import Barrier
 from uuid import UUID, uuid4
 
 import pytest
@@ -264,8 +267,24 @@ def test_product_visitor_room_round_trip_retry_and_clear():
                 "expected_room_visit_id": active_visit,
                 **fixture_context,
             }
-            moved = client.post(transition_path, json=last_move)
+            contender = {**last_move, "operation_id": str(uuid4())}
+            for cookie in client.cookies.jar:
+                other.cookies.jar.set_cookie(copy(cookie))
+            gate = Barrier(2, timeout=10)
+
+            def compete(tab, payload):
+                gate.wait()
+                return tab.post(transition_path, json=payload)
+
+            with ThreadPoolExecutor(max_workers=2) as pool:
+                first_move = pool.submit(compete, client, last_move)
+                second_move = pool.submit(compete, other, contender)
+                moved, rejected = first_move.result(), second_move.result()
+            if moved.status_code == 409:
+                last_move, contender = contender, last_move
+                moved, rejected = rejected, moved
             assert moved.status_code == 200, moved.text
+            assert rejected.status_code == 409, rejected.text
             assert moved.json()["remaining_events"] == 0
             assert moved.json()["room_visit"]["id"] == last_move["operation_id"]
             assert client.post(transition_path, json=last_move).json() == moved.json()
@@ -277,7 +296,8 @@ def test_product_visitor_room_round_trip_retry_and_clear():
                 **p507_context,
             }
             assert client.post(transition_path, json=full_move).status_code == 413
-            assert client.get(base + "/current").json()["room_visit"]["id"] == last_move["operation_id"]
+            current = client.get(base + "/current").json()
+            assert current["room_visit"]["id"] == last_move["operation_id"]
 
             end = interaction(last_move["operation_id"], kind="session_end")
             terminal = client.post(event_path, json={"events": [end]})

@@ -84,6 +84,50 @@ try {
     });
     console.log("PASS G10", failure, "keeps browsing and does not issue a Visitor write");
   }
+  const withPending = fixtureSession();
+  const pendingEvent = {
+    id: randomUUID(), schema_version: 2, event_type: "info_close",
+    room_visit_id: withPending.room_visit.id, object_id: pkg.catalog["P507-COMPUTER-03"], occurred_at: new Date().toISOString(),
+  };
+  const delivered = [];
+  await scenario({ [visitorKey]: { session: withPending, pending: [pendingEvent] } }, async (page) => {
+    const sessionPath = base + "/" + withPending.id;
+    await page.route("**" + base + "/current", (route) => respond(route, 200, withPending));
+    await page.route("**" + sessionPath + "/events", async (route) => {
+      const { events } = route.request().postDataJSON();
+      assert.deepEqual(events, [pendingEvent]);
+      delivered.push(events[0].id);
+      if (delivered.length === 1) {
+        await page.evaluate((key) => {
+          const setItem = Storage.prototype.setItem;
+          Storage.prototype.setItem = function (name, value) {
+            if (name === key) throw new DOMException("Fixture write denied", "QuotaExceededError");
+            return setItem.call(this, name, value);
+          };
+        }, visitorKey);
+        return route.abort("failed");
+      }
+      return respond(route, 200, {
+        remaining_events: 497,
+        receipts: [{
+          id: pendingEvent.id, status: "duplicate", ordinal: 3, received_at: pendingEvent.occurred_at,
+        }],
+      });
+    });
+  }, async (page) => {
+    await page.locator("#tab-btn-session").click();
+    const panel = page.getByTestId("product-visitor");
+    await panel.getByRole("alert").filter({ hasText: "Chưa đồng bộ được phiên" }).waitFor();
+    assert.deepEqual((await saved(page, visitorKey)).pending, [pendingEvent]);
+    assert.deepEqual(delivered, [pendingEvent.id, pendingEvent.id]);
+    await page.reload({ waitUntil: "domcontentloaded" });
+    await page.waitForFunction((key) => JSON.parse(localStorage.getItem(key))?.pending.length === 0,
+      visitorKey);
+    assert.equal((await saved(page, visitorKey)).session.id, withPending.id);
+    assert.deepEqual(delivered, [pendingEvent.id, pendingEvent.id, pendingEvent.id]);
+  });
+  console.log("PASS G10 lost ACK plus storage failure and reload retains the original event ID");
+
   const attempt = { ...target, attempt_id: randomUUID(), consent: "product_tracking_v1" };
   const session = fixtureSession();
   const calls = [];

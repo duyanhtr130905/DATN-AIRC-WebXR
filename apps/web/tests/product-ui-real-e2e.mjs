@@ -875,7 +875,9 @@ db.close()
     await otherTab.close();
     const deleteUrl = `${origin}/api/v1/visitor/product/sessions/${session.id}`;
     const deleteReceipts = [];
+    let offlineDelete = true;
     const dropDelete = async (route) => {
+      if (offlineDelete) return route.abort("failed");
       const upstream = await route.fetch();
       assert.equal(upstream.status(), 200);
       deleteReceipts.push(await upstream.json());
@@ -886,6 +888,12 @@ db.close()
     await withExpectedHttpErrors((path, status) => path === "console" && status.includes("ERR_FAILED"), async () => {
       await panel.getByRole("button", { name: "Xóa dữ liệu phiên" }).click();
       await panel.getByRole("button", { name: "Xác nhận xóa phiên" }).click();
+      await panel.getByRole("alert").filter({ hasText: "Máy chủ chưa xác nhận xóa phiên" }).waitFor();
+      assert.equal((await (await readSession()).json()).status, "ended");
+      assert.deepEqual(deleteReceipts, []);
+      offlineDelete = false;
+      await page.reload({ waitUntil: "domcontentloaded" });
+      await page.locator("#tab-btn-session").click();
       await panel.getByRole("status").filter({ hasText: "tham quan tự do" }).waitFor();
     });
     assert.deepEqual(deleteReceipts, [
@@ -896,7 +904,8 @@ db.close()
     await page.close();
     return { noConsent: true, pinnedRoom: pkg.room.id, reload: true, startAckLoss: true,
       eventAckLoss: true, metadataRecoveryAndOtherTab: true, fullQueueTerminal: true,
-      deleteAckLoss: true, recordedInteractions: 2, removed: true, accessibility };
+      deleteOfflineBeforeSend: true, deleteAckLoss: true,
+      recordedInteractions: 2, removed: true, accessibility };
   });
 
   if (productVisitor && productSubmissions) {

@@ -463,11 +463,11 @@ PASS áp dụng cho phạm vi synthetic đã kiểm. PARTIAL giữ phần thiế
 | G07 | PASS | Chuyển Room Visit nguyên tử, ghim revision/digest và retry theo operation ID. |
 | G08 | PASS | PostgreSQL đối chiếu ID, thứ tự, retry và batch lệch scope. |
 | G09 | PASS | Chrome gây mất ACK sau commit ở start/event/submission/delete và đối chiếu kết quả phục hồi. |
-| G10 | PARTIAL | Đạt reload, mất metadata, hai tab và F13–F15. Runner recovery có ca thiếu Web Locks, từ chối đọc và thất bại ghi storage. Tổ hợp mất ACK cùng lỗi ghi, hết phiên còn queue và đổi phòng khi recovery vẫn cần bằng chứng riêng. |
-| G11 | PARTIAL | Đạt kết thúc khi queue đầy và giới hạn terminal. Kiểm tích hợp bổ sung chuyển lượt khi còn đúng hai slot, rollback batch 413, retry theo ID và terminal ở ngưỡng đầy. Cạnh tranh đồng thời sát ngưỡng cần bằng chứng riêng. |
+| G10 | PARTIAL | Đạt reload, mất metadata, hai tab và F13–F15. Runner recovery có ca thiếu Web Locks, từ chối đọc và thất bại ghi storage. Runner mô phỏng mất ACK cùng lỗi ghi rồi reload, với cùng event ID. Hết phiên còn queue và đổi phòng khi recovery vẫn cần bằng chứng riêng. |
+| G11 | PARTIAL | Đạt kết thúc khi queue đầy và giới hạn terminal. Kiểm tích hợp bổ sung chuyển lượt khi còn đúng hai slot, rollback batch 413, retry theo ID và terminal ở ngưỡng đầy. Hai request đồng thời tranh cùng lượt hiện tại qua hai client có cùng proof. |
 | G12 | PASS | Questions synthetic giữ target và operator cập nhật trạng thái trong Admin. |
 | G13 | PASS | Feedback kiểm overall, giá trị N/A và Analytics trong profile synthetic. |
-| G14 | PARTIAL | Kiểm proof hết hạn, xóa/replay và recovery theo F13–F15. Tổ hợp gián đoạn toàn luồng còn mở. |
+| G14 | PARTIAL | Kiểm proof hết hạn, xóa/replay và recovery theo F13–F15. Runner product mô phỏng gián đoạn trước khi gửi xóa, reload, mất ACK sau commit và nhận lại xác nhận cùng ID. Chính sách phục hồi khi mất toàn bộ proof còn mở. |
 | G15 | PASS | Auth, logout, expiry, quyền, CAS và audit trong profile đã kiểm. |
 | G16 | PASS | Analytics đối chiếu oracle, khoảng UTC và scope. |
 | G17 | PASS | JSON/CSV đối chiếu dữ liệu và audit, có kiểm quyền xuất. |
