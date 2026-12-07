@@ -5,7 +5,8 @@ import { chromium } from "playwright";
 
 // Run from the repository root while the Windows launcher is ready.
 // Per-scenario browser storage and intercepted writes leave demo records alone.
-const origin = "http://127.0.0.1:4173";
+const origin = process.env.PRODUCT_RECOVERY_ORIGIN ?? "http://127.0.0.1:4173";
+assert.match(origin, /^http:\/\/127\.0\.0\.1:\d+$/);
 const visitorKey = "airc-product-visitor-v2";
 const submissionKey = "airc-submission-pending-v1";
 const receiptsKey = "airc-submission-receipts-v1";
@@ -48,6 +49,41 @@ async function scenario(storage, routes, verify) {
 const respond = (route, status, json, headers) => route.fulfill({ status, json, headers });
 const saved = (page, key) => page.evaluate((key) => JSON.parse(localStorage.getItem(key)), key);
 try {
+  for (const failure of ["locks unavailable", "read denied", "write denied"]) {
+    const writes = [];
+    await scenario({}, async (page) => {
+      await page.addInitScript(({ failure, visitorKey }) => {
+        if (failure === "locks unavailable") {
+          Object.defineProperty(navigator, "locks", { value: undefined });
+          return;
+        }
+        const method = failure === "read denied" ? "getItem" : "setItem";
+        const original = Storage.prototype[method];
+        Storage.prototype[method] = function (key, ...args) {
+          if (key === visitorKey) throw new DOMException("Fixture storage denied", "SecurityError");
+          return original.call(this, key, ...args);
+        };
+      }, { failure, visitorKey });
+      await page.route("**" + base + "**", (route) => {
+        if (route.request().method() !== "GET") writes.push(route.request().method());
+        return respond(route, 401, {});
+      });
+    }, async (page) => {
+      await page.locator("#tab-btn-session").click();
+      const panel = page.getByTestId("product-visitor");
+      const start = panel.getByRole("button", { name: "Bắt đầu ghi phiên" });
+      if (failure === "locks unavailable") {
+        await panel.getByRole("status").filter({ hasText: "chưa hỗ trợ đồng bộ phiên an toàn" }).waitFor();
+        assert.equal(await start.count(), 0);
+      } else {
+        await panel.getByRole("checkbox").check();
+        await start.click();
+        await panel.getByRole("alert").filter({ hasText: "Chưa đồng bộ được phiên" }).waitFor();
+      }
+      assert.deepEqual(writes, []);
+    });
+    console.log("PASS G10", failure, "keeps browsing and does not issue a Visitor write");
+  }
   const attempt = { ...target, attempt_id: randomUUID(), consent: "product_tracking_v1" };
   const session = fixtureSession();
   const calls = [];

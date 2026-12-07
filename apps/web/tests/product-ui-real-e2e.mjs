@@ -899,6 +899,16 @@ db.close()
       deleteAckLoss: true, recordedInteractions: 2, removed: true, accessibility };
   });
 
+  if (productVisitor && productSubmissions) {
+    await runCheck("Visitor browser recovery under storage and proof interruption", async () => {
+      const stdout = execFileSync(process.execPath, ["apps/web/tests/p507-final-recovery.mjs"], {
+        cwd: root, encoding: "utf8", windowsHide: true,
+        env: { ...process.env, PRODUCT_RECOVERY_ORIGIN: origin },
+      });
+      return { scenarios: stdout.trim().split(/\r?\n/) };
+    });
+  }
+
   if (!preview && productVisitor && productReports && process.argv.includes("--visitor-xr")) {
     await runCheck("Visitor start during IWER VR and matched XR exit", async () => {
       const page = await ctx.newPage();
