@@ -157,23 +157,46 @@ Guest Preview chỉ hiện bảng **Thông tin** về phòng và đối tượng
 
 <!-- publication:photo 13-viewer-fallback.png -->
 
-## Bố trí đối tượng trong Admin (TO-BE)
+## Quy trình quản lý bố trí (TO-BE)
+
+Các hình trong mục này là wireframe thiết kế. Dùng AppShell, thanh điều hướng, typography, token màu, nút, form và bảng hiện hành. Một cột chính cho công việc, một panel cho thông tin cần đối chiếu. Các thao tác ghi nằm cuối form hoặc thanh lệnh của editor. Bảng và form dùng nhãn chữ; trạng thái xuất hiện khi ảnh hưởng quyết định của người vận hành.
+
+### Danh mục và xác minh
+
+<!-- publication:diagram DIA-51 -->
+
+| Vùng | Tác vụ và phản hồi |
+| --- | --- |
+| Danh sách | Tìm theo tên hoặc mã. Lọc nhóm, vòng đời và biểu diễn. Đổi bộ lọc giữ tiêu điểm và sửa trạng thái truy vấn; khi không có mục, hiện cách bỏ lọc. Đang đọc thì hiện trạng thái tải. Lỗi giữ bộ lọc và có Thử lại. |
+| Hồ sơ | Hiện UUID ổn định, nhóm, tên, loại biểu diễn và thông tin nguồn. Chọn mã khảo sát/tài sản, tham chiếu bằng chứng, thời điểm quan sát và mức xác minh. Tạo mặc định nháp private/unknown; chỉ hiện tùy chọn fixture synthetic trong cấu hình được cấp. |
+| Giới hạn | Quyền thao tác lấy từ allowed_actions. Tab chỉ đọc vẫn xem lịch sử. Frozen archive dùng nhãn hình học còn thuộc nền R5. Giữ bản nhập khi lỗi và đưa focus đến lỗi đầu tiên. |
+
+### Thư viện GLB và xác minh file
+
+<!-- publication:diagram DIA-52 -->
+
+Tìm trong thư viện theo tên và phạm vi được cấp. Upload có trường file GLB, tham chiếu nguồn, giấy phép và mục đích sử dụng. Hiện tiến độ riêng cho truyền file và kiểm tra server. Chọn file mới thay thế lựa chọn đang chờ; response của file cũ không đổi preview hiện hành. Khi lỗi giữ thông tin nguồn và nêu file vượt giới hạn, hỏng hoặc không đủ quyền. Thư viện trống có thao tác tải lên khi được cấp quyền. Preview chỉ cho asset READY, cho xem kích thước, pivot, mức chia sẻ và thống kê; thao tác chọn chỉ liên kết nháp. Hủy upload ngừng chờ ở client, server hoàn tất dọn staging theo contract.
+
+### Editor, lưu và kích hoạt
 
 <!-- publication:diagram DIA-50 -->
 
-Giữ Scene + Information Panel và các thành phần hiện hành. Danh sách có tìm kiếm và bộ lọc lifecycle, loại, nguồn và biểu diễn. Dòng đã chọn mở form nghiệp vụ với định danh, thông tin, asset, bố trí và lịch sử. Hiển thị định danh, quyền dùng asset và lý do nếu đối tượng gắn nền chưa thể di chuyển. Preview ghi rõ bản nháp riêng và revision nguồn.
-
-| Trạng thái | Nội dung và thao tác |
+| Trạng thái | Hiển thị và thao tác |
 | --- | --- |
-| Chưa lưu | Preview vị trí, góc và kích thước có đơn vị. Lưu nháp hoặc hủy thay đổi. Hỗ trợ nhập số và nudge bằng bàn phím. |
-| Đang xác minh | Hiển thị tiến độ upload, giới hạn và nút hủy thao tác client; kết quả đến muộn của asset khác không ghi đè lựa chọn mới. |
-| Bố trí lỗi | Giữ thông tin đã nhập, focus lỗi đầu tiên, đánh dấu UUID liên quan cũng bằng chữ. Khung thông tin nêu nguyên nhân vi phạm. |
-| Xung đột | Hiển thị revision đang dùng, thay đổi của operator và lựa chọn tải lại hoặc áp dụng lại thủ công. |
-| Archive hoặc kích hoạt | Tóm tắt đối tượng/scenario bị ảnh hưởng, xác nhận quyền và lý do, cho hủy trước khi gửi. |
+| Nháp mới hoặc có thay đổi | Ghi đơn vị vị trí, yaw, tỷ lệ, cấu hình kênh và revision nền. Cho nhập số và chỉnh từng bước bằng bàn phím. Lưu nháp giữ scene đang dùng. Nếu rời trang, hiện Giữ lại / Bỏ thay đổi / Tiếp tục chỉnh. |
+| Đang xác minh hoặc lỗi | Tạm khóa thao tác ghi trùng; preview và các trường không xung đột tiếp tục đọc được. Gắn lỗi placement vào UUID, báo bằng chữ và chuyển focus đến trường hoặc mục liên quan. |
+| Nháp cũ/xung đột | Hiện head đang dùng, base cũ và khác biệt theo đối tượng. Cho giữ thay đổi hoặc dùng bản mới theo các lựa chọn server còn chấp nhận. Rebase rồi xác nhận lại. |
+| Kích hoạt, phục hồi hoặc archive | Cho xem trước tác động và đối tượng bị ảnh hưởng, kênh, lý do và revision kỳ vọng. Hiện receipt khi commit. Archive vật nền giải thích phần hình học vẫn hiện nhưng hết tương tác nghiệp vụ ở revision mới. |
 
-Ở màn rộng đặt danh sách, cảnh và bảng thuộc tính cạnh nhau theo khả năng. Màn hẹp ưu tiên danh sách và form, xem cảnh trong bước riêng có lối trở lại. Form lưu thao tác đầy đủ ở chiều rộng 320 CSS px. Lỗi và tiến độ dùng live region, giữ focus tới vùng hữu ích sau cập nhật và trả focus về điều khiển mở hộp thoại. Bàn phím có đường tương đương thao tác kéo. Viewer Web3D và XR tiếp tục đọc cùng UUID; khả năng zoom văn bản và thu gọn bảng thông tin theo thành phần hiện có.
+### Viewer theo quyền đọc
 
-Codex sở hữu DTO/API, client transport, runtime scene/loader, collision, editor commands và kiểm thử tích hợp. Antigravity sở hữu layout, form presentation, token và accessibility của view sau khi chốt props và sự kiện. Dùng component/thành phần đã có; event props gọi editor commands qua một entry point. Trước khi triển khai, lập danh sách file cụ thể và chuyển giao interface theo quyết định D04. Các khung trong hình là wireframe thiết kế. Ảnh hiện trạng chụp từ ứng dụng chạy thật. Ảnh so sánh trước và sau hiệu chỉnh được giữ theo checkpoint gốc. Manifest ghi SHA và thông tin chụp của từng ảnh.
+<!-- publication:diagram DIA-53 -->
+
+Scene + Information Panel tiếp tục là bố cục chính. Local synthetic hiện tên nguồn và các thao tác Visitor được cấp. Private có nhãn phạm vi riêng và trạng thái xác minh, chỉ đọc trong Viewer. Guest dùng quyền đọc đã cấp riêng. Trạng thái tải, lỗi asset, thiếu quyền, không có dữ liệu và cảnh cũ có thông điệp riêng; thiếu quyền không hiện nội dung không được cấp. Thông báo revision mới mô tả khi nào có thể cập nhật: ổn định cảnh đang ghim, thoát XR, chờ đồng bộ event hoặc xác nhận đổi lượt. Panel giữ focus khi số liệu được làm mới. Không thay nội dung một câu hỏi đang soạn mà thiếu xác nhận lại đối tượng.
+
+### Responsive và bàn phím
+
+Màn rộng đặt bảng, form và cảnh theo tác vụ. Màn hẹp đưa filter vào vùng thu gọn, form và preview vào hai bước có nút quay lại; nút lưu/xác nhận nằm trong thứ tự focus. Dùng được ở 320 CSS px, không cần kéo để hoàn thành thao tác. Hộp thoại giữ focus trong phạm vi, Esc hủy trước commit và trả focus về nút mở. Progress và lỗi dùng live region. So sánh nháp và head có khóa/nhãn chữ thay cho phân biệt bằng màu. Lịch sử, lỗi server và quyền hiển thị được với trình đọc màn hình. [Interface bàn giao](../design/D06-INTERFACES.md#giao-diện-bàn-giao-codexantigravity)
 
 ## Minh họa mô hình P507
 

@@ -27,10 +27,12 @@ Chỉ sử dụng room_schedule, equipment_status và exhibit_info. Hiển thị
 | Public/Guest | Chỉ projection và tài nguyên synthetic đã được cấp trong cấu hình hiện hành. Asset, mã, phê duyệt và trạng thái riêng không đi vào kênh này. |
 | Real verified | Chỉ khi có chứng cứ nguồn và người có thẩm quyền xác minh. Quyền dùng trong Admin, luận văn, hội đồng, Guest và GitHub xét độc lập. |
 
-## Quyết định cần duyệt trước triển khai
+## Chấp nhận nguyên tắc và quyết định đang thẩm định
 
-Đề xuất Base Room + Dynamic Objects theo [D04](../design/D04-SDD.md), giới hạn quyền sửa hình học tới các biểu diễn độc lập. R5 frozen có tài nguyên chia sẻ và phụ thuộc hình học; không đưa nhóm baked vào editor đợt này. [Bằng chứng R5](../evidence/P507-R5-OBJECT-AUDIT.md)
+Review độc lập chấp nhận một phần hướng Digital Twin không cảm biến và Base Room + Dynamic Objects. Lớp chỉnh hình học trong đợt này dành cho đối tượng độc lập. Vật baked giữ đúng R5 và ghi nhãn khi đã archive khỏi nghiệp vụ; dẫn xuất sau này cần phê duyệt riêng. Chủ dự án và ChatGPT còn thẩm định cách hiển thị và hợp đồng trước khi cho triển khai. [Review độc lập](https://github.com/duyanhtr130905/DATN-AIRC-WebXR/pull/46#pullrequestreview-6235711469) · [Bằng chứng R5](../evidence/P507-R5-OBJECT-AUDIT.md)
 
-Để giữ Visitor v2 gắn đúng package revision, cảnh đã kích hoạt tạo membership bất biến cùng cơ chế Room Package. Triển khai cần duyệt thay đổi lược đồ, API nội bộ và loader contract chính xác từ [D05](../design/D05-DATABASE.md) và [D06](../design/D06-INTERFACES.md). Vòng đầu dùng private authenticated. Nếu cần công bố phiên bản synthetic riêng, công bố qua thao tác và quyền đã duyệt, chỉ bằng dữ liệu thuộc allowlist, kiểm asset và projection trước khi đổi profile Guest.
+**Đường tích hợp đề xuất.** Operator kích hoạt fixture synthetic có nguồn được phép trong profile local và DB disposable. Catalog projection, Room Context và membership cùng revision phục vụ một Viewer Web3D/AR/VR. Visitor, Questions và Feedback synthetic nối vào Reports theo revision/lượt, giữ guard và quyền xóa hiện hành. Kênh Operator riêng dùng cho dữ liệu thật được xác minh và cấp quyền, không bật ghi trải nghiệm thật. Guest giữ cấu hình hiện hành. [Sơ đồ và capability](../design/D04-SDD.md) · [Schema](../design/D05-DATABASE.md) · [Giao diện](../design/D06-INTERFACES.md)
 
-Cổng thẩm định do ChatGPT và chủ dự án quyết định. Sau đó Codex khóa DTO và file ownership, triển khai nhánh kỹ thuật. Antigravity làm presentation riêng khi giao diện đã thống nhất. Chuỗi triển khai từ asset và Catalog qua scene, Viewer và realtime, sau đó tích hợp UI và chạy ma trận D08 trong một ứng viên. Quyền nguồn, thiết bị XR, consent và KPI thực địa có cổng nghiệm thu riêng.
+Khi đang có lượt hoặc XR, head mới không thay danh tính của phiên hiện tại. Client ghim revision theo lượt, đồng bộ queue cũ rồi đổi qua operation có CAS. Archive giữ snapshot lịch sử, và việc xác minh dữ liệu vẫn thuộc quy trình có người tham gia. [Ma trận kiểm thử](../testing/D08-TEST-RTM.md)
+
+Giữ ADR-0001, 13 KPI và quy trình thực địa. Giữ hệ thống ở cổng tài liệu trong lúc thẩm định schema, quyền, hợp đồng và UI. Sau khi cổng đạt, các đầu mối thực hiện theo danh sách file/DTO D06.
