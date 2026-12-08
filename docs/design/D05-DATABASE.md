@@ -1,6 +1,6 @@
 # D05 — Thiết kế cơ sở dữ liệu
 
-**Phiên bản 1.7 · 08/12/2026 · IN_REVIEW**
+**Phiên bản 1.8 · 08/12/2026 · IN_REVIEW**
 
 ## Nhóm thực thể và quan hệ
 
@@ -57,6 +57,38 @@ Các cột kiểu TIMESTAMP WITH TIME ZONE chứa thời điểm tuyệt đối,
 
 Dữ liệu thật và mở rộng phòng phụ thuộc khảo sát/quyền. Việc dùng consent, retention, proof, free text và export cho khách thật chờ quyết định. [Visitor policy](../closure/VISITOR-POLICY.md)
 
+
+## Phần mở rộng lược đồ P507 (TO-BE)
+
+<!-- publication:diagram DIA-48 -->
+
+| Bảng hoặc quan hệ | Dữ liệu và ràng buộc |
+| --- | --- |
+| `admin_catalog` và `objects` | Dùng UUID Catalog hiện có. Catalog riêng giữ lifecycle DRAFT/ACTIVE/ARCHIVED, archive timestamp và revision CAS. Khi tạo, nguồn synthetic chỉ được cấp từ luồng tạo fixture được kiểm; mặc định unknown. Source, xác minh và quyền được quản lý độc lập. |
+| `object_identity_links` | FK ghép phòng và UUID. Lưu kind, namespace, normalized_code, evidence_ref, người và lúc xác minh, hiệu lực. Unique (room_id, namespace, kind, normalized_code) cho liên kết chưa kết thúc. |
+| `asset_revisions` | UUID, SHA-256, bytes, validation profile, bounds/pivot, thống kê, nguồn/quyền, actor, timestamp, READY/REVOKED. Blob bất biến theo digest, staging riêng; chỉ READY được dùng để kích hoạt hoặc cấp đọc mới. |
+| `scene_drafts` | Một nháp chung cho mỗi (room_id, channel). Lưu base_revision, draft_version, cập nhật bởi/at. Các dòng keyed theo UUID giữ placement/intent và object_version đã đọc. |
+| `room_package_revisions` | Revision bất biến, channel, base asset revision, parent revision, manifest digest. Composite FK giữ cùng phòng; các revision composition ghi thêm projection với metadata đã lọc. |
+| `room_package_objects` | Unique (room_id, revision, object_id). Membership tương tác bất biến gồm binding BASE/DYNAMIC, hoặc hồ sơ có thể đọc tại projection với cờ tương tác 3D false. Dynamic gồm asset revision và TRS. Frozen geometry mapping kiểm riêng, không dùng việc còn mesh để cấp quyền sự kiện. |
+| `room_scene_heads` | Khóa (room_id, channel), trỏ revision đã kích hoạt trong đúng kênh. Thay head qua CAS; session/outbox giữ revision của mình. |
+| `admin_mutations` | Unique (room_id, account_id, mutation_id). Lưu method và resource, request_sha256, HTTP status, JSON response hoặc trạng thái 204 và committed_at. Lưu cùng giao dịch domain. |
+| `admin_audit`, `outbox` | Actor, lý do, revision và mutation ID. Audit giữ tombstone UUID. Outbox chỉ phát signal và cursor cho scope tương ứng. |
+
+Thêm lược đồ sau Alembic 0011, backfill archive flag, Catalog và binding legacy. R5 giữ đủ 150 binding nền và hai UNPLACED. Revision cũ giữ descriptor và membership. Các composition mới có cờ `selectable` và `visitor_target` trong snapshot; đối tượng INFO_ONLY/NOT_MODELED có thể là đích thông tin qua danh sách, chỉ khi projection cho phép và membership revision có UUID đó. Bản ghi chưa đủ quyền không có trong projection. Frozen archive loại khỏi membership mới nhưng không đổi binding kiểm toàn vẹn GLB. Membership cũ và labels được giữ. Kho dữ liệu backup giữ cả DB, manifest, blob được tham chiếu.
+
+### Lifecycle và nhất quán giao dịch
+
+- POST tạo DRAFT (revision 1), loại INFO_ONLY hoặc NOT_MODELED. Nháp có binding DYNAMIC dự kiến khi chọn asset READY và placement hợp lệ. MODELED là giá trị suy ra từ binding BASE/DYNAMIC trong revision hoạt động, độc lập với `logical_id` được tính từ nguồn synthetic. Sửa asset giữ UUID; tài sản vật lý thay bằng UUID mới.
+- Kích hoạt DRAFT không đặt cảnh đưa hồ sơ vào projection được phép theo loại đã chọn. Kích hoạt bố trí chuyển DRAFT sang ACTIVE và dựng binding. Một UUID có thể nằm ở nhiều revision lịch sử của kênh đã cấp, vẫn chỉ một Catalog record. Quyền của mỗi kênh được kiểm riêng. Khi một thao tác archive chạm nhiều head thì dựng revision mới cho từng head bị ảnh hưởng trong cùng transaction hoặc rollback toàn bộ. Archive là terminal trong đợt này. Restore sao chép một revision hợp lệ thành revision mới, với tập UUID còn ACTIVE và asset còn quyền; từ chối toàn bộ nếu có thành viên đã archive hoặc asset đã thu hồi.
+- DELETE chỉ áp dụng cho DRAFT chưa từng ACTIVE. Kiểm không có state/history, membership, Visitor/câu hỏi, draft placement hoặc liên kết mã đang hiệu lực. Audit CREATE/EDIT của chính nháp được giữ bằng UUID scalar. Cùng giao dịch khóa bản ghi và kiểm tham chiếu trước khi xóa.
+- Ghi cấu trúc theo thứ tự khóa phòng → scene heads theo channel → nháp theo channel → objects theo UUID → asset revisions theo UUID → outbox cursor. Khi dùng cổng registry hiện hành, khóa registry trước phòng ở thao tác cần quyền thay registry; đường đọc start/transition khóa head đang resolve sau khóa session thuộc Visitor, còn activation không khóa session. Read pin/replay giữ lịch sử bất biến. State dùng CAS hiện hành, khóa phòng trước object/cursor khi dùng chung với Admin.
+- Khi head hoặc object_version lệch, nháp thành STALE, giữ payload local. Rebase ba phía theo UUID và tuple (asset, TRS hoặc intent, object_version). Nếu chỉ phía nháp sửa thì áp dụng lên head mới sau validate; nếu chỉ head sửa giữ head; nếu cả hai sửa cùng giá trị thì gộp; các thay đổi khác nhau hoặc object đã archive, asset thu hồi phải giải quyết rõ theo từng UUID rồi gửi lại CAS. Rebase chỉ cập nhật base/draft_version, không kích hoạt.
+
+### Nhất quán replay và lịch sử
+
+Xác thực và phân quyền trước lookup replay. Dùng mutation_id UUIDv4 trên POST/PUT/DELETE đề xuất; khóa cùng room theo thứ tự trên, kiểm mục đã commit trước CAS. Hash gồm method, route template và UUID/path đã resolve, body đã chuẩn hóa và các giá trị CAS. Upload hash trên SHA-256/bytes đã xác minh và metadata đã chuẩn hóa, không hash multipart boundary. Cùng ID và fingerprint trả status/body của lần commit, scope trả response vẫn phải được phép. ID trùng nhưng request khác trả 409. Thất bại trước commit không tạo bản ghi thành công; sau commit mà mất ACK, replay trả kết quả đã ghi. Kiểm quyền asset hiện hành tại lúc đọc. Lưu receipt suốt vòng đời DB của đợt này; reset cùng DB disposable. DB giữ receipt, audit, outbox, head và membership cùng giao dịch.
+
+Visitor v2 giữ FK Room Visit → (room_id, package_revision) và manifest digest từ revision. Sự kiện và câu hỏi tham chiếu chính revision đã ghim, không join current head để xác thực lịch sử. Label tối thiểu đã chiếu (tên hiển thị, UUID, trạng thái lifecycle tại revision) được giữ cho báo cáo hoặc đối chiếu. Feedback theo scope phiên/phòng như hiện hành; Reports đếm theo ID lưu, không đổi mẫu số sau archive. Thu hồi quyền đọc có thể bỏ nội dung hiển thị, giữ ID và tổng hợp được phép theo policy. Dữ liệu thật đã xác minh nằm trong audience riêng; Visitor v2 vẫn synthetic.
 
 ## Phụ lục từ điển dữ liệu
 

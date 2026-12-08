@@ -1,6 +1,6 @@
 # D04 — Kiến trúc và thiết kế hệ thống
 
-**Phiên bản 1.7 · 08/12/2026 · IN_REVIEW**
+**Phiên bản 1.8 · 08/12/2026 · IN_REVIEW**
 
 ## Bối cảnh và ranh giới hệ thống
 
@@ -90,6 +90,40 @@ Bản hiện hành phục vụ trên địa chỉ cục bộ. Giao diện, API v
 Thiết kế hiện tại dành cho một môi trường trình diễn và một tiến trình phát thông báo. Cần quyết định riêng về quyền dữ liệu, nguồn trạng thái thật, thực địa, mở rộng nhiều phòng và cụm triển khai. [Chính sách dữ liệu khách](../closure/VISITOR-POLICY.md) · [Triển khai](../deployment/D09-OPERATIONS.md).
 
 <!-- publication:diagram DIA-13 -->
+
+## Cấu thành cảnh và quyền chỉnh bố trí (TO-BE)
+
+<!-- publication:diagram DIA-47 -->
+
+Room Package R5 là nền cố định, lớp động ghép mô hình độc lập trong cùng Viewer Web3D/AR/VR. Kích hoạt tạo revision bất biến theo kênh, gắn nền, lớp động, projection Catalog và tập UUID được tương tác. Catalog vẫn cấp định danh. [Quyết định kỹ thuật](../decisions/P507-MANAGED-DIGITAL-TWIN.md) · [Khảo sát R5](../evidence/P507-R5-OBJECT-AUDIT.md)
+
+| Phương án | Tác động và phạm vi |
+| --- | --- |
+| Nền R5 + lớp động | Giữ parity R5 và chỉnh đối tượng độc lập. Dùng manifest ghép, kiểm tổng tài nguyên, va chạm và navigation trước kích hoạt. |
+| Tách GLB theo đối tượng nền | Phải xử lý đồng sở hữu mesh, bóng, bề mặt đỡ, ánh xạ và batching. Chỉ xem xét khi có nhu cầu di chuyển vật nền và quyền duyệt dẫn xuất. |
+| Sinh lại cả gói | Cần xuất lại Blender và nghiệm thu mapping, hình học, collision, hình ảnh và XR. Dùng cho thay đổi cấu trúc nền được duyệt riêng. |
+
+| Loại biểu diễn | Metadata và trạng thái | Archive | Upload/thay asset, placement, bỏ khỏi cảnh |
+| --- | --- | --- | --- |
+| Frozen/base | Sửa Catalog và ghi quan sát theo UUID đã có, phạm vi đọc theo projection. | Dừng sử dụng nghiệp vụ ở revision mới. Hình học và collider nền vẫn hiện. | Xem tài nguyên nền. Thay mesh, sửa transform hay bỏ hình học cần dẫn xuất được phê duyệt và kiểm lại. |
+| Dynamic | Sửa metadata và quan sát. Binding của revision dùng UUID và asset đã kiểm. | Bỏ placement tương tác ở head mới. History và lượt ghé cũ giữ revision đã ghim. | Tải/chọn GLB, thay asset, di chuyển, xoay, scale; bỏ placement bằng archive hoặc nháp gỡ đặt có quyết định chuyển INFO_ONLY/NOT_MODELED cùng activation. |
+| INFO_ONLY / NOT_MODELED | Metadata và trạng thái theo nguồn; hiển thị hồ sơ ở danh sách được cấp quyền. | Ẩn khỏi danh sách hoạt động, giữ lịch sử. | Được chuẩn bị asset trong nháp. Chỉ đưa lên scene qua placement hợp lệ và kích hoạt như dynamic. |
+
+Với vật nền đã archive, Admin ghi rõ **Đã lưu trữ · hình học thuộc nền R5**. Viewer của revision mới loại vật khỏi danh sách chọn và tập UUID ghi sự kiện. Hit proxy vô hiệu cho nghiệp vụ; nếu camera/ray hit phần nền đó, panel chỉ hiển thị hướng dẫn chung về hình học nền, không resolve đối tượng phía sau xuyên qua bề mặt và không hiển thị State/Questions của vật đã lưu trữ. Bộ kiểm hash/mapping frozen vẫn xác nhận đủ ID gốc và giữ collider. Lượt đã ghim revision cũ dùng danh tính/lifecycle theo snapshot, hiển thị nhãn revision cũ, không lấy trạng thái hiện hành của UUID đã archive. Dẫn xuất tương lai cần provenance, mapping, collider, hình ảnh và quyền duyệt riêng.
+
+## Luồng sản phẩm theo profile (TO-BE)
+
+| Profile và audience | Đường dữ liệu và quyền |
+| --- | --- |
+| Local P507 · synthetic được phép | Admin tạo fixture synthetic có khai báo, xác thực nguồn/asset rồi kích hoạt riêng cho kênh `local_synthetic`. Room Context, Catalog projection và scene của kênh này dùng chung revision. Khách local dùng Viewer hiện hành để chọn UUID bằng Web3D/AR/VR. Visitor opt-in ghi lượt, sự kiện và câu hỏi theo revision; Feedback và Reports dùng phạm vi synthetic. |
+| P507 · dữ liệu thật riêng | Operator nhập/đối chiếu nguồn, kiểm quyền và bằng chứng xác minh rồi kích hoạt kênh `operator_private`. Viewer hiện hành mở ngữ cảnh cần phiên Admin, chỉ cấp dữ liệu theo quyền riêng. Owner-entered giữ nhãn chờ xác minh. Visitor/Questions/Feedback/Reports cho khách thật phụ thuộc policy riêng và mặc định tắt trong thiết kế này. |
+| Guest Preview hiện hành | Chỉ đọc danh mục, trạng thái và tài nguyên đã được cấp theo cấu hình Guest. Giữ nguyên allowlist và DB riêng. Việc kích hoạt local hoặc private không đổi dữ liệu Guest. |
+
+Đích local dùng provenance synthetic tường minh lúc tạo fixture và kiểm cả asset, phép đặt, metadata được chiếu và trạng thái cho phép. Đích private có thể lưu đối tượng `unknown` để đối chiếu và chỉ đưa metadata/trạng thái thật đã xác minh vào projection đọc riêng khi có quyền. Runtime dùng một adapter theo Room Context. Không mở một luồng ghi sự kiện thứ hai. [D06](D06-INTERFACES.md) quy định giao diện, ghim revision và tương tác khi gián đoạn.
+
+Ở mốc hiện hành, `open_visit` gọi `active_context` chỉ nhận room synthetic theo local guard; Admin tạo object `unknown`, và `MODELED` dựa trên `logical_id` synthetic. Ingest xác thực UUID qua membership của Room Visit. Thiết kế bổ sung resolver cho local synthetic composition và projection private riêng, giữ guard disposable, Origin, session proof, consent và allowlist Guest. [Visitor](../../apps/api/app/modules/product_visitor.py) · [Room Packages](../../apps/api/app/modules/room_packages.py) · [Admin Catalog](../../apps/api/app/modules/admin_catalog.py)
+
+Viewer nạp ứng viên ngoài scene hiện tại, xác minh manifest, asset, binding và collision trước khi đổi tại ranh giới frame. Cảnh, bộ chọn, collider và panel cùng revision. Trong XR giữ revision đến khi thoát. AR đặt cả gốc phòng; VR dùng cùng collider. Tải lỗi giữ bản đã kiểm nếu còn quyền, nếu không mở fallback và tạm dừng thao tác liên quan cảnh. Hủy kết quả tải quá hạn và thu hồi tài nguyên theo loader hiện hành.
 
 ## Tham chiếu thực thi
 

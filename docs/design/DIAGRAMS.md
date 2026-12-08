@@ -1,6 +1,6 @@
 # Biểu đồ hệ thống
 
-**Ấn bản 1.4 · 03/12/2026**
+**Ấn bản 1.8 · 08/12/2026 · IN_REVIEW**
 
 Biểu đồ đọc cùng [D03](../analysis/D03-USE-CASES.md), [D04](D04-SDD.md), [D05](D05-DATABASE.md), [D06](D06-INTERFACES.md) và [D07](../ui-ux/D07-INTERACTION.md). Use Case và Activity dùng PlantUML. Các dạng khác dùng Mermaid theo mục đích trong danh mục. Bảng dữ liệu D05 xác định field và constraint đầy đủ. Các node chỉ nêu trách nhiệm chính trong từng góc nhìn.
 
@@ -52,6 +52,17 @@ Biểu đồ đọc cùng [D03](../analysis/D03-USE-CASES.md), [D04](D04-SDD.md)
 | DIA-42 | Phiên, lượt ghé và sự kiện tham quan | AS-IS | D05 · Khóa ghép gắn sự kiện với lượt ghé, phiên, phòng và phiên bản đúng. Khóa lượt ghé trước theo cùng phiên. |
 | DIA-43 | Phạm vi phòng và quyền xử lý lượt gửi | AS-IS | D05 · Câu hỏi có thể gắn với đối tượng của một phiên bản gói. Quản trị viên phụ trách được gắn trên bản ghi câu hỏi. |
 | DIA-44 | Ranh giới triển khai Guest Preview | AS-IS | D04/D09 · đường truy cập của khách và cấu hình quản trị cục bộ |
+
+| DIA-45 | Quản lý đối tượng và bố trí | TO-BE | D03 · actor, quyền và nghiệp vụ |
+| DIA-46 | Vòng phản hồi có người tham gia | TO-BE | D03 · quan sát, đối chiếu và ghi nhận |
+| DIA-47 | Cảnh nền và lớp đối tượng động | TO-BE | D04 · một runtime và phạm vi dữ liệu |
+| DIA-48 | Định danh và revision bố trí | TO-BE | D05 · liên kết dữ liệu bổ sung |
+| DIA-49 | Kích hoạt và đồng bộ revision | TO-BE | D06 · transaction và refresh |
+| DIA-50 | Wireframe khu vực bố trí đối tượng | TO-BE | D07 · bản thiết kế tương tác |
+
+| DIA-51 | Wireframe danh mục và xác minh | TO-BE | D07 · bộ lọc, form và nguồn |
+| DIA-52 | Wireframe thư viện, tải lên và preview | TO-BE | D07 · thư viện GLB, nguồn và validation |
+| DIA-53 | Wireframe Viewer theo quyền | TO-BE | D07 · Scene và Information Panel |
 
 ## DIA-01 · Context hệ thống
 
@@ -946,4 +957,233 @@ flowchart TB
   core --> model["Room Package P507"]
   core --> db[("PostgreSQL Guest riêng")]
   local --> localdb[("PostgreSQL local riêng")]
+```
+
+## DIA-45 · Quản lý đối tượng và bố trí
+
+PlantUML mô tả các tác vụ trong Admin hiện hành theo thiết kế P507.
+```plantuml
+@startuml
+left to right direction
+actor "Người vận hành" as Admin
+actor "Người được cấp quyền kích hoạt" as Activator
+Activator --|> Admin
+rectangle "Admin P507 · TO-BE" {
+  usecase "Duy trì hồ sơ đối tượng" as A
+  usecase "Kiểm và xem trước GLB" as B
+  usecase "Lưu bố trí nháp" as C
+  usecase "Kích hoạt và phục hồi" as D
+  usecase "Tra lịch sử theo UUID" as E
+}
+Admin --> A
+Admin --> B
+Admin --> C
+Admin --> E
+Activator --> D
+@enduml
+```
+
+## DIA-46 · Vòng phản hồi có người tham gia
+
+Người vận hành xác minh thông tin và theo dõi kết quả sau hành động ngoài ứng dụng.
+```plantuml
+@startuml
+start
+:Nhận hồ sơ, quan sát hoặc phản hồi;
+:Đối chiếu tài sản, nguồn và quyền;
+if (Đủ căn cứ sử dụng?) then (Có)
+  :Ghi quan sát và thời điểm;
+  :Đọc trạng thái qua Admin hoặc Viewer có quyền;
+  if (Cần can thiệp tại phòng?) then (Có)
+    :Người có thẩm quyền xử lý;
+    :Quan sát lại và ghi kết quả;
+  endif
+else (Chưa)
+  :Ghi nhu cầu đối chiếu;
+endif
+stop
+@enduml
+```
+
+## DIA-47 · Cảnh nền và lớp đối tượng động
+
+Cảnh nền R5 và composition dùng chung runtime. Chỉ local synthetic cho phép Visitor và Reports trong đợt này.
+
+```mermaid
+flowchart LR
+  A["Admin P507"] --> B["Catalog / Asset / Scene"]
+  B --> L["Room Context local synthetic"]
+  B --> P["Room Context private"]
+  L --> V["Viewer Web3D / AR / VR"]
+  P --> V
+  R["Nền R5 đã kiểm"] --> V
+  V -->|"Chỉ local synthetic"| Q["Visitor / Questions / Feedback"]
+  Q --> T["Reports synthetic"]
+```
+
+## DIA-48 · Định danh và revision bố trí
+
+MEMBER là thành viên Room Package. Thành viên giữ UUID Catalog của OBJECT và liên kết với một revision asset đã kiểm.
+```mermaid
+erDiagram
+  ROOM ||--o{ OBJECT : contains
+  OBJECT ||--o{ ID_LINK : identifies
+  ROOM ||--o{ REVISION : records
+  REVISION ||--o{ MEMBER : contains
+  OBJECT ||--o{ MEMBER : resolves
+  ASSET o|--o{ MEMBER : represents
+  REVISION ||--o{ SCENE_HEAD : head
+  REVISION ||--o{ ROOM_VISIT : pins
+```
+
+## DIA-49 · Kích hoạt và đồng bộ revision
+
+Bản cập nhật giữ lượt cũ đến khi scene kế tiếp được xác minh và hàng đợi cũ đã có ACK.
+
+```mermaid
+sequenceDiagram
+  participant O as Operator
+  participant A as FastAPI
+  participant V as Viewer local synthetic
+  O->>A: Kích hoạt nháp với CAS
+  A->>A: Ghi head, membership, audit và outbox
+  A-->>V: Thông báo có revision mới
+  V->>V: Giữ lượt cũ, thoát XR, xác minh cảnh mới
+  V->>A: Gửi queue cho lượt cũ
+  A-->>V: ACK theo event ID
+  V->>A: Transition cùng phòng với CAS lượt
+  A-->>V: Lượt hiện tại và revision đã ghim
+  V->>V: Áp dụng cảnh, collider và lượt mới
+```
+
+## DIA-50 · Wireframe khu vực bố trí đối tượng
+
+Bản thiết kế màn rộng. Màn hẹp dùng lần lượt danh sách, thuộc tính và xem trước.
+
+```plantuml
+@startuml
+salt
+{
+  {+
+    "Admin P507 / Bố trí đối tượng · THIẾT KẾ"
+  }
+  {#
+    {^"Danh sách"
+      "Tìm theo tên hoặc mã"
+      [Lọc theo loại]
+      [Lọc theo vòng đời]
+      [Chọn một đối tượng]
+    } |
+    {^"Cảnh xem trước"
+      "Bố trí nháp riêng"
+      .
+      "Vùng hiển thị 3D"
+      .
+      [Đặt lại góc nhìn]
+    } |
+    {^"Thuộc tính"
+      [Chọn asset]
+      X | "0.00 m"
+      Y | "0.00 m"
+      Góc | "0°"
+      Tỷ lệ | "1.00"
+    }
+  }
+  {+
+    [Hủy] | [Lưu nháp] | [Xem thay đổi] | [Xác nhận kích hoạt]
+  }
+  {+
+    "Khi bản nháp cũ" | [Đối chiếu bản mới] | [Giải quyết xung đột]
+  }
+  {+
+    "Lưu trữ" | "Xem đối tượng bị ảnh hưởng" | [Xác nhận]
+  }
+}
+@enduml
+```
+
+## DIA-51 · Wireframe danh mục và xác minh
+
+Thiết kế đề xuất theo thành phần giao diện hiện hành.
+
+```plantuml
+@startuml
+salt
+{
+  {+ "Admin P507 / Đối tượng" | [Thêm nháp] }
+  {#
+    {^"Danh sách"
+      "Tìm theo tên hoặc mã"
+      [Nhóm] | [Vòng đời] | [Biểu diễn]
+      "Tên  /  Loại  /  Vòng đời"
+      "Chọn một đối tượng"
+    } |
+    {^"Hồ sơ"
+      "Tên và nhóm"
+      "Mã khảo sát hoặc tài sản"
+      "Nguồn và thời điểm quan sát"
+      [Đối chiếu bằng chứng]
+      [Hủy] | [Lưu]
+    }
+  }
+}
+@enduml
+```
+
+## DIA-52 · Wireframe thư viện, tải lên và preview
+
+Thiết kế đề xuất theo thành phần giao diện hiện hành.
+
+```plantuml
+@startuml
+salt
+{
+  {+ "Mô hình của đối tượng" | [Thư viện] | [Tải GLB] }
+  {#
+    {^"Chọn mô hình"
+      [Chọn tệp GLB]
+      "Tham chiếu nguồn"
+      "Giấy phép và phạm vi"
+      [Tải và kiểm tra]
+      "Kết quả kiểm tra"
+    } |
+    {^"Preview"
+      "Vùng xem mô hình"
+      "Kích thước và điểm đặt"
+      "Thống kê tài nguyên"
+      "Nguồn và quyền sử dụng"
+      [Dùng trong nháp]
+    }
+  }
+}
+@enduml
+```
+
+## DIA-53 · Wireframe Viewer theo quyền
+
+Thiết kế đề xuất theo thành phần giao diện hiện hành.
+
+```plantuml
+@startuml
+salt
+{
+  {+ "P507 / Tham quan" | "Revision đang xem" }
+  {#
+    {^"Scene Web3D hoặc XR"
+      .
+      "Vùng hiển thị P507"
+      .
+      [Danh sách] | [Điều hướng]
+    } |
+    {^"Thông tin"
+      "Tên và trạng thái đối tượng"
+      "Nguồn và thời điểm quan sát"
+      "Phạm vi đọc"
+      [Cập nhật khi đủ điều kiện]
+      [Phiên] | [Hỏi và phản hồi]
+    }
+  }
+  {+ "Tab ghi trải nghiệm chỉ hiện khi scope cho phép" }
+}
+@enduml
 ```

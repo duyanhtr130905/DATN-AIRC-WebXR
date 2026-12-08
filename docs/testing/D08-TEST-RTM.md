@@ -1,6 +1,6 @@
 # D08 — Kế hoạch, kịch bản và kết quả kiểm thử
 
-**Phiên bản 1.7 · 08/12/2026 · IN_REVIEW**
+**Phiên bản 1.8 · 08/12/2026 · IN_REVIEW**
 
 ## Mục đích và phạm vi
 
@@ -406,6 +406,29 @@ Bảng tóm tắt kết quả đã có bằng chứng từ các lần kiểm tra
 | MT3-02 | UC-14 | D06 | FR-14/15 bài thử mẫu | TC-12 | E-pg synthetic, policy BLOCKED |
 | MT3-03 | UC-15 | D06 | FR-15 bài thử mẫu | TC-12 / TC-17 | E-pg oracle synthetic, KPI chưa nghiệm thu |
 | MT3-04 | UC-18 | D06 | FR-18 bài thử mẫu | TC-14 / TC-17 | E-dev/E-pg, KPI chưa nghiệm thu |
+
+## Ma trận truy vết thiết kế quản lý P507 (TO-BE)
+
+Các ca bên dưới ở trạng thái **NOT_RUN**. FR/DR/NFR dẫn về [D02](../requirements/D02-SRS.md). MT và KPI dẫn về [ngưỡng và protocol gốc](../02-requirements-kpi.md). Cột KPI chỉ nêu phần đóng góp bằng chứng, nghiệm thu theo protocol thực địa.
+
+| DT | Yêu cầu gốc và KPI liên quan | Ca, tầng kiểm và oracle |
+| --- | --- | --- |
+| DT-01 | FR-03/08/09, DR-01 · MT1-02/03 | TC-08/09 + API/PostgreSQL/E2E. Đăng nhập, tạo/tìm/lọc, UUID ổn định, mã trùng, trace xác minh theo quyền. |
+| DT-02 | FR-07/09, DR-01, NFR-06 · MT1-02, MT2-03/04 | TC-07/09/15 + unit/API/Chrome. GLB hợp lệ, mất kết nối, file quá giới hạn, sai hash, retry đồng thời và asset sai audience. Kiểm digest và cờ READY. |
+| DT-03 | FR-02/03/04/09, DR-01, NFR-03/06 · MT1-01/02, MT2-01/03/04 | TC-02/03/04/15 + unit/API/E2E. Lưu/rebase/kích hoạt, gỡ đặt, archive frozen, mapping/collision/route, restart. UUID thử nghiệm không tính là tài sản đã xác minh. |
+| DT-04 | FR-05/10/11, DR-02 · MT1-03/04 | TC-05/10 + API/PostgreSQL và hai phiên Admin. Đủ ba loại, CAS, observed_at/committed_at và quyền. Đo trace với đồng hồ đối chiếu. |
+| DT-05 | FR-05/12/14/15/16, DR-02, NFR-02 · MT1-04, MT3-01/02/03 | TC-05/11/12/13 + API/WS/browser. Duplicate, mất ACK, WS gap, CAS head, reload ghim revision. Đọc asset/state sai kênh phải bị từ chối. |
+| DT-06 | FR-09/13–19, DR-01/02 · MT3-01/02/03/04 | TC-09/12/13/14 + PostgreSQL/browser. Archive và đổi revision trong lúc có Visit. Event replay vẫn đúng lượt; thử hard delete khi đã tham chiếu. CSV/JSON khớp tập ID. |
+| DT-07 | FR-01–07, NFR-01/05 · MT2-01/02/03/04/05 | TC-02/04/06/07/16/17 + browser và thiết bị. Viewport 320 CSS px, bàn phím, fallback, lifecycle WebXR. Khi chưa có thiết bị, nghiệm thu phần cứng BLOCKED. |
+| DT-08 | DR-01/02, NFR-02/04/06 · MT1-04, MT2-03/04, MT3-02/04 | TC-15/17 + launcher/restore. Restore DB/blob cô lập, digest, snapshot và readiness, regression theo protocol; giữ artifact test khi lỗi. |
+
+### Chuỗi kiểm chứng tích hợp MT1–MT3
+
+1. Admin tạo fixture synthetic, xác nhận asset, lưu nháp, kích hoạt local synthetic. So UUID, digest và membership. Kiểm từng loại trong ba loại State với dữ liệu được phép, rồi thử scope sai và đối chiếu phản hồi từ chối. Viewer Web3D chọn đúng đối tượng; XR kiểm capability, tương tác và thoát trên thiết bị thật khi có.
+2. Visitor opt-in trên revision A, ghi object_select/info_open, tạo Questions/Feedback với target có quyền, đối chiếu Reports. Kích hoạt B trong lúc A còn hoạt động. Thử reload, chuyển XR, mất ACK, chuyển revision cùng phòng và duplicate transition. So session, lượt, revision, event ID và lần commit; kiểm sự kiện cũ không sang lượt mới.
+3. Archive dynamic và frozen. Lượt mới không chọn frozen đã archive nhưng vẫn va chạm đúng, dynamic thôi xuất hiện; lịch sử A giữ cả hai ID/nhãn theo snapshot. Thử đối chiếu GET/WS/GLB của Guest và private, thu hồi quyền đọc và thay asset. Viewer private được xác thực dùng đúng scope và không phát Visitor.
+
+Workload chức năng ứng viên có thêm đối tượng động P507, từ một asset đến giới hạn ở D06; các giới hạn và hiệu năng **chưa benchmark**. Không dùng số đo synthetic làm nghiệm thu thực địa. KPI t4−t0 (với t4−t2 riêng), scene đại diện nhiều phòng, cỡ mẫu người dùng, tập ID độc lập và số phiên gốc giữ theo [protocol thực địa](../closure/FIELD-AND-KPI-PROTOCOL.md). Lưu raw mẫu hợp lệ/lỗi, clock offset, phiên bản, cấu hình và artifact được cấp quyền. CI-01 ngoài phạm vi.
 
 <!-- publication:internal -->
 

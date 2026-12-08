@@ -1,6 +1,6 @@
 # D09 — Triển khai, sử dụng và vận hành
 
-**Phiên bản 1.7 · 08/12/2026 · IN_REVIEW**
+**Phiên bản 1.8 · 08/12/2026 · IN_REVIEW**
 
 ## Hệ thống và điều kiện cài đặt
 
@@ -57,7 +57,7 @@ Guest Preview cho phép xem Catalog và trạng thái. Người vận hành chu�
 3. Chọn vật bằng chuột, nhấn Enter khi tâm ngắm trỏ đúng vật, hoặc dùng danh mục. Kiểm tên và nguồn tại **Thông tin**. Lựa chọn giữ nguyên góc nhìn.
 4. Dùng **Đặt lại** để về góc nhìn đầu. Dùng Escape để rời điều khiển chuột khi cần.
 
-<!-- publication:detail 12-viewer-mobile.png 0 594 390 91 Thanh điều khiển Web3D trên màn hình hẹp -->
+<!-- publication:detail 12-viewer-mobile.png 0 566 390 100 Thanh điều khiển Web3D trên màn hình hẹp -->
 
 ### Tương tác với ghế
 
@@ -107,7 +107,7 @@ Chọn **Quản trị** và đăng nhập bằng tài khoản cục bộ đã đ
 3. Nếu nhận cảnh báo bản mới, đọc giá trị đã ghi và đối chiếu nháp được giữ. Sau khi chọn bản cần dùng, lưu lại với phiên bản mới. Mở **Lịch sử thay đổi** để đối chiếu.
 4. Kiểm rằng thông tin vừa ghi thuộc vùng riêng của quản trị. Trạng thái được công bố cho khách có quy trình riêng.
 
-<!-- publication:detail 09-admin-state.png 272 305 1148 421 Biểu mẫu ghi lịch phòng của quản trị viên -->
+<!-- publication:detail 09-admin-state.png 270 249 1151 423 Biểu mẫu ghi lịch phòng của quản trị viên -->
 
 ### Đọc và xử lý câu hỏi
 
@@ -141,6 +141,21 @@ Launcher lưu dữ liệu và nhật ký trình diễn trong `.local/airc-demo`.
 2. Lưu bản sao ở nơi có quyền phù hợp. Không đưa bản sao dữ liệu hoặc thông tin đăng nhập vào kho mã và hồ sơ chia sẻ.
 3. Phục hồi thử trên cơ sở dữ liệu riêng. Kiểm phiên bản lược đồ, danh mục, lịch sử và báo cáo trước khi dùng lại.
 4. Với mô hình, dùng bộ tệp và tệp mô tả đúng phiên bản. Đối chiếu định danh và tính toàn vẹn trước khi bật lại trang.
+
+## Vận hành bố trí và phục hồi P507 (TO-BE)
+
+Người vận hành dùng launcher và profile local hiện hành. Trước khi bật quyền, khởi động PostgreSQL disposable khi phát triển/kiểm thử, kiểm migration, khóa R5, kho blob riêng, quyền đọc/ghi và dung lượng trống. Gate quản lý bố trí mặc định tắt cho đến khi các kiểm tra đã qua. Guest giữ allowlist cùng nguồn riêng hiện hành. Khi nguồn thật được cấp, lưu hồ sơ quyền và khai báo danh tính operator trước khi vận hành.
+
+| Công việc | Quy trình và dấu hiệu hoàn thành |
+| --- | --- |
+| Tiếp nhận và kích hoạt | Lưu nguồn/license, kiểm GLB, preview, điều chỉnh vị trí, xác nhận đường đi và phần thay đổi. Kích hoạt thành công phải đọc lại revision, kiểm Viewer, kiểm phiên thứ hai. |
+| Xử lý quan sát | Ghi thời điểm quan sát kèm múi giờ, đối chiếu nguồn, xử lý conflict từ bản mới rồi ghi lại lý do. Khi có can thiệp ngoài phòng, ghi lần quan sát sau can thiệp. |
+| Sao lưu | Dừng thu gom và tạm khóa ghi/kích hoạt. Chụp PostgreSQL nhất quán, xuất danh sách digest theo snapshot, sao lưu blob bất biến, descriptor và asset lock. Ghi mã snapshot, retention đã duyệt và quyền restore. Dữ liệu backup lưu riêng có kiểm soát quyền. |
+| Khôi phục | Restore DB vào bản cô lập và kho asset tương ứng. Kiểm migration, digest, quyền, mapping, history, revision head và smoke launcher. Bật phục vụ sau khi những bản ghi đang tham chiếu đều đọc được. |
+| Phục hồi bố trí | Dùng thao tác restore revision với CAS và lý do. Sự cố thiếu blob trả không sẵn sàng; operator đối chiếu bản backup, kiểm lại quyền trước khi kích hoạt. |
+| Sự cố dữ liệu | Tắt đường ghi, giữ bằng chứng đã lọc, xác định audience bị ảnh hưởng, phục hồi dữ liệu, chạy lại cách ly Guest và trace realtime. |
+
+Không ghi credentials, vị trí lưu kho riêng hoặc chi tiết dữ liệu cá nhân vào evidence chia sẻ. Dữ liệu Visitor thật chỉ bật khi policy đã được duyệt. Tác vụ bảo trì phải xác minh backup có thể đọc và phục hồi đủ blob trước khi dọn rác. Chỉ số RPO/RTO được ghi từ diễn tập và quyết định vận hành sau khi đo.
 
 ## Phụ lục kỹ thuật
 

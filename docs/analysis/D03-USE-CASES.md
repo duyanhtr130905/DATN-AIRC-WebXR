@@ -1,6 +1,6 @@
 # D03 — Phân tích nghiệp vụ
 
-**Phiên bản 1.7 · 08/12/2026 · IN_REVIEW**
+**Phiên bản 1.8 · 08/12/2026 · IN_REVIEW**
 
 ## Cách đọc các đặc tả
 
@@ -586,6 +586,21 @@ Khách có thể đặt câu hỏi hoặc gửi đánh giá cho phạm vi phù h
 <!-- publication:diagram DIA-33 -->
 
 <!-- publication:photo 06-questions.png -->
+
+## Điều chỉnh bản sao số theo quan sát (TO-BE)
+
+<!-- publication:diagram DIA-45 -->
+
+<!-- publication:diagram DIA-46 -->
+
+| Nghiệp vụ mở rộng | Tác nhân và điều kiện | Kết quả hoặc ngoại lệ |
+| --- | --- | --- |
+| UC-09 · Quản lý hồ sơ đối tượng | Operator có phiên hợp lệ, chọn đúng P507; tìm theo tên, mã và nhóm, lọc lifecycle, nguồn hoặc tình trạng có mô hình. | Tạo nháp với UUID server cấp hoặc sửa theo revision. Trùng mã đang liên kết trong hệ thống nguồn thì đối chiếu trước khi lưu. |
+| UC-09 · Bố trí và kích hoạt | Operator được cấp quyền kích hoạt, chọn asset đã kiểm, đặt bản xem trước, đối chiếu đường đi, đọc phần thay đổi và xác nhận. | Lưu nháp giữ scene đang dùng. Kích hoạt thành công mới đổi revision. Asset thiếu, vi phạm bố trí hoặc revision cũ trả lỗi có hướng khắc phục, giữ nháp để đối chiếu. |
+| UC-09 · Kết thúc vòng đời | Operator nêu lý do, xem các tham chiếu và xác nhận archive. | Đối tượng động đang mở chuyển khỏi revision mới; lịch sử vẫn tra cứu. Đối tượng frozen theo quy tắc D04. Xóa chỉ dành cho nháp đủ điều kiện theo D05. |
+| UC-10 / UC-11 · Phản hồi và đối chiếu | Operator xem chênh lệch hoặc phản hồi được phép từ UC-17; đối chiếu hồ sơ/hiện trường và ghi quan sát mới. Người có thẩm quyền xử lý nghiệp vụ bên ngoài Viewer nếu cần. | Lưu nguồn, thời điểm và lý do; ghi lần kiểm tra sau can thiệp. Nhãn xác minh chỉ thay đổi khi có quyết định và bằng chứng. Hồ sơ mâu thuẫn giữ trạng thái chờ đối chiếu. |
+
+Thông tin do khách cung cấp là tín hiệu cần xem xét. Có thể dùng luồng câu hỏi hiện hành khi scope và opt-in cho phép. Người vận hành kiểm tra phản hồi trước khi sử dụng làm căn cứ. Thao tác cập nhật Viewer không điều khiển thiết bị và không tự xác nhận tình trạng ngoài hiện trường.
 
 ## Quản trị hệ thống
 
