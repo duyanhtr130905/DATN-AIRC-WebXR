@@ -24,7 +24,13 @@ Một lượt GitHub Actions chạy riêng trên nhánh `test/pr45-failure-artif
 
 Bước upload chẩn đoán thành công. ZIP tải về có 758 byte, SHA-256 `fc960090028ce800fcde2da23ce022179827d7c1837e11a7cf02f31205043df1` trùng digest trên GitHub. Hai archive member là `result.json` và `browser-stderr.txt`. Stderr gồm đúng 25 byte `injected startup failure\n`. Nội dung hai tệp đã đối chiếu với fixture và report, không có profile, cache hay bí mật. [Artifact 16137541149](https://github.com/duyanhtr130905/DATN-AIRC-WebXR/actions/runs/47991773739/artifacts/16137541149).
 
-Ca regression deadline dùng đồng hồ mô phỏng và process còn sống để kiểm mốc 15 giây. Report kỳ vọng `deadline`, exit code trước cleanup là null, process kết thúc bằng SIGTERM trong mô phỏng, runner exit 1, stderr được giữ nguyên và profile tạm được xóa. Đây là kiểm chứng tuyến chẩn đoán và cleanup. **CI-01 vẫn PARTIAL, root cause UNKNOWN** vì failure của fixture được tạo có chủ đích, còn lỗi Chrome lịch sử chưa tái hiện.
+Ca regression deadline dùng đồng hồ mô phỏng và process còn sống để kiểm mốc 15 giây. Report kỳ vọng `deadline`, exit code trước cleanup là null, process kết thúc bằng SIGTERM trong mô phỏng, runner exit 1, stderr được giữ nguyên và profile tạm được xóa. Đây là kiểm chứng deterministic của tuyến deadline và cleanup.
+
+### PR #45 · startup failure của Chrome thật trong CI thông thường
+
+Lượt PR tại `363c2a075657003d7b132a96c922a543ed73ac29` ghi `deadline` sau 15,017 giây trên Ubuntu. Runner exit 1 trước khi chạy scenario. Tiến trình `/usr/bin/google-chrome` còn sống lúc hết hạn, exit code sau cleanup là `-9`, version probe ghi `158.0.8127.88` và cả ba cờ cleanup đều true. [Run 47992193393](https://github.com/duyanhtr130905/DATN-AIRC-WebXR/actions/runs/47992193393) · [Job 147226844566](https://github.com/duyanhtr130905/DATN-AIRC-WebXR/actions/runs/47992193393/job/147226844566).
+
+ZIP chẩn đoán thật đã tải và kiểm tra. SHA-256 `a0f37d11560eb329a6adddd6c6d7f55b6eefc2aedca71c3dfd79329d5371135b` trùng digest GitHub. Stderr có dòng `DevTools listening` và lỗi kết nối D-Bus/UPower. Thông báo listening không có timestamp và log không xác lập thời điểm file `DevToolsActivePort` xuất hiện, hoặc quan hệ nhân quả với D-Bus. Lượt này tái hiện triệu chứng timeout bằng Chrome thật. **CI-01 vẫn PARTIAL, root cause UNKNOWN** đối với lỗi lịch sử và độ trễ startup quan sát được. [Artifact 16136209003](https://github.com/duyanhtr130905/DATN-AIRC-WebXR/actions/runs/47992193393/artifacts/16136209003).
 
 ## Checkpoint lịch sử PR #6 · môi trường và regression local
 
