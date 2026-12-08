@@ -2,9 +2,9 @@
 
 **Roadmap 2.0 · APPROVED.** Chủ dự án phê duyệt kế hoạch M0–M7 ngày 18/11/2026 qua trao đổi ChatGPT. Phạm vi phê duyệt là kế hoạch và quy tắc quản lý tiến độ. Các task và feature vẫn cần quyền tương ứng. Roadmap đã được nghiệm thu và tích hợp qua [PR #16](https://github.com/duyanhtr130905/DATN-AIRC-WebXR/pull/16). Đọc [PROJECT_STATUS](PROJECT_STATUS.md) để biết trạng thái triển khai, baseline P507 synthetic đã tích hợp qua PR #39 và các điều kiện nghiệm thu.
 
-Mốc áp dụng của hồ sơ 1.3 là [main sau PR #41](PROJECT_STATUS.md) tại `9d11cb8`. #39 hợp nhất luồng P507 local/synthetic, #40 đồng bộ hồ sơ, #41 chốt hình thức và bố cục mô phỏng P507 R5 Compact cùng Visual Alignment. Digital Twin nâng cao và tương tác đồ vật kiểu game tạm hoãn. Quyền dữ liệu, Visitor policy, thiết bị AR/VR thật và nghiệm thu KPI thực địa tiếp tục theo các điều kiện M3–M7 dưới đây.
+Checkpoint lịch sử của hồ sơ 1.3 là main sau PR #41 tại `9d11cb8`. Baseline hiện hành và trạng thái Draft PR #44 được ghi trong [Project Status](PROJECT_STATUS.md). #39 hợp nhất luồng P507 local/synthetic, #40 đồng bộ hồ sơ, #41 chốt hình thức và bố cục mô phỏng P507 R5 Compact cùng Visual Alignment. Digital Twin nâng cao và tương tác đồ vật kiểu game tạm hoãn. Quyền dữ liệu, Visitor policy, thiết bị AR/VR thật và nghiệm thu KPI thực địa tiếp tục theo các điều kiện M3–M7 dưới đây.
 
-Mobile WebXR và Guest Preview thuộc M5. Vòng khắc phục tập trung vào quyền đọc Guest, vòng đời WebXR và kiểm thử hồi quy. Cấu hình dùng baseline R5 Compact và quy trình nghiệm thu vật lý hiện hành. Quyền công bố P507 và bằng chứng Galaxy A17 5G tiếp tục mở. [Trạng thái dự án](PROJECT_STATUS.md).
+Mobile WebXR và Guest Preview thuộc M5. PR #43 đã tích hợp cấu hình Guest đọc riêng, vòng đời WebXR và kiểm thử hồi quy. Cấu hình dùng baseline R5 Compact và quy trình nghiệm thu vật lý hiện hành. Quyền công bố P507 và bằng chứng Galaxy A17 5G tiếp tục mở. [Trạng thái dự án](PROJECT_STATUS.md).
 
 ## Thứ tự thực hiện
 

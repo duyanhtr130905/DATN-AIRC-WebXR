@@ -1,5 +1,7 @@
 # M2 E0 contract correction and desktop E1 — 18/11/2026
 
+**HISTORICAL / COMPATIBILITY** · 17–18/11/2026, Draft PR #15 và frozen R4. Xem [R5 Active Baseline](../decisions/P507-R5-ACTIVE-BASELINE.md) và [D09](../deployment/D09-OPERATIONS.md).
+
 **IN_REVIEW.** Owner authorizes this bounded correction on Draft PR #15. Main baseline `2deb9267c614bdef55741f9fa104b729960c79db`; PR #13 and #16 merged, #14/#15 remain Draft. This work belongs to M2. No M2-A/E2/new milestone, merge, rebase/retarget, deployment, physical WebXR or KPI change.
 
 ## Option A contract and independent reference

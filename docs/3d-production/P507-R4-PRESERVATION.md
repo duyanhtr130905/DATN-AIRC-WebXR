@@ -1,5 +1,7 @@
 # P507 R4 — private preservation and independent restore (18/11/2026)
 
+**HISTORICAL / COMPATIBILITY** · PR #21, 18/11/2026. Giữ quy trình bảo toàn và khôi phục R4 theo checkpoint. Xem [R5 Active Baseline](../decisions/P507-R5-ACTIVE-BASELINE.md) và [D09](../deployment/D09-OPERATIONS.md) cho sản phẩm.
+
 Owner authorization: [PR21 decision](https://github.com/duyanhtr130905/DATN-AIRC-WebXR/pull/21#issuecomment-6973024761), within M2 Issue19. Continue Draft PR21; no merge/deploy/M3. Existing main remains `458569026edc917fa38d945ecd190bd4574b925f`; source baseline for this task `faa12d20a55a5d0dbf8e4b81cd0b1289d61f04bf` including ChatGPT's dependency-table fix.
 
 ## Original acquisition and private remote

@@ -1,5 +1,7 @@
 # P507 data source matrix
 
+**CURRENT / AS-OF** · Ranh giới nguồn và quyền trong bảng dẫn chiếu quyết định ngày 19/11/2026. Dùng [Field and KPI Protocol](../closure/FIELD-AND-KPI-PROTOCOL.md) cho chuẩn bị thực địa và [Project Status](../PROJECT_STATUS.md) cho blocker hiện hành.
+
 On 2026-11-19 the owner confirmed AIRC has no management API or existing device management software, selected manual-first and confirmed permission to inventory lab equipment for the thesis. The project owner enters observations through a named Admin account. R5 Compact is the active synthetic baseline with 150 placed logical IDs and two UNPLACED records. Inventory of small objects and reconciliation with physical identities remain pending. R4 is retained for historical comparison. See [Issue #3](https://github.com/duyanhtr130905/DATN-AIRC-WebXR/issues/3) and the [PR decision](https://github.com/duyanhtr130905/DATN-AIRC-WebXR/pull/25#issuecomment-6999885792).
 
 | Type | Operator and method | Scope and timestamp | Cadence / institutional status |

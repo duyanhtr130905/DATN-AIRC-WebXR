@@ -1,5 +1,7 @@
 # P507 R5 · Lượt hoàn thiện ứng viên thống nhất
 
+**HISTORICAL / AS-OF** · Draft PR #35 tại `cccbec2`. Kết luận và thao tác dưới đây thuộc lượt hội tụ. Xem [D08](../testing/D08-TEST-RTM.md), [D09](../deployment/D09-OPERATIONS.md) và [Project Status](../PROJECT_STATUS.md).
+
 Draft PR #35 hội tụ UI sản phẩm và PR #38. Main tại lúc đối chiếu là `bd2d0baf4a593e73dfe1c6e8d8a5e74fd45ae3be`. SHA tích hợp `cccbec26131684c707e1741273b2c1686b8f53c4` chứa main và SHA PR #38 `1119b211af8b4e035f18a0a665ee32043475ba7d`. Khoảng cách tính từ PR #38 là ahead 4, behind 0. Đánh giá độc lập trước lượt sửa là **PARTIAL / CORRECTION REQUIRED**. [Draft PR #35](https://github.com/duyanhtr130905/DATN-AIRC-WebXR/pull/35).
 
 ## U1 · Trật tự đồng bộ M4

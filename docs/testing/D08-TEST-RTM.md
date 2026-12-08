@@ -1,6 +1,6 @@
 # D08 — Kế hoạch, kịch bản và kết quả kiểm thử
 
-**Phiên bản 1.7 · 07/12/2026 · IN_REVIEW**
+**Phiên bản 1.7 · 08/12/2026 · IN_REVIEW**
 
 ## Mục đích và phạm vi
 
@@ -31,7 +31,7 @@ Các ca kiểm thử xác định việc cần thực hiện. Kết quả quan s
 | TC-09 | Tạo, sửa và lưu trữ đối tượng |
 | TC-10 | Cập nhật trạng thái khi có xung đột |
 | TC-11 | Đồng bộ lại khi mất kết nối |
-| TC-12 | Khôi phục và gửi lại sự kiện mẫu |
+| TC-12 | Khôi phục và gửi lại sự kiện của fixture Visitor legacy |
 | TC-13 | Ghi phiên, gửi câu hỏi và đánh giá |
 | TC-14 | Đọc và xuất báo cáo theo bộ lọc |
 | TC-15 | Kiểm và kích hoạt gói phòng |
@@ -218,7 +218,7 @@ Các ca kiểm thử xác định việc cần thực hiện. Kết quả quan s
 
 ### TC-12 · Khôi phục và gửi lại sự kiện mẫu
 
-**Mục đích.** Kiểm lưu bền, thứ tự và chống ghi trùng trong chức năng kiểm thử.
+**Mục đích.** Kiểm lưu bền, thứ tự và chống ghi trùng của Visitor fixture legacy. Ca sản phẩm dùng TC-13.
 
 **Yêu cầu liên quan.** FR-13, FR-14, FR-15, FR-19, DR-02, MT3-01, MT3-02, MT3-03.
 
@@ -234,7 +234,7 @@ Các ca kiểm thử xác định việc cần thực hiện. Kết quả quan s
 
 ### TC-13 · Ghi phiên, gửi câu hỏi và đánh giá
 
-**Mục đích.** Kiểm từng phạm vi đồng thuận và cập nhật câu hỏi của quản trị viên.
+**Mục đích.** Kiểm Visitor sản phẩm, đồng thuận riêng cho câu hỏi và đánh giá, cập nhật câu hỏi từ Admin và hồi phục khi thao tác còn chờ (G10/G11/G14).
 
 **Yêu cầu liên quan.** FR-16, FR-17, MT3-01.
 
@@ -350,8 +350,8 @@ Bảng tóm tắt kết quả đã có bằng chứng từ các lần kiểm tra
 | `TC-09` | Đạt trong phạm vi đã kiểm | Lượt tích hợp Chrome/PostgreSQL kiểm tạo, sửa, lưu trữ và giới hạn dữ liệu công khai. | Dữ liệu mẫu. |
 | `TC-10` | Đạt trong phạm vi đã kiểm | Bài PostgreSQL kiểm xung đột phiên bản, lịch sử, vùng dữ liệu và hủy giao dịch lỗi. | Dữ liệu mẫu; kết quả theo đúng cấu hình thử. |
 | `TC-11` | Đạt trong phạm vi đã kiểm | Đã kiểm khởi động lại dịch vụ và giao diện chuyển từ báo dữ liệu cũ sang đồng bộ. | Chưa đo độ trễ theo tải thực địa. |
-| `TC-12` | Một phần | Kiểm mất xác nhận, tải lại, hai tab, gửi trùng và kết thúc khi hàng chờ đầy. | Chưa đủ tổ hợp mất khóa trình duyệt, lỗi lưu trữ và chuyển lượt sát giới hạn. |
-| `TC-13` | Một phần | Đã thử đồng thuận, phục hồi, hết quyền ghi khi còn thao tác chờ, đổi phòng khi mất xác nhận, câu hỏi/đánh giá và xử lý quản trị. | Kết quả dùng dữ liệu tổng hợp. Chính sách và nghiệm thu dữ liệu thực còn chờ. |
+| `TC-12` | Đạt trong phạm vi fixture legacy | Kiểm mất xác nhận, tải lại, hai tab, gửi trùng và kết thúc khi hàng chờ đầy. | Các tổ hợp khóa, lưu trữ và chuyển lượt của Visitor sản phẩm được truy vết ở TC-13. |
+| `TC-13` | Đạt trong phạm vi synthetic | G10: thiếu Web Locks, lỗi lưu trữ, C01 hết quyền ghi, C02 đổi phòng khi mất ACK. G11: chuyển lượt sát giới hạn. G14: xóa độc lập qua gián đoạn. Đã kiểm đồng thuận, câu hỏi/đánh giá và Admin. | CI kiểm C01 asset-free và C01/C02 trên PostgreSQL trung tính. Chromium với R5/TESTROOM và PostgreSQL dùng bundle owner-local. Chính sách và nghiệm thu dữ liệu thật còn chờ. |
 | `TC-14` | Đạt với dữ liệu tổng hợp | Tập tham chiếu đã đối chiếu 50 phiên, 100 lượt ghé và 1.000 mã sự kiện với dữ liệu báo cáo và xuất. | Số phiên mẫu không đại diện số người dùng thật. |
 | `TC-15` | Đạt trong phạm vi đã kiểm | Đã đối chiếu gói, 150 ánh xạ, kích hoạt lại và cô lập phiên bản/gói trên PostgreSQL riêng. | Áp dụng cho các gói được kiểm. |
 | `TC-16` | Một phần | Có bài thử nhiều viewport, tiêu điểm và phân tích tự động ở các bảng đã ghi trong hồ sơ. | Chưa đánh giá đầy đủ thủ công hoặc với thiết bị thật. |
@@ -380,7 +380,7 @@ Bảng tóm tắt kết quả đã có bằng chứng từ các lần kiểm tra
 | FR-13 | UC-13 | D06 | [Visitor synthetic](../../apps/api/app/modules/visitor.py) | TC-12 | E-dev, E-pg · bài thử mẫu |
 | FR-14 | UC-14 | D04 | [Visitor hook](../../apps/web/src/features/visitor/useVisitor.ts) | TC-12 | E-pg · bài thử mẫu |
 | FR-15 | UC-15 | D06 | [Visitor client](../../apps/web/src/features/visitor/session.ts) | TC-12 | E-pg, E-web · bài thử mẫu |
-| FR-16 | UC-16 | D06 | [Visitor v2](../../apps/api/app/modules/product_visitor.py) | TC-13 | Trình diễn dữ liệu mẫu, chờ quyền dữ liệu thực |
+| FR-16 | UC-16 | D06 | [Visitor v2](../../apps/api/app/modules/product_visitor.py) | TC-13 | E-preview/E-pg synthetic · G10/G11/G14 · C01/C02 · chờ quyền dữ liệu thật |
 | FR-17 | UC-17 | D07 | [Questions và Feedback](../../apps/api/app/modules/submissions.py) | TC-13 | Trình diễn dữ liệu mẫu, chờ quyền dữ liệu thực |
 | FR-18 | UC-18 | D06 | [Báo cáo sản phẩm](../../apps/api/app/modules/product_reports.py) | TC-14 | Oracle local/synthetic v1 và v2 |
 | DR-01 | UC-19 | D05 | [Onboarding CLI](../../apps/api/app/modules/p507_cli.py) | TC-15 | E-package, E-pg · kỹ thuật |
@@ -429,7 +429,7 @@ Bảng tóm tắt kết quả đã có bằng chứng từ các lần kiểm tra
 | **TC-10** | `apps/api/tests/test_admin.py::test_private_state_concurrency_and_transaction_rollback`, `apps/api/tests/test_p507.py::test_p507_transactions_and_conflicts` | E-win · rollback, CAS và public/private. |
 | **TC-11** | `apps/api/tests/test_snapshot_postgres.py::test_tcp_writer_between_chunks_replayed_after_atomic_snapshot`, `apps/web/tests/product-ui-real-e2e.mjs::Real PG Session expiry` | E-win và E-preview · replay/reconnect. Runner chờ worker FastAPI và launcher thoát, xác nhận endpoint ngừng phục vụ rồi kiểm readiness database/schema và Viewer STALE → CONNECTED. |
 | **TC-12** | `apps/api/tests/test_visitor_postgres.py::test_receipts_collisions_bounds_reversed_events_and_revocation`, `apps/api/tests/test_visitor_postgres.py::test_chrome_fixture_uses_real_api_and_postgres` | E-win · proof, ACK và queue fixture. |
-| **TC-13** | `apps/web/tests/product-ui-real-e2e.mjs::Product Visitor consent, interaction, reload, end and delete`, `apps/web/tests/product-ui-real-e2e.mjs::Independent Questions and Feedback with operator review`, `apps/api/tests/test_product_visitor.py::test_product_visitor_room_round_trip_retry_and_clear`, `apps/api/tests/test_product_recovery.py` | Chrome mất ACK sau commit, reload, hai tab và PostgreSQL với trigger deferred kiểm rollback ở commit. `node apps/web/tests/p507-final-recovery.mjs` chạy với launcher Windows để kiểm F13–F15 trong browser context riêng. A → B → A kiểm qua API và Chrome với `--room-viewer`. Fixture kiểm WebGL, raycast, collider, đóng WS và tháo canvas cũ, cùng một phiên với ba Room Visit và event đúng object UUID theo Admin. |
+| **TC-13** | `apps/web/tests/product-ui-real-e2e.mjs::Product Visitor consent, interaction, reload, end and delete`, `apps/web/tests/product-ui-real-e2e.mjs::Independent Questions and Feedback with operator review`, `apps/api/tests/test_product_visitor.py::test_product_visitor_room_round_trip_retry_and_clear`, `apps/api/tests/test_product_recovery.py` | Chrome mất ACK sau commit, reload, hai tab và PostgreSQL với trigger deferred kiểm rollback ở commit. `node apps/web/tests/p507-final-recovery.mjs` chạy với launcher Windows để kiểm F13–F15 trong browser context riêng. A → B → A kiểm qua API và Chrome với `--room-viewer`. Fixture kiểm WebGL, raycast, collider, đóng WS và tháo canvas cũ, cùng một phiên với ba Room Visit và event đúng object UUID theo Admin. G10/G11/G14 và C01/C02 xem mục recovery bên dưới. |
 | **TC-14** | `apps/api/tests/test_visitor_postgres.py::test_oracle_reconciles_50_sessions_1000_ids_database_report_and_exports`, `apps/api/tests/test_product_oracle.py::test_product_oracle_reconciles_50_sessions_and_1000_client_events` | Oracle synthetic theo từng scope. V2 đối chiếu 50 session, 100 Room Visit và 1.000 client ID. |
 | **TC-15** | `apps/api/tests/test_p507.py::test_p507_operator_upgrades_to_pinned_r5`, `tools/room_packages/test_registry.py`, `apps/api/tests/test_room_packages.py::test_p507_and_fixture_isolation_revision_swap_and_retire` | E-win và E-package cho baseline. Kiểm lifecycle trên PostgreSQL disposable với bundle R5 và fixture M6, gồm profile isolation, conflict và FK chéo phòng. |
 | **TC-16** | `apps/web/tests/product-ui-browser.mjs::Multi-viewport checks` | E-ui · viewport, axe và manual contrast có phạm vi. |
@@ -452,7 +452,7 @@ Report Windows lưu cho `bfec4f7` có luồng Chrome product, WebGL và IWER. K�
 
 ### Xác minh recovery trước dữ liệu thật
 
-C01 chạy qua UI Viewer dùng tuyến API giả lập trong production preview asset-free và qua PostgreSQL với fixture có sẵn. C02 kiểm trình tự P507 → TESTROOM → P507 trên Chrome/PostgreSQL và kiểm replay, ownership, scope và authoritative Room Visit trong fixture PostgreSQL không cần GLB. CI chạy các ca asset-free và PostgreSQL trung tính. Chrome với Room Package thật vẫn dùng bộ R5 được phép và fixture M6 trên máy vận hành. G11 và G14 được đối chiếu từ luồng tích hợp, lịch sử kết quả giữ theo commit đã chạy.
+C01 chạy qua UI Viewer dùng tuyến API giả lập trong production preview asset-free và qua PostgreSQL với fixture có sẵn. C02 kiểm trình tự P507 → TESTROOM → P507 trên Chrome/PostgreSQL và kiểm replay, ownership, scope và authoritative Room Visit trong fixture PostgreSQL không cần GLB. CI chạy các ca asset-free và PostgreSQL trung tính. Chrome với Room Package thật vẫn dùng bộ R5 được phép và fixture M6 trên máy vận hành. Ở checkpoint `0fb1f2af2c6ad9f687f627e4189e12480eb501b7`, C01 asset-free, PostgreSQL tập trung (8 ca) và product preview owner-local (11 ca đạt, một fixture chỉ dành cho DEV được SKIP trong preview) đều có báo cáo. Fixture DEV được kiểm trong PostgreSQL. G10/G14 dùng thêm `p507-final-recovery.mjs` và real E2E, gồm lỗi storage cùng mất ACK, thiếu Web Locks và xóa khi mất ACK. G11 dùng `test_product_recovery.py` và `test_product_visitor.py` để kiểm giới hạn, rollback nguyên lô và tranh chấp hai client. Các log giữ SHA đã thực thi.
 
 ## Ma trận chốt baseline P507 G01–G26
 
@@ -480,7 +480,7 @@ PASS áp dụng cho phạm vi synthetic đã kiểm. PARTIAL giữ phần thiế
 | G18 | PARTIAL | Đã đối chiếu source review, negative test Admin/Visitor/Guest, export, Host/Origin và WebSocket, kiểm phụ thuộc và khóa asset. Trusted-main của vault còn cần phê duyệt riêng. |
 | G19 | PASS | Migration 0010 → 0011 giữ nhóm dữ liệu cũ, đối chiếu schema Alembic 0011 trên DB riêng. |
 | G20 | PASS | Restore logic và pg_dump/pg_restore 18.7 trên PostgreSQL 18.6 disposable đạt. So schema sau replay, từng hàng, Room Context, Analytics và JSON/CSV. |
-| G21 | PASS | Catalog 121/150, cập nhật State qua CLI/WS và cô lập public/private. Chrome kiểm worker cũ thoát, readiness ngừng phục vụ, worker mới ready và Viewer STALE → CONNECTED. |
+| G21 | PASS | Kiểm hồi quy Catalog dùng tập 121 ID kế thừa để xác nhận Viewer R5 từ chối thiếu 29 ID. Catalog R5 đủ 150/150 ID placed mới được xác minh. Kiểm cập nhật State qua CLI/WS và cô lập public/private. Chrome kiểm worker cũ thoát, readiness ngừng phục vụ, worker mới ready và Viewer STALE → CONNECTED. |
 | G22 | PASS | R5 keyboard/raycast/ghế, fallback và IWER. AR/HMD vật lý còn chờ. |
 | G23 | PARTIAL | Viewport 1440 × 900, 1280 × 720, 768 × 1024 và 390 × 844 qua browser emulation. Axe không ghi vi phạm tại các route đã scan; kiểm tự động không kết luận tương phản trên nền canvas. Galaxy và HMD chưa chạy. |
 | G24 | PASS | Oracle synthetic tại `711627f` đối chiếu 50 phiên, 100 lượt ghé, 1.000 event ID và 200 lifecycle record. |

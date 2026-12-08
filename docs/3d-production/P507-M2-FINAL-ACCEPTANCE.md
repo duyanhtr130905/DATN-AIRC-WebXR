@@ -1,5 +1,7 @@
 # M2 — Final independent functional acceptance
 
+**HISTORICAL / AS-OF** · PR #24, nghiệm thu prototype M2 trên R4. Xem [R5 Active Baseline](../decisions/P507-R5-ACTIVE-BASELINE.md) và [Project Status](../PROJECT_STATUS.md).
+
 **Decision:** `DONE — FUNCTIONAL_PROTOTYPE_SCOPE` (19/11/2026). One provisional P507 interactive Web3D prototype, not full real-world fidelity or production Digital Twin.
 
 **Reviewed PR:** [#24](https://github.com/duyanhtr130905/DATN-AIRC-WebXR/pull/24), exact tested head `b0a4e0f6f8d48053a470cbf5f20f9f44e5bc7d45`, **merged main** `0b727a06aef0773063dd4427a066054a3a87cd7d`. Exact GitHub Actions checks at the candidate head: **13 SUCCESS**, including **2 reporting-only** status checks, **2 privileged App jobs SKIPPED**, **0 FAIL**. The real App-token CI route has never been demonstrated and remains [Issue #22](https://github.com/duyanhtr130905/DATN-AIRC-WebXR/issues/22).

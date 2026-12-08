@@ -1,5 +1,7 @@
 # Rà soát M0–M5 trước M6
 
+**HISTORICAL / AS-OF** · 20/11/2026, Issue #30, base `735eebc`. Giữ ma trận G0–G12 gốc. Xem [D08](../testing/D08-TEST-RTM.md) cho ma trận G01–G26 và [Project Status](../PROJECT_STATUS.md) cho điều kiện còn mở.
+
 **20/11/2026 · IN_REVIEW trên nhánh `feat/post-m5-m0-m5-gap-closure`.** Phạm vi G0–G12 theo [Issue #30 và quyết định giao việc](https://github.com/duyanhtr130905/DATN-AIRC-WebXR/issues/30). GitHub và lần fetch ở `D:\Code\DATN` cùng xác nhận base `735eebc0925a851e04f9bd1821c94bca46930597`. Workspace ban đầu ở nhánh M5 `fdfc9c5`, không đổi tracked files, có một snapshot chưa theo dõi. Mã và tài liệu ứng viên nằm trên nhánh bàn giao. Đối chiếu test, CI và bằng chứng theo HEAD ghi trên Draft PR.
 
 Roadmap Deviation Guard: sửa lỗi trong DoD đã duyệt và chuẩn bị phiếu nghiệm thu theo [Roadmap](../ROADMAP.md), [KPI](../02-requirements-kpi.md), [ADR-0001](../decisions/0001-technology-options.md) và [ADR-0002](../decisions/0002-m4-synthetic-visitor-scope.md). M0/M1/M2 giữ DONE theo phạm vi nghiệm thu cũ. M3/M4/M5 có phần kỹ thuật đã merge và DoD đầy đủ còn BLOCKED. M6/M7 giữ PLANNED.

@@ -1,8 +1,10 @@
 # M4 — Phiên tham quan và báo cáo synthetic/local
 
+**HISTORICAL / COMPATIBILITY** · Issue #27, migration 0007 tại `9406e3e` (20/11/2026). Các lệnh bên dưới dành cho checkout tương ứng với schema 0007. Từ revision 0008, chuỗi hiện hành yêu cầu DB disposable `airc_test_catalog_<32 hex>` đã xác minh. Dùng [D09](../deployment/D09-OPERATIONS.md) cho Visitor sản phẩm và [D08](../testing/D08-TEST-RTM.md) cho phạm vi fixture TC-12.
+
 [Issue #27](https://github.com/duyanhtr130905/DATN-AIRC-WebXR/issues/27) · [Quyết định phạm vi](../decisions/0002-m4-synthetic-visitor-scope.md) · [Roadmap](../ROADMAP.md)
 
-## Chạy thử cục bộ
+## Tái lập fixture M4 tại schema 0007
 
 1. Dùng PostgreSQL 18 qua TCP loopback và tạo một database trống riêng tên `airc_visitor_local`. Thiết lập `DATABASE_URL` theo runbook [API](../../apps/api/README.md). Fixture CI tạo database riêng `airc_test_catalog_<32 hex>` dưới cụm thử nghiệm rồi xác minh tên trước khi chạy. Dùng bộ dữ liệu dựng sẵn của cảnh demo, gồm một phòng mô phỏng và hai khối mẫu.
 2. Trong `apps/api`, chạy `python -m alembic -x confirm_catalog_database=airc_visitor_local upgrade head`. Lệnh yêu cầu xác nhận tên database. Migration 0005 tạo bảng phiên và sự kiện. Migration 0006 thêm sổ xác nhận yêu cầu bắt đầu, dùng lại cấu hình DB guard. Trước khi nâng một database có dữ liệu, xác minh backup và khôi phục ở database riêng. Khi xảy ra lỗi trong migration, transaction PostgreSQL rollback. Khi đã áp dụng, tắt tính năng và giữ bảng để giữ bằng chứng hoặc khôi phục backup sang database riêng sau khi kiểm chứng. Downgrade bị chặn.

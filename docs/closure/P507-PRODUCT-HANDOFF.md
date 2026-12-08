@@ -1,12 +1,14 @@
 # P507 local/synthetic | Handoff cho Antigravity
 
+**HISTORICAL / AS-OF** · Ứng viên kế tiếp PR #37, base `dbe9e64`. Route DEV và hợp đồng bên dưới ghi nhận ứng viên tại thời điểm bàn giao. Xem [D09](../deployment/D09-OPERATIONS.md) và [Project Status](../PROJECT_STATUS.md) cho trạng thái hiện hành.
+
 Ứng viên IN_REVIEW trên `feat/p507-single-room-product-completion`, base PR #37 `dbe9e643aaecc087d13a3c0830731dfefa67d43f`. Main tham chiếu `bd2d0baf4a593e73dfe1c6e8d8a5e74fd45ae3be` đã chứa PR #32. PR #35 là nhánh UI riêng. Review kỹ thuật của ứng viên và quyền dữ liệu thực vẫn chờ.
 
 ## Chạy local trên Windows
 
 Dùng [runbook Windows](../deployment/D09-OPERATIONS.md) cho bước kiểm bundle, onboarding 150 ID và demo. Digital Twin `/?mode=p507` và Web3D/XR `/?mode=p507-visit` cùng dùng R5 Compact. Tham số query `revision` không còn chọn asset. Asset thiếu/sai dẫn đến trạng thái unavailable.
 
-## Contract hiện hành
+## Contract tại checkpoint
 
 | Tầng | Điểm nối |
 | --- | --- |

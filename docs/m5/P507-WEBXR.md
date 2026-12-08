@@ -1,8 +1,10 @@
 # M5 — P507 Web 3D, WebXR AR/VR
 
+**HISTORICAL / AS-OF** · Issue #29, checkpoint `fdfc9c5` (19/11/2026). Route Vite DEV và bundle R4 bên dưới phục vụ tái lập giai đoạn M5 cũ. Xem [D09](../deployment/D09-OPERATIONS.md) và [Guest Preview](GUEST-PREVIEW.md) cho P507 R5 hiện hành.
+
 Trạng thái nhánh M5 **IN_REVIEW / DEVICE_BLOCKED**. Baseline từ main đã fetch `87b8047c11308065fd6776e4dd44da4246ed0f1a`. Xem phạm vi do chủ dự án giao và điều kiện nghiệm thu. [Issue #29](https://github.com/duyanhtr130905/DATN-AIRC-WebXR/issues/29)
 
-## Chạy tại máy chủ sở hữu asset
+## Tái lập WebXR R4 trên checkout lịch sử
 
 1. Dùng Node 22 và môi trường Python của repository. Chạy `npm ci --ignore-scripts --prefix apps/web`.
 2. Dùng bundle R4 trung tính đã được chuẩn bị trên máy chủ sở hữu. Thực hiện bước restore có quyền theo [runbook E0/E1](../../experiments/p507-webxr/README.md) nếu file chưa có. Từ root chạy `python experiments/p507-webxr/validate_asset.py --prepare` rồi `python experiments/p507-webxr/verify_export_reference.py`.
