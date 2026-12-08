@@ -67,7 +67,7 @@ Kết quả `.local/browser-smoke/result.json` chứa timestamp +07:00, OS/Pytho
 
 Exit code: **0 = utility scenarios PASS**, **1 = FAIL** (bao gồm browser startup/driver/cleanup), **2 = NOT RUN** (không tìm được browser hoặc Node). NOT RUN phải được hiển thị rõ; không đổi thành browser PASS. Native là quan sát runtime, mock chỉ kiểm tra nhánh lỗi/quyền; không trường hợp nào chứng minh phần cứng AR/VR.
 
-Runner chỉ bind `127.0.0.1`, phục vụ thư mục checker; CDP cũng chỉ loopback. Tạo profile duy nhất trong `.local/browser-smoke/profile-*`, không dùng profile cá nhân. Có startup/driver deadline, đóng bằng Browser.close; finally đóng server/thread và chờ browser, fallback chỉ kết thúc process tree do runner tạo. Profile tạm được xóa; stderr/report ở vùng ignored. Không upload profile, cache hoặc stderr. Để tái lập trạng thái thiếu browser, đặt `CHROME_BIN` tới file không tồn tại và kiểm tra exit 2/report NOT RUN.
+Runner chỉ bind `127.0.0.1`, phục vụ thư mục checker; CDP cũng chỉ loopback. Tạo profile duy nhất trong `.local/browser-smoke/profile-*`, không dùng profile cá nhân. Có startup/driver deadline, đóng bằng Browser.close; finally đóng server/thread và chờ browser, fallback chỉ kết thúc process tree do runner tạo. Profile tạm được xóa; stderr/report ở vùng ignored. CI giữ stderr trong artifact chẩn đoán khi bước smoke thất bại. Profile và cache ở vùng local. Để tái lập trạng thái thiếu browser, đặt `CHROME_BIN` tới file không tồn tại và kiểm tra exit 2/report NOT RUN.
 
 Test discovery/cleanup:
 
@@ -75,4 +75,4 @@ Test discovery/cleanup:
 python -m unittest discover -s tools/webxr-capability-check/tests -p test_runner.py -v
 ```
 
-CI có job `validation` bắt buộc và job `browser` riêng. Browser có sẵn thì lỗi test làm job FAIL; browser thiếu thì warning + report NOT RUN, không giả PASS. CI chỉ upload đúng JSON/screenshot qua allowlist; không ghi commit/deploy. [Ảnh review](../../docs/evidence/checker-390.png) và [report local mới](../../docs/evidence/browser-smoke.json) được lưu có chủ đích; artifact CI là kết quả lần chạy riêng, không ghi đè report local trong Git.
+CI có job `validation` bắt buộc và job `browser` riêng. Browser có sẵn thì lỗi test làm job FAIL; browser thiếu thì warning + report NOT RUN, không giả PASS. Artifact thường chứa JSON và screenshot. Khi bước smoke thất bại, artifact chẩn đoán chứa JSON và stderr của Chrome từ profile tạm. Trường browser_startup ghi executable, trạng thái trước DevTools, thời gian chờ và exit code trước/sau cleanup khi có. Version lấy từ CDP hoặc lệnh --version có giới hạn thời gian trên Linux. Runner chỉ ghi các trường chẩn đoán đã định trước và không dump biến môi trường. [Ảnh review](../../docs/evidence/checker-390.png) và [report local mới](../../docs/evidence/browser-smoke.json) được lưu có chủ đích; artifact CI là kết quả lần chạy riêng, không ghi đè report local trong Git.

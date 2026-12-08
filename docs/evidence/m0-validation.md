@@ -2,7 +2,19 @@
 
 Cập nhật 14/11/2026. Bản gốc được review: `cdf43fd8a64925a4466685d17456211be18812c1`. Kết quả dưới đây là chạy mới sau sửa P1–P4, không dùng kết quả cũ để báo PASS cho runner mới. Chưa merge, không triển khai sản phẩm hoặc M1.
 
-## Môi trường và regression local
+## CI-01 · Chrome startup sau merge PR #44
+
+Job M0 hậu merge trả exit 1 trước khi chạy scenario, với cả ba cờ cleanup trong report đều true. Artifact 16135556346 chỉ chứa result.json và thông báo cũ dùng chung cho Chrome thoát sớm và hết hạn. [Log job FAIL](https://github.com/duyanhtr130905/DATN-AIRC-WebXR/actions/runs/47986667403/job/147208687433) · [Artifact lịch sử](https://github.com/duyanhtr130905/DATN-AIRC-WebXR/actions/runs/47986667403/artifacts/16135556346).
+
+| Đối chiếu | Trước merge | Hậu merge |
+| --- | --- | --- |
+| Trigger và SHA được checkout | pull_request, 7a6d755ceae2bce776a474213e88ca1e1c82fba3 | push, e6e019e2544ade162e805218b7d3082bafa8e7aa |
+| Runner, image và toolchain | Actions 2.338.2, ubuntu-24.04 image 20261129.29.1, kernel 7.0.0-1018-aws, Node 22.23.5, Python 3.13.18 | Cùng phiên bản được ghi trong log |
+| Chrome và scenarios | Chrome/158.0.8127.88 (CDP), mock/native/responsive-390 đều PASS | Chưa có executable, version hoặc exit code của Chrome, 0 scenario |
+
+Hai SHA có cùng Git tree. Log và artifact lịch sử chưa đủ để kết luận về executable, sandbox, dependency, profile hoặc trạng thái máy runner. **CI-01 PARTIAL, root cause UNKNOWN.** Gói chẩn đoán mới thu executable/version theo khả năng của môi trường, kết quả chờ DevTools, mã thoát và Chrome stderr. Fixture Linux kiểm tuyến ghi bằng chứng bằng executable cố ý thoát sớm. Nó mô phỏng failure để kiểm chẩn đoán. Lỗi Chrome thực tế được kiểm lại qua bước smoke chuẩn của CI. [Log job PASS trước merge](https://github.com/duyanhtr130905/DATN-AIRC-WebXR/actions/runs/47982773143/job/147195812932) · [Runner và cấu trúc artifact hiện hành](../../tools/webxr-capability-check/README.md).
+
+## Checkpoint lịch sử PR #6 · môi trường và regression local
 
 Windows 11; Python 3.13.2; Node 22.16.0; Chrome/157.0.8103.51 headless, GPU disabled. Timestamp thực tế trong [report schema v2](browser-smoke.json), múi giờ +07:00. Không lưu hostname, profile cá nhân hay dữ liệu duyệt web.
 
