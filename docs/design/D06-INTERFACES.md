@@ -1,6 +1,6 @@
 # D06 — Giao diện tích hợp và luồng dữ liệu
 
-**Phiên bản 1.6 · 06/12/2026 · IN_REVIEW**
+**Phiên bản 1.7 · 08/12/2026 · IN_REVIEW**
 
 ## Phạm vi giao diện Guest Preview
 

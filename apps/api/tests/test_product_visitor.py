@@ -1,8 +1,11 @@
 import json
 import os
 import secrets
+from concurrent.futures import ThreadPoolExecutor
+from copy import copy
 from datetime import UTC, datetime
 from pathlib import Path
+from threading import Barrier
 from uuid import UUID, uuid4
 
 import pytest
@@ -242,8 +245,72 @@ def test_product_visitor_room_round_trip_retry_and_clear():
                 assert [entry.route_slug for entry in entries] == ["p507", "testroom", "p507"]
                 assert [entry.left_at is None for entry in entries] == [False, False, True]
 
-            end = interaction(current["room_visit"]["id"], kind="session_end")
-            assert client.post(event_path, json={"events": [end]}).status_code == 200
+            active_visit = current["room_visit"]["id"]
+            current = client.get(base + "/current").json()
+            queue = [
+                interaction(active_visit, p507_object_id)
+                for _ in range(current["remaining_events"] - 2)
+            ]
+            for offset in range(0, len(queue), 16):
+                batch = queue[offset : offset + 16]
+                receipt = client.post(event_path, json={"events": batch})
+                assert receipt.status_code == 200, receipt.text
+                assert [line["id"] for line in receipt.json()["receipts"]] == [
+                    item["id"] for item in batch
+                ]
+            overflow = [interaction(active_visit, p507_object_id) for _ in range(3)]
+            assert client.post(event_path, json={"events": overflow}).status_code == 413
+            assert client.get(base + "/current").json()["remaining_events"] == 2
+
+            last_move = {
+                "operation_id": str(uuid4()),
+                "expected_room_visit_id": active_visit,
+                **fixture_context,
+            }
+            contender = {**last_move, "operation_id": str(uuid4())}
+            for cookie in client.cookies.jar:
+                other.cookies.jar.set_cookie(copy(cookie))
+            gate = Barrier(2, timeout=10)
+
+            def compete(tab, payload):
+                gate.wait()
+                return tab.post(transition_path, json=payload)
+
+            with ThreadPoolExecutor(max_workers=2) as pool:
+                first_move = pool.submit(compete, client, last_move)
+                second_move = pool.submit(compete, other, contender)
+                moved, rejected = first_move.result(), second_move.result()
+            if moved.status_code == 409:
+                last_move, contender = contender, last_move
+                moved, rejected = rejected, moved
+            assert moved.status_code == 200, moved.text
+            assert rejected.status_code == 409, rejected.text
+            assert moved.json()["remaining_events"] == 0
+            assert moved.json()["room_visit"]["id"] == last_move["operation_id"]
+            assert client.post(transition_path, json=last_move).json() == moved.json()
+            stale_move = {**last_move, "operation_id": str(uuid4())}
+            assert client.post(transition_path, json=stale_move).status_code == 409
+            full_move = {
+                "operation_id": str(uuid4()),
+                "expected_room_visit_id": last_move["operation_id"],
+                **p507_context,
+            }
+            assert client.post(transition_path, json=full_move).status_code == 413
+            current = client.get(base + "/current").json()
+            assert current["room_visit"]["id"] == last_move["operation_id"]
+
+            end = interaction(last_move["operation_id"], kind="session_end")
+            terminal = client.post(event_path, json={"events": [end]})
+            assert terminal.status_code == 200
+            retry = client.post(event_path, json={"events": [end]})
+            assert retry.status_code == 200
+            expected = terminal.json()["receipts"][0]
+            assert retry.json()["receipts"] == [{**expected, "status": "duplicate"}]
+            with Session(database.engine) as db:
+                persisted_ids = set(db.scalars(select(VisitorEvent.id)).all())
+                assert not persisted_ids.intersection(UUID(item["id"]) for item in overflow)
+                assert len(persisted_ids) == 501
+                assert db.scalar(select(func.count()).select_from(VisitorRoomVisit)) == 4
             assert client.get(base + "/current").json()["status"] == "ended"
             assert client.delete(path).json() == {"id": visit["id"], "cleared": True}
             assert client.delete(path).json() == {"id": visit["id"], "cleared": True}

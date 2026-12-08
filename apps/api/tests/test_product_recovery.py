@@ -13,7 +13,12 @@ from test_product_visitor import client_for, interaction
 from test_submissions import HEADERS, QUESTION, intent_path, make_client, seed_room
 
 from app.database.submission_models import SubmissionIntent
-from app.database.visitor_models import VisitorEvent, VisitorSession, VisitorStartAttempt
+from app.database.visitor_models import (
+    VisitorEvent,
+    VisitorRoomVisit,
+    VisitorSession,
+    VisitorStartAttempt,
+)
 from app.modules.product_visitor import COOKIE, DELETE_COOKIE, PATH
 
 pytestmark = pytest.mark.postgres
@@ -199,6 +204,96 @@ def test_submission_state_is_owned_and_only_reports_committed_transactions():
         assert client.delete(path).json() == deleted
         assert client.get(path).json() == {**expected, "status": "deleted"}
         assert client.post(path, json=QUESTION).status_code == 401
+
+
+def test_pending_event_cannot_move_to_new_session_after_write_proof_expires():
+    with isolated_catalog_database() as (database, url), client_for(url, enabled=True) as client:
+        with Session(database.engine) as db, db.begin():
+            object_id = seed_room(db, "p507")
+        base = PATH + "/sessions"
+        opened = client.post(base, json=visitor_intent(client))
+        assert opened.status_code == 201
+        original = opened.json()
+        path = f"{base}/{original['id']}"
+        event = interaction(original["room_visit"]["id"], str(object_id))
+        body = {"events": [event]}
+        # The response may be lost after the initial commit. Keep the same event/visit IDs.
+        assert client.post(path + "/events", json=body).status_code == 200
+        with Session(database.engine) as db, db.begin():
+            db.get(VisitorSession, UUID(original["id"])).token_expires_at = (
+                datetime.now(UTC) - timedelta(seconds=1)
+            )
+
+        assert client.post(path + "/events", json=body).status_code == 401
+        assert client.get(base + "/current").status_code == 401
+        replacement = client.post(base, json=visitor_intent(client))
+        assert replacement.status_code == 201
+        successor = replacement.json()
+        assert successor["id"] != original["id"]
+        assert client.post(f"{base}/{successor['id']}/events", json=body).status_code == 409
+        with Session(database.engine) as db:
+            rows = db.scalars(select(VisitorEvent).where(VisitorEvent.id == UUID(event["id"])))
+            persisted = rows.one()
+            assert persisted.session_id == UUID(original["id"])
+            assert persisted.room_visit_id == UUID(event["room_visit_id"])
+        assert client.delete(path).json() == {"id": original["id"], "cleared": True}
+        assert client.get(base + "/current").json()["id"] == successor["id"]
+
+
+def test_room_visit_replay_returns_authoritative_context_after_another_move():
+    with isolated_catalog_database() as (database, url), client_for(url, enabled=True) as client:
+        with Session(database.engine) as db, db.begin():
+            first_object = seed_room(db, "p507")
+            second_object = seed_room(db, "testroom")
+        base = PATH + "/sessions"
+        started = client.post(base, json=visitor_intent(client))
+        assert started.status_code == 201
+        session = started.json()
+        from_visit = session["room_visit"]["id"]
+        path = f"{base}/{session['id']}"
+        event = interaction(from_visit, str(first_object))
+        assert client.post(path + "/events", json={"events": [event]}).status_code == 200
+        into_testroom = {
+            "operation_id": str(uuid4()),
+            "expected_room_visit_id": from_visit,
+            "room_slug": "testroom",
+            "package_revision": "fixture-v1",
+            "manifest_digest": "f" * 64,
+        }
+        with client_for(url, enabled=True) as unowned:
+            assert unowned.post(path + "/room-visits", json=into_testroom).status_code == 401
+        moved = client.post(path + "/room-visits", json=into_testroom)
+        assert moved.status_code == 200
+        assert moved.json()["room_visit"]["id"] == into_testroom["operation_id"]
+        replay_event = client.post(path + "/events", json={"events": [event]})
+        assert replay_event.status_code == 200
+        assert replay_event.json()["receipts"][0]["status"] == "duplicate"
+        cross_room = interaction(into_testroom["operation_id"], str(first_object))
+        assert client.post(path + "/events", json={"events": [cross_room]}).status_code == 422
+        right_room = interaction(into_testroom["operation_id"], str(second_object))
+        assert client.post(path + "/events", json={"events": [right_room]}).status_code == 200
+
+        into_p507 = {
+            **into_testroom, "operation_id": str(uuid4()), "room_slug": "p507",
+            "expected_room_visit_id": into_testroom["operation_id"],
+        }
+        assert client.post(path + "/room-visits", json=into_p507).status_code == 200
+        replay = client.post(path + "/room-visits", json=into_testroom)
+        assert replay.status_code == 200
+        assert replay.json()["transition_room_visit"]["id"] == into_testroom["operation_id"]
+        assert replay.json()["room_visit"]["id"] == into_p507["operation_id"]
+        assert client.get(base + "/current").json()["room_visit"] == replay.json()["room_visit"]
+        with Session(database.engine) as db:
+            rows = db.scalars(select(VisitorRoomVisit).where(
+                VisitorRoomVisit.session_id == UUID(session["id"])
+            ).order_by(VisitorRoomVisit.entered_at))
+            assert [str(row.id) for row in rows] == [
+                from_visit, into_testroom["operation_id"], into_p507["operation_id"],
+            ]
+            stored = db.get(VisitorEvent, UUID(event["id"]))
+            assert str(stored.room_visit_id) == from_visit
+            assert stored.catalog_object_id == first_object
+            assert db.get(VisitorEvent, UUID(cross_room["id"])) is None
 
 
 def test_independent_visitor_delete_proof_expires():

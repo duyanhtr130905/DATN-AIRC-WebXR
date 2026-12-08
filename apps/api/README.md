@@ -2,6 +2,17 @@
 
 FastAPI Modular Monolith, SQLAlchemy, Alembic và PostgreSQL. [D04](../../docs/design/D04-SDD.md) mô tả ranh giới module, [D05](../../docs/design/D05-DATABASE.md) có schema, và [D06](../../docs/design/D06-INTERFACES.md) có REST/WS/CLI contracts. Dùng [D09](../../docs/deployment/D09-OPERATIONS.md) để xác minh DB, upgrade, onboard R5, bootstrap Admin và chạy demo.
 
+## Điểm vào và ranh giới profile
+
+| Vai trò | Đường thực thi |
+| --- | --- |
+| ACTIVE_PRODUCT | `app/main.py:create_app` lắp router theo `app/core/config.py`. Room Package yêu cầu `room_packages_local_enabled`. `product_visitor.py` yêu cầu thêm `product_visitor_enabled`. Questions/Feedback gắn flag tương ứng. `product_reports.py` cần Room Package, Admin và `product_reports_enabled`; xuất dữ liệu có guard riêng. Guest dùng factory riêng trong `app/guest_preview.py` với tập route đọc. |
+| SHARED_RUNTIME | `app/modules/{catalog,state,realtime}`, database connection/session/models và chuỗi `alembic` giữ nghiệp vụ, schema và ranh giới dữ liệu. `main.py` đăng ký Status, Catalog, Realtime và State ở factory chính. |
+| HISTORICAL_COMPATIBILITY | `visitor.py` và `visitor_reports.py` phục vụ fixture v1. Router legacy yêu cầu `visitor_synthetic_enabled`, báo cáo yêu cầu thêm Admin. Launcher local vẫn bật cờ v1 bên cạnh Visitor v2, xem D09. Giữ các revision Alembic và test legacy để tái lập đúng checkpoint. |
+| TEST_ONLY | `tests/` có unit, PostgreSQL với database disposable, Guest, recovery, reports và restore. `test_visitor_postgres.py` xác nhận fixture legacy; `test_product_visitor.py`, `test_product_recovery.py` và `test_product_reports.py` xác nhận hợp đồng sản phẩm. |
+
+[D06](../../docs/design/D06-INTERFACES.md) là nguồn contract. [D09](../../docs/deployment/D09-OPERATIONS.md) xác định cấu hình và trình tự vận hành.
+
 ## Cài và kiểm thử
 
 Từ root với Python 3.13:

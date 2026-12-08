@@ -1,5 +1,7 @@
 # P507 — asset handoff cho nhiệm vụ thử WebXR riêng
 
+**HISTORICAL / COMPATIBILITY** · Frozen R4, handoff cho thí nghiệm E0/E1 thuộc M2. Xem [R5 Active Baseline](../decisions/P507-R5-ACTIVE-BASELINE.md) và [D09](../deployment/D09-OPERATIONS.md) cho sản phẩm.
+
 Trạng thái: **READY FOR WEBXR EXPERIMENT**, chờ ChatGPT/chủ dự án xác nhận dùng model. Đây là gói asset đóng băng của R4, không cài runtime/UI/locomotion mới hoặc khởi động XR/camera/headset.
 
 Đọc [R4 layout/acceptance](P507-G1-G2-R4-VIRTUAL-FREEZE.md) trước sử dụng. Không nhầm survey6×8.1×3.5m USER_REPORTED với virtual6.9×9.315×3.5m OWNER_APPROVED_VIRTUAL_ADAPTATION. Model không tỷ lệ phòng thật1:1.

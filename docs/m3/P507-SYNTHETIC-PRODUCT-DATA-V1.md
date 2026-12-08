@@ -1,5 +1,7 @@
 # P507 synthetic product data · Contract v1
 
+**HISTORICAL / AS-OF** · PR #35, giai đoạn hội tụ vai trò Catalog R4/R5. Xem [D02](../requirements/D02-SRS.md), [D08](../testing/D08-TEST-RTM.md) và [D09](../deployment/D09-OPERATIONS.md) cho contract và nghiệm thu hiện hành.
+
 Phạm vi backend synthetic/local. [Quyết định và dependency](../decisions/P507-SYNTHETIC-PRODUCT-DATA-SCOPE.md). Draft PR #34 là base tạm. PR #35 không cần mã UI mới để kiểm thử backend và sẽ nối contract ở nhánh UI riêng.
 
 ## Mapping và seed — IMPLEMENTED

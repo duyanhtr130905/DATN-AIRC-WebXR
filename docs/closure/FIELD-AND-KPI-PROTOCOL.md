@@ -2,7 +2,45 @@
 
 Điền phiếu đã vệ sinh dữ liệu trong nơi lưu trữ được xác nhận quyền. Tra theo ID frozen hoặc Catalog UUID ở [M3 data source matrix](../m3/P507-DATA-SOURCE-MATRIX.md). Mỗi dòng có trạng thái `PENDING`, `CONFIRMED`, `MISMATCH` hoặc `NOT_FOUND` và tham chiếu bằng chứng riêng. Chỉ người có thẩm quyền ký xác minh sau khi đối chiếu.
 
-## R4 và đề xuất R5
+## Phiếu thông tin phòng
+
+Dùng [JSON intake](../m6/field-intake.template.json) để lưu một bản cho mỗi phòng. Ghi room reference và mục đích sử dụng, kích thước và độ không chắc chắn, ngày giờ có múi giờ, người khảo sát, gốc và trục tọa độ. Ghi vị trí nội thất, từng cửa/cửa sổ, tường và trần. Với mỗi ảnh ghi góc, mã tham chiếu và quyền. Liệt kê các điểm chưa xác nhận và ghi `PENDING`.
+
+P507 R5 Compact là bản mô phỏng đang dùng. Kích thước ảo là 7,26 × 10,76 × 3,50 m, gồm 150 logical ID đã đặt và hai UNPLACED. Đo đường đi, vị trí và hành trình ghế theo hệ tọa độ khảo sát trước khi so sánh với collision hoặc camera. Nghiệm thu hình thức mô phỏng qua ảnh là đánh giá chủ quan. [Baseline R5](../decisions/P507-R5-ACTIVE-BASELINE.md)
+
+## Mẫu phiếu dùng tại hiện trường
+
+Sao chép khối tương ứng cho từng phòng, nguồn, quyền hoặc lượt đo. Để trạng thái `PENDING` đến khi có bằng chứng và người xác nhận. Giữ bản đã điền ở nơi có quyền.
+
+```text
+PHÒNG
+Room reference / mục đích:
+Ngày giờ và múi giờ / người khảo sát / phương pháp:
+Kích thước, đơn vị và độ không chắc chắn:
+Gốc tọa độ / trục / điểm mốc:
+Cửa, cửa sổ, tường, trần / vị trí nội thất:
+Ảnh, góc chụp, quyền, tham chiếu sơ đồ:
+Phần chưa xác nhận / trạng thái: PENDING
+
+NGUỒN
+Source ref / loại trạng thái / room hoặc object ID:
+Người chịu trách nhiệm / phương pháp quan sát:
+Thời điểm kèm múi giờ / cadence / correction:
+Provenance / quyền / tham chiếu bằng chứng:
+Người xác minh / trạng thái: PENDING
+
+LƯỢT THỰC NGHIỆM
+KPI ID / protocol revision / approval ref:
+Code SHA / asset revision và SHA-256:
+Ngày giờ / môi trường / thiết bị và cấu hình / điều kiện:
+Workload và oracle / expected:
+Actual / raw evidence ref / deviation / result: NOT_RUN
+Người thực hiện / người nghiệm thu:
+```
+
+Với AR/VR thiết bị thật, bổ sung OS, trình duyệt, runtime/firmware, mode, quyền, hit-test hoặc controller, vòng đời vào/thoát, frame timing và lý do dừng theo [runbook thiết bị](SECURE-DEVICE-AND-VAULT.md). Giữ số serial ngoài phiếu chia sẻ.
+
+## Đối chứng R4 lịch sử
 
 Đường thử dưới đây dùng manifest R4 đã khóa, tọa độ Three `[x,z]` mét, survey tương ứng `[x,-z]`. Vùng sàn dùng camera/player height 1,80 m, radius 0,30 m, kiểm full swept circle và union proxy tĩnh/có người dùng kéo ghế lùi 0,15 m. Các khoảng dưới đây là khoảng từ đường thử tới cạnh proxy tại điểm gần nhất, làm tròn theo manifest.
 
@@ -16,7 +54,7 @@
 
 Chạy `node --experimental-strip-types experiments/p507-webxr/navigation-check.mjs` trên manifest R4 đã xác minh. Phép thử ghi ID cản đầu tiên theo thứ tự collider, hữu ích để tái hiện đường chủ dự án mô tả. Điểm bấm và hướng quan sát của lần thử thực địa cần chủ dự án xác nhận. Các vật sai kích thước/vị trí khác vẫn cần chủ dự án chỉ ID. P507 ảo 6,90 × 9,315 × 3,50 m, khảo sát user-reported 6,00 × 8,10 × 3,50 m.
 
-Phiếu đo cho từng ID gồm revision/ngày/giờ/múi giờ, góc gốc và trục survey, điểm đầu/cuối và chiều cao đo, `width_m, depth_m, height_m, center_x/y/z, yaw_deg, tolerance_m`, khoảng hở tĩnh/occupied, thiết bị đo, người quan sát, nguồn và quyền. Ghi `UNKNOWN` khi chưa đo, lưu đính kèm raw theo quyền. R5 cần phê duyệt riêng scope, sai số, baseline survey và visual, ID mapping với R4, lock/reference mới tách biệt. Nghiệm thu riêng geometry, proxy sweep, real GLTFLoader, Blender/Khronos, E0/E1 Chrome và hình ảnh chủ dự án duyệt. [Freeze R4](../3d-production/P507-G1-G2-R4-VIRTUAL-FREEZE.md) · [#20](https://github.com/duyanhtr130905/DATN-AIRC-WebXR/issues/20)
+Phiếu đo cho từng ID gồm revision/ngày/giờ/múi giờ, góc gốc và trục survey, điểm đầu/cuối và chiều cao đo, `width_m, depth_m, height_m, center_x/y/z, yaw_deg, tolerance_m`, khoảng hở tĩnh/occupied, thiết bị đo, người quan sát, nguồn và quyền. Ghi `UNKNOWN` khi chưa đo, lưu đính kèm raw theo quyền. Ở thời điểm lập checkpoint R4, việc đề xuất R5 cần phê duyệt riêng phạm vi và ánh xạ. Đối chiếu hiện nay theo baseline R5 được liên kết ở trên. Nghiệm thu riêng geometry, proxy sweep, real GLTFLoader, Blender/Khronos, E0/E1 Chrome và hình ảnh chủ dự án duyệt. [Freeze R4](../3d-production/P507-G1-G2-R4-VIRTUAL-FREEZE.md) · [#20](https://github.com/duyanhtr130905/DATN-AIRC-WebXR/issues/20)
 
 ## Phiếu kiểm kê
 
@@ -48,7 +86,7 @@ Phiếu đo cho từng ID gồm revision/ngày/giờ/múi giờ, góc gốc và 
 Mẫu inventory bổ sung cho vật nhỏ. Không sửa map chỉ vì có hàng mới. Trong Admin, tạo dữ liệu thử theo `INFO_ONLY` hoặc `NOT_MODELED`, kiểm không có PLACED binding, editor/preview đọc được và public Catalog/WS chỉ nhận synthetic được phép. Khi được phép nhập dữ liệu thực, kiểm scope private, nguồn và hành trình correction cùng audit.
 
 ```csv
-inventory_revision,room_id,field_item_ref,sanitized_name,quantity,category,location,model_disposition,catalog_id_if_known,observed_at_with_offset,observer_role,evidence_ref,rights_decision_ref,verification_state
+inventory_revision,room_id,field_item_ref,sanitized_name,quantity,category,location,dimensions_m,condition,model_disposition,catalog_id_if_known,observed_at_with_offset,observer_role,verifier_role,evidence_ref,rights_decision_ref,verification_state
 ```
 
 ## Nguồn và quyền
@@ -66,13 +104,13 @@ Mẫu nhập vào form Admin theo contract hiện hành:
 - `exhibit_info` · object UUID `____`, `title` `____` (1–160 ký tự), `text` `____` (tối đa 800).
 - Mỗi form điền `observed_at` và múi giờ tại máy nhập, `source_note`, provenance theo nguồn được phép và `expected_version` từ bản đang chỉnh. Khi conflict, đọc version mới rồi ghi correction theo quy trình có audit. Chờ source và quyền trước mọi nhập liệu thật.
 
-Mỗi dòng cần `source_ref, source_observed_at+offset, observer_role, operator, capture_cadence, correction_owner, rights_ref, committed_at, version, event_id, rendered_at+offset`. Actor và source note lấy từ Admin audit. Không điền timestamps giả hoặc ghi hash/tên nhạy cảm vào PR. Mẫu phê duyệt quyền gồm asset/record IDs và revision, người phê duyệt & vai trò, ngày hiệu lực/hết hạn, điều kiện che dữ liệu, thu hồi và tham chiếu quyết định. Điền quyết định độc lập cho **Admin private**, **demo giảng viên/hội đồng**, **luận văn** và **website/GitHub**. Quyền khảo sát, ý định của chủ dự án và quyền công bố của AIRC cần bằng chứng riêng.
+Mỗi dòng cần `source_ref, source_observed_at+offset, observer_role, operator, capture_cadence, correction_owner, rights_ref, committed_at, version, event_id, rendered_at+offset`. Actor và source note lấy từ Admin audit. Không điền timestamps giả hoặc ghi hash/tên nhạy cảm vào PR. Mẫu phê duyệt quyền gồm asset/record IDs và revision, người phê duyệt & vai trò, ngày hiệu lực/hết hạn, điều kiện che dữ liệu, thu hồi và tham chiếu quyết định. Điền một bản cho mỗi phạm vi **khảo sát**, **Admin private**, **demo giảng viên/hội đồng**, **luận văn**, **website**, **GitHub** và **dữ liệu khách tham quan**. Dùng các cột `scope, asset_or_record_ref, revision, decision, approver_role, effective_at, expiry, sanitization, revocation, approval_ref`. Quyền khảo sát, ý định của chủ dự án và quyền công bố của AIRC cần bằng chứng riêng.
 
 Chạy thử bằng dữ liệu synthetic với đúng ba loại qua Admin. Chạy lại với nguồn thật sau khi được phê duyệt. Đo clock offsets trước/sau giữa nguồn, API và browser, ghi uncertainty. Đánh dấu `t0` là lần thay đổi được ghi ở nguồn, `t1` lúc operator bắt đầu nhập, `t2` lúc API commit, `t3` lúc WS giao đúng event/version và `t4` là frame UI áp dụng đúng value/ID/version ở Admin preview. Đối chiếu bằng audit, network timeline và frame/UI trace cùng event/version. Lưu `t4−t0` đã hiệu chỉnh và tách `t1−t0`, `t2−t1`, `t4−t2`. Copy event cùng giá trị cũ, sai scope, correction, reconnect, mất sample và lỗi đồng hồ đều cần ghi expected/actual. Lưu cả mẫu fail. Thiếu clock alignment hoặc t0 thì ghi mẫu không đủ evidence. Giữ public và private tách biệt.
 
 ## Nghiệm thu M6
 
-Hoàn thiện phiếu từng lượt với `protocol_revision, approval_refs, code_sha, environment, room/object_revision, UTC_start, local_timezone, operator_role, expected, actual, artifact_ref, result, deviation`. Chốt kịch bản, cỡ mẫu, thiết bị, cách chọn người/scene và xử lý dữ liệu trước thu. [Nguồn KPI đã duyệt](../02-requirements-kpi.md)
+Hoàn thiện phiếu từng lượt với `protocol_revision, approval_refs, code_sha, environment, asset_revision, asset_sha256, room/object_revision, UTC_start, local_timezone, conditions, workload, operator_role, reviewer_role, expected, actual, artifact_ref, result, deviation`. Chốt kịch bản, cỡ mẫu, thiết bị, cách chọn người/scene và xử lý dữ liệu trước thu. [Nguồn KPI đã duyệt](../02-requirements-kpi.md)
 
 | KPI | Expected và oracle | Evidence cần lưu | Hiện trạng |
 | --- | --- | --- | --- |
@@ -85,6 +123,7 @@ Hoàn thiện phiếu từng lượt với `protocol_revision, approval_refs, co
 | MT2-03 | Web 3D ≥30 FPS trên thiết bị đại diện | ≥3 phòng và ≥20 ID trong workload đã duyệt, frame raw, elapsed/tỷ lệ, GPU, OS, browser, resolution, cache, network, cấu hình/nhiệt nếu có | NOT_RUN phần cứng đại diện |
 | MT2-04 | VR ≥72 FPS trên kính đã chọn | Runtime/app/compositor frame timing và dropped/reprojected frames, Hz, thiết bị, raw windows | HARDWARE_BLOCKED |
 | MT2-05 | ≥90% lượt tác vụ thành công, ≥15 người đồng thuận | ID nghiên cứu tách riêng consent, giao cố định task ID, success/fail/abandoned cùng bằng chứng; lấy toàn bộ lượt được giao làm mẫu số | BLOCKED protocol/consent |
-| MT3-01/02 | Persistence và reload/retry đúng phiên, scope và ID | Oracle độc lập ghi session/event expected trước khi so DB; reload, retry, offline/fault, hết proof, dedupe/order | Synthetic regression; policy thật BLOCKED |
+| MT3-01 | Lưu phiên và sự kiện đúng scope, ID, thời điểm và thứ tự | Oracle độc lập ghi session/event expected trước khi đối chiếu DB và truy vấn sau restart | Synthetic regression; policy thật BLOCKED |
+| MT3-02 | Reload và retry khôi phục đúng phiên và thao tác | Phiếu giữ IDs trước/sau reload, offline, hết proof, storage bị từ chối, dedupe và thứ tự | Synthetic regression; policy thật BLOCKED |
 | MT3-03 | ≥99% expected unique valid IDs tồn tại đúng scope trong DB | Oracle unique IDs độc lập, count missing/unexpected/duplicates và sai canonical fields, tỷ lệ matched/expected ×100% | Oracle synthetic 50/1.000 là evidence kỹ thuật |
 | MT3-04 | ≥50 session IDs phân biệt | CSV/JSON và DB match theo session/event IDs, count, aggregate, UTC/ordering, scope và labels | Oracle synthetic; mẫu M6 theo protocol chưa chạy |

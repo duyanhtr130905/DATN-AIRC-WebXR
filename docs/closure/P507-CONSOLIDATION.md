@@ -1,5 +1,7 @@
 # P507 consolidation inventory · 2026-11-29
 
+**HISTORICAL / AS-OF** · 29/11/2026. Các lựa chọn và dự thảo Visitor trong snapshot phục vụ truy xuất. Xem [baseline R5](../decisions/P507-R5-ACTIVE-BASELINE.md), [D09](../deployment/D09-OPERATIONS.md) và [Visitor Policy](VISITOR-POLICY.md).
+
 Baseline HEAD `541fe0e8826b14f1ee8f24a621188a826ff04e01`, base PR #37 `dbe9e643aaecc087d13a3c0830731dfefa67d43f`, main `bd2d0baf4a593e73dfe1c6e8d8a5e74fd45ae3be`. Windows file sizes below are logical bytes. Generated results and database clusters created by this run vary over time.
 
 | Classification | Paths and measured scope | Dependency and recovery |

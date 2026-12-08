@@ -1,5 +1,7 @@
 # M3 manual-first Admin
 
+**HISTORICAL / AS-OF** · PR #25, 19/11/2026. Giữ quyết định manual-first và phạm vi quyền tại thời điểm xác nhận. Xem [D09](../deployment/D09-OPERATIONS.md) cho Admin và [Field and KPI Protocol](../closure/FIELD-AND-KPI-PROTOCOL.md) cho bước thực địa.
+
 The owner selected manual entry and confirmed permission to inventory AIRC lab equipment for the thesis on 2026-11-19. The lab has no existing management API. See [Issue #3](https://github.com/duyanhtr130905/DATN-AIRC-WebXR/issues/3) and the [owner decision in PR #25](https://github.com/duyanhtr130905/DATN-AIRC-WebXR/pull/25#issuecomment-6999885792).
 
 The ADR-0001 stack applies. This scoped implementation uses a named account provisioned offline, opaque server sessions, and same-origin private REST and realtime. It is intended for operator-controlled local use. Hosting and publication require separate approval.

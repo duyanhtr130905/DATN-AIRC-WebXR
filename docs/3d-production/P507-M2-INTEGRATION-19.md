@@ -1,5 +1,7 @@
 # Current preservation follow-up — 18/11/2026
 
+**HISTORICAL / AS-OF** · Issue #19, tích hợp M2 trên frozen R4. Xem [R5 Active Baseline](../decisions/P507-R5-ACTIVE-BASELINE.md) và [D09](../deployment/D09-OPERATIONS.md).
+
 Owner-approved private preservation now implemented: see [R4 preservation and restore evidence](P507-R4-PRESERVATION.md). Original ZIP and all member bytes preserved in PRIVATE vault; independent owner remote restore PASS on clean `193720b`, E0/E1 15/15, final documentation HEAD regression/CI linked from PR21. CI cross-repo still BLOCKED without separately approved access. This supersedes earlier missing-storage decision statements below; M2 IN_PROGRESS, #20 DEFERRED, visual pending/circulation partial. Same Draft PR21, no merge/M3.
 
 ## AS-OF integration evidence before preservation

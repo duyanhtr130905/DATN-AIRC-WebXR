@@ -1,5 +1,7 @@
 # P507 R5-Only Product UI Integration — Handoff
 
+**HISTORICAL / AS-OF** · PR #35, hội tụ UI R5 A0–A8. Xem [D07](../ui-ux/D07-INTERACTION.md), [D08](../testing/D08-TEST-RTM.md) và [D09](../deployment/D09-OPERATIONS.md) cho sản phẩm hiện hành.
+
 - **Branch:** `feat/p507-product-ui-integration` (Draft PR #35)
 - **Worktree:** `D:\Code\DATN-UI-WORKTREE` (không chỉnh `D:\Code\DATN`)
 - **Merged Technical Baseline (PR #38):** `1119b211af8b4e035f18a0a665ee32043475ba7d` (`feat/p507-single-room-product-completion`)

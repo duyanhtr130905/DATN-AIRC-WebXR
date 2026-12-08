@@ -147,7 +147,7 @@ async function withExpectedHttpErrors(rule, fn) {
 }
 
 const finishConsoleChecks = [];
-function attachListeners(page, label = "page") {
+function attachListeners(page, label = "page", expectedFixtureResponse) {
   const expectedResponses = [];
   const httpConsoleErrors = [];
   const pendingPackageContext = `${origin}/api/v1/room-contexts/${pkg.routing.slug}`;
@@ -175,7 +175,8 @@ function attachListeners(page, label = "page") {
     const isInitialVisitorProbe = urlPath === "/api/v1/visitor/product/sessions/current"
       && (status === 401 || status === 409);
     const isExpected = expectedResponseRule && expectedResponseRule(urlPath, status);
-    if (isInitialAdminProbe || isUnregisteredRoom || isInitialVisitorProbe || isExpected) {
+    if (isInitialAdminProbe || isUnregisteredRoom || isInitialVisitorProbe || isExpected
+        || expectedFixtureResponse?.(res)) {
       expectedResponses.push({ url: res.url(), status });
       report.expectedNegativeHttpEvents.push({ urlPath, status });
     } else {
@@ -875,7 +876,9 @@ db.close()
     await otherTab.close();
     const deleteUrl = `${origin}/api/v1/visitor/product/sessions/${session.id}`;
     const deleteReceipts = [];
+    let offlineDelete = true;
     const dropDelete = async (route) => {
+      if (offlineDelete) return route.abort("failed");
       const upstream = await route.fetch();
       assert.equal(upstream.status(), 200);
       deleteReceipts.push(await upstream.json());
@@ -886,6 +889,12 @@ db.close()
     await withExpectedHttpErrors((path, status) => path === "console" && status.includes("ERR_FAILED"), async () => {
       await panel.getByRole("button", { name: "Xóa dữ liệu phiên" }).click();
       await panel.getByRole("button", { name: "Xác nhận xóa phiên" }).click();
+      await panel.getByRole("alert").filter({ hasText: "Máy chủ chưa xác nhận xóa phiên" }).waitFor();
+      assert.equal((await (await readSession()).json()).status, "ended");
+      assert.deepEqual(deleteReceipts, []);
+      offlineDelete = false;
+      await page.reload({ waitUntil: "domcontentloaded" });
+      await page.locator("#tab-btn-session").click();
       await panel.getByRole("status").filter({ hasText: "tham quan tự do" }).waitFor();
     });
     assert.deepEqual(deleteReceipts, [
@@ -896,8 +905,19 @@ db.close()
     await page.close();
     return { noConsent: true, pinnedRoom: pkg.room.id, reload: true, startAckLoss: true,
       eventAckLoss: true, metadataRecoveryAndOtherTab: true, fullQueueTerminal: true,
-      deleteAckLoss: true, recordedInteractions: 2, removed: true, accessibility };
+      deleteOfflineBeforeSend: true, deleteAckLoss: true,
+      recordedInteractions: 2, removed: true, accessibility };
   });
+
+  if (productVisitor && productSubmissions) {
+    await runCheck("Visitor browser recovery under storage and proof interruption", async () => {
+      const stdout = execFileSync(process.execPath, ["apps/web/tests/p507-final-recovery.mjs"], {
+        cwd: root, encoding: "utf8", windowsHide: true,
+        env: { ...process.env, PRODUCT_RECOVERY_ORIGIN: origin },
+      });
+      return { scenarios: stdout.trim().split(/\r?\n/) };
+    });
+  }
 
   if (!preview && productVisitor && productReports && process.argv.includes("--visitor-xr")) {
     await runCheck("Visitor start during IWER VR and matched XR exit", async () => {
@@ -1104,7 +1124,10 @@ room_package_cli.main()
     const [fixtureObject, fixtureUuid] = Object.entries(fixture.catalog)[0];
     const isolate = await browser.newContext({ viewport: { width: 1440, height: 900 } });
     const page = await isolate.newPage();
-    attachListeners(page, "two-room");
+    let eventUrl;
+    attachListeners(page, "two-room", response =>
+      response.url() === eventUrl && response.request().method() === "POST" &&
+      response.status() === 503 && response.headers()["x-airc-test-fault"] === "c02-ack-unavailable");
     const socketRoom = (socket) => new URL(socket.url()).searchParams.get("room_id");
     const openSocket = (roomId) => page.waitForEvent("websocket", { predicate: socket => socketRoom(socket) === roomId });
     const stageReady = async (sha) => {
@@ -1146,7 +1169,28 @@ room_package_cli.main()
       const first = await sessionIn({ slug: "p507" });
       await page.locator("#tab-btn-info").click();
       const firstObject = "P507-COMPUTER-03";
+      eventUrl = origin + "/api/v1/visitor/product/sessions/" + first.id + "/events";
+      const attempts = [];
+      let dropAck = true;
+      const interrupt = async (route) => {
+        const { events } = route.request().postDataJSON();
+        attempts.push(events);
+        if (!dropAck) return route.continue();
+        if (attempts.length === 1) assert.equal((await route.fetch()).status(), 200);
+        // The true receipt is lost after commit. Give the disconnection a response
+        // identity so the listener can pair even a late console message to this fault.
+        return route.fulfill({
+          status: 503, json: {}, headers: { "X-AIRC-Test-Fault": "c02-ack-unavailable" },
+        });
+      };
+      await page.route(eventUrl, interrupt);
       await page.getByRole("button", { name: new RegExp(firstObject) }).click();
+      await page.locator("#tab-btn-session").click();
+      const recovery = page.getByTestId("product-visitor");
+      await recovery.getByRole("alert").filter({ hasText: "Chưa đồng bộ được phiên" }).waitFor();
+      const pendingSelection = attempts.flat().find(event => event.event_type === "object_select");
+      assert.ok(pendingSelection);
+      assert.equal(pendingSelection.room_visit_id, first.room_visit.id);
       await sessionIn({ slug: "p507", sessionId: first.id, objectId: pkg.catalog[firstObject] });
       const oldCanvas = await page.locator("canvas").elementHandle();
       assert.ok(oldCanvas);
@@ -1155,13 +1199,28 @@ room_package_cli.main()
       const enteringFixture = openSocket(fixture.room.id);
       await go("/visit/testroom");
       await stageReady(fixture.model.sha256);
+      await page.locator("#tab-btn-session").click();
+      await recovery.getByRole("alert").filter({ hasText: "Chưa đồng bộ được phiên" }).waitFor();
+      const committed = await sessionIn({ slug: "p507", sessionId: first.id });
+      assert.equal(committed.room_visit.id, first.room_visit.id);
+      dropAck = false;
+      await recovery.getByRole("button", { name: "Thử đồng bộ" }).click();
+      const second = await sessionIn({ slug: "testroom", sessionId: first.id });
+      await page.waitForFunction(id => {
+        const saved = JSON.parse(localStorage.getItem("airc-product-visitor-v2"));
+        return saved?.session?.room_visit?.id === id && saved.pending.length === 0;
+      }, second.room_visit.id);
+      const retried = attempts.flat().filter(event => event.id === pendingSelection.id);
+      assert.ok(retried.length >= 2);
+      assert.ok(retried.every(event => event.room_visit_id === first.room_visit.id));
+      await page.unroute(eventUrl, interrupt);
+      await page.locator("#tab-btn-info").click();
       assert.match(await page.getByTestId("sync-badge").innerText(), new RegExp(fixture.asset_revision));
       await p507Closed;
       assert.equal(await oldCanvas.evaluate((canvas) => canvas.isConnected), false);
       assert.equal(await page.getByTestId("hud-selected-object").count(), 0);
       assert.equal(await page.getByTestId("chair-actions").count(), 0);
       assert.equal(await page.getByTestId("xr-enter-immersive-vr").count(), 0);
-      const second = await sessionIn({ slug: "testroom", sessionId: first.id });
       assert.notEqual(second.room_visit.id, first.room_visit.id);
       const fixtureSocket = await enteringFixture;
       const canvas = page.locator("canvas");
@@ -1213,13 +1272,27 @@ room_package_cli.main()
       assert.equal(response.status(), 200);
       const result = await response.json();
       assert.deepEqual(result.room_visits.map(visit => visit.room_id), [pkg.room.id, fixture.room.id, pkg.room.id]);
+      const recovered = result.events.filter(event => event.event_id === pendingSelection.id);
+      assert.equal(recovered.length, 1);
+      assert.equal(recovered[0].room_visit_id, first.room_visit.id);
       assert.deepEqual(result.events.filter(event => event.event_type === "object_select")
         .map(event => [event.room_visit_id, event.object_id]), [
         [first.room_visit.id, pkg.catalog[firstObject]],
         [second.room_visit.id, fixtureUuid],
         [third.room_visit.id, pkg.catalog[lastObject]],
       ]);
-      return { visits: ["p507", "testroom", "p507"], fixtureSelection: fixtureObject, verifiedSocketAndCanvasCleanup: true };
+      return {
+        visits: ["p507", "testroom", "p507"], fixtureSelection: fixtureObject,
+        verifiedSocketAndCanvasCleanup: true,
+        recovery: {
+          eventId: pendingSelection.id,
+          originalVisitId: first.room_visit.id,
+          recoveredVisitId: second.room_visit.id,
+          finalVisitId: third.room_visit.id,
+          attemptsWithOriginalId: retried.length,
+          persistedCopies: recovered.length,
+        },
+      };
     } finally {
       await isolate.close();
     }

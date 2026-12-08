@@ -1,6 +1,6 @@
 # Bản đồ tài liệu DATN AIRC WebXR
 
-Hồ sơ canonical phiên bản 1.4 áp dụng cho main sau PR #41 tại `9d11cb8`. Đọc [trạng thái hiện hành](PROJECT_STATUS.md), [D02 SRS](requirements/D02-SRS.md) và [D09](deployment/D09-OPERATIONS.md) để nắm phạm vi, yêu cầu và cách chạy. Người tiếp quản cần đọc [AGENTS](../AGENTS.md), [Roadmap 2.0](ROADMAP.md), ADR liên quan, phần thiết kế và test theo bảng bên dưới.
+Hồ sơ canonical D01–D09 phiên bản 1.7 trên Draft PR #44 đang chờ thẩm định. Phiên bản 1.6 ghi nhận cấu hình Mobile WebXR và Guest Preview sau khi tích hợp PR #43. Đọc [trạng thái hiện hành](PROJECT_STATUS.md), [D02 SRS](requirements/D02-SRS.md) và [D09](deployment/D09-OPERATIONS.md) để nắm phạm vi, yêu cầu và cách chạy. Người tiếp quản cần đọc [AGENTS](../AGENTS.md), [Roadmap 2.0](ROADMAP.md), ADR liên quan, phần thiết kế và test theo bảng bên dưới.
 
 | ID | Nguồn chính thức | Dùng khi |
 | --- | --- | --- |
@@ -18,6 +18,10 @@ Hồ sơ canonical phiên bản 1.4 áp dụng cho main sau PR #41 tại `9d11cb
 
 - **Nguồn thực thi.** Schema là chuỗi Alembic, đối chiếu database disposable trong D05. REST phát OpenAPI theo feature flags. D06 mô tả WS/CLI. Room Package R5 và asset lock giữ identity/hash. [Migrations](../apps/api/alembic/versions) · [Package](m6/p507-r5-room-package.json) · [Asset lock](../experiments/p507-r5/asset-lock.json).
 - **Quyết định đang mở.** Visitor/Feedback có bản synthetic trong #39. Chính sách dữ liệu thật, quyền AIRC, thiết bị và KPI còn chờ nghiệm thu. [Policy draft](closure/VISITOR-POLICY.md) · [Field protocol](closure/FIELD-AND-KPI-PROTOCOL.md) · [Backlog](backlog/README.md).
+- **CURRENT.** [R5 Active Baseline](decisions/P507-R5-ACTIVE-BASELINE.md) giữ quyết định asset. [Field and KPI Protocol](closure/FIELD-AND-KPI-PROTOCOL.md) hướng dẫn chuẩn bị thực nghiệm. [Thesis and Demo](m7/THESIS-AND-DEMO.md) chuẩn bị M7. D09 là runbook vận hành chính.
+- **DRAFT / BLOCKED.** [Visitor Policy](closure/VISITOR-POLICY.md) ghi đề xuất chính sách dữ liệu thật. [Quyền vault và thiết bị](closure/SECURE-DEVICE-AND-VAULT.md) ghi các điều kiện phê duyệt.
+- **HISTORICAL / AS-OF.** [M3 R4](m3/P507-M3-INTEGRATION.md), [M4 fixture](m4/VISITOR-SESSIONS.md), [M5 R4](m5/P507-WEBXR.md), [Product Handoff](closure/P507-PRODUCT-HANDOFF.md), [M0–M5 Gap Matrix](closure/M0-M5-GAP-MATRIX.md) và [Unified Finalization](closure/P507-UNIFIED-FINALIZATION.md) giữ provenance theo checkpoint.
+- **COMPATIBILITY.** [R4 preservation](3d-production/P507-R4-PRESERVATION.md) và các [experiment R4](../experiments/p507-webxr/README.md) giữ nguồn tái lập và regression.
 - **Lịch sử và khả năng tái lập.** Acceptance report có ngày và exact HEAD trong thư mục milestone, 3d-production hoặc closure giữ phạm vi tại thời điểm ghi. PoC renderer và R4 dùng cho nghiên cứu, khôi phục và so sánh. [PoC](11-renderer-poc-comparison.md) · [Experiment index](../experiments/README.md) · [R4 preservation](3d-production/P507-R4-PRESERVATION.md).
 
 ## Quy trình thay đổi
@@ -40,9 +44,9 @@ $env:CHROME_BIN = 'C:/Program Files/Google/Chrome/Application/chrome.exe'
 $env:PUBLICATION_TECHNICAL_HEAD = '<SHA kỹ thuật tương ứng với bằng chứng>'
 $env:PUBLICATION_UI_EVIDENCE = '.local/publication-evidence/ui'
 node --test tools/publication/metadata.test.mjs
-node tools/publication/build.mjs $pubTools .local/publication-v1.6 "$pubTools/plantuml-1.2025.10.jar"
+node tools/publication/build.mjs $pubTools .local/publication-v1.7 "$pubTools/plantuml-1.2025.10.jar"
 ```
 
-Lệnh Node kiểm tra chỉ mục/truy vết, render các sơ đồ canonical, dựng năm PDF, kiểm PDF và tạo publication manifest. Dòng thứ ba của D01–D09 có dạng `**Phiên bản 1.6 · 06/12/2026 · IN_REVIEW**`. Trạng thái hồ sơ dùng `IN_REVIEW` hoặc `APPROVED` và mỗi tài liệu chỉ có một dòng metadata. Thông tin nguồn và ảnh nằm trong manifest. Dấu chèn hình trong nguồn D01–D09 xác định vị trí hình, còn phần sau dấu nội bộ ở D08 giữ truy vết thực thi. Ngày ở metadata là ngày cập nhật nội dung theo giờ Việt Nam. Manifest ghi riêng thời điểm build, SHA nguồn sạch và checkpoint kỹ thuật được truyền qua `PUBLICATION_TECHNICAL_HEAD`. Ảnh giao diện dùng thư mục local qua `PUBLICATION_UI_EVIDENCE`, kèm report và SHA-256 theo từng ảnh.
+Lệnh Node kiểm tra chỉ mục/truy vết, render các sơ đồ canonical, dựng năm PDF, kiểm PDF và tạo publication manifest. Dòng thứ ba của D01–D09 có dạng `**Phiên bản 1.7 · 08/12/2026 · IN_REVIEW**`. Trạng thái hồ sơ dùng `IN_REVIEW` hoặc `APPROVED` và mỗi tài liệu chỉ có một dòng metadata. Thông tin nguồn và ảnh nằm trong manifest. Dấu chèn hình trong nguồn D01–D09 xác định vị trí hình, còn phần sau dấu nội bộ ở D08 giữ truy vết thực thi. Ngày ở metadata là ngày cập nhật nội dung theo giờ Việt Nam. Manifest ghi riêng thời điểm build, SHA nguồn sạch và checkpoint kỹ thuật được truyền qua `PUBLICATION_TECHNICAL_HEAD`. Ảnh giao diện dùng thư mục local qua `PUBLICATION_UI_EVIDENCE`, kèm report và SHA-256 theo từng ảnh.
 
-Dùng commit sạch để bàn giao. Để kiểm trực quan, cài Pillow và dùng Poppler `pdftoppm` theo PATH, sau đó chạy `python tools/publication/render_review.py .local/publication-v1.6/publication-manifest.json`. Xem từng cụm trang và phóng to bảng/hình phức tạp. Báo cáo kỹ thuật và manifest phục vụ tái lập. Gói bàn giao 1.6 gồm năm PDF, manifest, SHA-256, bảng đối chiếu thay đổi và báo cáo kiểm tra trực quan. Dấu chèn ảnh cận cảnh giữ tọa độ cắt trên ảnh gốc đã đối chiếu SHA-256. Để đối chiếu schema/API mới, chạy [export](../tools/export_design_contracts.py) từ môi trường apps/api sau migration với đúng DB disposable đã xác nhận theo D09.
+Dùng commit sạch để bàn giao. Để kiểm trực quan, cài Pillow và dùng Poppler `pdftoppm` theo PATH, sau đó chạy `python tools/publication/render_review.py .local/publication-v1.7/publication-manifest.json`. Xem từng cụm trang và phóng to bảng/hình phức tạp. Báo cáo kỹ thuật và manifest phục vụ tái lập. Gói bàn giao 1.7 gồm năm PDF, manifest, SHA-256, bảng đối chiếu thay đổi và báo cáo kiểm tra trực quan. Dấu chèn ảnh cận cảnh giữ tọa độ cắt trên ảnh gốc đã đối chiếu SHA-256. Để đối chiếu schema/API mới, chạy [export](../tools/export_design_contracts.py) từ môi trường apps/api sau migration với đúng DB disposable đã xác nhận theo D09.

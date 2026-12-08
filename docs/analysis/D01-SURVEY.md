@@ -1,6 +1,6 @@
 # D01 — Khảo sát hiện trạng và nhu cầu sử dụng
 
-**Phiên bản 1.6 · 06/12/2026 · IN_REVIEW**
+**Phiên bản 1.7 · 08/12/2026 · IN_REVIEW**
 
 ## Nhu cầu truy cập trên điện thoại
 
@@ -29,6 +29,8 @@ P507 là phòng làm việc của nghiên cứu sinh AIRC và thực tập sinh.
 Từ 13 ảnh tham chiếu, có thể nhận ra các khu bàn ghế và máy tính, khu lưu trữ tài liệu, bảng trắng, TV, máy chiếu, cây nước, tủ lạnh, kệ sinh hoạt với bộ ấm chén, kệ giày, cửa sổ, rèm và các cụm trang trí. Ảnh đủ để đối chiếu bố cục và các nhóm đồ vật. Số lượng, kiểu máy, tình trạng của từng thiết bị và quyền công bố vẫn cần xác nhận theo quy trình khảo sát. [Checklist khảo sát](../04-airc-survey-checklist.md).
 
 Số đo sơ bộ của phòng là 6,00 × 8,10 × 3,50 m, theo thông tin chủ dự án cung cấp. Mô hình ảo P507 R5 Compact có kích thước 7,26 × 10,76 × 3,50 m, do bố trí và lối đi trong mô phỏng được điều chỉnh. Chủ dự án đã chấp nhận hình thức mô phỏng sau khi xem bảy cặp ảnh dựng cùng góc nhìn. Mức tương đồng 90–95% là định hướng cảm quan khi thiết kế. Đợt khảo sát chưa đo sai số hình học hoặc tỷ lệ tương đồng bằng phương pháp định lượng.
+
+Danh mục kỹ thuật của R5 gồm 150 định danh đối tượng đã đặt trong mô hình và hai mục UNPLACED được lưu để truy vết. Đợt kiểm kê thực địa cần đối chiếu từng định danh với đối tượng, vị trí và bằng chứng được phép sử dụng. Hai phòng còn lại chưa có phiếu khảo sát đủ để dựng và nghiệm thu.
 
 ## Bài toán và nhóm sử dụng
 

@@ -2,12 +2,13 @@
 
 Xây dựng bản sao số không gian AIRC trên nền tảng WebXR hỗ trợ tham quan tương tác và lưu vết trải nghiệm.
 
-**`main` là baseline phát triển duy nhất.** P507 R5 Compact chạy trên Windows loopback với Home, Spaces, Viewer tại `/visit/p507` và Admin tại `/admin`. Baseline kỹ thuật `9d11cb8` bao gồm P507 R5 Compact và Visual Alignment đã được chủ dự án chấp nhận về bố cục và hình thức mô phỏng. Các luồng Catalog, Visitor và Admin được kiểm chứng trong phạm vi local/synthetic. [PR #41](https://github.com/duyanhtr130905/DATN-AIRC-WebXR/pull/41) · [PROJECT_STATUS](docs/PROJECT_STATUS.md).
+**`main` là baseline phát triển duy nhất.** [P507 R5 Compact](docs/decisions/P507-R5-ACTIVE-BASELINE.md) là baseline asset hiện hành. Xem [Project Status](docs/PROJECT_STATUS.md) để biết phiên bản đã tích hợp, ứng viên đang review và điều kiện nghiệm thu.
 
 - [Chạy và trải nghiệm P507 trên Windows](docs/deployment/D09-OPERATIONS.md)
 - [Hồ sơ chính thức D01–D09](docs/README.md)
 - [Roadmap 2.0 và thứ tự triển khai](docs/ROADMAP.md)
 - [Quy tắc làm việc](AGENTS.md)
+- [Frontend](apps/web/README.md) · [Backend](apps/api/README.md) · [Công cụ và kiểm tra](tools/README.md)
 
 ## Chạy demo Windows
 

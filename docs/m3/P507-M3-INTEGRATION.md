@@ -1,6 +1,8 @@
 # P507 M3 technical integration and acceptance
 
-## Current technical acceptance and M3 field gate — 2026-11-19
+**HISTORICAL / AS-OF** · PR #25, 19/11/2026. Quy trình R4/manual-first dưới đây giữ theo checkpoint. Xem [Project Status](../PROJECT_STATUS.md), [D09](../deployment/D09-OPERATIONS.md) và [Field and KPI Protocol](../closure/FIELD-AND-KPI-PROTOCOL.md) cho vận hành và chuẩn bị thực nghiệm hiện hành.
+
+## AS-OF technical acceptance and M3 field gate — 2026-11-19
 
 **Technical result: ACCEPTED / MERGED**, limited to **manual-first Admin + synthetic/provisional P507 integration**, not full milestone M3. Owner-authorized [PR #25](https://github.com/duyanhtr130905/DATN-AIRC-WebXR/pull/25) merged candidate `a7acadc951ab554360606d324cc427da354ec090` into main at `ba5139d34de1454029d9b71958123f2d5aec1375`, after [independent ChatGPT final review](https://github.com/duyanhtr130905/DATN-AIRC-WebXR/pull/25#pullrequestreview-5971384295).
 
