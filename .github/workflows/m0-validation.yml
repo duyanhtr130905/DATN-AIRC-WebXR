@@ -3,7 +3,7 @@ name: M0 validation
 on:
   pull_request:
   push:
-    branches: [main, docs/professional-documentation-v1.3]
+    branches: [test/pr45-failure-artifact]
 
 permissions:
   contents: read
@@ -64,8 +64,28 @@ jobs:
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: '3.13'
+      - name: Prepare the existing early-exit executable fixture
+        run: |
+          python - <<'PY'
+          import ast
+          import os
+          from pathlib import Path
+
+          tests = ast.parse(Path("tools/webxr-capability-check/tests/test_runner.py").read_text(encoding="utf-8"))
+          test = next(node for node in ast.walk(tests)
+                      if isinstance(node, ast.FunctionDef)
+                      and node.name == "test_early_exit_records_version_stderr_and_owned_cleanup")
+          write = next(node for node in ast.walk(test)
+                       if isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute)
+                       and node.func.attr == "write_text")
+          chrome = Path(os.environ["RUNNER_TEMP"]) / "pr45-chrome-fixture"
+          chrome.write_text(ast.literal_eval(write.args[0]), encoding="utf-8")
+          chrome.chmod(0o700)
+          PY
       - name: Run available Chrome or Chromium without installing a browser
         id: smoke
+        env:
+          CHROME_BIN: ${{ runner.temp }}/pr45-chrome-fixture
         run: |
           set +e
           python tools/webxr-capability-check/tests/run_browser_smoke.py
@@ -100,3 +120,9 @@ jobs:
           include-hidden-files: true
           if-no-files-found: error
           retention-days: 14
+      - name: Verify cleanup after the intentional failure
+        if: always() && steps.smoke.outcome == 'failure'
+        run: |
+          test -z "$(find .local/browser-smoke -maxdepth 1 -type d -name 'profile-*' -print)"
+          test ! -e .local/browser-smoke/checker-390.png
+          printf 'temporary profiles remaining: 0; checker screenshot absent\n'
