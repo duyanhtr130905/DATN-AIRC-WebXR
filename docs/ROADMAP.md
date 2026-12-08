@@ -64,6 +64,8 @@ Ngày last verified trong bảng là ngày đối chiếu kế hoạch/snapshot,
 
 Giữ nguyên M0-A/B1/B2 theo PR #6/#7/#8: nghiên cứu có nguồn, capability checker và regression; hai PoC renderer synthetic có evidence/browser và giới hạn; ADR-0001 ACCEPTED, foundation và runbooks. DoD/acceptance, commit/CI và quyết định lịch sử được dẫn trong bảng lịch sử bên dưới; không chạy lại hoặc gán metrics cũ sang SHA mới. DONE cho phạm vi M0, không phải KPI sản phẩm.
 
+Sự cố vận hành CI-01 sau merge PR #44 đang PARTIAL, nguyên nhân Chrome startup UNKNOWN. Theo dõi bằng chứng và rerun trên ứng viên qua [PROJECT_STATUS](PROJECT_STATUS.md#ci-hậu-merge-pr-44--ci-01).
+
 ### M1 — Prototype hệ thống và luồng dữ liệu synthetic (DONE / MERGED)
 
 Giữ M1-A/B/C theo PR #9/#10/#11: Catalog và constraints/migrations được phép, state/realtime/history/outbox, bounded atomic snapshots và vertical slice PostgreSQL → API → browser/scene/panel. Evidence/acceptance lịch sử bên dưới kiểm logic, PostgreSQL/TCP/Chrome theo SHA. **M1 không là real Digital Twin P507; state history không là visitor tracking.**

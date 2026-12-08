@@ -65,6 +65,7 @@ jobs:
         with:
           python-version: '3.13'
       - name: Run available Chrome or Chromium without installing a browser
+        id: smoke
         run: |
           set +e
           python tools/webxr-capability-check/tests/run_browser_smoke.py
@@ -85,6 +86,17 @@ jobs:
           path: |
             .local/browser-smoke/result.json
             .local/browser-smoke/checker-390.png
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 14
+      - name: Upload browser failure diagnostics
+        if: failure() && steps.smoke.outcome == 'failure'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: capability-browser-failure-${{ github.event.pull_request.head.sha || github.sha }}
+          path: |
+            .local/browser-smoke/result.json
+            .local/browser-smoke/browser-stderr.txt
           include-hidden-files: true
           if-no-files-found: error
           retention-days: 14

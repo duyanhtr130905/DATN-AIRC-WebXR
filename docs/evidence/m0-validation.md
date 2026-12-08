@@ -2,7 +2,37 @@
 
 Cập nhật 14/11/2026. Bản gốc được review: `cdf43fd8a64925a4466685d17456211be18812c1`. Kết quả dưới đây là chạy mới sau sửa P1–P4, không dùng kết quả cũ để báo PASS cho runner mới. Chưa merge, không triển khai sản phẩm hoặc M1.
 
-## Môi trường và regression local
+## CI-01 · Chrome startup sau merge PR #44
+
+Job M0 hậu merge trả exit 1 trước khi chạy scenario, với cả ba cờ cleanup trong report đều true. Artifact 16135556346 chỉ chứa result.json và thông báo cũ dùng chung cho Chrome thoát sớm và hết hạn. [Log job FAIL](https://github.com/duyanhtr130905/DATN-AIRC-WebXR/actions/runs/47986667403/job/147208687433) · [Artifact lịch sử](https://github.com/duyanhtr130905/DATN-AIRC-WebXR/actions/runs/47986667403/artifacts/16135556346).
+
+| Đối chiếu | Trước merge | Hậu merge |
+| --- | --- | --- |
+| Trigger và SHA được checkout | pull_request, 7a6d755ceae2bce776a474213e88ca1e1c82fba3 | push, e6e019e2544ade162e805218b7d3082bafa8e7aa |
+| Runner, image và toolchain | Actions 2.338.2, ubuntu-24.04 image 20261129.29.1, kernel 7.0.0-1018-aws, Node 22.23.5, Python 3.13.18 | Cùng phiên bản được ghi trong log |
+| Chrome và scenarios | Chrome/158.0.8127.88 (CDP), mock/native/responsive-390 đều PASS | Chưa có executable, version hoặc exit code của Chrome, 0 scenario |
+
+Hai SHA có cùng Git tree. Log và artifact lịch sử chưa đủ để kết luận về executable, sandbox, dependency, profile hoặc trạng thái máy runner. **CI-01 PARTIAL, root cause UNKNOWN.** Gói chẩn đoán mới thu executable/version theo khả năng của môi trường, kết quả chờ DevTools, mã thoát và Chrome stderr. Fixture Linux kiểm tuyến ghi bằng chứng bằng executable cố ý thoát sớm. Nó mô phỏng failure để kiểm chẩn đoán. Lỗi Chrome thực tế được kiểm lại qua bước smoke chuẩn của CI. [Log job PASS trước merge](https://github.com/duyanhtr130905/DATN-AIRC-WebXR/actions/runs/47982773143/job/147195812932) · [Runner và cấu trúc artifact hiện hành](../../tools/webxr-capability-check/README.md).
+
+### PR #45 · hai lượt Chrome thật trên HEAD đã review
+
+Hai lượt chạy trên Ubuntu tại `dfb68ad387dbf2498ada68a84a0b4b184d69f64e` đều dùng `/usr/bin/google-chrome` (Chrome/158.0.8127.88). Cả ba scenario `mock`, `native` và `responsive-390` đều PASS, Chrome exit 0 và cả ba cờ cleanup đều true. Cổng DevTools đọc được sau 14,028 giây ở lượt đầu và 9,616 giây ở lần chạy lại duy nhất. [Lượt 1](https://github.com/duyanhtr130905/DATN-AIRC-WebXR/actions/runs/47990040661/job/147219818198) · [Artifact lượt 1](https://github.com/duyanhtr130905/DATN-AIRC-WebXR/actions/runs/47990040661/artifacts/16137040294) · [Lượt 2](https://github.com/duyanhtr130905/DATN-AIRC-WebXR/actions/runs/47990040661/job/147220736396) · [Artifact lượt 2](https://github.com/duyanhtr130905/DATN-AIRC-WebXR/actions/runs/47990040661/artifacts/16137095370).
+
+### PR #45 · kiểm chứng upload khi startup thất bại có chủ đích
+
+Một lượt GitHub Actions chạy riêng trên nhánh `test/pr45-failure-artifact`, HEAD `e6a1c999b6dd8939939dfabe10e40a381d7df973`. Worktree thử tái sử dụng executable của ca early-exit và chỉ đặt `CHROME_BIN` cho bước smoke. Lệnh chạy smoke, điều kiện và allowlist của bước `Upload browser failure diagnostics` giữ nguyên. Runner exit 1, report ghi `FAIL` và `scenarios: []`. Fixture ghi version `1.2.3.4`, `outcome: early_exit` và exit 42 trước/sau cleanup. Cả ba cờ cleanup đều true, bước kiểm tra trên runner xác nhận còn 0 profile tạm và không có screenshot. [Run 47991773739](https://github.com/duyanhtr130905/DATN-AIRC-WebXR/actions/runs/47991773739) · [Job 147225472618](https://github.com/duyanhtr130905/DATN-AIRC-WebXR/actions/runs/47991773739/job/147225472618).
+
+Bước upload chẩn đoán thành công. ZIP tải về có 758 byte, SHA-256 `fc960090028ce800fcde2da23ce022179827d7c1837e11a7cf02f31205043df1` trùng digest trên GitHub. Hai archive member là `result.json` và `browser-stderr.txt`. Stderr gồm đúng 25 byte `injected startup failure\n`. Nội dung hai tệp đã đối chiếu với fixture và report, không có profile, cache hay bí mật. [Artifact 16137541149](https://github.com/duyanhtr130905/DATN-AIRC-WebXR/actions/runs/47991773739/artifacts/16137541149).
+
+Ca regression deadline dùng đồng hồ mô phỏng và process còn sống để kiểm mốc 15 giây. Report kỳ vọng `deadline`, exit code trước cleanup là null, process kết thúc bằng SIGTERM trong mô phỏng, runner exit 1, stderr được giữ nguyên và profile tạm được xóa. Đây là kiểm chứng deterministic của tuyến deadline và cleanup.
+
+### PR #45 · startup failure của Chrome thật trong CI thông thường
+
+Lượt PR tại `363c2a075657003d7b132a96c922a543ed73ac29` ghi `deadline` sau 15,017 giây trên Ubuntu. Runner exit 1 trước khi chạy scenario. Tiến trình `/usr/bin/google-chrome` còn sống lúc hết hạn, exit code sau cleanup là `-9`, version probe ghi `158.0.8127.88` và cả ba cờ cleanup đều true. [Run 47992193393](https://github.com/duyanhtr130905/DATN-AIRC-WebXR/actions/runs/47992193393) · [Job 147226844566](https://github.com/duyanhtr130905/DATN-AIRC-WebXR/actions/runs/47992193393/job/147226844566).
+
+ZIP chẩn đoán thật đã tải và kiểm tra. SHA-256 `a0f37d11560eb329a6adddd6c6d7f55b6eefc2aedca71c3dfd79329d5371135b` trùng digest GitHub. Stderr có dòng `DevTools listening` và lỗi kết nối D-Bus/UPower. Thông báo listening không có timestamp và log không xác lập thời điểm file `DevToolsActivePort` xuất hiện, hoặc quan hệ nhân quả với D-Bus. Lượt này tái hiện triệu chứng timeout bằng Chrome thật. **CI-01 vẫn PARTIAL, root cause UNKNOWN** đối với lỗi lịch sử và độ trễ startup quan sát được. [Artifact 16136209003](https://github.com/duyanhtr130905/DATN-AIRC-WebXR/actions/runs/47992193393/artifacts/16136209003).
+
+## Checkpoint lịch sử PR #6 · môi trường và regression local
 
 Windows 11; Python 3.13.2; Node 22.16.0; Chrome/157.0.8103.51 headless, GPU disabled. Timestamp thực tế trong [report schema v2](browser-smoke.json), múi giờ +07:00. Không lưu hostname, profile cá nhân hay dữ liệu duyệt web.
 

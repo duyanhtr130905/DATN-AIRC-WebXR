@@ -2,11 +2,15 @@
 
 ## Hiện trạng
 
-- **Baseline.** `main` là baseline phát triển duy nhất. Mốc main đã xác minh gần nhất là merge PR #43 `f9a3df9256fe76d62028edf6ac41bc929f5bfb49`. [P507 R5 Compact](decisions/P507-R5-ACTIVE-BASELINE.md) là baseline asset hiện hành. Viewer local dùng Room Package và Room Context chung, với adapter R5 cho hình học, ghế và WebXR. TESTROOM là fixture kỹ thuật ngoài phạm vi phòng AIRC và KPI.
-- **Ứng viên.** [Draft PR #44](https://github.com/duyanhtr130905/DATN-AIRC-WebXR/pull/44) chờ nghiệm thu độc lập trên HEAD bàn giao. Hồ sơ v1.7 giữ trạng thái IN_REVIEW. [D08](testing/D08-TEST-RTM.md) ghi C01/C02, G01–G26 và phạm vi synthetic của các kết quả.
+- **Baseline.** `main` là baseline phát triển duy nhất. Mốc main đã xác minh gần nhất là merge PR #44 `e6e019e2544ade162e805218b7d3082bafa8e7aa`. [P507 R5 Compact](decisions/P507-R5-ACTIVE-BASELINE.md) là baseline asset hiện hành. Viewer local dùng Room Package và Room Context chung, với adapter R5 cho hình học, ghế và WebXR. TESTROOM là fixture kỹ thuật ngoài phạm vi phòng AIRC và KPI.
+- **Kỹ thuật trước dữ liệu thật.** [PR #44](https://github.com/duyanhtr130905/DATN-AIRC-WebXR/pull/44) đã được nghiệm thu kỹ thuật và merge từ HEAD `7a6d755ceae2bce776a474213e88ca1e1c82fba3`. [D08](testing/D08-TEST-RTM.md) ghi C01/C02, G01–G26 và phạm vi synthetic của các kết quả.
 - **Milestone.** M0 và M1 hoàn tất. M2 hoàn tất trong phạm vi prototype chức năng. M3–M5 còn điều kiện nghiệm thu. M6–M7 đang chuẩn bị theo [Roadmap 2.0](ROADMAP.md).
-- **Còn thiếu.** Khảo sát và quyền nguồn AIRC (#1–#3), policy Visitor/Feedback thật, Galaxy A17 5G và HMD (#4/#5), quyền xuất bản HTTPS cho Guest, quyền trusted-main vault (#22), nghiệm thu MT1–MT3 và review độc lập PR #44. G18/G23/G26 còn PARTIAL. [Backlog](backlog/README.md) · [Thực địa và KPI](closure/FIELD-AND-KPI-PROTOCOL.md) · [Visitor Policy](closure/VISITOR-POLICY.md) · [Chuẩn bị M7](m7/THESIS-AND-DEMO.md).
+- **Còn thiếu.** Khảo sát và quyền nguồn AIRC (#1–#3), policy Visitor/Feedback thật, Galaxy A17 5G và HMD (#4/#5), quyền xuất bản HTTPS cho Guest, quyền trusted-main vault (#22), nghiệm thu MT1–MT3. G18/G23/G26 còn PARTIAL. [Backlog](backlog/README.md) · [Thực địa và KPI](closure/FIELD-AND-KPI-PROTOCOL.md) · [Visitor Policy](closure/VISITOR-POLICY.md) · [Chuẩn bị M7](m7/THESIS-AND-DEMO.md).
 - **Nguồn chính.** [Hồ sơ D01–D09](README.md) · [Vận hành D09](deployment/D09-OPERATIONS.md) · [13 KPI gốc](02-requirements-kpi.md) · [Guest Preview](m5/GUEST-PREVIEW.md).
+
+## CI hậu merge PR #44 · CI-01
+
+Hậu merge có 4/5 job thành công. Application Validation, M6 Room Packages và validation tĩnh M0 đều PASS. Browser smoke M0 FAIL trước khi chạy scenario. **Điều tra startup PARTIAL, root cause UNKNOWN.** Bản chẩn đoán lưu thêm Chrome stderr và trạng thái startup để phân biệt các đường lỗi ở CI. [Bằng chứng CI-01](evidence/m0-validation.md#ci-01--chrome-startup-sau-merge-pr-44) · [M0](https://github.com/duyanhtr130905/DATN-AIRC-WebXR/actions/runs/47986667403) · [Application](https://github.com/duyanhtr130905/DATN-AIRC-WebXR/actions/runs/47986667424) · [M6](https://github.com/duyanhtr130905/DATN-AIRC-WebXR/actions/runs/47986667635).
 
 ## Lịch sử · kết quả theo checkpoint
 

@@ -7,6 +7,7 @@ from datetime import datetime, timezone, timedelta
 import json
 import os
 import platform
+import re
 import shutil
 import signal
 import subprocess
@@ -60,6 +61,21 @@ def stop_browser(process):
     return process.poll() is not None
 
 
+def browser_version(browser):
+    if platform.system() != "Linux":
+        return None
+    try:
+        result = subprocess.run(
+            [browser, "--version"], stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
+            timeout=3, check=False,
+        )
+    except (OSError, subprocess.TimeoutExpired):
+        return None
+    # Only publish recognized product/version output, never arbitrary command output.
+    match = re.fullmatch(rb"(?:Google Chrome(?: for Testing)?|Chromium) (\d+(?:\.\d+){3})(?: [\w.+~:-]+)*", result.stdout.strip())
+    return match[1].decode("ascii") if result.returncode == 0 and match else None
+
+
 class Handler(SimpleHTTPRequestHandler):
     def log_message(self, *_args):
         pass
@@ -71,6 +87,8 @@ def main():
     OUT.mkdir(parents=True, exist_ok=True)
     # Remove only stale output files from this tool, never profiles or arbitrary directories.
     (OUT / "checker-390.png").unlink(missing_ok=True)
+    stderr_path = OUT / "browser-stderr.txt"
+    stderr_path.unlink(missing_ok=True)
     record = {
         "schema_version": 2,
         "executed_at": datetime.now(timezone(timedelta(hours=7))).isoformat(timespec="seconds"),
@@ -79,6 +97,8 @@ def main():
         "hardware": {"status": "NOT RUN", "reason": "No physical AR/VR device tested."}
     }
     browser, node = find_browser(), shutil.which("node")
+    startup = {"outcome": "not_started", "executable": browser}
+    record["browser_startup"] = startup
     server = process = temporary = None
     thread = None
     code = 2
@@ -93,15 +113,28 @@ def main():
             thread.start()
             args = [browser, "--headless=new", "--disable-gpu", "--no-first-run", "--no-default-browser-check", "--disable-background-networking", "--remote-debugging-address=127.0.0.1", "--remote-debugging-port=0", f"--user-data-dir={temporary.name}", "about:blank"]
             options = {"creationflags": subprocess.CREATE_NEW_PROCESS_GROUP} if os.name == "nt" else {"start_new_session": True}
-            with (OUT / "browser-stderr.txt").open("w", encoding="utf-8") as log:
-                process = subprocess.Popen(args, stdout=subprocess.DEVNULL, stderr=log, **options)
+            with stderr_path.open("w", encoding="utf-8") as log:
+                try:
+                    process = subprocess.Popen(args, stdout=subprocess.DEVNULL, stderr=log, **options)
+                except OSError as error:
+                    startup.update(outcome="launch_error", errno=error.errno, winerror=getattr(error, "winerror", None))
+                    raise
                 active_port = Path(temporary.name) / "DevToolsActivePort"
-                deadline = time.monotonic() + 15
+                started = time.monotonic()
+                deadline = started + 15
                 while not active_port.exists():
-                    if process.poll() is not None or time.monotonic() > deadline:
+                    exit_code = process.poll()
+                    if exit_code is not None or time.monotonic() > deadline:
+                        startup.update(
+                            outcome="early_exit" if exit_code is not None else "deadline",
+                            elapsed_seconds=round(time.monotonic() - started, 3),
+                            exit_code_before_cleanup=exit_code,
+                        )
                         raise RuntimeError("Browser không khởi động được trong 15 giây; xem log local.")
                     time.sleep(0.1)
+                startup.update(outcome="devtools_file_found", elapsed_seconds=round(time.monotonic() - started, 3))
                 port = int(active_port.read_text(encoding="utf-8").splitlines()[0])
+                startup["outcome"] = "devtools_port_read"
                 result = subprocess.run([node, str(Path(__file__).with_name("browser-driver.cjs")), f"http://localhost:{server.server_port}", str(port), str(OUT)], capture_output=True, text=True, encoding="utf-8", timeout=65, check=False)
                 if result.returncode:
                     raise RuntimeError("Browser driver thất bại: " + result.stderr.strip()[:500])
@@ -128,6 +161,13 @@ def main():
             cleanup["temporary_profile_removed"] = True
         except OSError:
             cleanup["temporary_profile_removed"] = False
+        if process is not None:
+            startup["exit_code_after_cleanup"] = process.returncode
+        if browser:
+            product = record.get("browser", {}).get("product")
+            startup["version"] = product if product else browser_version(browser)
+        if stderr_path.is_file():
+            startup["stderr_bytes"] = stderr_path.stat().st_size
         record["cleanup"] = cleanup
         if not all(cleanup.get(key) for key in ("browser_stopped", "server_closed", "temporary_profile_removed")):
             record.update(status="FAIL", reason="Cleanup không hoàn tất; xem local report.")
