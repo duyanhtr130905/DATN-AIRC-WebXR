@@ -1,6 +1,6 @@
 # D04 — Kiến trúc và thiết kế hệ thống
 
-**Phiên bản 1.7 · 08/12/2026 · IN_REVIEW**
+**Phiên bản 1.8 · 08/12/2026 · IN_REVIEW**
 
 ## Bối cảnh và ranh giới hệ thống
 
@@ -90,6 +90,24 @@ Bản hiện hành phục vụ trên địa chỉ cục bộ. Giao diện, API v
 Thiết kế hiện tại dành cho một môi trường trình diễn và một tiến trình phát thông báo. Cần quyết định riêng về quyền dữ liệu, nguồn trạng thái thật, thực địa, mở rộng nhiều phòng và cụm triển khai. [Chính sách dữ liệu khách](../closure/VISITOR-POLICY.md) · [Triển khai](../deployment/D09-OPERATIONS.md).
 
 <!-- publication:diagram DIA-13 -->
+
+## Cấu thành cảnh và quyền chỉnh bố trí (TO-BE)
+
+<!-- publication:diagram DIA-47 -->
+
+Chọn nền Room Package R5 đã kiểm toàn vẹn, cộng lớp đối tượng động độc lập. Mỗi lần kích hoạt tạo revision bất biến gồm định danh nền, bộ asset theo digest, danh sách UUID và phép đặt. Catalog tiếp tục cấp identity. Viewer ghép hai lớp trong cùng runtime. Quyết định và kết quả đọc GLB được trình bày trong [thiết kế P507](../decisions/P507-MANAGED-DIGITAL-TWIN.md) và [bằng chứng khảo sát R5](../evidence/P507-R5-OBJECT-AUDIT.md).
+
+| Phương án | Hệ quả đối với P507 | Áp dụng |
+| --- | --- | --- |
+| Nền R5 và lớp động | Giữ hình học và các hiệu chỉnh R5; thêm asset riêng, có thể phục hồi bằng con trỏ revision. Cần manifest ghép, kiểm collision và giới hạn tài nguyên cộng dồn. | Đề xuất cho đối tượng mới hoặc INFO_ONLY không có biểu diễn baked. |
+| Tách GLB theo đối tượng | Có thể chỉnh từng phần sau khi xử lý đồng sở hữu mesh, bóng, bề mặt đỡ, mapping và batching. Nhiều request/asset có thể tăng chi phí tải và duy trì. | Cân nhắc khi cần di chuyển đối tượng đã baked và đã chứng minh parity. |
+| Sinh lại toàn gói | Xuất lại Blender để xử lý bố trí phụ thuộc và hình học ghép. Đòi hỏi tái kiểm bộ export, mapping, hình ảnh, navigation và XR. | Dùng cho thay đổi nền có phê duyệt riêng. |
+
+Ở đợt này, đối tượng frozen được sửa thông tin và trạng thái. Archive danh mục riêng đóng nghiệp vụ; hình học nền, khả năng đi lại và khả năng chọn theo mapping frozen tiếp tục hoạt động với thông tin phù hợp audience. Di chuyển, thay mesh hoặc loại khỏi nền cần dẫn xuất được thẩm định riêng. Ghế R5 vẫn dùng runtime ghế hiện hành.
+
+Dùng hệ survey tay phải tính bằng mét (X, Y mặt sàn, Z hướng lên), TRS lưu theo pivot điểm chạm sàn đã chuẩn hóa, yaw quanh +Z, scale đều dương trong khoảng 0,25–4. Runtime quy đổi một lần sang Three (x, z, −y); chiều cao thông tin lấy từ bounds đã kiểm sau scale. Bản đầu hỗ trợ đặt sàn. Backend tính footprint lồi bao hình học theo scale/yaw, kiểm thể tích phòng, chồng với proxy vật cản, vùng quét cửa/ghế, spawn và các tuyến sẵn có. Dùng cùng dữ liệu collider đã hiệu chỉnh cho validator và Viewer; giữ kích thước tác nhân và các tuyến kiểm R5. Di chuyển đầu vào và kiểm đường đi dùng hình học xác định từ cùng revision và epsilon được ghi trong bộ test, kể cả tiếp xúc biên. Không đưa archive trong Visitor thành thay đổi kết quả thống kê.
+
+Viewer xây ứng viên ngoài scene đang hiển thị, kiểm toàn bộ asset và binding, rồi đổi scene, collider, selection index tại cùng ranh giới frame. Mỗi mesh thuộc một UUID qua binding server lập; tài nguyên dùng chung được giải phóng theo quyền sở hữu, asset riêng được hủy khi tải bị thay thế. Nếu tải ứng viên thất bại, dùng scene đã kiểm có nhãn cũ cho lượt đang mở, còn lần mở mới dùng fallback của Viewer khi không có cảnh hợp lệ. Phiên XR giữ revision đến khi thoát hoặc tải lại có xác nhận; lượt mới gắn revision mới. Trong AR, placement XR điều khiển gốc của cả phòng, không chuyển thành sửa tọa độ đối tượng. VR dùng cùng proxy va chạm theo room scale.
 
 ## Tham chiếu thực thi
 

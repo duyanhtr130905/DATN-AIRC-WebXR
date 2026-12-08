@@ -1,6 +1,6 @@
 # Biểu đồ hệ thống
 
-**Ấn bản 1.4 · 03/12/2026**
+**Ấn bản 1.8 · 08/12/2026 · IN_REVIEW**
 
 Biểu đồ đọc cùng [D03](../analysis/D03-USE-CASES.md), [D04](D04-SDD.md), [D05](D05-DATABASE.md), [D06](D06-INTERFACES.md) và [D07](../ui-ux/D07-INTERACTION.md). Use Case và Activity dùng PlantUML. Các dạng khác dùng Mermaid theo mục đích trong danh mục. Bảng dữ liệu D05 xác định field và constraint đầy đủ. Các node chỉ nêu trách nhiệm chính trong từng góc nhìn.
 
@@ -52,6 +52,13 @@ Biểu đồ đọc cùng [D03](../analysis/D03-USE-CASES.md), [D04](D04-SDD.md)
 | DIA-42 | Phiên, lượt ghé và sự kiện tham quan | AS-IS | D05 · Khóa ghép gắn sự kiện với lượt ghé, phiên, phòng và phiên bản đúng. Khóa lượt ghé trước theo cùng phiên. |
 | DIA-43 | Phạm vi phòng và quyền xử lý lượt gửi | AS-IS | D05 · Câu hỏi có thể gắn với đối tượng của một phiên bản gói. Quản trị viên phụ trách được gắn trên bản ghi câu hỏi. |
 | DIA-44 | Ranh giới triển khai Guest Preview | AS-IS | D04/D09 · đường truy cập của khách và cấu hình quản trị cục bộ |
+
+| DIA-45 | Quản lý đối tượng và bố trí | TO-BE | D03 · actor, quyền và nghiệp vụ |
+| DIA-46 | Vòng phản hồi có người tham gia | TO-BE | D03 · quan sát, đối chiếu và ghi nhận |
+| DIA-47 | Cảnh nền và lớp đối tượng động | TO-BE | D04 · một runtime và phạm vi dữ liệu |
+| DIA-48 | Định danh và revision bố trí | TO-BE | D05 · liên kết dữ liệu bổ sung |
+| DIA-49 | Kích hoạt và đồng bộ revision | TO-BE | D06 · transaction và refresh |
+| DIA-50 | Wireframe khu vực bố trí đối tượng | TO-BE | D07 · bản thiết kế tương tác |
 
 ## DIA-01 · Context hệ thống
 
@@ -946,4 +953,139 @@ flowchart TB
   core --> model["Room Package P507"]
   core --> db[("PostgreSQL Guest riêng")]
   local --> localdb[("PostgreSQL local riêng")]
+```
+
+## DIA-45 · Quản lý đối tượng và bố trí
+
+PlantUML mô tả các tác vụ trong Admin hiện hành theo thiết kế P507.
+```plantuml
+@startuml
+left to right direction
+actor "Người vận hành" as Admin
+actor "Người được cấp quyền kích hoạt" as Activator
+Activator --|> Admin
+rectangle "Admin P507 · TO-BE" {
+  usecase "Duy trì hồ sơ đối tượng" as A
+  usecase "Kiểm và xem trước GLB" as B
+  usecase "Lưu bố trí nháp" as C
+  usecase "Kích hoạt và phục hồi" as D
+  usecase "Tra lịch sử theo UUID" as E
+}
+Admin --> A
+Admin --> B
+Admin --> C
+Admin --> E
+Activator --> D
+@enduml
+```
+
+## DIA-46 · Vòng phản hồi có người tham gia
+
+Người vận hành xác minh thông tin và theo dõi kết quả sau hành động ngoài ứng dụng.
+```plantuml
+@startuml
+start
+:Nhận hồ sơ, quan sát hoặc phản hồi;
+:Đối chiếu tài sản, nguồn và quyền;
+if (Đủ căn cứ sử dụng?) then (Có)
+  :Ghi quan sát và thời điểm;
+  :Đọc trạng thái qua Admin hoặc Viewer có quyền;
+  if (Cần can thiệp tại phòng?) then (Có)
+    :Người có thẩm quyền xử lý;
+    :Quan sát lại và ghi kết quả;
+  endif
+else (Chưa)
+  :Ghi nhu cầu đối chiếu;
+endif
+stop
+@enduml
+```
+
+## DIA-47 · Cảnh nền và lớp đối tượng động
+
+Lớp đối tượng động chỉ được đưa vào cấu hình có quyền.
+```mermaid
+flowchart TB
+  ADM["Admin P507"] --> API["FastAPI · Catalog, Asset và Scene"]
+  API --> DB["PostgreSQL · UUID và revision"]
+  API --> BLOB["Kho GLB riêng"]
+  R5["Gói nền R5 đã kiểm"] --> RT["Runtime và Viewer chung"]
+  API --> RT
+  RT --> INFO["Scene và Information Panel"]
+  R5 --> G["Guest · Room Context đã cấp"]
+```
+
+## DIA-48 · Định danh và revision bố trí
+
+MEMBER là thành viên Room Package. Thành viên giữ UUID Catalog của OBJECT và liên kết với một revision asset đã kiểm.
+```mermaid
+erDiagram
+  ROOM ||--o{ OBJECT : contains
+  OBJECT ||--o{ ID_LINK : identifies
+  ROOM ||--o{ REVISION : records
+  REVISION ||--o{ MEMBER : contains
+  OBJECT ||--o{ MEMBER : resolves
+  ASSET o|--o{ MEMBER : represents
+  REVISION ||--o{ SCENE_HEAD : head
+  REVISION ||--o{ ROOM_VISIT : pins
+```
+
+## DIA-49 · Kích hoạt và đồng bộ revision
+
+Ứng dụng chỉ áp dụng revision mới sau khi manifest, asset và binding đã được kiểm.
+```mermaid
+sequenceDiagram
+  participant O as Operator
+  participant A as FastAPI
+  participant P as PostgreSQL
+  participant V as Viewer được cấp quyền
+  O->>A: Kích hoạt nháp với CAS
+  A->>A: Kiểm quyền, tài nguyên và bố trí
+  A->>P: Ghi revision, head, audit và outbox
+  P-->>A: Commit
+  A-->>O: Revision mới
+  A-->>V: Invalidation theo sequence
+  V->>A: Đọc lại snapshot và manifest riêng
+  A-->>V: Trả revision và các digest
+  V->>V: Xác minh rồi thay scene và collider
+```
+
+## DIA-50 · Wireframe khu vực bố trí đối tượng
+
+Bản thiết kế màn rộng. Màn hẹp dùng lần lượt danh sách, thuộc tính và xem trước.
+
+```plantuml
+@startuml
+salt
+{
+  {+
+    "Admin P507 / Bố trí đối tượng · THIẾT KẾ"
+  }
+  {#
+    {^"Danh sách"
+      "Tìm theo tên hoặc mã"
+      [Lọc theo loại]
+      [Lọc theo vòng đời]
+      [Chọn một đối tượng]
+    } |
+    {^"Cảnh xem trước"
+      "Bố trí nháp riêng"
+      .
+      "Vùng hiển thị 3D"
+      .
+      [Đặt lại góc nhìn]
+    } |
+    {^"Thuộc tính"
+      [Chọn asset]
+      X | "0.00 m"
+      Y | "0.00 m"
+      Góc | "0°"
+      Tỷ lệ | "1.00"
+    }
+  }
+  {+
+    [Hủy] | [Lưu nháp] | [Xem thay đổi] | [Xác nhận kích hoạt]
+  }
+}
+@enduml
 ```

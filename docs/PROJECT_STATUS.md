@@ -2,10 +2,10 @@
 
 ## Hiện trạng
 
-- **Baseline.** `main` là baseline phát triển duy nhất. Mốc main đã xác minh gần nhất là merge PR #43 `f9a3df9256fe76d62028edf6ac41bc929f5bfb49`. [P507 R5 Compact](decisions/P507-R5-ACTIVE-BASELINE.md) là baseline asset hiện hành. Viewer local dùng Room Package và Room Context chung, với adapter R5 cho hình học, ghế và WebXR. TESTROOM là fixture kỹ thuật ngoài phạm vi phòng AIRC và KPI.
-- **Ứng viên.** [Draft PR #44](https://github.com/duyanhtr130905/DATN-AIRC-WebXR/pull/44) chờ nghiệm thu độc lập trên HEAD bàn giao. Hồ sơ v1.7 giữ trạng thái IN_REVIEW. [D08](testing/D08-TEST-RTM.md) ghi C01/C02, G01–G26 và phạm vi synthetic của các kết quả.
+- **Baseline.** `main` là baseline phát triển duy nhất. Mốc main xác minh ngày 08/12/2026 là merge PR #44. SHA và đối chiếu nhánh ở [bằng chứng baseline](evidence/P507-R5-OBJECT-AUDIT.md). [P507 R5 Compact](decisions/P507-R5-ACTIVE-BASELINE.md) là baseline asset hiện hành. Viewer local dùng Room Package và Room Context chung, với adapter R5 cho hình học, ghế và WebXR. TESTROOM là fixture kỹ thuật ngoài phạm vi phòng AIRC và KPI.
+- **Cổng tài liệu M3.** Hồ sơ 1.8 IN_REVIEW đề xuất bản sao số P507 dựa trên dữ liệu quản lý. ChatGPT thẩm định độc lập và chủ dự án quyết định trước khi cho phép triển khai. [Quyết định](decisions/P507-MANAGED-DIGITAL-TWIN.md). PR #44 đã merge và hồ sơ 1.7 là mốc lịch sử. [D08](testing/D08-TEST-RTM.md) ghi C01/C02, G01–G26 và phạm vi synthetic của các kết quả.
 - **Milestone.** M0 và M1 hoàn tất. M2 hoàn tất trong phạm vi prototype chức năng. M3–M5 còn điều kiện nghiệm thu. M6–M7 đang chuẩn bị theo [Roadmap 2.0](ROADMAP.md).
-- **Còn thiếu.** Khảo sát và quyền nguồn AIRC (#1–#3), policy Visitor/Feedback thật, Galaxy A17 5G và HMD (#4/#5), quyền xuất bản HTTPS cho Guest, quyền trusted-main vault (#22), nghiệm thu MT1–MT3 và review độc lập PR #44. G18/G23/G26 còn PARTIAL. [Backlog](backlog/README.md) · [Thực địa và KPI](closure/FIELD-AND-KPI-PROTOCOL.md) · [Visitor Policy](closure/VISITOR-POLICY.md) · [Chuẩn bị M7](m7/THESIS-AND-DEMO.md).
+- **Còn thiếu.** Khảo sát và quyền nguồn AIRC (#1–#3), policy Visitor/Feedback thật, Galaxy A17 5G và HMD (#4/#5), quyền xuất bản HTTPS cho Guest, quyền trusted-main vault (#22), nghiệm thu MT1–MT3 và thẩm định thiết kế 1.8. G18/G23/G26 còn PARTIAL. [Backlog](backlog/README.md) · [Thực địa và KPI](closure/FIELD-AND-KPI-PROTOCOL.md) · [Visitor Policy](closure/VISITOR-POLICY.md) · [Chuẩn bị M7](m7/THESIS-AND-DEMO.md).
 - **Nguồn chính.** [Hồ sơ D01–D09](README.md) · [Vận hành D09](deployment/D09-OPERATIONS.md) · [13 KPI gốc](02-requirements-kpi.md) · [Guest Preview](m5/GUEST-PREVIEW.md).
 
 ## Lịch sử · kết quả theo checkpoint

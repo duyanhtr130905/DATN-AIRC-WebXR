@@ -1,6 +1,6 @@
 # D05 — Thiết kế cơ sở dữ liệu
 
-**Phiên bản 1.7 · 08/12/2026 · IN_REVIEW**
+**Phiên bản 1.8 · 08/12/2026 · IN_REVIEW**
 
 ## Nhóm thực thể và quan hệ
 
@@ -57,6 +57,27 @@ Các cột kiểu TIMESTAMP WITH TIME ZONE chứa thời điểm tuyệt đối,
 
 Dữ liệu thật và mở rộng phòng phụ thuộc khảo sát/quyền. Việc dùng consent, retention, proof, free text và export cho khách thật chờ quyết định. [Visitor policy](../closure/VISITOR-POLICY.md)
 
+
+## Phần mở rộng lược đồ P507 (TO-BE)
+
+<!-- publication:diagram DIA-48 -->
+
+| Bảng hoặc quan hệ | Dữ liệu bổ sung và ràng buộc |
+| --- | --- |
+| `admin_catalog` | Thêm lifecycle `DRAFT / ACTIVE / ARCHIVED` và timestamp archive; trường này thuộc Admin private. Dùng UUID hiện có, CAS theo revision. Các cờ archive cũ được chuyển nhất quán. |
+| `object_identity_links` | FK ghép (room_id, object_id), loại survey hoặc institutional, namespace và mã chuẩn hóa, evidence_ref, verified_by/at có thể rỗng, linked_at và ended_at. Unique (namespace, kind, normalized_code) khi còn hiệu lực trong phòng; lịch sử liên kết giữ riêng tư. |
+| `asset_revisions` | UUID revision, digest SHA-256, kích thước, media type, thống kê, chuẩn profile, quyền/nguồn, author, timestamps, status và storage key suy từ digest. Blob immutable. Staging nằm ngoài registry phục vụ. Ghi READY sau khi đã ghi blob nguyên tử và đối chiếu hash; thu hồi quyền đổi thành REVOKED và chặn cấp phát/đọc mới. Chỉ revision READY được tham chiếu khi lưu hoặc kích hoạt. |
+| `scene_drafts` | Một nháp chung theo phòng, base package/revision, revision CAS, updated_by/at; item theo object UUID chứa asset revision, vị trí đã chuẩn hóa, yaw, scale. Mọi update item đi qua khóa nháp và tăng CAS nháp. |
+| `room_package_revisions` | Mở rộng descriptor với base revision, schema composition v1, audience, immutable manifest digest và child asset digests. Quan hệ tự tham chiếu composite cùng phòng. Giữ package revision và bảng membership hiện hành. |
+| `room_package_objects` | Giữ FK ghép revision/phòng/object. Thành viên động thêm asset revision và TRS bất biến. Thành viên frozen giữ binding cũ. Duy nhất UUID trong mỗi revision. |
+| `room_scene_heads` | (room_id, audience) là khóa, trỏ revision cùng phòng/audience. CAS revision kích hoạt riêng khỏi cursor State. Con trỏ private khởi tạo từ nền hợp lệ khi được cấp. |
+| `admin_audit`, `outbox` | Audit bổ sung mutation/digest, actor, lý do, revision và thao tác. Outbox dùng cùng transaction và audience; nội dung invalidation private không mang asset URL, mã tài sản hoặc ghi chú. |
+
+Migration ứng viên tiếp nối Alembic head 0011 theo thứ tự thêm trường/quan hệ, backfill, xác minh rồi siết constraint. Backfill nhận trạng thái archive và bản ghi mapped hiện có, giữ các bản ghi chưa có cảnh ở loại biểu diễn hiện hành. Revision frozen giữ checksum, UUID và membership. Không suy ra mã tài sản thật hoặc quyền công bố từ mapping. Nếu cần quay lại phần mềm cũ, tắt gate mới và giữ schema bổ sung trong thời gian rollback. Downgrade phá hủy chỉ thử trên bản disposable sau khi đã xác nhận archive/restore.
+
+Active và archived giữ identity. Xóa nháp khóa cùng object, kiểm mọi FK package, state/history, Visitor/câu hỏi và tham chiếu bố trí trong cùng transaction. Ghi audit tombstone bằng UUID scalar để không tạo phụ thuộc xóa dây chuyền; một nháp từng kích hoạt chỉ archive. Đổi đại diện GLB tạo revision asset hoặc đổi liên kết. Thay tài sản vật lý tạo UUID mới và archive bản ghi cũ sau đối chiếu.
+
+Thứ tự khóa cho ghi cấu trúc là phòng, scene head, draft, đối tượng theo UUID, rồi asset revision theo UUID. Dùng cùng thứ tự cho archive và kích hoạt. Khi ghi observation dùng CAS và scope State hiện hành. Kích hoạt chuyển DRAFT có placement trong nháp sang ACTIVE. Archive đối tượng đang bố trí tạo revision tiếp theo bỏ placement trong cùng transaction với chuyển ARCHIVED; giữ revision đã dùng. Phục hồi chỉ chấp nhận UUID còn ACTIVE và asset còn quyền. Kích hoạt và phục hồi tạo một transaction cho membership, con trỏ, audit và outbox; mọi thao tác dùng lại cùng mutation ID cho cùng payload và trả xung đột nếu payload đổi. Chỉ thu gom blob khi không còn tham chiếu từ revision đã kích hoạt, backup còn giữ hoặc draft đang dùng.
 
 ## Phụ lục từ điển dữ liệu
 

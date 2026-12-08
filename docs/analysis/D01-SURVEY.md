@@ -1,6 +1,6 @@
 # D01 — Khảo sát hiện trạng và nhu cầu sử dụng
 
-**Phiên bản 1.7 · 08/12/2026 · IN_REVIEW**
+**Phiên bản 1.8 · 08/12/2026 · IN_REVIEW**
 
 ## Nhu cầu truy cập trên điện thoại
 
@@ -64,6 +64,12 @@ Sơ đồ quy trình cho thấy các bước từ thông tin khảo sát đến 
 ## Điều kiện đánh giá ngoài thực địa
 
 Để sử dụng dữ liệu AIRC, đơn vị cần xác nhận không gian, kiểm kê đối tượng, nguồn cập nhật, chu kỳ dữ liệu và phạm vi được phép lưu, trình diễn hoặc công bố. Thử nghiệm với người tham gia cần có đồng thuận và kịch bản đo được phê duyệt. Phạm vi nghiệm thu mở rộng vẫn yêu cầu tối thiểu ba phòng thực theo các tiêu chí gốc. [Tiêu chí đánh giá](../02-requirements-kpi.md) · [Quy trình thực địa](../closure/FIELD-AND-KPI-PROTOCOL.md).
+
+## Đối tượng khảo sát của bản sao số P507 (TO-BE)
+
+Đối tượng tham chiếu là phòng P507, tài sản được kiểm kê trong phòng và ba nhóm thông tin quản lý có thể đối chiếu. Mỗi đợt kiểm kê cần xác định người chịu trách nhiệm, thời điểm quan sát, mã tài sản hoặc mã khảo sát, bằng chứng và quyền sử dụng. Kích thước 6,00 × 8,10 × 3,50 m do chủ dự án cung cấp và kích thước ảo R5 7,26 × 10,76 × 3,50 m thuộc hai hệ tham chiếu. Việc đối chiếu từng vị trí và sai số hình học cần đo lại theo mốc khảo sát.
+
+Hiện trạng dùng R5 Compact, dữ liệu tổng hợp và luồng nhập tay riêng của Admin. Định hướng cho P507 là cập nhật theo thay đổi được ghi nhận, đối chiếu tại hiện trường khi có thông tin mâu thuẫn, rồi ghi kết quả có nguồn và thời gian. Nhịp thực tế phụ thuộc đầu mối quản lý và quy trình kiểm tra của AIRC. Khoảng trễ từ lúc phòng thay đổi đến lúc người vận hành biết cần được đo riêng với độ trễ từ khi hệ thống lưu đến khi Viewer hiển thị. [Ma trận nguồn P507](../m3/P507-DATA-SOURCE-MATRIX.md) · [Phiếu thực địa](../closure/FIELD-AND-KPI-PROTOCOL.md) · [Cơ sở nghiên cứu và quyết định thiết kế](../decisions/P507-MANAGED-DIGITAL-TWIN.md)
 
 ## Kết luận khảo sát
 

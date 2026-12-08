@@ -1,6 +1,6 @@
 # D08 — Kế hoạch, kịch bản và kết quả kiểm thử
 
-**Phiên bản 1.7 · 08/12/2026 · IN_REVIEW**
+**Phiên bản 1.8 · 08/12/2026 · IN_REVIEW**
 
 ## Mục đích và phạm vi
 
@@ -406,6 +406,23 @@ Bảng tóm tắt kết quả đã có bằng chứng từ các lần kiểm tra
 | MT3-02 | UC-14 | D06 | FR-14/15 bài thử mẫu | TC-12 | E-pg synthetic, policy BLOCKED |
 | MT3-03 | UC-15 | D06 | FR-15 bài thử mẫu | TC-12 / TC-17 | E-pg oracle synthetic, KPI chưa nghiệm thu |
 | MT3-04 | UC-18 | D06 | FR-18 bài thử mẫu | TC-14 / TC-17 | E-dev/E-pg, KPI chưa nghiệm thu |
+
+## Ma trận truy vết thiết kế quản lý P507 (TO-BE)
+
+Mọi ca DT dưới đây đang ở trạng thái **NOT_RUN**. Truy vết theo yêu cầu bổ sung D02 và ca hiện hành liên quan. Kết quả dưới nhãn checkpoint trong phụ lục thuộc các phiên bản đã ghi.
+
+| Yêu cầu | Ca và tầng kiểm | Oracle và bằng chứng cần bàn giao |
+| --- | --- | --- |
+| DT-01 | TC-08/09, API PostgreSQL và E2E Admin | Đăng nhập, tạo/tìm/sửa/lọc, liên kết duy nhất, revision và audit trên đúng UUID. |
+| DT-02 | TC-07/09, unit validator, API và preview Chrome | Hợp lệ, quá giới hạn, lỗi byte/hash/mesh, thiếu quyền, đứt upload, retry đồng thời; kiểm DB và digest. |
+| DT-03 | TC-02/03/04/15, unit bố trí, API và E2E | Preview, di chuyển/xoay/scale, hủy, activate, restore, đường đi, selection UUID và restart. Giữ mẫu lỗi ngoài phòng, chồng vật cản và revision cũ. |
+| DT-04 | TC-05/10, API PostgreSQL và hai phiên Admin | Đủ ba loại, ghi đè CAS bị từ chối, chuỗi lịch sử giữ source/verification/observed_at và committed_at. |
+| DT-05 | TC-05/11/12, API/WS và browser | Trùng, đảo thứ tự, mất mạng, refresh trong lúc sửa, asset mất; so projection REST/WS/asset URLs giữa Admin/Guest. |
+| DT-06 | TC-09/13/14, PostgreSQL và browser | Archive sau lượt ghé, đọc lại báo cáo, retry event cũ, thử xóa nháp có/không có tham chiếu. |
+| DT-07 | TC-02/04/06/07/16, browser và thiết bị | R5/XR/Visitor regression; desktop, 320 CSS px và mobile; focus, bàn phím, fallback, cleanup; chạy Galaxy/HMD khi có quyền và thiết bị. |
+| DT-08 | TC-15/17, launcher và phục hồi PostgreSQL | Startup, backup/restore cô lập, thiếu blob fail-closed; kiểm manifest và đo độ trễ theo scope. |
+
+Điều kiện bàn giao ứng viên gồm unit, API, PostgreSQL disposable, E2E với CSDL thật dành cho test, R5/XR/Visitor, responsive/accessibility, verifier, diff check và CI đúng SHA theo phạm vi. Lưu ảnh/trace từ runtime, dữ liệu kiểm thử synthetic, request/commit/render markers và report mức phủ từng ca. Với latency, ghi riêng t4−t2 và t4−t0, clock offsets và cỡ mẫu theo protocol. Với frame timing, ghi cấu hình, workload, resolution, cache, FPS và các trường hợp suy giảm. KPI, quyền dữ liệu thật, consent và thiết bị vật lý xét theo [quy trình thực địa](../closure/FIELD-AND-KPI-PROTOCOL.md). Hồi quy CI-01 nằm ngoài đợt thiết kế này.
 
 <!-- publication:internal -->
 

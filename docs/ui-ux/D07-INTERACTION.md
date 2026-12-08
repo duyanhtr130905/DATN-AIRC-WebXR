@@ -1,6 +1,6 @@
 # D07 — Thiết kế giao diện và tương tác
 
-**Phiên bản 1.7 · 08/12/2026 · IN_REVIEW**
+**Phiên bản 1.8 · 08/12/2026 · IN_REVIEW**
 
 ## Nguyên tắc thiết kế
 
@@ -139,7 +139,7 @@ Từ điều hướng **Quản trị**, người dùng nhập tên tài khoản 
 
 <!-- publication:detail 08-admin-catalog.png 965 222 455 675 Trường bắt buộc và tùy chọn trong biểu mẫu danh mục -->
 
-<!-- publication:detail 09-admin-state.png 272 305 1148 421 Biểu mẫu lưu lịch phòng, nguồn và thời điểm quan sát -->
+<!-- publication:detail 09-admin-state.png 270 249 1151 423 Biểu mẫu lưu lịch phòng, nguồn và thời điểm quan sát -->
 
 <!-- publication:detail 11-admin-analytics.png 271 170 1148 285 Bộ lọc ngày UTC, phòng và các nút xuất báo cáo -->
 
@@ -151,11 +151,29 @@ Khi AR hoặc VR khả dụng, người dùng bấm nút của chế độ tươ
 
 Trên điện thoại, nút **Trải nghiệm AR** nằm trên thanh đầu trang P507. Trạng thái ngay bên dưới cho biết trình duyệt đang kiểm tra, mô hình đang nạp, quyền bị từ chối hay phiên đã đóng. Khi vào AR, khách hướng camera về mặt bàn, di chuyển nhẹ để nhận diện và chạm để đặt mô hình. Điều khiển **Thoát XR** đưa khách trở lại Web3D.
 
-Guest Preview chỉ hiện bảng **Thông tin** về phòng và đối tượng. Các thẻ **Phiên** và **Hỏi & Phản hồi** chỉ xuất hiện trong cấu hình có chức năng phù hợp. Hình dưới là ảnh chụp Chromium ở màn hình hẹp với khả năng WebXR được mô phỏng.
+Guest Preview chỉ hiện bảng **Thông tin** về phòng và đối tượng. Các thẻ **Phiên** và **Hỏi & Phản hồi** chỉ xuất hiện trong cấu hình có chức năng phù hợp. Hình dưới chụp cấu hình P507 local trong Chromium ở viewport giả lập 390 × 844. Ở lần chụp này ứng dụng hiển thị Web3D và báo WebXR chưa khả dụng.
 
 <!-- publication:photo 12-viewer-mobile.png -->
 
 <!-- publication:photo 13-viewer-fallback.png -->
+
+## Bố trí đối tượng trong Admin (TO-BE)
+
+<!-- publication:diagram DIA-50 -->
+
+Giữ Scene + Information Panel và các thành phần hiện hành. Danh sách có tìm kiếm và bộ lọc lifecycle, loại, nguồn và biểu diễn. Dòng đã chọn mở form nghiệp vụ với định danh, thông tin, asset, bố trí và lịch sử. Hiển thị định danh, quyền dùng asset và lý do nếu đối tượng gắn nền chưa thể di chuyển. Preview ghi rõ bản nháp riêng và revision nguồn.
+
+| Trạng thái | Nội dung và thao tác |
+| --- | --- |
+| Chưa lưu | Preview vị trí, góc và kích thước có đơn vị. Lưu nháp hoặc hủy thay đổi. Hỗ trợ nhập số và nudge bằng bàn phím. |
+| Đang xác minh | Hiển thị tiến độ upload, giới hạn và nút hủy thao tác client; kết quả đến muộn của asset khác không ghi đè lựa chọn mới. |
+| Bố trí lỗi | Giữ thông tin đã nhập, focus lỗi đầu tiên, đánh dấu UUID liên quan cũng bằng chữ. Khung thông tin nêu nguyên nhân vi phạm. |
+| Xung đột | Hiển thị revision đang dùng, thay đổi của operator và lựa chọn tải lại hoặc áp dụng lại thủ công. |
+| Archive hoặc kích hoạt | Tóm tắt đối tượng/scenario bị ảnh hưởng, xác nhận quyền và lý do, cho hủy trước khi gửi. |
+
+Ở màn rộng đặt danh sách, cảnh và bảng thuộc tính cạnh nhau theo khả năng. Màn hẹp ưu tiên danh sách và form, xem cảnh trong bước riêng có lối trở lại. Form lưu thao tác đầy đủ ở chiều rộng 320 CSS px. Lỗi và tiến độ dùng live region, giữ focus tới vùng hữu ích sau cập nhật và trả focus về điều khiển mở hộp thoại. Bàn phím có đường tương đương thao tác kéo. Viewer Web3D và XR tiếp tục đọc cùng UUID; khả năng zoom văn bản và thu gọn bảng thông tin theo thành phần hiện có.
+
+Codex sở hữu DTO/API, client transport, runtime scene/loader, collision, editor commands và kiểm thử tích hợp. Antigravity sở hữu layout, form presentation, token và accessibility của view sau khi chốt props và sự kiện. Dùng component/thành phần đã có; event props gọi editor commands qua một entry point. Trước khi triển khai, lập danh sách file cụ thể và chuyển giao interface theo quyết định D04. Các khung trong hình là wireframe thiết kế. Ảnh hiện trạng chụp từ ứng dụng chạy thật. Ảnh so sánh trước và sau hiệu chỉnh được giữ theo checkpoint gốc. Manifest ghi SHA và thông tin chụp của từng ảnh.
 
 ## Minh họa mô hình P507
 

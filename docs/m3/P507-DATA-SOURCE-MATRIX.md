@@ -21,4 +21,10 @@ Timezone is explicit on the wire. The prototype browser interprets the wall time
 | Publish information/assets to website or GitHub | Yes (owner's intended scope) | **NOT AUTHORIZED by this statement alone**: specific AIRC and third-party rights/approved content remain PENDING |
 | `real_verified` promotion | No owner evidence of institutional verification | BLOCKED until documented source verification and appropriate rights |
 
+## Quy trình cập nhật dự kiến cho P507 · TO-BE
+
+Mỗi quan sát gắn UUID của chủ thể, nguồn quản lý, thời điểm quan sát có múi giờ, người ghi, lần đối chiếu và quyền sử dụng. Lead vận hành chốt đầu mối và nhịp theo từng nguồn trước khi nhận dữ liệu thật. Khi có phản hồi hoặc thông tin mâu thuẫn, operator đối chiếu nguồn và ghi quan sát mới. Nếu cần xử lý tại phòng, người có thẩm quyền thực hiện và operator ghi lần đối chiếu tiếp theo. Trạng thái owner-entered cần giữ nhãn chờ xác minh cho đến khi có xác nhận riêng. [Thiết kế](../decisions/P507-MANAGED-DIGITAL-TWIN.md) · [Protocol thực địa](../closure/FIELD-AND-KPI-PROTOCOL.md)
+
+## Phạm vi của xác nhận ngày 19/11/2026
+
 The four owner-selected "Yes" responses are recorded as **owner-reported scope only**, not AIRC authorization. Until actual permitted records/content are reviewed, keep unpublished real data within the protected Admin workflow, keep public Catalog/REST/WebSocket synthetic-only, do not upload raw/sensitive AIRC photos or details to GitHub, and do not classify data as `real_verified`. See Issue #3 owner-scope note. Admin-entry-to-UI latency can be measured with fixtures. Physical change to discovery, manual entry and panel update requires a separate field protocol. [Issue #2](https://github.com/duyanhtr130905/DATN-AIRC-WebXR/issues/2) and #3 remain open.

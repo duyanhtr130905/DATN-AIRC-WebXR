@@ -1,6 +1,6 @@
 # D06 — Giao diện tích hợp và luồng dữ liệu
 
-**Phiên bản 1.7 · 08/12/2026 · IN_REVIEW**
+**Phiên bản 1.8 · 08/12/2026 · IN_REVIEW**
 
 ## Phạm vi giao diện Guest Preview
 
@@ -520,6 +520,38 @@ POST /api/v1/admin/product-reports/export?start=2026-12-01&until=2026-12-02&form
   }
 }
 ```
+
+## Hợp đồng quản lý bố trí P507 (TO-BE)
+
+Các route bên dưới dùng chung prefix `/api/v1/admin/p507`, phiên operator, CSRF và Origin cho ghi. Server quyết định quyền P507, quyền kích hoạt, giới hạn asset và audience. Tiếp tục dùng GET snapshot, POST/PUT object, PUT state và GET state history hiện hành. Mở rộng GET bằng bộ lọc, thêm keyset theo UUID khi truy vấn danh sách. Response giữ đường đọc cũ cho client baseline.
+
+| Operation | Request và điều kiện | Thành công |
+| --- | --- | --- |
+| `GET /objects` | q, kind, lifecycle, modeling, cursor, limit (1–100). Chỉ phạm vi P507. | 200, trang Catalog riêng với revision từng đối tượng. |
+| `PUT /objects/{id}` | expected_version và metadata; thêm identity_links tùy chọn. Field vắng giữ giá trị cũ. | 200, object revision mới và audit. |
+| `GET /objects/{id}/history` | after_revision và limit. | 200, thay đổi Catalog/bố trí, actor và source thuộc scope riêng. |
+| `DELETE /objects/{id}` | If-Match theo object revision; điều kiện draft chưa liên kết. | 204; audit tombstone. |
+| `GET /assets` / `POST /assets` | Đọc thư viện đã cấp quyền hoặc upload multipart GLB, source_ref, license_ref, mutation_id. | 200 danh sách hoặc 201 asset READY, digest và thống kê; upload trùng trả lại kết quả của cùng mutation. |
+| `GET /assets/{id}/content` | Scope P507, READY, phiên hợp lệ; đọc preview qua URL cùng origin, kiểm digest ở loader. | 200 model/gltf-binary, private/no-store, không trả storage path. |
+| `GET /scene` / `PUT /scene/draft` | Đọc revision đang dùng/nháp; khi ghi gửi expected_draft_revision, base_revision, mutation_id và danh sách đặt UUID/asset UUID/TRS. | 200 draft mới. Bố trí không hợp lệ trả 422 kèm UUID và giữ nguyên bản đang dùng. |
+| `POST /scene/activate` | mutation_id, expected_active_revision, expected_draft_revision, reason. Kiểm lại nháp, asset, quyền và navigation. | 201 immutable revision, digest và mốc invalidation. |
+| `POST /scene/restore` | expected_active_revision, target_revision, mutation_id, reason. Kiểm đầy đủ như kích hoạt. | 201 revision mới sao chép nội dung đã kiểm, giữ chuỗi lịch sử. |
+
+`ScenePlacementV1` có `object_id: UUID`, `asset_revision_id: UUID`, `position_m: [number, number, number]`, `yaw_deg: number`, `scale: number`. Các số hữu hạn. Yaw chuẩn hóa [0,360), vị trí sàn có Z=0. `SceneRevisionV1` có `schema_version: 1`, `room_id`, `revision`, `base_revision`, `audience`, `manifest_sha256`, placements với digest/byte length của asset, và binding UUID. Manifest được server dựng theo thứ tự UUID và hash trên UTF-8 canonical serialization. TypeScript nhận DTO đã validate và truyền dữ liệu qua adapter hiện hành; editor giữ trạng thái nháp tách scene. Viewer được cấp quyền dùng `GET /api/v1/admin/p507/scene/context` với cùng session operator và tích hợp qua Room Context adapter. Phản hồi riêng mang effective scene revision và URL manifest cùng origin, fail-closed khi loader cũ không hỗ trợ composition. Guest giữ đúng descriptor và schema hiện hành.
+
+| HTTP | Error code đề xuất | Cách xử lý |
+| --- | --- | --- |
+| 401 / 403 / 404 | UNAUTHENTICATED / FORBIDDEN / NOT_FOUND | Đăng nhập lại, kiểm quyền; đối tượng ngoài scope trả 404. |
+| 409 | VERSION_CONFLICT / DRAFT_REFERENCED / ASSET_NOT_READY / IDEMPOTENCY_CONFLICT | Refresh scope riêng; chỉ gửi lại sau quyết định của operator. |
+| 413 / 415 | ASSET_LIMIT / UNSUPPORTED_MEDIA_TYPE | Giảm dung lượng theo ngân sách hoặc xuất GLB hợp lệ. |
+| 422 | INVALID_GLB / PLACEMENT_INVALID / SCENE_UNSUPPORTED | Giữ nguyên revision; nêu giới hạn hoặc UUID gặp lỗi. |
+| 503 | ASSET_UNAVAILABLE / NOT_READY | Giữ nháp, thử sau khi kiểm readiness. |
+
+Lỗi dùng `{error:{code,message,details?}}`; conflict được phép trả revision hiện hành, placement trả UUID và constraint. Response tránh đường dẫn và chi tiết nguồn riêng. Client tải asset qua operation content được cấp quyền, kể cả khi biết UUID hoặc digest. Upload giới hạn 8 MiB/asset, 256 node, 50.000 tam giác, 8 ảnh nhúng PNG/JPEG tối đa 1024² mỗi ảnh và tổng 8 MiB pixel RGBA sau giải mã. Room tối đa 20 đối tượng động, tổng 24 MiB asset duy nhất, 120.000 tam giác theo instance. Đây là giới hạn ứng viên để thử nghiệm, cần benchmark workload D08. Chấp nhận glTF 2.0 tự chứa với texture nhúng qua bufferView, vật liệu PBR lõi, mesh tam giác tĩnh, không extension, skin, animation, camera hay sparse accessor. Đọc giới hạn theo stream và kiểm chỉ số, độ dài, độ sâu cây, cyclic graph, cardinality, tài nguyên decode và bounds trong thời gian/bộ nhớ hữu hạn. Kiểm nguồn, license và quyền sử dụng trước READY. Digest phải khớp byte lưu và stream phục vụ, song song upload cùng digest dùng atomic commit của immutable blob. Nội dung dở dang nằm ngoài đường dẫn phục vụ.
+
+<!-- publication:diagram DIA-49 -->
+
+Metadata tăng Catalog revision. Observation tăng version State theo chủ thể/loại. Đổi bố trí tăng scene revision. Kênh Admin WS hiện hành gửi invalidation theo room với sequence, resource loại catalog/state/scene và revision, không cần chuyển payload nghiệp vụ. Client xử lý trùng theo sequence, gap/reconnect bằng snapshot private và re-fetch head; đọc snapshot với cursor và revision nhất quán, bỏ kết quả đến muộn sau đổi room. Khi conflict hiển thị giá trị đang lưu và bản nháp của operator để áp dụng lại có chủ đích. Public WS v2 và Guest giữ projection/scope đã được phép; không nhận thông báo private. Khi biên tập public về sau cần quyết định riêng về quyền và projection phiên bản.
 
 ## Điều kiện sử dụng dữ liệu thực địa
 

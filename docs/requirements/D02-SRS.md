@@ -1,6 +1,6 @@
 # D02 — Đặc tả yêu cầu phần mềm
 
-**Phiên bản 1.7 · 08/12/2026 · IN_REVIEW**
+**Phiên bản 1.8 · 08/12/2026 · IN_REVIEW**
 
 ## Mục tiêu và phạm vi
 
@@ -128,6 +128,21 @@ Bảng dưới đây giữ nguyên ngưỡng và phép đối chiếu của đ�
 | MT3-04 | xuất báo cáo ≥50 phiên mẫu | Dùng ít nhất 50 mã phiên phân biệt. Tính lại số sự kiện và thống kê từ dữ liệu gốc để đối chiếu CSV/JSON. Gắn nhãn dữ liệu tổng hợp khi dùng. |
 
 Nguồn đầy đủ gồm workload, cách tính độ trễ và FPS, quy tắc lấy mẫu và điều kiện thu bằng chứng. [Yêu cầu và KPI gốc](../02-requirements-kpi.md) · [Kịch bản kiểm thử](../testing/D08-TEST-RTM.md).
+
+## Đặc tả bổ sung P507 (TO-BE, chờ thẩm định)
+
+Các mã DT dưới đây định danh yêu cầu của đợt thiết kế. Ma trận D08 truy vết chúng đến yêu cầu nền, ca dự kiến và tiêu chí quan sát. Ba mục tiêu MT1–MT3 và 13 KPI được áp dụng theo đề cương và protocol thực địa hiện hành.
+
+| Mã | Yêu cầu nghiệp vụ | Tiêu chí chấp nhận |
+| --- | --- | --- |
+| DT-01 | Operator P507 tìm, lọc, tạo nháp, sửa mô tả, đối chiếu mã khảo sát/tài sản và tra lịch sử trong Admin Catalog hiện hành. | Một UUID xuyên suốt vòng đời; sửa có điều kiện theo revision; mã thật được đối chiếu riêng tư. |
+| DT-02 | Operator chọn asset hoặc tải GLB và xem trước. | Byte, hash, cấu trúc, giới hạn tài nguyên và quyền nguồn được kiểm ở máy chủ trước khi liên kết asset. |
+| DT-03 | Operator đặt đối tượng động hợp lệ, lưu bản nháp và kích hoạt bố trí có kiểm tra. | Cảnh, va chạm, chọn UUID và revision cùng nhất quán sau tải lại, chuyển chế độ và khởi động lại. |
+| DT-04 | Operator ghi quan sát có nguồn, xem xung đột và lịch sử. | Ba loại trạng thái hiện hành; thời điểm quan sát, thời điểm ghi và độ xác minh được thể hiện độc lập. |
+| DT-05 | Phiên được phép nhận đúng thay đổi và phục hồi khi gián đoạn. | Catalog, State và cảnh hội tụ sau đọc lại; Guest tiếp tục dùng dữ liệu đã được cấp riêng; thử cách ly qua REST, WS và URL asset. |
+| DT-06 | Archive đối tượng và giữ ngữ cảnh của phiên, câu hỏi, phản hồi và báo cáo. | Giữ UUID và tham chiếu lịch sử; chỉ xóa draft chưa từng kích hoạt, chưa có tham chiếu và đủ quyền. |
+| DT-07 | Người dùng dùng Viewer hiện hành qua Web3D và thiết bị XR tương thích. | Dùng một runtime, hỗ trợ bàn phím, bố cục hẹp, fallback, thu hồi tài nguyên và kiểm hồi quy R5. |
+| DT-08 | Người vận hành kiểm tra cấu hình, sao lưu và phục hồi cả DB lẫn asset. | Phục hồi revision dùng được trong môi trường cô lập, kiểm toàn vẹn trước khi phục vụ; có bằng chứng kiểm thử và giới hạn đo. |
 
 ## Quản lý thay đổi
 
