@@ -71,6 +71,7 @@ export function startAdminP507Sync(options: AdminP507SyncOptions): AdminP507Sync
 
   let active = true;
   let requestGen = 0;
+  let sessionProbeGen = 0;
   let socket: WebSocket | null = null;
   let retryTimer: ReturnType<typeof setTimeout> | undefined;
   let fetchController: AbortController | null = null;
@@ -128,6 +129,8 @@ export function startAdminP507Sync(options: AdminP507SyncOptions): AdminP507Sync
     fetchSnapshot(controller.signal)
       .then((rows) => {
         if (!active || attempt !== requestGen) return;
+        // An authenticated read supersedes probes from older connections.
+        sessionProbeGen += 1;
         emit({
           snapshot: rows,
           snapshotStatus: "ready",
@@ -185,8 +188,9 @@ export function startAdminP507Sync(options: AdminP507SyncOptions): AdminP507Sync
       requestGen += 1;
       fetchController?.abort();
       emit({ sync: "STALE" });
+      const probe = ++sessionProbeGen;
       checkSession(sessionController.signal).catch((error) => {
-        if (active && error instanceof AdminRequestError && error.status === 401) {
+        if (active && probe === sessionProbeGen && error instanceof AdminRequestError && error.status === 401) {
           clearPrivateAndExpire();
         }
       });

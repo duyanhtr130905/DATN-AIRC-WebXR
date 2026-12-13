@@ -1,6 +1,6 @@
 # Bản đồ tài liệu DATN AIRC WebXR
 
-Hồ sơ D01–D09 phiên bản 1.8 đã được nghiệm thu trong [PR #46](https://github.com/duyanhtr130905/DATN-AIRC-WebXR/pull/46). Phạm vi nghiệm thu là thiết kế. AS-IS mô tả sản phẩm hiện hành. TO-BE nêu phần cần hoàn thiện cho P507, trọng tâm là đối chiếu dữ liệu quản lý với đối tượng trong phòng. Xem [phạm vi M3 và phần hoãn](decisions/P507-MANAGED-DIGITAL-TWIN.md), [hiện trạng](PROJECT_STATUS.md), [yêu cầu](requirements/D02-SRS.md) và [vận hành](deployment/D09-OPERATIONS.md).
+Hồ sơ D01–D09 phiên bản 1.8 đã được nghiệm thu trong [PR #46](https://github.com/duyanhtr130905/DATN-AIRC-WebXR/pull/46). Phạm vi nghiệm thu là thiết kế. AS-IS mô tả sản phẩm hiện hành. Đối chiếu phần TO-BE của thiết kế với [kiểm chứng tích hợp](testing/D08-TEST-RTM.md) và [bản thảo M7](m7/THESIS-DRAFT.md) để phân biệt phần đã triển khai và phần chờ nghiệm thu. Xem [phạm vi M3 và phần hoãn](decisions/P507-MANAGED-DIGITAL-TWIN.md), [hiện trạng](PROJECT_STATUS.md), [yêu cầu](requirements/D02-SRS.md) và [vận hành](deployment/D09-OPERATIONS.md).
 
 | ID | Nguồn chính thức | Dùng khi |
 | --- | --- | --- |

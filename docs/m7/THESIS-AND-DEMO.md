@@ -1,6 +1,6 @@
 # Chuẩn bị luận văn và demo M7
 
-Khung đề xuất để điều chỉnh theo mẫu trường và hướng dẫn của giảng viên. M7 đang chuẩn bị. Kết quả thực nghiệm và kết luận khoa học sẽ được viết sau khi có dữ liệu được phép sử dụng.
+[Bản thảo bốn chương, kết luận, đối chiếu 13 KPI và phụ lục](THESIS-DRAFT.md) đã có kết quả kỹ thuật ban đầu. Bảng sau dùng để chuẩn bị đánh giá và demo. Cần bổ sung dữ liệu được phép, thẩm định và hướng dẫn trình bày của trường.
 
 | Nội dung dự kiến | Nguồn | Implementation hoặc bằng chứng | Có thể viết | Điều kiện còn thiếu |
 | --- | --- | --- | --- | --- |

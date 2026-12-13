@@ -509,3 +509,20 @@ PASS áp dụng cho phạm vi synthetic đã kiểm. PARTIAL giữ phần thiế
 | G26 | PARTIAL | Đã đối chiếu provenance M1-C A/B, kiểm tích hợp Visitor và Room Package, backup/restore, vận hành Guest độc lập và bộ PDF 1.7. Còn chờ thẩm định độc lập trên HEAD của Draft PR. |
 
 Các gate thực địa dùng [protocol riêng](../closure/FIELD-AND-KPI-PROTOCOL.md). TESTROOM phục vụ kỹ thuật. Spaces và Admin đa phòng sẽ bổ sung khi có dữ liệu thực đã được cấp quyền.
+
+## Rà soát tích hợp P507 và khóa luận · 13/12/2026
+
+Đối chứng main 44f428a, kế thừa commit 513c8bf của nhánh Viewer đã tồn tại. Trình tự xử lý là cách ly danh tính và phiên, kiểm đường lỗi, rồi đối chiếu [13 KPI và phép thử lại](../m7/THESIS-DRAFT.md). Đường dẫn dưới đây tính trong apps/web hoặc apps/api. Kết quả từ nhánh trước là lịch sử, chưa thay cho kiểm chứng trên bản giao.
+
+| Vấn đề | Yêu cầu/KPI | File/luồng | Bằng chứng | Tác động/ưu tiên | Cách xử lý | Trạng thái sau sửa | Bằng chứng kiểm lại |
+|---|---|---|---|---|---|---|---|
+| Thiếu Viewer riêng theo quyền trên main | TC-05/08/09, MT1-03 | src/pages/AdminPage.tsx, ViewerPage.tsx | 44f428a chưa có adminViewerAdapter và AdminInspectorPanel | P1 khó đối chiếu tài sản | Kế thừa 513c8bf, dùng chung cảnh | PARTIAL | admin-viewer.test.ts qua, còn chạy hai tab và camera với DB |
+| Nhãn và liên kết chọn ngược sai khi ID mâu thuẫn | MT1-02 | src/features/p507/adminViewerAdapter.ts | UUID AC-01, logical AC-02 vẫn hiện Conflicting asset | P1 sai vật | Chỉ chiếu metadata khi verified_mapped | PASS fixture | admin-viewer.test.ts ca conflicting logical identity, catalogObject null, không focus |
+| 401 cũ xóa snapshot mới | MT1-03 | src/features/p507/adminP507Sync.ts | Hết phiên 1 lần sau snapshot 17 hợp lệ | P1 gián đoạn | Bỏ kết quả probe cũ sau đọc thành công | PASS fixture | delayed session probe từ 1 xuống 0, ca 401 hiện hành vẫn qua |
+| Chưa có inventory và nhiều phòng thật | MT1-01/02 | roomRegistry.test.ts, roomAsset.test.ts, docs/m6 | TESTROOM là fixture, 2 ID chưa đặt | P1 thiếu nguồn | Kiểm registry, giữ khóa R5 | BLOCKED #1/#2 | 150 mapped, test hủy tải và giải phóng tài nguyên đạt, cần biên bản thật |
+| Chưa tái kiểm giao dịch và độ trễ | MT1-03/04 | app/modules/p507.py, state/service.py, admin_catalog.py | So expected_version, ghi StateHistory và Outbox, đọc AdminAudit, gửi cursor. AdminPage xử lý 409 | P1 thiếu trace | Giữ contract, kiểm test_p507.py và test_admin.py | BLOCKED | Ruff đạt. Python 3.13 không truy cập được, 3.12 thiếu pytest/FastAPI. Chạy lại DB disposable và t0–t4 |
+| Lời dẫn khi tải lỗi dính chữ, chỉ sai vị trí trên mobile | MT2-01 | ViewerPage.tsx, tests/guest-browser.mjs | Ảnh 390 × 844 hiện “trách.Bạn” | P2 khó phục hồi | Tách câu, chỉ mục Danh sách, lưu ảnh | PASS tình huống lỗi | guest-hash-mismatch.png, AR khóa, Guest không có liên kết Admin |
+| Thiếu phần cứng và người dùng | MT2-02…05 | tests/xr-lifecycle-browser.mjs | Fixture cấp phiên có kiểm soát | P1 thiếu nghiệm thu | Chạy preview và giữ protocol | PARTIAL | 9/9 ca, còn AR/VR thật, frame time và ≥15 người |
+| Thiếu đối soát qua restart, reload, gửi trùng | MT3-01…03 | src/features/visitor/useProductVisitor.ts, app/modules/product_visitor.py | Có kiểm capability cho questions/feedback và xử lý duplicate. Hàng đợi không xác nhận được DB | P1 sai mẫu số nếu đếm hàng | Sinh trước bằng tests/visitor_oracle.py | PARTIAL | visitor.test.ts qua, 1.000 ID kỳ vọng, chưa có số đã lưu |
+| Thiếu xuất lại đúng scope | MT3-04 | app/modules/product_reports.py, tests/test_product_reports.py | Báo cáo operator theo PRODUCT_SCOPE, submissions local-synthetic | P1 nhầm dữ liệu | Giữ quyền, đối chiếu CSV/JSON theo session sau guard | BLOCKED | 50 nhóm synthetic đầu vào, chưa có export mới |
+| M7 mới có khung và mô tả M0 dễ đọc như hiện tại | MT1–MT3 | docs/m7, docs/02-requirements-kpi.md | Thiếu liên kết kết quả hiện hành | P2 nhầm mốc | Phân biệt lịch sử, nối bản thảo | PASS tài liệu | Bốn chương và 13 dòng KPI, chờ review |

@@ -142,6 +142,8 @@ Không tự thay ngưỡng/phương pháp kiểm chứng trong task này; protoc
 
 ### M7 — Hoàn thiện luận văn, demo và bảo vệ (PLANNED)
 
+Đã chuẩn bị [bản thảo bốn chương](m7/THESIS-DRAFT.md) và [bảng rà soát](testing/D08-TEST-RTM.md). M3 còn kiểm lại hai tab Admin trên bản sửa nhận diện và reconnect, cùng điều kiện nguồn thật. M6 còn phép đo theo protocol. Chưa chốt kết quả M7.
+
 Luận văn/sơ đồ/phương pháp/benchmark/phân tích kết quả truy ngược evidence các milestone, ghi giới hạn và phần chưa đạt. Demo script và phương án dự phòng rehearsal được; hướng dẫn chạy/tái lập rõ phiên bản/dữ liệu/quyền, không lộ bí mật. Chủ dự án/giảng viên review theo biểu mẫu/lịch thực được cung cấp và nghiệm thu/nộp/bảo vệ; không tự cam kết deadline hoặc công bố. Evidence: bản tài liệu/version, traceability số liệu, rehearsal logs và quyết định review. Dàn ý có thể làm sớm khi được giao.
 
 ## Ma trận phụ thuộc và khả năng chuẩn bị song song

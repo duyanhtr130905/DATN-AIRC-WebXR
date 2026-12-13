@@ -97,6 +97,8 @@ try {
     assert.equal(await ar.isDisabled(), true);
     assert.equal(await page.evaluate(() => window.guestXR.calls.length), 0);
     assert.equal(await page.evaluate(() => window.__P507_M5__), undefined);
+    await mkdir(output, { recursive: true });
+    await page.screenshot({ path: resolve(output, "guest-hash-mismatch.png"), animations: "disabled" });
     report.interaction = "Built Guest mobile UI stays read-only; AR stays disabled when the R5 asset cannot be verified";
     report.result = "PASS";
   } else {

@@ -327,3 +327,54 @@ test("describeAdminProvenance and formatAdminFreshnessVi distinguish verificatio
   assert.equal(validObs.clockUncertain, false);
   assert.match(validObs.freshnessLabel, /Chưa rõ độ mới/);
 });
+
+test("a delayed session probe cannot expire a newer authenticated snapshot", async () => {
+  const sockets: FakeWebSocket[] = [];
+  const states: AdminP507SyncState[] = [];
+  let expireOld!: (reason: Error) => void;
+  let expired = 0;
+  const controller = startAdminP507Sync({
+    url: "ws://127.0.0.1/ws/v1/admin/p507",
+    reconnectDelayMs: 0,
+    createSocket: () => {
+      const socket = new FakeWebSocket();
+      sockets.push(socket);
+      return socket as unknown as WebSocket;
+    },
+    fetchSnapshot: async () => ({ objects: [], states: [] }),
+    checkSession: () => new Promise((_, reject) => { expireOld = reject; }),
+    onState: state => states.push(state),
+    onAuthExpired: () => { expired++; },
+  });
+  try {
+    sockets[0].close();
+    await new Promise(resolve => setTimeout(resolve, 0));
+    sockets[1].emitMessage({ type: "admin.invalidate", sequence: 17 });
+    await Promise.resolve();
+    assert.equal(states.at(-1)?.lastSequence, 17);
+    expireOld(new AdminRequestError(401));
+    await new Promise(resolve => setImmediate(resolve));
+    assert.equal(expired, 0);
+    assert.equal(states.at(-1)?.sync, "CONNECTED");
+  } finally {
+    controller.stop();
+  }
+});
+
+test("conflicting logical identity cannot label or focus the wrong scene object", () => {
+  const logicalId = "P507-AC-01";
+  const id = P507_CATALOG_UUID_MAP[logicalId];
+  const wrong = makeAdminObject({ id, logical_id: "P507-AC-02", name: "Conflicting asset" });
+  const projection = buildAdminViewerProjection({
+    snapshot: { objects: [wrong], states: [] },
+    snapshotStatus: "ready",
+    hasSyncedOnce: true,
+    sync: "CONNECTED",
+    sceneIds: new Set([logicalId]),
+  });
+  const scene = projection.entryBySceneLogicalId.get(logicalId);
+  assert.equal(scene?.mappingStatus, "invalid_mapping");
+  assert.notEqual(scene?.label, wrong.name);
+  assert.equal(scene?.catalogObject, null);
+  assert.equal(projection.entryKeyByCatalogUuid.has(id), false);
+});

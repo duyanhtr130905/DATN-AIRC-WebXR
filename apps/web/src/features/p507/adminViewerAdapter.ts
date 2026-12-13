@@ -182,8 +182,8 @@ export function buildAdminViewerProjection({
   for (const logicalId of Array.from(sceneIds).sort()) {
     const expectedUuid = expectedUuidByLogical.get(logicalId) ?? null;
     const isUnplaced = unplacedIds.has(logicalId);
-    const adminObj = expectedUuid ? adminObjByUuid.get(expectedUuid) : undefined;
-    if (adminObj) matchedAdminUuids.add(adminObj.id.toLowerCase());
+    const candidate = expectedUuid ? adminObjByUuid.get(expectedUuid) : undefined;
+    if (candidate) matchedAdminUuids.add(candidate.id.toLowerCase());
 
     let mappingStatus: AdminEntryMappingStatus;
     if (isUnplaced) {
@@ -192,9 +192,9 @@ export function buildAdminViewerProjection({
       mappingStatus = "pending_verification";
     } else if (!hasSyncedOnce && snapshotStatus === "error") {
       mappingStatus = "unavailable";
-    } else if (adminObj && expectedUuid) {
+    } else if (candidate && expectedUuid) {
       mappingStatus =
-        adminObj.logical_id !== null && adminObj.logical_id !== logicalId
+        candidate.logical_id !== null && candidate.logical_id !== logicalId
           ? "invalid_mapping"
           : "verified_mapped";
     } else {
@@ -202,7 +202,8 @@ export function buildAdminViewerProjection({
     }
 
     const linked = mappingStatus === "verified_mapped";
-    const states = linked && adminObj ? statesByTargetUuid.get(adminObj.id.toLowerCase()) ?? [] : [];
+    const adminObj = linked ? candidate : undefined;
+    const states = adminObj ? statesByTargetUuid.get(adminObj.id.toLowerCase()) ?? [] : [];
     const entry: AdminViewerEntry = {
       entryKey: logicalId,
       logicalId,

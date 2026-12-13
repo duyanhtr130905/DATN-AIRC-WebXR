@@ -934,8 +934,8 @@ export function ViewerPage<T extends ViewerRuntime>({
                 </h2>
                 <p style={{ color: "#cbd5e1", fontSize: "0.9rem" }}>
                   {guest ? "Hãy thử tải lại mô hình hoặc báo người phụ trách."
-                    : "Kiểm tra tệp asset đã chuẩn bị ở `.local/` và chạy lại bước kiểm chứng SHA-256."}
-                  Bạn vẫn có thể tra cứu toàn bộ danh mục đối tượng ở bảng bên cạnh.
+                    : "Kiểm tra tệp asset đã chuẩn bị ở `.local/` và chạy lại bước kiểm chứng SHA-256."}{" "}
+                  Mở Danh sách để tra cứu đối tượng.
                 </p>
                 <div style={{ display: "flex", gap: "8px", flexWrap: "wrap", justifyContent: "center" }}>
                   <button type="button" className="btn btn-primary btn-sm" onClick={runtime.retryAsset}>
