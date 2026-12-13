@@ -407,13 +407,15 @@ Bảng tóm tắt kết quả đã có bằng chứng từ các lần kiểm tra
 | MT3-03 | UC-15 | D06 | FR-15 bài thử mẫu | TC-12 / TC-17 | E-pg oracle synthetic, KPI chưa nghiệm thu |
 | MT3-04 | UC-18 | D06 | FR-18 bài thử mẫu | TC-14 / TC-17 | E-dev/E-pg, KPI chưa nghiệm thu |
 
-## Kiểm chứng P507 trong M3 (TO-BE)
+## Kiểm chứng P507 trong M3
 
-Thiết kế 1.8 đã được nghiệm thu trong PR #46. Các kiểm thử backend dưới đây dùng PostgreSQL tạm đã qua kiểm tra an toàn và dữ liệu tổng hợp. Kết quả theo từng commit nằm trong CI. Việc hiển thị trong Shared Viewer của Admin và đối chiếu nguồn thật vẫn cần kiểm chứng riêng.
+Thiết kế 1.8 đã được nghiệm thu trong PR #46 và kiểm thử hồi quy backend trong PR #47 (`44f428a`). Trên nhánh tích hợp Shared Viewer trong Admin, các phép thử unit và end-to-end Chrome + PostgreSQL tạm + fixture có nhãn kiểm tra đầy đủ luồng ghi Admin → PostgreSQL → WebSocket `admin.invalidate` → snapshot → bảng thông tin. Việc đối chiếu nguồn thật và quyền sử dụng #2/#3 vẫn chờ nghiệm thu riêng.
 
 - TC-09/10 · [test_admin.py](../../apps/api/tests/test_admin.py) kiểm tra UUID, lưu trữ, CAS đồng thời và rollback. Sau lỗi, đối chiếu số bản ghi hiện tại, lịch sử, audit và outbox.
 - TC-05/10/11 · `test_admin_reconnect_snapshot_and_history_pages` dùng WebSocket TCP, kiểm tra Origin, phiên bị thu hồi, ba loại quan sát và snapshot đọc lại sau thông báo. Ngắt kết nối rồi ghi đến phiên bản 101 để kiểm tra phục hồi và ranh giới hai trang lịch sử.
-- TC-11/14 · [test_guest_preview.py](../../apps/api/tests/test_guest_preview.py) kiểm tra phạm vi REST và WebSocket của Guest. [test_product_reports.py](../../apps/api/tests/test_product_reports.py) kiểm tra giá trị lịch riêng và ghi chú nguồn không xuất hiện trong báo cáo JSON, CSV.
+- TC-05/09/10/11/16 · [admin-viewer.test.ts](../../apps/web/tests/admin-viewer.test.ts) kiểm `startAdminP507Sync` (bỏ phản hồi đến muộn, phục hồi sau reconnect, xóa sạch khi 401/hết phiên) và `buildAdminViewerProjection` (ghép duy nhất theo UUID, giữ đối tượng chưa liên kết/MODELED không tự gán mapping, giữ lịch sử đối tượng `archived`, không tự gắn SLA hoặc `real_verified`).
+- TC-05/08/09/11/16 · [admin-viewer-real-e2e.mjs](../../apps/web/tests/admin-viewer-real-e2e.mjs) chạy Chrome thật với PostgreSQL tạm (cụm thử nghiệm hợp lệ), R5 Compact 150 ID, FastAPI thực và bundle `p507-local`: kiểm hai tab đồng bộ realtime và hết phiên, ngắt/khôi phục kênh WS, ghi trạng thái (giữ nguyên camera và selection), đối tượng chưa liên kết (cả `MODELED` không mapping), đối tượng `archived` + lịch sử phân trang, trạng thái mất kết nối/chưa rõ độ mới, màn hình hẹp 390 × 844 (`Quay lại danh sách` + trả focus bàn phím) và 0 vi phạm axe.
+- TC-11/14 · [test_guest_preview.py](../../apps/api/tests/test_guest_preview.py) kiểm tra phạm vi REST và WebSocket của Guest, còn kiểm tra bundle `dist-guest` xác nhận không chứa `/api/v1/admin/p507`, `/ws/v1/admin`, `AdminInspectorPanel` hay `startAdminP507Sync`. [test_product_reports.py](../../apps/api/tests/test_product_reports.py) kiểm tra giá trị lịch riêng và ghi chú nguồn không xuất hiện trong báo cáo JSON, CSV.
 
 | Truy vết | Thao tác và kết quả mong đợi |
 | --- | --- |

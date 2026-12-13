@@ -93,16 +93,19 @@ export type LiveConnectionState =
   | "invalid-mapping"
   | "offline-only";
 
-export function SyncStatusBadge({ status, roomName, revision }: {
+export function SyncStatusBadge({ status, roomName, revision, channel = "public" }: {
   status: LiveConnectionState;
   roomName: string;
   revision: string;
+  channel?: "public" | "admin";
 }) {
   if (status === "connected") {
     return (
       <span className="badge badge-ok" data-testid="sync-badge" data-status="connected">
         <Wifi size={13} aria-hidden="true" />
-        Realtime WS · Đã kết nối (synthetic {revision})
+        {channel === "admin"
+          ? "Kênh Admin · Đã kết nối"
+          : `Realtime WS · Đã kết nối (synthetic ${revision})`}
       </span>
     );
   }
@@ -110,7 +113,11 @@ export function SyncStatusBadge({ status, roomName, revision }: {
     return (
       <span className="badge badge-info" data-testid="sync-badge" data-status={status}>
         <Clock size={13} aria-hidden="true" />
-        {status === "synchronizing" ? "Đang đồng bộ snapshot…" : "Đang kết nối WS…"}
+        {channel === "admin"
+          ? "Kênh Admin · Đang đồng bộ snapshot…"
+          : status === "synchronizing"
+            ? "Đang đồng bộ snapshot…"
+            : "Đang kết nối WS…"}
       </span>
     );
   }
@@ -118,7 +125,9 @@ export function SyncStatusBadge({ status, roomName, revision }: {
     return (
       <span className="badge badge-warn" data-testid="sync-badge" data-status={status}>
         <AlertTriangle size={13} aria-hidden="true" />
-        STALE · {status === "reconnecting" ? "Đang kết nối lại" : "Dữ liệu có thể cũ"}
+        {channel === "admin"
+          ? "Mất kết nối kênh Admin · Đang kết nối lại (STALE)"
+          : `STALE · ${status === "reconnecting" ? "Đang kết nối lại" : "Dữ liệu có thể cũ"}`}
       </span>
     );
   }
@@ -142,14 +151,16 @@ export function SyncStatusBadge({ status, roomName, revision }: {
     return (
       <span className="badge badge-neutral" data-testid="sync-badge" data-status="offline-only">
         <WifiOff size={13} aria-hidden="true" />
-        Chỉ 3D cục bộ · Backend không khả dụng
+        {channel === "admin"
+          ? "Mất kết nối kênh Admin · Chế độ 3D cục bộ"
+          : "Chỉ 3D cục bộ · Backend không khả dụng"}
       </span>
     );
   }
   return (
     <span className="badge badge-danger" data-testid="sync-badge" data-status="error">
       <WifiOff size={13} aria-hidden="true" />
-      Lỗi đồng bộ Backend
+      {channel === "admin" ? "Mất kết nối kênh Admin · Lỗi đồng bộ" : "Lỗi đồng bộ Backend"}
     </span>
   );
 }

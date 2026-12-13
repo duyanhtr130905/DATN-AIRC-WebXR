@@ -951,7 +951,7 @@ flowchart TB
 
 ## DIA-45 · Đồng bộ dữ liệu P507
 
-Các bước ghi và đọc lại đã có trong Admin. Bước cuối đưa dữ liệu vào Shared Viewer trong Admin là phần cần tích hợp.
+Luồng ghi Admin → PostgreSQL → WebSocket `admin.invalidate` → snapshot `GET /api/v1/admin/p507` → Shared Viewer trong Admin đã được tích hợp theo UUID qua `P507_CATALOG_UUID_MAP`.
 
 ```mermaid
 sequenceDiagram
@@ -971,6 +971,6 @@ sequenceDiagram
     W-->>A: admin.invalidate
     A->>F: GET /api/v1/admin/p507
     F-->>A: objects và states
-    A->>V: TO-BE · cập nhật thông tin theo UUID
+    A->>V: Cập nhật thông tin theo UUID (giữ camera/selection)
   end
 ```

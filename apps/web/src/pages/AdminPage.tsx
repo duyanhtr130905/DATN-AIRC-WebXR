@@ -1,9 +1,11 @@
-import { useCallback, useEffect, useMemo, useState, type FormEvent, type MouseEvent } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent, type MouseEvent } from "react";
+import { flushSync } from "react-dom";
 import {
   Activity,
   Box,
   Building2,
   ClipboardList,
+  Compass,
   History,
   LayoutDashboard,
   LogOut,
@@ -12,10 +14,9 @@ import {
   RefreshCw,
   ShieldCheck,
 } from "lucide-react";
-import { P507Scene } from "../diagnostics/p507/P507App.tsx";
 import {
   adminErrorMessage,
-  adminFetchSnapshot,
+  adminFetchStateHistory,
   adminFetchVisitorReports,
   adminGetSession,
   adminLogin,
@@ -26,12 +27,20 @@ import {
   type AdminCatalogObject,
   type AdminLoginInfo,
   type AdminProvenanceValue,
-  type AdminSnapshot,
 } from "../api/admin.ts";
+import { AdminInspectorPanel, type AdminViewerContext } from "../components/AdminInspectorPanel.tsx";
 import { ConfirmDialog } from "../components/ConfirmDialog.tsx";
 import { RoomAvailabilityBadge, RoomScheduleBadge } from "../components/StatusBadge.tsx";
 import { useToast } from "../components/ToastRegion.tsx";
 import {
+  EMPTY_ADMIN_SNAPSHOT,
+  startAdminP507Sync,
+  type AdminP507SyncController,
+  type AdminP507SyncState,
+} from "../features/p507/adminP507Sync.ts";
+import { buildAdminViewerProjection } from "../features/p507/adminViewerAdapter.ts";
+import {
+  P507_CATALOG_UUID_MAP,
   P507_R5_DIMENSIONS_LABEL,
   P507_ROOM_CODE,
   P507_ROOM_ID,
@@ -39,16 +48,19 @@ import {
 } from "../features/p507/catalogMetadata.ts";
 import { formatTimestampVi } from "../features/p507/timeFormat.ts";
 import { navigateTo } from "../hooks/useRouter.ts";
+import { p507Viewer } from "../runtime/p507/viewerAdapter.tsx";
+import { ViewerPage } from "./ViewerPage.tsx";
 import { AdminFeedbackTab } from "./admin/AdminFeedbackTab.tsx";
 import { AdminHistoryTab } from "./admin/AdminHistoryTab.tsx";
 import { AdminProductReports } from "./admin/AdminProductReports.tsx";
 import { AdminSessionsTab } from "./admin/AdminSessionsTab.tsx";
 import { AdminStatesTab } from "./admin/AdminStatesTab.tsx";
 
-type AdminTab = "overview" | "rooms" | "objects" | "states" | "history" | "sessions" | "feedback" | "reports";
+type AdminTab = "overview" | "viewer" | "rooms" | "objects" | "states" | "history" | "sessions" | "feedback" | "reports";
 
 const ADMIN_TABS: { id: AdminTab; label: string; icon: typeof LayoutDashboard }[] = [
   { id: "overview", label: "Tổng quan", icon: LayoutDashboard },
+  { id: "viewer", label: "Không gian 3D P507", icon: Compass },
   { id: "rooms", label: "Danh mục phòng", icon: Building2 },
   { id: "objects", label: "Quản lý đối tượng", icon: Box },
   { id: "states", label: "Trạng thái & Lịch", icon: Activity },
@@ -57,6 +69,10 @@ const ADMIN_TABS: { id: AdminTab; label: string; icon: typeof LayoutDashboard }[
   { id: "feedback", label: "Câu hỏi & Phản hồi", icon: MessageSquare },
   { id: "reports", label: "Phân tích sản phẩm", icon: Activity },
 ];
+
+const EXPECTED_LOGICAL_BY_UUID = new Map<string, string>(
+  Object.entries(P507_CATALOG_UUID_MAP).map(([logicalId, uuid]) => [uuid.toLowerCase(), logicalId]),
+);
 
 function toLocalDatetimeInput(iso?: string | null): string {
   const date = iso ? new Date(iso) : new Date();
@@ -75,6 +91,7 @@ export function AdminPage({
   const [account, setAccount] = useState<AdminLoginInfo | undefined>(undefined);
   const [checkingSession, setCheckingSession] = useState(true);
   const [sessionCheckError, setSessionCheckError] = useState("");
+  const [sessionEndedNotice, setSessionEndedNotice] = useState("");
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const [loginError, setLoginError] = useState("");
@@ -87,6 +104,7 @@ export function AdminPage({
         if (!controller.signal.aborted) {
           setAccount(info);
           setSessionCheckError("");
+          setSessionEndedNotice("");
         }
       })
       .catch((error) => {
@@ -103,8 +121,16 @@ export function AdminPage({
     return () => controller.abort();
   }, []);
 
-  const signedOut = useCallback(() => {
+  const signedOut = useCallback((reason: "expired" | "logout" = "expired") => {
     setAccount(undefined);
+    setSessionEndedNotice(
+      reason === "logout"
+        ? "Đã đăng xuất khỏi phiên quản trị và xóa dữ liệu riêng khỏi giao diện."
+        : "Phiên quản trị đã hết hạn (401). Thông tin riêng đã được đóng; vui lòng đăng nhập lại.",
+    );
+    if (new URLSearchParams(window.location.search).has("obj")) {
+      navigateTo("/admin", { replace: true });
+    }
   }, []);
 
   async function handleLogin(e: FormEvent<HTMLFormElement>) {
@@ -118,6 +144,7 @@ export function AdminPage({
     try {
       const res = await adminLogin(username.trim(), password);
       setAccount(res);
+      setSessionEndedNotice("");
       setPassword("");
     } catch (error) {
       setLoginError(adminErrorMessage(error));
@@ -151,6 +178,12 @@ export function AdminPage({
               <code>admin_bootstrap</code> (scrypt + cookie HttpOnly + CSRF).
             </div>
           </div>
+
+          {sessionEndedNotice && (
+            <div className="notice-bar" role="status" data-testid="admin-session-ended-notice">
+              <span style={{ fontSize: "0.84rem" }}>{sessionEndedNotice}</span>
+            </div>
+          )}
 
           {sessionCheckError && (
             <div className="notice-bar" role="status" data-testid="admin-session-probe-error">
@@ -223,21 +256,29 @@ function AdminWorkspace({
   account: AdminLoginInfo;
   search: string;
   onNavigate: (event: MouseEvent<HTMLAnchorElement>, href: string) => void;
-  onSignedOut: () => void;
+  onSignedOut: (reason?: "expired" | "logout") => void;
 }) {
   const { pushToast } = useToast();
-  const [snapshot, setSnapshot] = useState<AdminSnapshot>({ objects: [], states: [] });
-  const [snapshotStatus, setSnapshotStatus] = useState<"loading" | "ready" | "error">("loading");
-  const [snapshotError, setSnapshotError] = useState("");
-  const [lastSyncedAt, setLastSyncedAt] = useState<string | null>(null);
-  const [sync, setSync] = useState<"CONNECTING" | "CONNECTED" | "STALE" | "UNAVAILABLE">("CONNECTING");
+  const [syncState, setSyncState] = useState<AdminP507SyncState>({
+    snapshot: EMPTY_ADMIN_SNAPSHOT,
+    snapshotStatus: "loading",
+    snapshotError: "",
+    lastSyncedAt: null,
+    lastSequence: null,
+    sync: "CONNECTING",
+  });
   const [refreshKey, setRefreshKey] = useState(0);
+  const [loggingOut, setLoggingOut] = useState(false);
+  const syncControllerRef = useRef<AdminP507SyncController | null>(null);
+  const visitorAbortRef = useRef<AbortController | null>(null);
   const [visitorTotals, setVisitorTotals] = useState<{
     status: "loading" | "enabled" | "disabled" | "error";
     sessions: number;
     events: number;
     note: string;
   }>({ status: "loading", sessions: 0, events: 0, note: "" });
+
+  const { snapshot, snapshotStatus, snapshotError, lastSyncedAt, lastSequence, sync } = syncState;
 
   const params = new URLSearchParams(search);
   const rawTab = params.get("tab") as AdminTab | null;
@@ -246,63 +287,27 @@ function AdminWorkspace({
 
   // WebSocket + Snapshot sync (real M3 contract)
   useEffect(() => {
-    let active = true;
-    let socket: WebSocket;
-    let retry: ReturnType<typeof setTimeout>;
-    const controller = new AbortController();
-    let latest = 0;
-
-    function connect() {
-      const url = new URL("/ws/v1/admin/p507", location.href);
-      url.protocol = location.protocol === "https:" ? "wss:" : "ws:";
-      socket = new WebSocket(url);
-      socket.onmessage = () => {
-        const attempt = ++latest;
-        adminFetchSnapshot(controller.signal)
-          .then((rows) => {
-            if (active && attempt === latest) {
-              setSnapshot(rows);
-              setSnapshotStatus("ready");
-              setSnapshotError("");
-              setLastSyncedAt(new Date().toISOString());
-              setSync("CONNECTED");
-            }
-          })
-          .catch((error) => {
-            if (!active || attempt !== latest) return;
-            if (error instanceof AdminRequestError && error.status === 401) {
-              onSignedOut();
-            } else {
-              setSnapshotStatus("error");
-              setSnapshotError(adminErrorMessage(error));
-              setSync("UNAVAILABLE");
-              socket.close();
-            }
-          });
-      };
-      socket.onclose = () => {
-        if (!active) return;
-        latest++;
-        setSync("STALE");
-        adminGetSession(controller.signal).catch((error) => {
-          if (active && error instanceof AdminRequestError && error.status === 401) onSignedOut();
-        });
-        retry = setTimeout(connect, 1000);
-      };
-    }
-
-    connect();
+    const controller = startAdminP507Sync({
+      onState: setSyncState,
+      onAuthExpired: () => onSignedOut("expired"),
+    });
+    syncControllerRef.current = controller;
     return () => {
-      active = false;
-      controller.abort();
-      clearTimeout(retry);
-      socket.close();
+      syncControllerRef.current = null;
+      controller.stop();
     };
-  }, [refreshKey, onSignedOut]);
+  }, [onSignedOut]);
+
+  const triggerSyncRefresh = useCallback(() => {
+    syncControllerRef.current?.refresh();
+    setRefreshKey((k) => k + 1);
+  }, []);
 
   // Real visitor totals for Overview KPI
   useEffect(() => {
+    if (loggingOut) return;
     const controller = new AbortController();
+    visitorAbortRef.current = controller;
     setVisitorTotals({ status: "loading", sessions: 0, events: 0, note: "" });
     adminProbeVisitorStatus(controller.signal).then(async (probe) => {
       if (controller.signal.aborted) return;
@@ -337,13 +342,17 @@ function AdminWorkspace({
         }
       }
     });
-    return () => controller.abort();
-  }, [refreshKey]);
+    return () => {
+      if (visitorAbortRef.current === controller) {
+        visitorAbortRef.current = null;
+      }
+      controller.abort();
+    };
+  }, [loggingOut, refreshKey]);
 
   // Catalog management state (BUG-05 dirty + baseVersion tracking)
   const [objSearch, setObjSearch] = useState("");
   const [objStatusFilter, setObjStatusFilter] = useState<"active" | "archived" | "available" | "maintenance" | "offline">("active");
-  const [showScenePreview, setShowScenePreview] = useState(false);
   const [editingObjId, setEditingObjId] = useState<string>("new");
   const editingObj = snapshot.objects.find((o) => o.id === editingObjId) ?? null;
 
@@ -514,11 +523,12 @@ function AdminWorkspace({
       setEditingObjId(saved.id);
       setObjBaseVersion(saved.version);
       setObjDirty(false);
-      setRefreshKey((k) => k + 1);
+      triggerSyncRefresh();
       pushToast(`Đã lưu đối tượng ${saved.logical_id ?? saved.name} (v${saved.version}).`, "success");
     } catch (error) {
       if (error instanceof AdminRequestError && error.status === 401) {
-        onSignedOut();
+        syncControllerRef.current?.stop();
+        onSignedOut("expired");
         return;
       }
       setObjConflict(error instanceof AdminRequestError && error.status === 409);
@@ -538,15 +548,93 @@ function AdminWorkspace({
   }
 
   async function handleLogout() {
+    syncControllerRef.current?.stop();
+    visitorAbortRef.current?.abort();
+    flushSync(() => setLoggingOut(true));
     try {
       await adminLogout(account.csrf);
     } catch {
       // Clear client auth state regardless
     }
-    onSignedOut();
+    onSignedOut("logout");
   }
 
+  const fetchStateHistoryForViewer = useCallback(
+    async (stateId: string, afterVersion: number, signal?: AbortSignal) => {
+      try {
+        return await adminFetchStateHistory(stateId, afterVersion, signal);
+      } catch (error) {
+        if (error instanceof AdminRequestError && error.status === 401) {
+          syncControllerRef.current?.stop();
+          onSignedOut("expired");
+        }
+        throw error;
+      }
+    },
+    [onSignedOut],
+  );
+
+  const adminViewerContext: AdminViewerContext = useMemo(
+    () => ({
+      sync,
+      snapshotStatus,
+      snapshotError,
+      lastSyncedAt,
+      lastSequence,
+      hasSyncedOnce: lastSyncedAt !== null,
+      refresh: triggerSyncRefresh,
+      selectionHref: (key, currentSearch) => {
+        const next = new URLSearchParams(currentSearch);
+        next.set("tab", "viewer");
+        if (key) next.set("obj", key);
+        else next.delete("obj");
+        return `/admin?${next.toString()}`;
+      },
+      buildProjection: (sceneIds, roomId, unplacedIds) =>
+        buildAdminViewerProjection({
+          snapshot,
+          snapshotStatus,
+          hasSyncedOnce: lastSyncedAt !== null,
+          sync,
+          sceneIds,
+          roomId,
+          unplacedIds,
+        }),
+      renderInspector: (args) => (
+        <AdminInspectorPanel
+          {...args}
+          adminViewer={{
+            sync,
+            snapshotStatus,
+            hasSyncedOnce: lastSyncedAt !== null,
+          }}
+          fetchStateHistory={fetchStateHistoryForViewer}
+        />
+      ),
+    }),
+    [
+      sync,
+      snapshotStatus,
+      snapshotError,
+      lastSyncedAt,
+      lastSequence,
+      snapshot,
+      triggerSyncRefresh,
+      fetchStateHistoryForViewer,
+    ],
+  );
+
   const objRemoteAhead = Boolean(editingObj && objDirty && editingObj.version !== objBaseVersion);
+
+  if (loggingOut) {
+    return (
+      <main className="admin-login-wrap">
+        <div className="panel" style={{ padding: "24px" }} role="status">
+          Đang đăng xuất khỏi phiên quản trị…
+        </div>
+      </main>
+    );
+  }
 
   return (
     <main className="admin-shell">
@@ -607,7 +695,7 @@ function AdminWorkspace({
             >
               {sync}
             </span>
-            <button type="button" className="btn btn-secondary btn-sm" onClick={() => setRefreshKey((k) => k + 1)}>
+            <button type="button" className="btn btn-secondary btn-sm" onClick={triggerSyncRefresh}>
               <RefreshCw size={14} aria-hidden="true" />
               <span>Đồng bộ lại</span>
             </button>
@@ -718,6 +806,17 @@ function AdminWorkspace({
           </div>
         )}
 
+        {activeTab === "viewer" && (
+          <div className="admin-viewer-frame" data-testid="admin-shared-viewer">
+            <ViewerPage
+              adapter={p507Viewer}
+              search={search}
+              onNavigate={onNavigate}
+              adminViewer={adminViewerContext}
+            />
+          </div>
+        )}
+
         {activeTab === "rooms" && (
           <div style={{ display: "flex", flexDirection: "column", gap: "16px" }}>
             <div className="notice-bar info">
@@ -769,22 +868,21 @@ function AdminWorkspace({
               <button
                 type="button"
                 className="btn btn-secondary btn-sm"
-                onClick={() => setShowScenePreview((v) => !v)}
+                data-testid="open-admin-shared-viewer"
+                onClick={() => {
+                  const targetKey = editingObj
+                    ? EXPECTED_LOGICAL_BY_UUID.get(editingObj.id.toLowerCase()) ?? editingObj.id.toLowerCase()
+                    : null;
+                  navigateTo(
+                    targetKey ? `/admin?tab=viewer&obj=${encodeURIComponent(targetKey)}` : "/admin?tab=viewer",
+                    { replace: false },
+                  );
+                }}
               >
-                {showScenePreview ? "Ẩn xem trước 3D R5" : "Mở xem trước 3D R5 (chọn raycast)"}
+                <Compass size={15} aria-hidden="true" />
+                <span>{editingObj ? "Xem đối tượng trong Shared Viewer" : "Mở Shared Viewer P507"}</span>
               </button>
             </div>
-
-            {showScenePreview && (
-              <div className="panel" style={{ padding: "12px", height: "360px", overflow: "hidden" }}>
-                <P507Scene
-                  pick={(logical) => {
-                    const found = snapshot.objects.find((o) => o.logical_id === logical && !o.archived);
-                    if (found) loadObjectIntoForm(found.id);
-                  }}
-                />
-              </div>
-            )}
 
             <div className="admin-split">
               <div style={{ display: "flex", flexDirection: "column", gap: "12px", minWidth: 0 }}>
@@ -1090,8 +1188,11 @@ function AdminWorkspace({
             objects={snapshot.objects}
             states={snapshot.states}
             csrf={account.csrf}
-            onAuthExpired={onSignedOut}
-            onSaved={() => setRefreshKey((k) => k + 1)}
+            onAuthExpired={() => {
+              syncControllerRef.current?.stop();
+              onSignedOut("expired");
+            }}
+            onSaved={triggerSyncRefresh}
           />
         )}
 
@@ -1099,16 +1200,41 @@ function AdminWorkspace({
           <AdminHistoryTab
             objects={snapshot.objects}
             states={snapshot.states}
-            onAuthExpired={onSignedOut}
+            onAuthExpired={() => {
+              syncControllerRef.current?.stop();
+              onSignedOut("expired");
+            }}
           />
         )}
 
         {activeTab === "sessions" && (
-          <AdminSessionsTab csrf={account.csrf} onAuthExpired={onSignedOut} />
+          <AdminSessionsTab
+            csrf={account.csrf}
+            onAuthExpired={() => {
+              syncControllerRef.current?.stop();
+              onSignedOut("expired");
+            }}
+          />
         )}
 
-        {activeTab === "feedback" && <AdminFeedbackTab csrf={account.csrf} onAuthExpired={onSignedOut} />}
-        {activeTab === "reports" && <AdminProductReports csrf={account.csrf} onAuthExpired={onSignedOut} />}
+        {activeTab === "feedback" && (
+          <AdminFeedbackTab
+            csrf={account.csrf}
+            onAuthExpired={() => {
+              syncControllerRef.current?.stop();
+              onSignedOut("expired");
+            }}
+          />
+        )}
+        {activeTab === "reports" && (
+          <AdminProductReports
+            csrf={account.csrf}
+            onAuthExpired={() => {
+              syncControllerRef.current?.stop();
+              onSignedOut("expired");
+            }}
+          />
+        )}
       </section>
 
       <ConfirmDialog
