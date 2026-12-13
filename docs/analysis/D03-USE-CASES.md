@@ -1,6 +1,6 @@
 # D03 — Phân tích nghiệp vụ
 
-**Phiên bản 1.8 · 08/12/2026 · IN_REVIEW**
+**Phiên bản 1.8 · 13/12/2026 · IN_REVIEW**
 
 ## Cách đọc các đặc tả
 
@@ -221,7 +221,7 @@ Danh mục cho biết hệ thống đang quản lý phòng và đối tượng n
 | --- | --- | --- |
 | 1 | Quản trị viên mở Quản lý đối tượng. | Trang tải danh sách và thông tin bản ghi đang chọn. |
 | 2 | Quản trị viên nhập hoặc sửa thuộc tính. | Hệ thống kiểm tra dữ liệu và phiên bản, rồi lưu nếu hợp lệ. |
-| 3 | Quản trị viên lưu trữ bản ghi. | Hệ thống yêu cầu xác nhận và loại bản ghi đã ẩn khỏi danh mục công khai. |
+| 3 | Quản trị viên lưu trữ bản ghi. | Hệ thống giữ UUID và lịch sử, chặn ghi trạng thái mới. Hình học và danh mục synthetic công khai giữ nguyên. |
 
 **Luồng thay thế và ngoại lệ.** Ở bước 2, khi có xung đột phiên bản, bản nháp được giữ để so sánh trước khi lưu lại.
 
@@ -587,20 +587,17 @@ Khách có thể đặt câu hỏi hoặc gửi đánh giá cho phạm vi phù h
 
 <!-- publication:photo 06-questions.png -->
 
-## Điều chỉnh bản sao số theo quan sát (TO-BE)
+## Từ quan sát đến tra cứu tại P507
 
-<!-- publication:diagram DIA-45 -->
+**AS-IS · UC-08 đến UC-12.** Người quản trị đăng nhập cục bộ, chọn phòng hoặc tìm đối tượng theo danh mục. Khi bổ sung tài sản, kiểm tra mã trước khi tạo để tránh trùng. Nếu chưa có liên kết R5, tiếp tục quản lý bằng danh sách. Khi lưu trữ, xác nhận UUID, giữ lịch sử và dừng ghi trạng thái mới cho đối tượng đó.
 
-<!-- publication:diagram DIA-46 -->
+1. Đối chiếu lịch, thiết bị hoặc hiện vật với nguồn được phép. Nhập giá trị, thời điểm có múi giờ và thông tin nguồn rồi lưu.
+2. Nếu người khác vừa sửa, giữ nội dung đang nhập, tải phiên bản mới và đối chiếu trước khi ghi lại. Kiểm tra kết quả trong lịch sử và tab Admin thứ hai.
+3. Khi nguồn mâu thuẫn, liên hệ đầu mối quản lý. Sau khi kiểm tra tại phòng, ghi quan sát mới để giữ dấu vết lần trước.
 
-| Nghiệp vụ mở rộng | Tác nhân và điều kiện | Kết quả hoặc ngoại lệ |
-| --- | --- | --- |
-| UC-09 · Quản lý hồ sơ đối tượng | Operator có phiên hợp lệ, chọn đúng P507; tìm theo tên, mã và nhóm, lọc lifecycle, nguồn hoặc tình trạng có mô hình. | Tạo nháp với UUID server cấp hoặc sửa theo revision. Trùng mã đang liên kết trong hệ thống nguồn thì đối chiếu trước khi lưu. |
-| UC-09 · Bố trí và kích hoạt | Operator được cấp quyền kích hoạt, chọn asset đã kiểm, đặt bản xem trước, đối chiếu đường đi, đọc phần thay đổi và xác nhận. | Lưu nháp giữ scene đang dùng. Kích hoạt thành công mới đổi revision. Asset thiếu, vi phạm bố trí hoặc revision cũ trả lỗi có hướng khắc phục, giữ nháp để đối chiếu. |
-| UC-09 · Kết thúc vòng đời | Operator nêu lý do, xem các tham chiếu và xác nhận archive. | Đối tượng động đang mở chuyển khỏi revision mới; lịch sử vẫn tra cứu. Đối tượng frozen theo quy tắc D04. Xóa chỉ dành cho nháp đủ điều kiện theo D05. |
-| UC-10 / UC-11 · Phản hồi và đối chiếu | Operator xem chênh lệch hoặc phản hồi được phép từ UC-17; đối chiếu hồ sơ/hiện trường và ghi quan sát mới. Người có thẩm quyền xử lý nghiệp vụ bên ngoài Viewer nếu cần. | Lưu nguồn, thời điểm và lý do; ghi lần kiểm tra sau can thiệp. Nhãn xác minh chỉ thay đổi khi có quyết định và bằng chứng. Hồ sơ mâu thuẫn giữ trạng thái chờ đối chiếu. |
+**TO-BE · UC-05 trong phạm vi quản trị.** Người quản trị xem lại phòng hoặc chọn đối tượng đã liên kết trên Shared Viewer trong Admin. Đối chiếu thông tin với lần ghi ở bước 2. Nếu sai liên kết, dừng hiển thị dữ liệu đối tượng và kiểm tra Room Package.
 
-Thông tin do khách cung cấp là tín hiệu cần xem xét. Có thể dùng luồng câu hỏi hiện hành khi scope và opt-in cho phép. Người vận hành kiểm tra phản hồi trước khi sử dụng làm căn cứ. Thao tác cập nhật Viewer không điều khiển thiết bị và không tự xác nhận tình trạng ngoài hiện trường.
+**Khách tham quan.** Mở phòng, chọn đối tượng, đọc thông tin công khai rồi tiếp tục lượt hiện tại. Câu hỏi, đánh giá và báo cáo tuân theo hợp đồng hiện hành. Phản hồi của khách cần được kiểm chứng trước khi dùng làm nguồn.
 
 ## Quản trị hệ thống
 

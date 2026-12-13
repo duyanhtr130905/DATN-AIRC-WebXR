@@ -1,6 +1,6 @@
 # D06 — Giao diện tích hợp và luồng dữ liệu
 
-**Phiên bản 1.8 · 08/12/2026 · IN_REVIEW**
+**Phiên bản 1.8 · 13/12/2026 · IN_REVIEW**
 
 ## Phạm vi giao diện Guest Preview
 
@@ -64,7 +64,7 @@ Yêu cầu ứng dụng được trình bày theo phương thức, đường d�
 ### Cấu trúc dữ liệu, phân trang và quyền truy cập
 
 - Catalog dùng UUID keyset với limit/cursor, trả `data` và `meta` chứa `schema_version: 1` và `next_cursor`. Cursor có version/scope/after, vẫn áp public allowlist. ObjectDetail trả metadata được phép.
-- State mang type, ID chủ thể, value, version, source và timestamp. History phân trang after_version. Admin ghi expected_version, observed_at và provenance. Catalog manual giữ name, kind, group, description, location, modeling, archived và revision. [Schemas Catalog](../../apps/api/app/modules/catalog/schemas.py) · [Schemas State](../../apps/api/app/modules/state/schemas.py) · [Admin Catalog](../../apps/api/app/modules/admin_catalog.py).
+- State mang type, ID chủ thể, value, version, source và timestamp. History phân trang after_version. Admin ghi expected_version, observed_at và provenance. Catalog manual giữ name, kind, group_name, description, location, modeling, archived và version. [Schemas Catalog](../../apps/api/app/modules/catalog/schemas.py) · [Schemas State](../../apps/api/app/modules/state/schemas.py) · [Admin Catalog](../../apps/api/app/modules/admin_catalog.py).
 - Lỗi chính dùng error.code/error.message. 401 cho xác thực, 403 cho guard, 404 cho bản ghi thiếu hoặc hidden, 409 cho conflict, 413 cho batch, 422 cho validation và 503 cho readiness/DB. Admin bảo vệ thao tác ghi/export bằng session cookie, origin và CSRF. [Factory](../../apps/api/app/main.py) · [Auth](../../apps/api/app/modules/admin_auth.py).
 - Visitor synthetic dùng start intent, cookie proof, gửi batch và ACK theo client event ID. Report lọc UTC start inclusive/until exclusive trong 31 ngày, giới hạn export 200 sessions/10.000 events, CSV hoặc JSON scope synthetic_local. [Visitor](../../apps/api/app/modules/visitor.py) · [Reports](../../apps/api/app/modules/visitor_reports.py).
 
@@ -147,7 +147,7 @@ Các khóa dưới đây mô tả shape thành công theo DTO hoặc handler. UU
 | Admin session | `GET /api/v1/admin/session` với cookie phiên | 200 `username,csrf`. 401 khi không có phiên khả dụng. |
 | Admin logout | `POST /api/v1/admin/logout` với phiên và CSRF | 200 `{"signed_out":true}`. Xóa phiên, ghi audit và dọn cookie. |
 | Admin snapshot | `GET /api/v1/admin/p507` với phiên | 200 `objects,states`; giữ dữ liệu private theo quyền. 409 khi quá 512 object hoặc 1.536 state. |
-| Admin create object | `POST /api/v1/admin/p507/objects` với CatalogInput phiên bản 0 | 201 Catalog row có identity/revision, audit. 409 khi vượt capacity. |
+| Admin create object | `POST /api/v1/admin/p507/objects` với CatalogInput phiên bản 0 | 201 Catalog row có id, logical_id và version. Server ghi audit. 409 khi vượt capacity. |
 | Admin edit/archive | `PUT /api/v1/admin/p507/objects/{identity}`, đặt `archived: true` trong CatalogInput và đúng revision | 200 Catalog row đã sửa. 404 thiếu bản ghi; 409 sai version. |
 | Admin state | `PUT /api/v1/admin/p507/state`, target UUID, equipment_status, `{"status":"maintenance"}`, expected version và observed_at | 200 kết quả giao dịch với `state` đã gắn operator/provenance. 404 target sai, 409 archive/CAS, 422 validation. |
 | Admin state history | `GET /api/v1/admin/p507/state/{identity}/history?after_version=0` | 200 `data,next_after_version` tối đa 100 hàng mỗi lần. Identity là ID state private. |
@@ -521,74 +521,18 @@ POST /api/v1/admin/product-reports/export?start=2026-12-01&until=2026-12-02&form
 }
 ```
 
-## Hợp đồng quản lý bố trí P507 (TO-BE)
+## Đọc lại dữ liệu P507 sau khi ghi
 
-### Quyền và thao tác Admin
+**AS-IS.** [Admin Catalog](../../apps/api/app/modules/admin_catalog.py) và [AdminPage](../../apps/web/src/pages/AdminPage.tsx) dùng hai đường truyền bổ sung cho nhau.
 
-Dùng phiên Operator, loopback, Origin, CSRF và giới hạn P507 hiện hành. Operator hợp lệ được ghi Catalog/State, upload, lưu/rebase nháp, archive, kích hoạt và phục hồi trong kênh đã bật của cấu hình triển khai. Kích hoạt, phục hồi và archive yêu cầu xác nhận rõ kênh và lý do. Kênh synthetic yêu cầu DB disposable, quyền tạo fixture, nguồn asset hợp lệ và xác nhận đưa vào projection; private yêu cầu quyền sử dụng nguồn/asset và dữ liệu được xác minh để cấp đọc. API dùng cùng cơ chế cấp phiên, không tạo vai trò mới. GET và lần replay vẫn xác thực phạm vi. Các trường cũ của DTO v1 hiện có được giữ cho client baseline khi gate composition tắt.
-
-Mọi đường ghi TO-BE mang `Idempotency-Key` UUIDv4, ngoài hợp đồng proof/operation_id riêng của Visitor v2. Dùng cùng khóa và request khi retry transport; khi sửa nội dung sau conflict tạo khóa mới. `expected_version`, `expected_head_revision`, `expected_draft_version` bắt buộc theo operation. Server kiểm receipt trước CAS và chỉ phản hồi thành công sau commit. [Giao dịch và replay](D05-DATABASE.md#nhất-quán-replay-và-lịch-sử)
-
-| Operation dưới `/api/v1/admin/p507` | Request và kết quả |
+| Thao tác | Hợp đồng và định danh |
 | --- | --- |
-| GET /objects | q, kind, lifecycle, modeling, cursor, limit 1–100. Trả 200 `{data:ObjectRow[],meta:{next_cursor}}`. |
-| POST /objects | ObjectWrite, expected_version=0, creation_source=unknown hoặc synthetic rõ ràng khi tạo fixture. Trả 201 ObjectRow với UUID và lifecycle DRAFT. |
-| PUT /objects/{id} | ObjectWrite theo CAS. Field vắng giữ giá trị cũ; creation_source immutable. Trả 200 ObjectRow. |
-| GET /objects/{id}/history | after_revision, limit; trả 200 data/meta với audit theo quyền. |
-| DELETE /objects/{id} | If-Match object_version, điều kiện D05. Trả 204. |
-| POST /objects/{id}/archive | expected_version, heads [{channel,expected_head_revision}], reason. Trả 200 object và heads mới. |
-| GET /assets · POST /assets | Tìm kiếm thư viện có quyền; multipart GLB, source_ref, license_ref, use_scope (SYNTHETIC_LOCAL hoặc OPERATOR_PRIVATE). Trả trang AssetRow hoặc 201 AssetRow READY. |
-| GET /assets/{id}/content | Preview riêng cho Operator. Trả GLB đã kiểm, private/no-store. |
-| GET /scene?channel=… | Trả 200 SceneEditorSnapshot (head, draft_version, base_revision, items). |
-| PUT /scene/draft | channel, expected_draft_version, base_revision và toàn bộ items thay thế; trả 200 snapshot nháp. |
-| POST /scene/rebase | channel, expected_draft_version, expected_head_revision, resolutions theo UUID, mỗi lựa chọn HEAD hoặc DRAFT hợp lệ. Trả 200 snapshot hoặc 409 với UUID chưa giải quyết. |
-| POST /scene/activate | channel, expected_head_revision, expected_draft_version, reason. Trả 201 ActivationReceipt và reset nháp về head mới trong cùng giao dịch. |
-| POST /scene/restore | channel, expected_head_revision, target_revision, reason. Trả 201 ActivationReceipt; nháp cũ chuyển STALE nếu khác base. |
+| Ghi danh mục | `CatalogInput.expected_version` bằng 0 khi tạo, bằng `version` đang xem khi sửa. `{identity}` ở đường dẫn sửa là UUID đối tượng. Phản hồi có `id`, `logical_id` có thể null và `version` lấy từ `AdminCatalog.revision`. |
+| Ghi quan sát | `StateInput` gồm `target_id`, `state_type`, `value`, `observed_at`, `expected_version`, cùng `source_note` và `provenance` tùy chọn. Dùng `state.id` để đọc lịch sử, không dùng `target_id`. `observed_at` có múi giờ được lưu thành `source_observed_at`. |
+| Đồng bộ riêng | `/ws/v1/admin/p507` kiểm tra Origin và phiên. Khi kết nối hoặc khi con trỏ đổi, server gửi `{"type":"admin.invalidate","sequence":42}` (ví dụ). Đọc lại `GET /api/v1/admin/p507` lấy `objects` và `states`. `sequence` không thay thế phiên bản CAS. `catalog.invalidate` là nội dung outbox nội bộ. |
+| Đồng bộ khách | [WebSocket công khai](../../apps/api/app/modules/realtime/router.py) dùng `/ws/v1/state?room_id={uuid}&protocol=2`. Nhận đủ `snapshot.start`, `snapshot.chunk`, `snapshot.end` trước khi áp dụng. Xử lý `state.updated` và đồng bộ lại khi nhận `resync.required`. Chỉ dùng dữ liệu synthetic công khai. |
 
-### Dữ liệu giao diện và trạng thái client
-
-- `ObjectWrite` giữ name, kind, group_name, description, location, provenance, observed_at, source_note và expected_version hiện hành; bổ sung display_mode (INFO_ONLY/NOT_MODELED khi chưa đặt) và identity_links (namespace, kind, code, evidence_ref). Cập nhật xác minh tùy chọn mang decision_ref và evidence_ref đã cấp. Server ghi verified_by/at sau khi kiểm quyết định; thu hồi xác minh/quyền đọc có audit và giữ lịch sử revision; client không gán source_kind hoặc real_verified qua PUT. `ObjectRow` thêm UUID, version, lifecycle, modeling suy ra, binding_kind, verification, allowed_actions; server tính theo revision và quyền.
-- `AssetRow` có asset_revision_id, digest, bytes, status, validation summary, bounds_mm, use_scope và preview_url có xác thực. `SceneDraftItem` gồm object_id, object_version, intent (PLACE/KEEP_INFO_ONLY/KEEP_NOT_MODELED), placement có mặt khi PLACE. Hai intent còn lại giữ hồ sơ ACTIVE và gỡ đặt khi áp dụng, chỉ cho dynamic/hồ sơ. Frozen archive dùng operation riêng.
-- `ScenePlacementV1` có object_id, asset_revision_id, position_mm [x,y,z], yaw_mdeg và scale_permille. Số nguyên an toàn; z=0, 0≤yaw_mdeg<360000, 250≤scale_permille≤4000. UI đổi m/độ/hệ số sang đơn vị wire một lần, từ chối độ chính xác vượt bước 1 mm, 0,001° và 0,001. Kích thước hiển thị suy từ bounds đã kiểm và scale.
-- `ActivationReceipt` có channel, applied_revision, manifest_digest, previous_revision, draft_version và sequence. `RoomContextCompositionV1` mở rộng Room Context với schema_version, channel, package_revision, manifest_digest, manifest_url, catalog_url, state_url và các cờ Visitor/submissions; client chưa hỗ trợ composition trả fallback, giữ guard.
-- `SceneEditorState` giữ base/head/draft_version, remote snapshot, local edits, selection UUID, pending mutation, issues theo UUID và trạng thái loading/clean/dirty/saving/stale/error. Adapter cung cấp `load`, `preview`, `saveDraft`, `rebase`, `activate`, `archive`, `restore`. Mỗi request gắn channel và generation; bỏ kết quả cũ sau đổi ngữ cảnh. Dirty ngăn thao tác rời hoặc yêu cầu xác nhận. Overlay nháp riêng với Viewer đã kích hoạt.
-- Status 401/403/404 dùng UNAUTHENTICATED/FORBIDDEN/NOT_FOUND. 409 dùng VERSION_CONFLICT, STALE_DRAFT, DRAFT_REFERENCED, ASSET_NOT_READY, IDEMPOTENCY_CONFLICT. 413 ASSET_LIMIT, 415 UNSUPPORTED_MEDIA_TYPE, 422 INVALID_GLB/PLACEMENT_INVALID/SCENE_UNSUPPORTED, 503 NOT_READY/ASSET_UNAVAILABLE. Lỗi giữ envelope `{error:{code,message,details?}}`. Conflict trả revision hiện hành và danh sách UUID/field được phép; placement trả UUID và constraint. Tránh trả đường dẫn nội bộ hoặc mã nguồn riêng.
-
-### Manifest, trục và giới hạn tài nguyên
-
-Manifest payload v1 gồm schema_version, room_id UUID, channel, revision, base (package_revision, asset_sha256, manifest_sha256 của nền), catalog_projection_sha256, items (mảng placement, asset_sha256/bytes, bounds_mm và pivot_mm). UUID và SHA chữ thường; mã revision ASCII theo validator hiện hành. Dùng JSON UTF-8 không BOM, không khoảng trắng/newline, khóa ASCII sắp theo byte tăng dần ở mọi object, items sắp theo object_id, số nguyên thập phân chuẩn. Chỉ serialize payload, digest của chính manifest nằm ở Room Context và header/receipt bên ngoài. Hash SHA-256 trên chính response bytes; projection đã lọc encode theo cùng quy tắc, với tên/mô tả chuẩn Unicode NFC, escape dấu nháy và dấu gạch ngược, dùng escape ngắn chuẩn cho BS/TAB/LF/FF/CR và \u00xx chữ thường cho các ký tự điều khiển C0 còn lại; ký tự Unicode khác ghi trực tiếp UTF-8. Không escape dấu gạch chéo. So fixture byte giữa Python/TS. Defense-in-depth kiểm digest trước parse; base loader giữ kiểm R5 nguyên vẹn. Giữ URI động ngoài payload, dựng đường đọc từ scope và digest.
-
-Asset chuẩn hóa qua bounds server tính từ POSITION và node transforms của tất cả mesh được phép, trong hệ GLB/Three +Y lên, không dùng bounds do client kê khai. Server lưu bounds_mm min/max làm tròn ra ngoài. Pivot_mm lấy tâm X/Z của bounds, làm tròn đến mm gần nhất (nửa đơn vị làm tròn ra xa 0), và min Y làm tròn xuống. Runtime dịch pivot_mm về gốc rồi scale đều. Từ survey tay phải (x,y,z) đổi một lần sang Three (x,z,−y). Quay yaw+ quanh +Z survey tương ứng +Y trong Three. Backend quy đổi footprint lồi từ geometry đã chuẩn hóa, dùng cả khoảng cao độ, kiểm toàn clearance theo collider đã hiệu chỉnh của R5, thể tích phòng, quỹ đạo cửa/ghế, spawn và path hiện hành với player proxy hiện hành. Backend là oracle. Dùng kích thước mm, làm tròn bounds ra ngoài; chạm mép hoặc cách dưới 1 mm tính là chồng lấn, trừ mặt sàn đỡ tại z=0. Preview hiển thị thuật toán cùng dữ liệu; XR chỉ đặt root phòng, không ghi placement.
-
-**Giới hạn đề xuất, chưa benchmark.** 8 MiB/asset, 256 node, 50.000 tam giác, 8 ảnh PNG/JPEG nhúng tối đa 1024² mỗi ảnh và 8 MiB RGBA sau giải mã. Tối đa 20 đối tượng động, 24 MiB asset duy nhất và 120.000 tam giác tính theo instance. GLB 2.0 tự chứa, material PBR lõi, mesh tam giác tĩnh, loại extension, skin, animation, camera hoặc sparse accessor. Kiểm độ dài, chỉ số, độ sâu/cycle node, decode, bounds, license và quyền. READY sau khi blob bất biến được ghi nguyên tử và xác minh; đọc kiểm quyền với từng revision dù biết digest.
-
-### Đọc revision và ghi trải nghiệm
-
-| Đọc hoặc ghi | Hợp đồng theo kênh |
-| --- | --- |
-| Local synthetic mới | Room Context local hiện hành trả head `local_synthetic` khi gate bật và DB disposable. GET dưới `/api/v1/room-contexts/{slug}/revisions/{revision}` phục vụ /manifest, /catalog, /states và /assets/{digest} theo membership của head hoặc theo lượt ghim hợp lệ. Bản legacy giữ contract hiện hành. Scope dựa trên profile cấu hình phía server, không nhận audience từ client. |
-| P507 private | Dùng /scene/context và các đường đọc revision dưới /api/v1/admin/p507/scene/revisions/{revision}; xác thực Operator mỗi lần. Asset chỉ từ manifest cùng revision, quyền nguồn kiểm lúc cấp đọc. Cờ Visitor, Questions, Feedback và Reports cho dữ liệu thật luôn tắt. |
-| Guest | Chỉ tuyến, DB và projection allowlist hiện hành. Mọi đường đọc composition local/private ngoài scope trả 404 hoặc bị guard từ chối. |
-| Visitor v2 | START và transition dùng room_slug, package_revision, manifest_digest của head local_synthetic đã được phép; server resolve và khóa head. Đổi revision cùng phòng dùng POST room-visits hiện hành với expected_room_visit_id và operation_id, tạo lượt kế tiếp dù slug giữ nguyên. Trả current_room_visit authoritative và transition_room_visit theo operation. |
-| Questions / Feedback | Giữ consent, proof, phạm vi room/object/AIRC hiện hành. Với target room/object trên revision đang ghim, request bổ sung room_visit_id và manifest_digest; kiểm cùng session proof, revision, target membership, cờ visitor_target và quyền. Khi không có lượt ghi, cho gửi theo head local hiển thị. Request dùng revision cũ đã bị thay trước khi bắt đầu gửi trả 409 và yêu cầu chọn lại. Intent đã commit replay theo kết quả đã ghi. |
-| Reports | Dùng product_reports hiện hành và guard synthetic. Giữ room_visit_id, package_revision, UUID và snapshot label trong chi tiết/xuất. Aggregate theo các bản ghi đã commit. |
-
-<!-- publication:diagram DIA-49 -->
-
-Mở lượt sau khi Viewer đã sẵn sàng đúng revision. Kích hoạt head mới phát thông báo cập nhật, lượt opt-in còn hoạt động vẫn ghim. Đang XR chờ thoát, hoàn tất xr_exit và các event cũ. Khi chọn cập nhật, dừng phát event, tải và xác minh ứng viên trước, gửi hết queue cũ đến ACK, rồi gửi transition với CAS theo lượt. Sau ACK mới đổi scene, collider, catalog và ID lượt ở cùng ranh giới cập nhật. Retry transition cùng operation_id nếu mất ACK. Khi không có lượt ghi, đổi ở ranh giới frame sau khi ứng viên hợp lệ và ngoài XR; form đang soạn giữ nội dung, xác nhận lại target nếu revision đổi.
-
-Reload/reconnect lấy session view có proof và revision ghim trước khi gắn lại Viewer/event emitters. Queue giữ cố định session_id, room_visit_id, revision, event_id, occurred_at, payload; API xác thực revision từ lượt, không tin hint của client. ACK trùng chỉ cho cùng payload và cùng lượt, sự kiện mới của lượt đã đóng bị từ chối. Nếu phiên/lượt chủ động đổi ở tab khác hoặc proof hết hạn, giữ trạng thái cách ly queue cũ, chỉ retry nếu proof và operation còn hợp lệ; không remap event sang lượt/phiên mới. Restore không thể đọc do quyền/asset mất thì dừng ghi, hiện fallback và cho kết thúc phiên theo policy. Nhãn revision cũ không phải dấu hiệu mất kết nối.
-
-Admin WS giữ signal riêng và scope theo operator. Local dùng kênh invalidation trong Realtime hiện hành, gắn profile local/disposable và không dùng chung audience/sequence với Guest. Event v1 `{type:"room.invalidate",schema_version:1,room_id,channel,sequence,resource,revision}`, resource catalog/state/scene. Chỉ phát envelope theo scope, client refetch và kiểm version, gap/reconnect lấy lại snapshot+cursor. State dùng CAS hiện hành. Metadata sửa trong Admin tăng object_version; thay đổi chỉ vào Catalog projection đã lọc từ lần kích hoạt mới. Private edit không broadcast sang profile khác. Projection local chỉ nhận fixture state qua đường công bố synthetic được cấp và lọc theo membership revision, giữ các guard hiện hành.
-
-### Giao diện bàn giao Codex–Antigravity
-
-| Chủ sở hữu | File và điểm nối dự kiến |
-| --- | --- |
-| Codex backend | `apps/api/alembic/versions/`, `apps/api/app/database/package_models.py`, `apps/api/app/modules/admin_catalog.py`, `room_packages.py`, `product_visitor.py`, `submissions.py`, `product_reports.py` cùng thư mục modules; phụ trách DTO, guard và tests. |
-| Codex web | `apps/web/src/api/admin.ts`, `apps/web/src/features/rooms/registry.ts`, `apps/web/src/features/visitor/useProductVisitor.ts`, `apps/web/src/runtime/roomAsset.ts`, `apps/web/src/runtime/p507/` và dự kiến `apps/web/src/features/p507/useSceneEditor.ts`. Wiring `AdminPage.tsx`, `ViewerPage.tsx`, set model, contracts và test do Codex giữ. |
-| Antigravity Hydrogen | Dự kiến tạo view trình bày `apps/web/src/pages/admin/P507CatalogEditor.tsx`, `P507AssetLibrary.tsx`, `P507PlacementEditor.tsx` và CSS cùng thư mục. Viewer panel dùng presentation component dự kiến `apps/web/src/components/P507RevisionNotice.tsx`. Nhận typed props và gọi callbacks, dùng token/component hiện hành. |
-| Interface bàn giao | `SceneEditorState`, `ObjectRow`, `AssetRow`, `SceneDraftItem` và commands ở D06. View nhận snapshot, allowed_actions, issues, selected UUID, scene preview qua slot và callback; callback trả receipt hoặc ErrorEnvelope, view chỉ điều khiển focus/render. Viewer notice nhận channel, pinned_revision, available_revision, xr_active, pending_events, update_state và onRequestUpdate; state/queue không thuộc presentation. |
+**TO-BE.** Dùng cùng snapshot riêng cho bảng thông tin trong Admin. Bỏ phản hồi đến muộn, đọc lại sau khi kết nối lại và xóa dữ liệu riêng khi hết phiên. Giữ xác thực, CSRF, kiểm tra đầu vào, CAS và các quy tắc idempotency, replay, recovery hiện hành. Không thêm endpoint hay event.
 
 ## Điều kiện sử dụng dữ liệu thực địa
 

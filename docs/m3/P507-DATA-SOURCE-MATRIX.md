@@ -23,7 +23,7 @@ Timezone is explicit on the wire. The prototype browser interprets the wall time
 
 ## Quy trình cập nhật dự kiến cho P507 · TO-BE
 
-Mỗi quan sát gắn UUID của chủ thể, nguồn quản lý, thời điểm quan sát có múi giờ, người ghi, lần đối chiếu và quyền sử dụng. Lead vận hành chốt đầu mối và nhịp theo từng nguồn trước khi nhận dữ liệu thật. Khi có phản hồi hoặc thông tin mâu thuẫn, operator đối chiếu nguồn và ghi quan sát mới. Nếu cần xử lý tại phòng, người có thẩm quyền thực hiện và operator ghi lần đối chiếu tiếp theo. Trạng thái owner-entered cần giữ nhãn chờ xác minh cho đến khi có xác nhận riêng. [Thiết kế](../decisions/P507-MANAGED-DIGITAL-TWIN.md) · [Protocol thực địa](../closure/FIELD-AND-KPI-PROTOCOL.md)
+Trong hồ sơ thực địa, mỗi quan sát gắn UUID của chủ thể, nguồn quản lý, thời điểm quan sát có múi giờ, người ghi, lần đối chiếu và quyền sử dụng. Người phụ trách vận hành xác nhận đầu mối và nhịp theo từng nguồn trước khi nhận dữ liệu thật. Khi có phản hồi hoặc thông tin mâu thuẫn, người vận hành đối chiếu nguồn và ghi quan sát mới. Nếu cần xử lý tại phòng, người có thẩm quyền thực hiện và người vận hành ghi lần đối chiếu tiếp theo. Dữ liệu OWNER_ENTERED cần giữ nhãn chờ xác minh cho đến khi có xác nhận riêng. [Thiết kế](../decisions/P507-MANAGED-DIGITAL-TWIN.md) · [Protocol thực địa](../closure/FIELD-AND-KPI-PROTOCOL.md)
 
 ## Phạm vi của xác nhận ngày 19/11/2026
 

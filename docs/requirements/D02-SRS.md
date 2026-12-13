@@ -1,6 +1,6 @@
 # D02 — Đặc tả yêu cầu phần mềm
 
-**Phiên bản 1.8 · 08/12/2026 · IN_REVIEW**
+**Phiên bản 1.8 · 13/12/2026 · IN_REVIEW**
 
 ## Mục tiêu và phạm vi
 
@@ -26,7 +26,7 @@ Các yêu cầu mô tả thao tác và phản hồi cần quan sát được. C�
 | FR-06 | Thiết bị tương thích có thể mở AR hoặc VR khi khách chủ động chọn và cấp quyền cần thiết. Sau khi thoát hoặc gặp lỗi, khách có thể trở về chế độ Web3D. | M5 | Khách · cao | UC-06 · TC-06 |
 | FR-07 | Khi dữ liệu mô hình thiếu hoặc không qua kiểm tra toàn vẹn, hệ thống thông báo lỗi, giữ danh sách đối tượng và cho khách thử lại. | R5, đối chiếu thiết kế | Khách · cao | UC-07 · TC-07 |
 | FR-08 | Quản trị viên đăng nhập trên hệ thống cục bộ. Chỉ người có phiên hợp lệ và quyền phù hợp được ghi. Đăng xuất thu hồi phiên. | M3 | Admin · cao | UC-08 · TC-08 |
-| FR-09 | Quản trị viên quản lý danh mục theo quy trình nhập thủ công. Mã UUID ổn định khi sửa. Bản ghi đã lưu trữ hoặc bị ẩn không xuất hiện trong danh mục công khai. | M3 | Admin · cao | UC-09 · TC-09 |
+| FR-09 | Quản trị viên quản lý danh mục theo quy trình nhập thủ công. Mã UUID ổn định khi sửa. Bản ghi riêng không được công bố. Lưu trữ bản ghi riêng không thay đổi đối tượng synthetic công khai. | M3 | Admin · cao | UC-09 · TC-09 |
 | FR-10 | Quản trị viên ghi tình trạng cùng nguồn, thời điểm quan sát và phiên bản đang xem. Khi có xung đột, hệ thống báo có bản mới và giữ nội dung nháp. Tình trạng hiện tại, lịch sử và thông báo được cập nhật nhất quán. | M3, M1-B | Admin · cao | UC-10 · TC-10 |
 | FR-11 | Người có quyền xem đọc lịch sử theo thứ tự phiên bản, theo từng trang, kèm nguồn quan sát. Phạm vi đọc phụ thuộc quyền và trạng thái công bố. | M1-B, M3 | Admin/khách · cao | UC-11 · TC-10 |
 | FR-12 | Trang tham quan đồng bộ dữ liệu công khai sau khi danh mục được đối chiếu. Khi luồng bị gián đoạn hoặc thiếu bản cập nhật, trang tải lại trạng thái. Trang quản trị làm mới dữ liệu qua kênh riêng. | M1-B/C, thiết kế giao diện | Khách/Admin · cao | UC-12 · TC-11 |
@@ -129,20 +129,15 @@ Bảng dưới đây giữ nguyên ngưỡng và phép đối chiếu của đ�
 
 Nguồn đầy đủ gồm workload, cách tính độ trễ và FPS, quy tắc lấy mẫu và điều kiện thu bằng chứng. [Yêu cầu và KPI gốc](../02-requirements-kpi.md) · [Kịch bản kiểm thử](../testing/D08-TEST-RTM.md).
 
-## Đặc tả bổ sung P507 (TO-BE, chờ thẩm định)
+## Phạm vi M3 tại P507
 
-Các mã DT dưới đây định danh yêu cầu của đợt thiết kế. Ma trận D08 truy vết chúng đến yêu cầu nền, ca dự kiến và tiêu chí quan sát. Ba mục tiêu MT1–MT3 và 13 KPI được áp dụng theo đề cương và protocol thực địa hiện hành.
+**AS-IS.** R5 Compact cung cấp hình học đã cố định. Catalog liên kết đối tượng với UUID. Admin cục bộ quản lý dữ liệu riêng. Khách chỉ xem dữ liệu tổng hợp được phép. Kết quả kiểm tra mapping chưa xác nhận tài sản ngoài thực địa.
 
-| Mã | Yêu cầu nghiệp vụ | Tiêu chí chấp nhận |
-| --- | --- | --- |
-| DT-01 | Operator P507 tìm, lọc, tạo nháp, sửa mô tả, đối chiếu mã khảo sát/tài sản và tra lịch sử trong Admin Catalog hiện hành. | Một UUID xuyên suốt vòng đời; sửa có điều kiện theo revision; mã thật được đối chiếu riêng tư. |
-| DT-02 | Operator chọn asset hoặc tải GLB và xem trước. | Byte, hash, cấu trúc, giới hạn tài nguyên và quyền nguồn được kiểm ở máy chủ trước khi liên kết asset. |
-| DT-03 | Operator đặt đối tượng động hợp lệ, lưu bản nháp và kích hoạt bố trí có kiểm tra. | Cảnh, va chạm, chọn UUID và revision cùng nhất quán sau tải lại, chuyển chế độ và khởi động lại. |
-| DT-04 | Operator ghi quan sát có nguồn, xem xung đột và lịch sử. | Ba loại trạng thái hiện hành; thời điểm quan sát, thời điểm ghi và độ xác minh được thể hiện độc lập. |
-| DT-05 | Phiên được phép nhận đúng thay đổi và phục hồi khi gián đoạn. | Catalog, State và cảnh hội tụ sau đọc lại; Guest tiếp tục dùng dữ liệu đã được cấp riêng; thử cách ly qua REST, WS và URL asset. |
-| DT-06 | Archive đối tượng và giữ ngữ cảnh của phiên, câu hỏi, phản hồi và báo cáo. | Giữ UUID và tham chiếu lịch sử; chỉ xóa draft chưa từng kích hoạt, chưa có tham chiếu và đủ quyền. |
-| DT-07 | Người dùng dùng Viewer hiện hành qua Web3D và thiết bị XR tương thích. | Dùng một runtime, hỗ trợ bàn phím, bố cục hẹp, fallback, thu hồi tài nguyên và kiểm hồi quy R5. |
-| DT-08 | Người vận hành kiểm tra cấu hình, sao lưu và phục hồi cả DB lẫn asset. | Phục hồi revision dùng được trong môi trường cô lập, kiểm toàn vẹn trước khi phục vụ; có bằng chứng kiểm thử và giới hạn đo. |
+**TO-BE bắt buộc.** Với FR-05 và FR-08–12, người quản trị phải lần theo được từng quan sát từ nguồn đến bảng thông tin P507 trong ngữ cảnh Admin được bảo vệ. Lịch phòng dùng `room_schedule`, tình trạng thiết bị dùng `equipment_status`, thông tin trưng bày dùng `exhibit_info`. Đối chiếu UUID, giá trị, thời điểm quan sát, nguồn, mức xác minh và phiên bản với lịch sử. Chỉ dùng dữ liệu thật khi được phép. Kiểm tra riêng đường khách bằng bộ dữ liệu tổng hợp theo [D08](../testing/D08-TEST-RTM.md).
+
+Thêm hoặc lưu trữ bản ghi chỉ thay đổi danh mục riêng. Đối tượng chưa có tài sản và mapping phù hợp chỉ có thông tin quản lý. Việc sửa hình học cần chuẩn bị trong Blender và kiểm tra lại Room Package.
+
+**Mở rộng sau M3.** Giữ khả năng dùng Room Package cho hai phòng tiếp theo. Base Room + Dynamic Objects là phương án nghiên cứu. Các chức năng biên tập cảnh được [hoãn triển khai](../decisions/P507-MANAGED-DIGITAL-TWIN.md).
 
 ## Quản lý thay đổi
 

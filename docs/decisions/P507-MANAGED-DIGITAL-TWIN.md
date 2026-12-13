@@ -1,6 +1,6 @@
 # P507 — Bản sao số không gian dựa trên dữ liệu quản lý
 
-**Thiết kế đề xuất · IN_REVIEW · 08/12/2026**
+**Thiết kế M3 · IN_REVIEW · 13/12/2026**
 
 Mục tiêu của hệ thống là mô tả phòng và các tài sản định danh được, trình bày thông tin quản lý theo nguồn qua WebXR, đồng thời giữ lịch sử quan sát và trải nghiệm. P507 là phạm vi triển khai của đợt này. Khả năng đóng gói cho phòng tiếp theo tiếp tục dựa trên Room Package. [ADR-0001](0001-technology-options.md) · [Yêu cầu và KPI](../requirements/D02-SRS.md)
 
@@ -16,9 +16,9 @@ Vainionpää và cộng sự phân tích mối liên hệ giữa bản sao số,
 
 ## Danh tính, độ mới và ranh giới thông tin
 
-UUID Catalog là khóa kỹ thuật ổn định. Mã khảo sát và mã tài sản có namespace, nguồn, thời hạn liên kết và người xác minh. ID R5 là định danh mô hình trong một revision, không tự chứng minh một tài sản thật. Thay biểu diễn hoặc hiệu chỉnh đo đạc giữ UUID. Tài sản được thay thật có UUID riêng. Khi dữ liệu nguồn mâu thuẫn, dùng trạng thái chờ đối chiếu và giữ lịch sử thay đổi.
+UUID Catalog là khóa kỹ thuật ổn định. Khi khảo sát, ghi rõ hệ mã, nguồn và người đối chiếu trong bằng chứng được phép. ID R5 là định danh mô hình trong một revision, không tự chứng minh một tài sản thật. Thay biểu diễn hoặc hiệu chỉnh đo đạc giữ UUID. Tài sản được thay thật có UUID riêng. Khi dữ liệu nguồn mâu thuẫn, dùng trạng thái chờ đối chiếu và giữ lịch sử thay đổi.
 
-Chỉ sử dụng room_schedule, equipment_status và exhibit_info. Hiển thị thời điểm quan sát và ghi nhận, nguồn và mức xác minh theo quyền. Chu kỳ có thể khác nhau theo loại. Khi chưa có SLA được xác nhận, UI hiển thị thời điểm và nhãn chưa rõ độ mới; trạng thái kết nối và thời điểm quan sát có ý nghĩa riêng. Không suy đoán trạng thái vật lý từ mất kết nối, trạng thái hiển thị, hoạt ảnh hoặc tần suất nhập.
+Chỉ sử dụng room_schedule, equipment_status và exhibit_info. Mục tiêu M3 là hiển thị thời điểm quan sát và ghi nhận, nguồn và mức xác minh theo quyền. Chu kỳ có thể khác nhau theo loại. Khi chưa có SLA được xác nhận, UI hiển thị thời điểm và nhãn chưa rõ độ mới; trạng thái kết nối và thời điểm quan sát có ý nghĩa riêng. Không suy đoán trạng thái vật lý từ mất kết nối, trạng thái hiển thị, hoạt ảnh hoặc tần suất nhập.
 
 | Phạm vi | Nội dung và điều kiện |
 | --- | --- |
@@ -27,12 +27,10 @@ Chỉ sử dụng room_schedule, equipment_status và exhibit_info. Hiển thị
 | Public/Guest | Chỉ projection và tài nguyên synthetic đã được cấp trong cấu hình hiện hành. Asset, mã, phê duyệt và trạng thái riêng không đi vào kênh này. |
 | Real verified | Chỉ khi có chứng cứ nguồn và người có thẩm quyền xác minh. Quyền dùng trong Admin, luận văn, hội đồng, Guest và GitHub xét độc lập. |
 
-## Chấp nhận nguyên tắc và quyết định đang thẩm định
+## Quyết định cho M3
 
-Review độc lập chấp nhận một phần hướng Digital Twin không cảm biến và Base Room + Dynamic Objects. Lớp chỉnh hình học trong đợt này dành cho đối tượng độc lập. Vật baked giữ đúng R5 và ghi nhãn khi đã archive khỏi nghiệp vụ; dẫn xuất sau này cần phê duyệt riêng. Chủ dự án và ChatGPT còn thẩm định cách hiển thị và hợp đồng trước khi cho triển khai. [Review độc lập](https://github.com/duyanhtr130905/DATN-AIRC-WebXR/pull/46#pullrequestreview-6235711469) · [Bằng chứng R5](../evidence/P507-R5-OBJECT-AUDIT.md)
+Giữ ADR-0001, P507 R5 Compact và 13 KPI gốc. Tập trung vào quan sát có nguồn do người quản trị nhập. Dùng lại dịch vụ Catalog, State và lịch sử. Bổ sung cách xem dữ liệu theo UUID trong Shared Viewer ở phạm vi Admin. Kênh khách tiếp tục chỉ nhận synthetic. [Kiến trúc](../design/D04-SDD.md) · [Hợp đồng](../design/D06-INTERFACES.md)
 
-**Đường tích hợp đề xuất.** Operator kích hoạt fixture synthetic có nguồn được phép trong profile local và DB disposable. Catalog projection, Room Context và membership cùng revision phục vụ một Viewer Web3D/AR/VR. Visitor, Questions và Feedback synthetic nối vào Reports theo revision/lượt, giữ guard và quyền xóa hiện hành. Kênh Operator riêng dùng cho dữ liệu thật được xác minh và cấp quyền, không bật ghi trải nghiệm thật. Guest giữ cấu hình hiện hành. [Sơ đồ và capability](../design/D04-SDD.md) · [Schema](../design/D05-DATABASE.md) · [Giao diện](../design/D06-INTERFACES.md)
+[Kiểm kê R5](../evidence/P507-R5-OBJECT-AUDIT.md) cho thấy một tài sản có thể liên quan đến nhiều mesh, bóng và collider. Vì vậy, thêm hay lưu trữ bản ghi không tự thay đổi hình học. Blender và Room Package tiếp tục quản lý tài sản và mapping.
 
-Khi đang có lượt hoặc XR, head mới không thay danh tính của phiên hiện tại. Client ghim revision theo lượt, đồng bộ queue cũ rồi đổi qua operation có CAS. Archive giữ snapshot lịch sử, và việc xác minh dữ liệu vẫn thuộc quy trình có người tham gia. [Ma trận kiểm thử](../testing/D08-TEST-RTM.md)
-
-Giữ ADR-0001, 13 KPI và quy trình thực địa. Giữ hệ thống ở cổng tài liệu trong lúc thẩm định schema, quyền, hợp đồng và UI. Sau khi cổng đạt, các đầu mối thực hiện theo danh sách file/DTO D06.
+**Hoãn triển khai.** Base Room + Dynamic Objects là hướng mở rộng. Hoãn thư viện asset, tải GLB qua Admin, Scene Editor, đổi vị trí, góc xoay và tỷ lệ trên web, Scene Draft, Rebase, Activation, Restore mới, quản lý revision tài sản phức tạp, kiểm định hình học GLB và va chạm động phía server dành cho trình biên tập, chuyển revision cảnh trong phiên và giao thức riêng cho việc đó. Giữ nguyên kiểm tra gói, bảo mật, lịch sử, phiên bản, CAS, idempotency và khả năng phục hồi hiện có.

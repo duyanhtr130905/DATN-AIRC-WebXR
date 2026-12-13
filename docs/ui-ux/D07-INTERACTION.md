@@ -1,6 +1,6 @@
 # D07 — Thiết kế giao diện và tương tác
 
-**Phiên bản 1.8 · 08/12/2026 · IN_REVIEW**
+**Phiên bản 1.8 · 13/12/2026 · IN_REVIEW**
 
 ## Nguyên tắc thiết kế
 
@@ -157,46 +157,19 @@ Guest Preview chỉ hiện bảng **Thông tin** về phòng và đối tượng
 
 <!-- publication:photo 13-viewer-fallback.png -->
 
-## Quy trình quản lý bố trí (TO-BE)
+## Tra cứu và kiểm chứng tại P507
 
-Các hình trong mục này là wireframe thiết kế. Dùng AppShell, thanh điều hướng, typography, token màu, nút, form và bảng hiện hành. Một cột chính cho công việc, một panel cho thông tin cần đối chiếu. Các thao tác ghi nằm cuối form hoặc thanh lệnh của editor. Bảng và form dùng nhãn chữ; trạng thái xuất hiện khi ảnh hưởng quyết định của người vận hành.
+**AS-IS.** Trong Admin, dùng danh mục để tìm đúng đối tượng, kiểm tra nhóm, vị trí mô tả và tình trạng mô hình. Dùng biểu mẫu trạng thái để nhập quan sát và xem lịch sử. Viewer của khách hiển thị thông tin công khai theo lựa chọn trong phòng.
 
-### Danh mục và xác minh
+**TO-BE trong Admin.** Dùng lại bảng thông tin của Shared Viewer. Trên màn hình hẹp, giữ tên đối tượng và nút quay lại danh sách khi mở chi tiết. Trả tiêu điểm về hàng vừa chọn khi đóng bảng.
 
-<!-- publication:diagram DIA-51 -->
-
-| Vùng | Tác vụ và phản hồi |
+| Tình huống | Phản hồi cần có |
 | --- | --- |
-| Danh sách | Tìm theo tên hoặc mã. Lọc nhóm, vòng đời và biểu diễn. Đổi bộ lọc giữ tiêu điểm và sửa trạng thái truy vấn; khi không có mục, hiện cách bỏ lọc. Đang đọc thì hiện trạng thái tải. Lỗi giữ bộ lọc và có Thử lại. |
-| Hồ sơ | Hiện UUID ổn định, nhóm, tên, loại biểu diễn và thông tin nguồn. Chọn mã khảo sát/tài sản, tham chiếu bằng chứng, thời điểm quan sát và mức xác minh. Tạo mặc định nháp private/unknown; chỉ hiện tùy chọn fixture synthetic trong cấu hình được cấp. |
-| Giới hạn | Quyền thao tác lấy từ allowed_actions. Tab chỉ đọc vẫn xem lịch sử. Frozen archive dùng nhãn hình học còn thuộc nền R5. Giữ bản nhập khi lỗi và đưa focus đến lỗi đầu tiên. |
-
-### Thư viện GLB và xác minh file
-
-<!-- publication:diagram DIA-52 -->
-
-Tìm trong thư viện theo tên và phạm vi được cấp. Upload có trường file GLB, tham chiếu nguồn, giấy phép và mục đích sử dụng. Hiện tiến độ riêng cho truyền file và kiểm tra server. Chọn file mới thay thế lựa chọn đang chờ; response của file cũ không đổi preview hiện hành. Khi lỗi giữ thông tin nguồn và nêu file vượt giới hạn, hỏng hoặc không đủ quyền. Thư viện trống có thao tác tải lên khi được cấp quyền. Preview chỉ cho asset READY, cho xem kích thước, pivot, mức chia sẻ và thống kê; thao tác chọn chỉ liên kết nháp. Hủy upload ngừng chờ ở client, server hoàn tất dọn staging theo contract.
-
-### Editor, lưu và kích hoạt
-
-<!-- publication:diagram DIA-50 -->
-
-| Trạng thái | Hiển thị và thao tác |
-| --- | --- |
-| Nháp mới hoặc có thay đổi | Ghi đơn vị vị trí, yaw, tỷ lệ, cấu hình kênh và revision nền. Cho nhập số và chỉnh từng bước bằng bàn phím. Lưu nháp giữ scene đang dùng. Nếu rời trang, hiện Giữ lại / Bỏ thay đổi / Tiếp tục chỉnh. |
-| Đang xác minh hoặc lỗi | Tạm khóa thao tác ghi trùng; preview và các trường không xung đột tiếp tục đọc được. Gắn lỗi placement vào UUID, báo bằng chữ và chuyển focus đến trường hoặc mục liên quan. |
-| Nháp cũ/xung đột | Hiện head đang dùng, base cũ và khác biệt theo đối tượng. Cho giữ thay đổi hoặc dùng bản mới theo các lựa chọn server còn chấp nhận. Rebase rồi xác nhận lại. |
-| Kích hoạt, phục hồi hoặc archive | Cho xem trước tác động và đối tượng bị ảnh hưởng, kênh, lý do và revision kỳ vọng. Hiện receipt khi commit. Archive vật nền giải thích phần hình học vẫn hiện nhưng hết tương tác nghiệp vụ ở revision mới. |
-
-### Viewer theo quyền đọc
-
-<!-- publication:diagram DIA-53 -->
-
-Scene + Information Panel tiếp tục là bố cục chính. Local synthetic hiện tên nguồn và các thao tác Visitor được cấp. Private có nhãn phạm vi riêng và trạng thái xác minh, chỉ đọc trong Viewer. Guest dùng quyền đọc đã cấp riêng. Trạng thái tải, lỗi asset, thiếu quyền, không có dữ liệu và cảnh cũ có thông điệp riêng; thiếu quyền không hiện nội dung không được cấp. Thông báo revision mới mô tả khi nào có thể cập nhật: ổn định cảnh đang ghim, thoát XR, chờ đồng bộ event hoặc xác nhận đổi lượt. Panel giữ focus khi số liệu được làm mới. Không thay nội dung một câu hỏi đang soạn mà thiếu xác nhận lại đối tượng.
-
-### Responsive và bàn phím
-
-Màn rộng đặt bảng, form và cảnh theo tác vụ. Màn hẹp đưa filter vào vùng thu gọn, form và preview vào hai bước có nút quay lại; nút lưu/xác nhận nằm trong thứ tự focus. Dùng được ở 320 CSS px, không cần kéo để hoàn thành thao tác. Hộp thoại giữ focus trong phạm vi, Esc hủy trước commit và trả focus về nút mở. Progress và lỗi dùng live region. So sánh nháp và head có khóa/nhãn chữ thay cho phân biệt bằng màu. Lịch sử, lỗi server và quyền hiển thị được với trình đọc màn hình. [Interface bàn giao](../design/D06-INTERFACES.md#giao-diện-bàn-giao-codexantigravity)
+| Đã liên kết | Hiện tên, giá trị, nguồn, mức xác minh, giờ quan sát và giờ ghi nhận theo quyền. Phân biệt “Chờ xác minh” với “Mất kết nối”. Khi chưa có chu kỳ cập nhật, ghi “Chưa rõ độ mới”. |
+| Chưa liên kết | Cho đọc trong danh sách. Không bật chức năng định vị chỉ dựa vào nhãn MODELED. |
+| Lưu trữ | Giải thích rằng bản ghi ngừng nhận quan sát mới. Giữ lịch sử và hình học R5. |
+| Xung đột | Giữ nội dung nhập, báo có phiên bản mới và cho đối chiếu trước khi lưu lại. |
+| Hết phiên | Đóng thông tin riêng, yêu cầu đăng nhập lại. Không chuyển dữ liệu sang màn hình khách. |
 
 ## Minh họa mô hình P507
 

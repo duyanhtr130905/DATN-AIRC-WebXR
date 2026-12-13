@@ -1,6 +1,6 @@
 # D09 — Triển khai, sử dụng và vận hành
 
-**Phiên bản 1.8 · 08/12/2026 · IN_REVIEW**
+**Phiên bản 1.8 · 13/12/2026 · IN_REVIEW**
 
 ## Hệ thống và điều kiện cài đặt
 
@@ -142,20 +142,12 @@ Launcher lưu dữ liệu và nhật ký trình diễn trong `.local/airc-demo`.
 3. Phục hồi thử trên cơ sở dữ liệu riêng. Kiểm phiên bản lược đồ, danh mục, lịch sử và báo cáo trước khi dùng lại.
 4. Với mô hình, dùng bộ tệp và tệp mô tả đúng phiên bản. Đối chiếu định danh và tính toàn vẹn trước khi bật lại trang.
 
-## Vận hành bố trí và phục hồi P507 (TO-BE)
+## Kiểm tra sau khi cập nhật P507 (AS-IS)
 
-Người vận hành dùng launcher và profile local hiện hành. Trước khi bật quyền, khởi động PostgreSQL disposable khi phát triển/kiểm thử, kiểm migration, khóa R5, kho blob riêng, quyền đọc/ghi và dung lượng trống. Gate quản lý bố trí mặc định tắt cho đến khi các kiểm tra đã qua. Guest giữ allowlist cùng nguồn riêng hiện hành. Khi nguồn thật được cấp, lưu hồ sơ quyền và khai báo danh tính operator trước khi vận hành.
-
-| Công việc | Quy trình và dấu hiệu hoàn thành |
-| --- | --- |
-| Tiếp nhận và kích hoạt | Lưu nguồn/license, kiểm GLB, preview, điều chỉnh vị trí, xác nhận đường đi và phần thay đổi. Kích hoạt thành công phải đọc lại revision, kiểm Viewer, kiểm phiên thứ hai. |
-| Xử lý quan sát | Ghi thời điểm quan sát kèm múi giờ, đối chiếu nguồn, xử lý conflict từ bản mới rồi ghi lại lý do. Khi có can thiệp ngoài phòng, ghi lần quan sát sau can thiệp. |
-| Sao lưu | Dừng thu gom và tạm khóa ghi/kích hoạt. Chụp PostgreSQL nhất quán, xuất danh sách digest theo snapshot, sao lưu blob bất biến, descriptor và asset lock. Ghi mã snapshot, retention đã duyệt và quyền restore. Dữ liệu backup lưu riêng có kiểm soát quyền. |
-| Khôi phục | Restore DB vào bản cô lập và kho asset tương ứng. Kiểm migration, digest, quyền, mapping, history, revision head và smoke launcher. Bật phục vụ sau khi những bản ghi đang tham chiếu đều đọc được. |
-| Phục hồi bố trí | Dùng thao tác restore revision với CAS và lý do. Sự cố thiếu blob trả không sẵn sàng; operator đối chiếu bản backup, kiểm lại quyền trước khi kích hoạt. |
-| Sự cố dữ liệu | Tắt đường ghi, giữ bằng chứng đã lọc, xác định audience bị ảnh hưởng, phục hồi dữ liệu, chạy lại cách ly Guest và trace realtime. |
-
-Không ghi credentials, vị trí lưu kho riêng hoặc chi tiết dữ liệu cá nhân vào evidence chia sẻ. Dữ liệu Visitor thật chỉ bật khi policy đã được duyệt. Tác vụ bảo trì phải xác minh backup có thể đọc và phục hồi đủ blob trước khi dọn rác. Chỉ số RPO/RTO được ghi từ diễn tập và quyết định vận hành sau khi đo.
+1. Dùng tài khoản cục bộ được cấp quyền. Kiểm tra đúng phòng, UUID, nguồn và giờ quan sát. Dùng dữ liệu tổng hợp khi diễn tập.
+2. Sau khi lưu, mở lịch sử trạng thái và đối chiếu phiên bản ở tab Admin thứ hai. Nếu gặp 409, kiểm tra bản ghi đã lưu trữ hoặc có thay đổi đồng thời trước khi thử lại.
+3. Nếu tab thứ hai chưa cập nhật, kiểm tra phiên, kết nối và tải lại danh mục. Khi chưa rõ lần ghi trước đã thành công hay chưa, đọc lại trước khi gửi. Giữ nguyên dữ liệu gốc và nhật ký đã lọc khi điều tra.
+4. Mở Guest Preview độc lập để kiểm tra cách ly. Nếu thấy thông tin riêng, ngừng chia sẻ, ghi nhận phạm vi ảnh hưởng và kiểm tra lại cấu hình trước khi mở lại.
 
 ## Phụ lục kỹ thuật
 
