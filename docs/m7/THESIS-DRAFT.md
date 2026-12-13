@@ -98,13 +98,17 @@ Câu hỏi và phản hồi phụ thuộc khả năng được máy chủ cho ph
 
 Ngày 13/12/2026, kiểm tra trên Windows, Node 22.16.0, Vite 7.3.8, Chrome 158.0.8127.109, Python 3.12.14. Dùng các phụ thuộc web có sẵn trên máy. Mốc đối chứng main 44f428a qua 74 test web và verify_repository. Mốc thử sau tích hợp a1707d6 kế thừa 513c8bf, bổ sung hai test hồi quy. Kết quả dưới đây đối chiếu với [13 yêu cầu](../02-requirements-kpi.md) và [protocol](../closure/FIELD-AND-KPI-PROTOCOL.md). PASS của ca kỹ thuật chỉ áp dụng cho đầu vào đã chạy. PARTIAL nghĩa là có bằng chứng một phần, BLOCKED là thiếu điều kiện đo chỉ tiêu. FAIL dành cho phép thử đã chạy và vi phạm kỳ vọng.
 
-Bộ nạp cấu hình mặc định của Vite không đọc được thư mục cha trong môi trường giới hạn. Dùng --configLoader runner cho build và preview. Với XR, máy chủ dev không tối ưu được phụ thuộc, dẫn đến timeout chờ fixture. Đã build riêng tests/xr-lifecycle.html rồi chạy cùng kiểm tra trên preview. Môi trường API có sẵn cần Python 3.13 không truy cập được. Python 3.12 thiếu pytest và FastAPI. Chưa chạy giao dịch DB, kiểm thử Admin thật hoặc thu trace camera trong lượt này.
+Bộ nạp cấu hình mặc định của Vite không đọc được thư mục cha trong môi trường giới hạn. Dùng --configLoader runner cho build và preview. Với XR, máy chủ dev không tối ưu được phụ thuộc, dẫn đến timeout chờ fixture. Đã build riêng tests/xr-lifecycle.html rồi chạy cùng kiểm tra trên preview. Môi trường API có sẵn cần Python 3.13 không truy cập được. Python 3.12 thiếu pytest và FastAPI. Các phép thử DB dưới đây chạy trên CI. Chưa chạy lại kịch bản riêng admin-viewer-real-e2e với camera và hai tab.
 
 ### 4.2. Kết quả kỹ thuật
 
 Registry xác nhận gói p507-r5-synthetic-v1 với 150 ánh xạ. Trong ca nhận diện sai, trước sửa, bản ghi có UUID của AC-01 và logical ID của AC-02 vẫn thay nhãn cảnh thành “Conflicting asset”. Sau sửa, phép chiếu giữ invalid_mapping, bỏ hồ sơ và đường chọn ngược. Trong ca reconnect, phản hồi 401 cũ từng gọi xử lý hết phiên một lần sau khi snapshot sequence 17 thành công. Sau sửa số lần là 0. Hai phép thử có đối chứng trước và sau, nhưng chưa kiểm tra thời gian phản hồi trên mạng thực.
 
 Có 80/80 test web đạt. Typecheck và ba build mặc định, Guest, p507-local thành công, có cảnh báo kích thước chunk. Chrome ở khung nhìn cảm ứng 390 × 844 với SwiftShader và API giả lập hiển thị lỗi HASH_MISMATCH, giữ AR bị khóa và cho phép mở bảng thông tin. Chín ca vòng đời XR có kiểm soát đạt, gồm thoát tuyến, kết thúc phiên và vào lại sau mất ngữ cảnh. Đây là kiểm tra hành vi, chưa phải phép đo hiệu năng.
+
+Trên HEAD 49ee8c4 của PR #49, [job API](https://github.com/duyanhtr130905/DATN-AIRC-WebXR/actions/runs/49101998527/job/151042026155) dùng Ubuntu 24.04, Python 3.13 và PostgreSQL 18.7. Có 83 test ngoài PostgreSQL đạt, nhóm PostgreSQL chính đạt 107 và bỏ qua 5, nhóm Guest riêng đạt 1. Năm ca bỏ qua ở nhóm chính liên quan Guest R5, nâng cấp R5, pg-dump/restore, vòng đời Visitor sản phẩm và hoán đổi gói phòng. Các test Admin xác nhận phân quyền, rollback khi ghi cạnh tranh, reconnect, phân trang lịch sử và Chrome. [Job web](https://github.com/duyanhtr130905/DATN-AIRC-WebXR/actions/runs/49101998527/job/151042026383) xác nhận giữ ID gốc sau mất biên nhận, lỗi lưu cục bộ và tải lại trong fixture.
+
+Trong test_oracle_reconciles_50_sessions_1000_ids_database_report_and_exports, bộ sinh độc lập tạo 50 nhóm, mỗi nhóm 20 sự kiện trước gửi. Máy chủ nhận 1.000 sự kiện, nhận diện 1.000 lần gửi trùng và 50 xung đột được chủ động tạo. Cả DB, JSON và CSV đều khớp 1.000/1.000 ID kỳ vọng (100%), không thiếu, thừa, trùng bản ghi hay sai trường đối chiếu. Mỗi phiên còn có một sự kiện bắt đầu do máy chủ ghi, nên báo cáo có 21 sự kiện mỗi phiên. Đếm cả 1.050 hàng làm tử số sẽ cho kết quả sai. Đây là PASS kỹ thuật cho tập synthetic của demo-room-foundation, chưa đại diện toàn bộ workload M6.
 
 ### 4.3. Đối chiếu KPI
 
@@ -119,10 +123,10 @@ Có 80/80 test web đạt. Typecheck và ba build mặc định, Guest, p507-loc
 | MT2-03 | Web3D ≥30 FPS, ≥3 phòng và ≥20 vật | Chưa có workload thực và frame time trên thiết bị đại diện | BLOCKED |
 | MT2-04 | VR ≥72 FPS | Thiếu HMD, Hz được chọn và dữ liệu compositor, dropped và reprojected frames | BLOCKED |
 | MT2-05 | ≥90% tác vụ, ≥15 người đồng thuận | Chưa tuyển người hoặc duyệt kịch bản. Tính cả thất bại và bỏ cuộc trong tổng lượt giao | BLOCKED |
-| MT3-01 | Lưu đúng scope, ID, thời điểm và thứ tự | visitor.test.ts kiểm hàng đợi và biên nhận. Cần đối chiếu DB sau restart | PARTIAL |
-| MT3-02 | Reload giữ phiên, phòng, view và tương tác, retry không trùng | Tuần tự hóa hàng đợi đạt. Chưa xác nhận reload thật, offline, proof hết hạn và storage bị chặn trên bản giao | PARTIAL |
-| MT3-03 | ≥99% ID hợp lệ, bộ đề xuất 1.000 | Sinh được 1.000 ID khác nhau trước gửi. Thiếu kết quả lưu, chưa có tử số | BLOCKED |
-| MT3-04 | Xuất ≥50 phiên, khớp dữ liệu gốc | Sinh 50 nhóm đầu vào synthetic. Chưa có 50 session ID trong DB và xuất CSV/JSON trên bản giao | BLOCKED |
+| MT3-01 | Lưu đúng scope, ID, thời điểm và thứ tự | Oracle CI khớp scope và nội dung DB. Cần xác nhận sau restart theo protocol | PARTIAL |
+| MT3-02 | Reload giữ phiên, phòng, view và tương tác, retry không trùng | G10 giữ ID qua reload, chặn ghi khi storage lỗi. Còn đối chiếu view, offline và proof trên sản phẩm | PARTIAL |
+| MT3-03 | ≥99% ID hợp lệ, bộ đề xuất 1.000 | CI khớp 1.000/1.000 synthetic. Cần workload M6 gồm offline, timeout và hạn flush đã duyệt | PARTIAL |
+| MT3-04 | Xuất ≥50 phiên, khớp dữ liệu gốc | CI có 50 session ID riêng, DB và CSV/JSON khớp. Chưa chạy mẫu M6 đã duyệt | PARTIAL |
 
 ### 4.4. Diễn giải và thiết kế phép đo tiếp theo
 
