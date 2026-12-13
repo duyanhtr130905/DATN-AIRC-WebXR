@@ -828,11 +828,11 @@ export function ViewerPage<T extends ViewerRuntime>({
                           if (window.innerWidth <= 900) setMobilePane("inspector");
                         }}
                       >
-                        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: "6px" }}>
-                          <span style={{ fontSize: "0.86rem", fontWeight: 600, color: "var(--ink-primary)", lineHeight: 1.3 }}>
+                        <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "space-between", alignItems: "flex-start", gap: "6px" }}>
+                          <span style={{ overflowWrap: "anywhere", fontSize: "0.86rem", fontWeight: 600, color: "var(--ink-primary)", lineHeight: 1.3 }}>
                             {entry.label}
                           </span>
-                          <span style={{ display: "inline-flex", gap: "4px", flexWrap: "wrap", justifyContent: "flex-end", flexShrink: 0 }}>
+                          <span style={{ display: "inline-flex", gap: "4px", flexWrap: "wrap", justifyContent: "flex-end", maxWidth: "100%" }}>
                             {entry.archived && (
                               <span className="badge badge-danger" style={{ fontSize: "0.68rem", padding: "1px 6px" }}>
                                 <Archive size={11} aria-hidden="true" />

@@ -533,6 +533,17 @@ db.close()
     await tab2.getByTestId("inspector-archived-badge").waitFor();
     await tab2.getByTestId("inspector-archived-notice").filter({ hasText: "ngừng nhận quan sát mới" }).waitFor();
 
+    const badgeCount = await tab2.locator(`[data-object-key="${sensorUuid}"]`).evaluate(row => {
+      const bounds = row.getBoundingClientRect();
+      const badges = [...row.querySelectorAll(".badge")];
+      return badges.filter(badge => {
+        const box = badge.getBoundingClientRect();
+        return box.width > 0 && box.left >= bounds.left && box.right <= bounds.right
+          && box.top >= bounds.top && box.bottom <= bounds.bottom;
+      }).length;
+    });
+    assert.equal(badgeCount, 3, "archived, unlinked and equipment badges must fit inside the row");
+
     // Open history on the archived object's equipment_status
     const eqHistoryToggle = tab2.locator('[data-testid="inspector-equipment-status"] [data-testid^="history-toggle-"]');
     await eqHistoryToggle.click();
@@ -555,7 +566,7 @@ db.close()
     assert.equal(await tab2.locator(`[data-object-logical-id="P507-TV-LARGE"]`).count(), 1);
     assert.ok(tvUuid);
     await capture(tab2, "03-admin-viewer-desktop-archived.png", "Đối tượng đã lưu trữ giữ lịch sử và giải thích ngừng nhận quan sát mới");
-    return { archivedUuid: sensorUuid, historyPreserved: true, historyPages: [100, 1] };
+    return { archivedUuid: sensorUuid, historyPreserved: true, badgeCount, historyPages: [100, 1] };
   });
 
   // Check 5: Late HTTP response discarded + WebSocket reconnect recovery + camera/selection preserved
