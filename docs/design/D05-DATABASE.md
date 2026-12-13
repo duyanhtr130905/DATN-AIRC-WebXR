@@ -1,6 +1,6 @@
 # D05 — Thiết kế cơ sở dữ liệu
 
-**Phiên bản 1.7 · 08/12/2026 · IN_REVIEW**
+**Phiên bản 1.8 · 13/12/2026 · IN_REVIEW**
 
 ## Nhóm thực thể và quan hệ
 
@@ -57,6 +57,16 @@ Các cột kiểu TIMESTAMP WITH TIME ZONE chứa thời điểm tuyệt đối,
 
 Dữ liệu thật và mở rộng phòng phụ thuộc khảo sát/quyền. Việc dùng consent, retention, proof, free text và export cho khách thật chờ quyết định. [Visitor policy](../closure/VISITOR-POLICY.md)
 
+## Đối chiếu dữ liệu P507 với mã nguồn (AS-IS)
+
+| Migration | Model và bảng PostgreSQL | Cách sử dụng |
+| --- | --- | --- |
+| 0001 | Room → rooms, Object → objects | UUID là khóa liên kết. external_reference chỉ cho logical_id R5 khi nguồn synthetic và UUID suy ra khớp. |
+| 0002, 0003 | CurrentState → current_states, StateHistory → state_history, Outbox → outbox, RoomStateCursor → room_state_cursors | Ghi hiện trạng, lịch sử và thông báo trong cùng giao dịch. Tách audience. Luồng Admin lấy sequence riêng từ outbox, không dùng con trỏ công khai. |
+| 0003, 0004 | AdminCatalog → admin_catalog, AdminAudit → admin_audit | Lưu thông tin riêng, revision, cờ archived và dấu vết thao tác. Đối chiếu nguồn theo lần ghi. |
+| 0008 | [RoomPackageRevision, RoomPackageObject](../../apps/api/app/database/package_models.py) | Giữ phiên bản gói hiện hành độc lập với phiên bản dữ liệu. |
+
+**TO-BE.** Không cần migration mới. Dùng UUID và phiên bản hiện có để ghép dữ liệu trong giao diện. Lịch sử trạng thái tra theo ID trạng thái. Audit Catalog ghi dấu vết thao tác, không bảo đảm tái tạo mọi giá trị cũ. Giữ nguyên chuỗi [migration đến 0011](../../apps/api/alembic/versions) và [models](../../apps/api/app/database) của Visitor, Questions, Feedback và Reports.
 
 ## Phụ lục từ điển dữ liệu
 

@@ -1,6 +1,6 @@
 # D04 — Kiến trúc và thiết kế hệ thống
 
-**Phiên bản 1.7 · 08/12/2026 · IN_REVIEW**
+**Phiên bản 1.8 · 13/12/2026 · IN_REVIEW**
 
 ## Bối cảnh và ranh giới hệ thống
 
@@ -90,6 +90,18 @@ Bản hiện hành phục vụ trên địa chỉ cục bộ. Giao diện, API v
 Thiết kế hiện tại dành cho một môi trường trình diễn và một tiến trình phát thông báo. Cần quyết định riêng về quyền dữ liệu, nguồn trạng thái thật, thực địa, mở rộng nhiều phòng và cụm triển khai. [Chính sách dữ liệu khách](../closure/VISITOR-POLICY.md) · [Triển khai](../deployment/D09-OPERATIONS.md).
 
 <!-- publication:diagram DIA-13 -->
+
+## Đồng bộ dữ liệu P507
+
+**AS-IS.** FastAPI Modular Monolith xử lý REST và WebSocket trên PostgreSQL theo ADR-0001. Room Package cung cấp tài sản, mapping và cấu hình phòng. Room Context đưa dữ liệu phòng vào Shared Viewer. Adapter R5 xử lý hình học và tương tác đặc thù. Blender vẫn là nơi chuẩn bị tài sản.
+
+Admin ghi qua REST. Sau khi giao dịch thành công, bộ phát đọc outbox và đánh thức kênh Admin. Kênh này cũng kiểm tra số thứ tự đã lưu để phục hồi khi bỏ lỡ thông báo. Tab Admin nhận tín hiệu rồi đọc lại dữ liệu qua REST. Viewer của khách dùng kênh trạng thái synthetic độc lập.
+
+**TO-BE.** Trong vùng Admin cục bộ, tái sử dụng Shared Viewer và bộ đọc dữ liệu Admin. Ghép lịch theo UUID phòng, ghép đối tượng theo UUID đã đối chiếu với mapping của gói. Khi dữ liệu đổi, chỉ cập nhật bảng thông tin. Giữ nguyên camera, tương tác, Room Package và phiên tham quan. Không đưa dữ liệu riêng vào bộ nhớ dùng chung với khách, sự kiện Visitor hay báo cáo.
+
+<!-- publication:diagram DIA-45 -->
+
+Hai phòng tiếp theo có thể dùng cùng Room Context với gói và mapping riêng. M3 chưa yêu cầu tách R5 thành Base Room + Dynamic Objects.
 
 ## Tham chiếu thực thi
 

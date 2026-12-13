@@ -1,6 +1,6 @@
 # D07 — Thiết kế giao diện và tương tác
 
-**Phiên bản 1.7 · 08/12/2026 · IN_REVIEW**
+**Phiên bản 1.8 · 13/12/2026 · IN_REVIEW**
 
 ## Nguyên tắc thiết kế
 
@@ -139,7 +139,7 @@ Từ điều hướng **Quản trị**, người dùng nhập tên tài khoản 
 
 <!-- publication:detail 08-admin-catalog.png 965 222 455 675 Trường bắt buộc và tùy chọn trong biểu mẫu danh mục -->
 
-<!-- publication:detail 09-admin-state.png 272 305 1148 421 Biểu mẫu lưu lịch phòng, nguồn và thời điểm quan sát -->
+<!-- publication:detail 09-admin-state.png 270 249 1151 423 Biểu mẫu lưu lịch phòng, nguồn và thời điểm quan sát -->
 
 <!-- publication:detail 11-admin-analytics.png 271 170 1148 285 Bộ lọc ngày UTC, phòng và các nút xuất báo cáo -->
 
@@ -151,11 +151,25 @@ Khi AR hoặc VR khả dụng, người dùng bấm nút của chế độ tươ
 
 Trên điện thoại, nút **Trải nghiệm AR** nằm trên thanh đầu trang P507. Trạng thái ngay bên dưới cho biết trình duyệt đang kiểm tra, mô hình đang nạp, quyền bị từ chối hay phiên đã đóng. Khi vào AR, khách hướng camera về mặt bàn, di chuyển nhẹ để nhận diện và chạm để đặt mô hình. Điều khiển **Thoát XR** đưa khách trở lại Web3D.
 
-Guest Preview chỉ hiện bảng **Thông tin** về phòng và đối tượng. Các thẻ **Phiên** và **Hỏi & Phản hồi** chỉ xuất hiện trong cấu hình có chức năng phù hợp. Hình dưới là ảnh chụp Chromium ở màn hình hẹp với khả năng WebXR được mô phỏng.
+Guest Preview chỉ hiện bảng **Thông tin** về phòng và đối tượng. Các thẻ **Phiên** và **Hỏi & Phản hồi** chỉ xuất hiện trong cấu hình có chức năng phù hợp. Hình dưới chụp cấu hình P507 local trong Chromium ở viewport giả lập 390 × 844. Ở lần chụp này ứng dụng hiển thị Web3D và báo WebXR chưa khả dụng.
 
 <!-- publication:photo 12-viewer-mobile.png -->
 
 <!-- publication:photo 13-viewer-fallback.png -->
+
+## Tra cứu và kiểm chứng tại P507
+
+**AS-IS.** Trong Admin, dùng danh mục để tìm đúng đối tượng, kiểm tra nhóm, vị trí mô tả và tình trạng mô hình. Dùng biểu mẫu trạng thái để nhập quan sát và xem lịch sử. Viewer của khách hiển thị thông tin công khai theo lựa chọn trong phòng.
+
+**TO-BE trong Admin.** Dùng lại bảng thông tin của Shared Viewer. Trên màn hình hẹp, giữ tên đối tượng và nút quay lại danh sách khi mở chi tiết. Trả tiêu điểm về hàng vừa chọn khi đóng bảng.
+
+| Tình huống | Phản hồi cần có |
+| --- | --- |
+| Đã liên kết | Hiện tên, giá trị, nguồn, mức xác minh, giờ quan sát và giờ ghi nhận theo quyền. Phân biệt “Chờ xác minh” với “Mất kết nối”. Khi chưa có chu kỳ cập nhật, ghi “Chưa rõ độ mới”. |
+| Chưa liên kết | Cho đọc trong danh sách. Không bật chức năng định vị chỉ dựa vào nhãn MODELED. |
+| Lưu trữ | Giải thích rằng bản ghi ngừng nhận quan sát mới. Giữ lịch sử và hình học R5. |
+| Xung đột | Giữ nội dung nhập, báo có phiên bản mới và cho đối chiếu trước khi lưu lại. |
+| Hết phiên | Đóng thông tin riêng, yêu cầu đăng nhập lại. Không chuyển dữ liệu sang màn hình khách. |
 
 ## Minh họa mô hình P507
 

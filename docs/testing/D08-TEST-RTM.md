@@ -1,6 +1,6 @@
 # D08 — Kế hoạch, kịch bản và kết quả kiểm thử
 
-**Phiên bản 1.7 · 08/12/2026 · IN_REVIEW**
+**Phiên bản 1.8 · 13/12/2026 · IN_REVIEW**
 
 ## Mục đích và phạm vi
 
@@ -182,7 +182,7 @@ Các ca kiểm thử xác định việc cần thực hiện. Kết quả quan s
 | --- | --- | --- |
 | 1 | Tạo đối tượng mẫu và mở lại bản ghi | Bản ghi có mã định danh ổn định. |
 | 2 | Sửa thông tin rồi lưu | Phiên bản mới xuất hiện và giữ cùng mã định danh. |
-| 3 | Lưu trữ và đọc lại từ hai vai trò | Quản trị vẫn tra được bản lưu trữ; danh mục khách loại mục ẩn, đọc công khai theo ID trả 404. |
+| 3 | Lưu trữ và đọc lại từ hai vai trò | Admin vẫn tra được bản lưu trữ. Đọc công khai theo UUID mới tạo riêng trả 404 cả trước và sau khi lưu trữ. Đối tượng synthetic đã có vẫn đọc được như trước. |
 
 ### TC-10 · Cập nhật trạng thái khi có xung đột
 
@@ -406,6 +406,21 @@ Bảng tóm tắt kết quả đã có bằng chứng từ các lần kiểm tra
 | MT3-02 | UC-14 | D06 | FR-14/15 bài thử mẫu | TC-12 | E-pg synthetic, policy BLOCKED |
 | MT3-03 | UC-15 | D06 | FR-15 bài thử mẫu | TC-12 / TC-17 | E-pg oracle synthetic, KPI chưa nghiệm thu |
 | MT3-04 | UC-18 | D06 | FR-18 bài thử mẫu | TC-14 / TC-17 | E-dev/E-pg, KPI chưa nghiệm thu |
+
+## Kiểm chứng P507 trong M3 (TO-BE)
+
+Các bước bổ sung dưới đây **chưa chạy**. Dùng fixture có nhãn trong môi trường cô lập trước khi đối chiếu nguồn thật có quyền.
+
+| Truy vết | Thao tác và kết quả mong đợi |
+| --- | --- |
+| FR-08–09 · UC-08–09 · TC-08/09 | Tạo bản ghi riêng, sửa và lưu trữ. UUID giữ nguyên, version tăng, logical_id chưa ánh xạ vẫn null. Ghi trạng thái cho đối tượng đã lưu trữ trả 409. Kiểm tra lại lịch sử, mesh và collider R5. |
+| FR-10–11 · UC-10–11 · TC-10 | Nhập lần lượt lịch phòng, tình trạng thiết bị và thông tin trưng bày. So khớp nguồn, thời điểm, mức xác minh và phiên bản với lịch sử phân trang. Hai tab ghi cùng phiên bản thì chỉ một lần thành công. Lần lỗi không tạo lịch sử hoặc thông báo thành công. |
+| FR-05/12 · UC-05/12 · TC-05/11 | Mở Admin và Guest riêng. Sau khi ghi, đối chiếu PostgreSQL, admin.invalidate, snapshot mới và bảng thông tin Admin theo UUID. Ngắt mạng, ghi tiếp rồi kết nối lại. Kiểm tra cả thông báo lặp, phản hồi cũ và hết phiên. Guest không nhận dữ liệu riêng qua REST, socket hoặc báo cáo. |
+| MT1-01–04 | Kiểm tra mapping, số đối tượng và ba loại trạng thái. Đo từ mốc nguồn theo protocol đến lúc hiện giá trị đúng. Tách thời gian phát hiện, nhập và đồng bộ. P507 chưa đủ bằng chứng cho ba phòng. |
+| MT2-01–05 | Chạy lại tham quan, chọn đối tượng, ghế, AR/VR, FPS và tác vụ người dùng theo thiết bị và mẫu gốc. Thử nghiệm mô phỏng chưa thay thế đo thực địa. |
+| MT3-01–04 | Dùng lượt synthetic để kiểm tra phiên, sự kiện, reload, chống trùng, khôi phục và xuất báo cáo. Hồi quy Questions, Feedback và Reports. Đối chiếu ID và số lượng với tập kỳ vọng, kiểm tra không có trường riêng của Admin. |
+
+Áp dụng đủ [13 KPI và giao thức gốc](../02-requirements-kpi.md). Kết quả kỹ thuật và nghiệm thu thực địa được ghi riêng.
 
 <!-- publication:internal -->
 

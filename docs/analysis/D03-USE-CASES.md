@@ -1,6 +1,6 @@
 # D03 — Phân tích nghiệp vụ
 
-**Phiên bản 1.7 · 08/12/2026 · IN_REVIEW**
+**Phiên bản 1.8 · 13/12/2026 · IN_REVIEW**
 
 ## Cách đọc các đặc tả
 
@@ -221,7 +221,7 @@ Danh mục cho biết hệ thống đang quản lý phòng và đối tượng n
 | --- | --- | --- |
 | 1 | Quản trị viên mở Quản lý đối tượng. | Trang tải danh sách và thông tin bản ghi đang chọn. |
 | 2 | Quản trị viên nhập hoặc sửa thuộc tính. | Hệ thống kiểm tra dữ liệu và phiên bản, rồi lưu nếu hợp lệ. |
-| 3 | Quản trị viên lưu trữ bản ghi. | Hệ thống yêu cầu xác nhận và loại bản ghi đã ẩn khỏi danh mục công khai. |
+| 3 | Quản trị viên lưu trữ bản ghi. | Hệ thống giữ UUID và lịch sử, chặn ghi trạng thái mới. Hình học và danh mục synthetic công khai giữ nguyên. |
 
 **Luồng thay thế và ngoại lệ.** Ở bước 2, khi có xung đột phiên bản, bản nháp được giữ để so sánh trước khi lưu lại.
 
@@ -586,6 +586,18 @@ Khách có thể đặt câu hỏi hoặc gửi đánh giá cho phạm vi phù h
 <!-- publication:diagram DIA-33 -->
 
 <!-- publication:photo 06-questions.png -->
+
+## Từ quan sát đến tra cứu tại P507
+
+**AS-IS · UC-08 đến UC-12.** Người quản trị đăng nhập cục bộ, chọn phòng hoặc tìm đối tượng theo danh mục. Khi bổ sung tài sản, kiểm tra mã trước khi tạo để tránh trùng. Nếu chưa có liên kết R5, tiếp tục quản lý bằng danh sách. Khi lưu trữ, xác nhận UUID, giữ lịch sử và dừng ghi trạng thái mới cho đối tượng đó.
+
+1. Đối chiếu lịch, thiết bị hoặc hiện vật với nguồn được phép. Nhập giá trị, thời điểm có múi giờ và thông tin nguồn rồi lưu.
+2. Nếu người khác vừa sửa, giữ nội dung đang nhập, tải phiên bản mới và đối chiếu trước khi ghi lại. Kiểm tra kết quả trong lịch sử và tab Admin thứ hai.
+3. Khi nguồn mâu thuẫn, liên hệ đầu mối quản lý. Sau khi kiểm tra tại phòng, ghi quan sát mới để giữ dấu vết lần trước.
+
+**TO-BE · UC-05 trong phạm vi quản trị.** Người quản trị xem lại phòng hoặc chọn đối tượng đã liên kết trên Shared Viewer trong Admin. Đối chiếu thông tin với lần ghi ở bước 2. Nếu sai liên kết, dừng hiển thị dữ liệu đối tượng và kiểm tra Room Package.
+
+**Khách tham quan.** Mở phòng, chọn đối tượng, đọc thông tin công khai rồi tiếp tục lượt hiện tại. Câu hỏi, đánh giá và báo cáo tuân theo hợp đồng hiện hành. Phản hồi của khách cần được kiểm chứng trước khi dùng làm nguồn.
 
 ## Quản trị hệ thống
 

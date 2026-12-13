@@ -1,6 +1,6 @@
 # Biểu đồ hệ thống
 
-**Ấn bản 1.4 · 03/12/2026**
+**Ấn bản 1.8 · 13/12/2026 · IN_REVIEW**
 
 Biểu đồ đọc cùng [D03](../analysis/D03-USE-CASES.md), [D04](D04-SDD.md), [D05](D05-DATABASE.md), [D06](D06-INTERFACES.md) và [D07](../ui-ux/D07-INTERACTION.md). Use Case và Activity dùng PlantUML. Các dạng khác dùng Mermaid theo mục đích trong danh mục. Bảng dữ liệu D05 xác định field và constraint đầy đủ. Các node chỉ nêu trách nhiệm chính trong từng góc nhìn.
 
@@ -52,6 +52,7 @@ Biểu đồ đọc cùng [D03](../analysis/D03-USE-CASES.md), [D04](D04-SDD.md)
 | DIA-42 | Phiên, lượt ghé và sự kiện tham quan | AS-IS | D05 · Khóa ghép gắn sự kiện với lượt ghé, phiên, phòng và phiên bản đúng. Khóa lượt ghé trước theo cùng phiên. |
 | DIA-43 | Phạm vi phòng và quyền xử lý lượt gửi | AS-IS | D05 · Câu hỏi có thể gắn với đối tượng của một phiên bản gói. Quản trị viên phụ trách được gắn trên bản ghi câu hỏi. |
 | DIA-44 | Ranh giới triển khai Guest Preview | AS-IS | D04/D09 · đường truy cập của khách và cấu hình quản trị cục bộ |
+| DIA-45 | Đồng bộ dữ liệu P507 | TO-BE | D04 · Xem lại quan sát trong Admin |
 
 ## DIA-01 · Context hệ thống
 
@@ -946,4 +947,30 @@ flowchart TB
   core --> model["Room Package P507"]
   core --> db[("PostgreSQL Guest riêng")]
   local --> localdb[("PostgreSQL local riêng")]
+```
+
+## DIA-45 · Đồng bộ dữ liệu P507
+
+Các bước ghi và đọc lại đã có trong Admin. Bước cuối đưa dữ liệu vào Shared Viewer trong Admin là phần cần tích hợp.
+
+```mermaid
+sequenceDiagram
+  participant A as Admin
+  participant F as FastAPI
+  participant P as PostgreSQL
+  participant W as WebSocket Admin
+  participant V as Shared Viewer trong Admin
+  A->>F: PUT trạng thái với expected_version
+  F->>P: Kiểm tra phiên bản và ghi giao dịch
+  alt Xung đột
+    F-->>A: 409 · đối chiếu lại
+  else Thành công
+    P-->>F: Đã lưu trạng thái, lịch sử, audit và outbox
+    F-->>A: 200 và phiên bản mới
+    W->>P: Đọc sequence đã commit sau khi kiểm tra phiên
+    W-->>A: admin.invalidate
+    A->>F: GET /api/v1/admin/p507
+    F-->>A: objects và states
+    A->>V: TO-BE · cập nhật thông tin theo UUID
+  end
 ```

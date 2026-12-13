@@ -1,6 +1,6 @@
 # D06 — Giao diện tích hợp và luồng dữ liệu
 
-**Phiên bản 1.7 · 08/12/2026 · IN_REVIEW**
+**Phiên bản 1.8 · 13/12/2026 · IN_REVIEW**
 
 ## Phạm vi giao diện Guest Preview
 
@@ -64,7 +64,7 @@ Yêu cầu ứng dụng được trình bày theo phương thức, đường d�
 ### Cấu trúc dữ liệu, phân trang và quyền truy cập
 
 - Catalog dùng UUID keyset với limit/cursor, trả `data` và `meta` chứa `schema_version: 1` và `next_cursor`. Cursor có version/scope/after, vẫn áp public allowlist. ObjectDetail trả metadata được phép.
-- State mang type, ID chủ thể, value, version, source và timestamp. History phân trang after_version. Admin ghi expected_version, observed_at và provenance. Catalog manual giữ name, kind, group, description, location, modeling, archived và revision. [Schemas Catalog](../../apps/api/app/modules/catalog/schemas.py) · [Schemas State](../../apps/api/app/modules/state/schemas.py) · [Admin Catalog](../../apps/api/app/modules/admin_catalog.py).
+- State mang type, ID chủ thể, value, version, source và timestamp. History phân trang after_version. Admin ghi expected_version, observed_at và provenance. Catalog manual giữ name, kind, group_name, description, location, modeling, archived và version. [Schemas Catalog](../../apps/api/app/modules/catalog/schemas.py) · [Schemas State](../../apps/api/app/modules/state/schemas.py) · [Admin Catalog](../../apps/api/app/modules/admin_catalog.py).
 - Lỗi chính dùng error.code/error.message. 401 cho xác thực, 403 cho guard, 404 cho bản ghi thiếu hoặc hidden, 409 cho conflict, 413 cho batch, 422 cho validation và 503 cho readiness/DB. Admin bảo vệ thao tác ghi/export bằng session cookie, origin và CSRF. [Factory](../../apps/api/app/main.py) · [Auth](../../apps/api/app/modules/admin_auth.py).
 - Visitor synthetic dùng start intent, cookie proof, gửi batch và ACK theo client event ID. Report lọc UTC start inclusive/until exclusive trong 31 ngày, giới hạn export 200 sessions/10.000 events, CSV hoặc JSON scope synthetic_local. [Visitor](../../apps/api/app/modules/visitor.py) · [Reports](../../apps/api/app/modules/visitor_reports.py).
 
@@ -147,7 +147,7 @@ Các khóa dưới đây mô tả shape thành công theo DTO hoặc handler. UU
 | Admin session | `GET /api/v1/admin/session` với cookie phiên | 200 `username,csrf`. 401 khi không có phiên khả dụng. |
 | Admin logout | `POST /api/v1/admin/logout` với phiên và CSRF | 200 `{"signed_out":true}`. Xóa phiên, ghi audit và dọn cookie. |
 | Admin snapshot | `GET /api/v1/admin/p507` với phiên | 200 `objects,states`; giữ dữ liệu private theo quyền. 409 khi quá 512 object hoặc 1.536 state. |
-| Admin create object | `POST /api/v1/admin/p507/objects` với CatalogInput phiên bản 0 | 201 Catalog row có identity/revision, audit. 409 khi vượt capacity. |
+| Admin create object | `POST /api/v1/admin/p507/objects` với CatalogInput phiên bản 0 | 201 Catalog row có id, logical_id và version. Server ghi audit. 409 khi vượt capacity. |
 | Admin edit/archive | `PUT /api/v1/admin/p507/objects/{identity}`, đặt `archived: true` trong CatalogInput và đúng revision | 200 Catalog row đã sửa. 404 thiếu bản ghi; 409 sai version. |
 | Admin state | `PUT /api/v1/admin/p507/state`, target UUID, equipment_status, `{"status":"maintenance"}`, expected version và observed_at | 200 kết quả giao dịch với `state` đã gắn operator/provenance. 404 target sai, 409 archive/CAS, 422 validation. |
 | Admin state history | `GET /api/v1/admin/p507/state/{identity}/history?after_version=0` | 200 `data,next_after_version` tối đa 100 hàng mỗi lần. Identity là ID state private. |
@@ -520,6 +520,19 @@ POST /api/v1/admin/product-reports/export?start=2026-12-01&until=2026-12-02&form
   }
 }
 ```
+
+## Đọc lại dữ liệu P507 sau khi ghi
+
+**AS-IS.** [Admin Catalog](../../apps/api/app/modules/admin_catalog.py) và [AdminPage](../../apps/web/src/pages/AdminPage.tsx) dùng hai đường truyền bổ sung cho nhau.
+
+| Thao tác | Hợp đồng và định danh |
+| --- | --- |
+| Ghi danh mục | `CatalogInput.expected_version` bằng 0 khi tạo, bằng `version` đang xem khi sửa. `{identity}` ở đường dẫn sửa là UUID đối tượng. Phản hồi có `id`, `logical_id` có thể null và `version` lấy từ `AdminCatalog.revision`. |
+| Ghi quan sát | `StateInput` gồm `target_id`, `state_type`, `value`, `observed_at`, `expected_version`, cùng `source_note` và `provenance` tùy chọn. Dùng `state.id` để đọc lịch sử, không dùng `target_id`. `observed_at` có múi giờ được lưu thành `source_observed_at`. |
+| Đồng bộ riêng | `/ws/v1/admin/p507` kiểm tra Origin và phiên. Khi kết nối hoặc khi con trỏ đổi, server gửi `{"type":"admin.invalidate","sequence":42}` (ví dụ). Đọc lại `GET /api/v1/admin/p507` lấy `objects` và `states`. `sequence` không thay thế phiên bản CAS. `catalog.invalidate` là nội dung outbox nội bộ. |
+| Đồng bộ khách | [WebSocket công khai](../../apps/api/app/modules/realtime/router.py) dùng `/ws/v1/state?room_id={uuid}&protocol=2`. Nhận đủ `snapshot.start`, `snapshot.chunk`, `snapshot.end` trước khi áp dụng. Xử lý `state.updated` và đồng bộ lại khi nhận `resync.required`. Chỉ dùng dữ liệu synthetic công khai. |
+
+**TO-BE.** Dùng cùng snapshot riêng cho bảng thông tin trong Admin. Bỏ phản hồi đến muộn, đọc lại sau khi kết nối lại và xóa dữ liệu riêng khi hết phiên. Giữ xác thực, CSRF, kiểm tra đầu vào, CAS và các quy tắc idempotency, replay, recovery hiện hành. Không thêm endpoint hay event.
 
 ## Điều kiện sử dụng dữ liệu thực địa
 

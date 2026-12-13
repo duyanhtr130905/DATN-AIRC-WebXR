@@ -1,6 +1,6 @@
 # D09 — Triển khai, sử dụng và vận hành
 
-**Phiên bản 1.7 · 08/12/2026 · IN_REVIEW**
+**Phiên bản 1.8 · 13/12/2026 · IN_REVIEW**
 
 ## Hệ thống và điều kiện cài đặt
 
@@ -57,7 +57,7 @@ Guest Preview cho phép xem Catalog và trạng thái. Người vận hành chu�
 3. Chọn vật bằng chuột, nhấn Enter khi tâm ngắm trỏ đúng vật, hoặc dùng danh mục. Kiểm tên và nguồn tại **Thông tin**. Lựa chọn giữ nguyên góc nhìn.
 4. Dùng **Đặt lại** để về góc nhìn đầu. Dùng Escape để rời điều khiển chuột khi cần.
 
-<!-- publication:detail 12-viewer-mobile.png 0 594 390 91 Thanh điều khiển Web3D trên màn hình hẹp -->
+<!-- publication:detail 12-viewer-mobile.png 0 566 390 100 Thanh điều khiển Web3D trên màn hình hẹp -->
 
 ### Tương tác với ghế
 
@@ -107,7 +107,7 @@ Chọn **Quản trị** và đăng nhập bằng tài khoản cục bộ đã đ
 3. Nếu nhận cảnh báo bản mới, đọc giá trị đã ghi và đối chiếu nháp được giữ. Sau khi chọn bản cần dùng, lưu lại với phiên bản mới. Mở **Lịch sử thay đổi** để đối chiếu.
 4. Kiểm rằng thông tin vừa ghi thuộc vùng riêng của quản trị. Trạng thái được công bố cho khách có quy trình riêng.
 
-<!-- publication:detail 09-admin-state.png 272 305 1148 421 Biểu mẫu ghi lịch phòng của quản trị viên -->
+<!-- publication:detail 09-admin-state.png 270 249 1151 423 Biểu mẫu ghi lịch phòng của quản trị viên -->
 
 ### Đọc và xử lý câu hỏi
 
@@ -141,6 +141,13 @@ Launcher lưu dữ liệu và nhật ký trình diễn trong `.local/airc-demo`.
 2. Lưu bản sao ở nơi có quyền phù hợp. Không đưa bản sao dữ liệu hoặc thông tin đăng nhập vào kho mã và hồ sơ chia sẻ.
 3. Phục hồi thử trên cơ sở dữ liệu riêng. Kiểm phiên bản lược đồ, danh mục, lịch sử và báo cáo trước khi dùng lại.
 4. Với mô hình, dùng bộ tệp và tệp mô tả đúng phiên bản. Đối chiếu định danh và tính toàn vẹn trước khi bật lại trang.
+
+## Kiểm tra sau khi cập nhật P507 (AS-IS)
+
+1. Dùng tài khoản cục bộ được cấp quyền. Kiểm tra đúng phòng, UUID, nguồn và giờ quan sát. Dùng dữ liệu tổng hợp khi diễn tập.
+2. Sau khi lưu, mở lịch sử trạng thái và đối chiếu phiên bản ở tab Admin thứ hai. Nếu gặp 409, kiểm tra bản ghi đã lưu trữ hoặc có thay đổi đồng thời trước khi thử lại.
+3. Nếu tab thứ hai chưa cập nhật, kiểm tra phiên, kết nối và tải lại danh mục. Khi chưa rõ lần ghi trước đã thành công hay chưa, đọc lại trước khi gửi. Giữ nguyên dữ liệu gốc và nhật ký đã lọc khi điều tra.
+4. Mở Guest Preview độc lập để kiểm tra cách ly. Nếu thấy thông tin riêng, ngừng chia sẻ, ghi nhận phạm vi ảnh hưởng và kiểm tra lại cấu hình trước khi mở lại.
 
 ## Phụ lục kỹ thuật
 
