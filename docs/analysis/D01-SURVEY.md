@@ -1,6 +1,6 @@
 # D01 — Khảo sát hiện trạng và nhu cầu sử dụng
 
-**Phiên bản 1.8 · 13/12/2026 · IN_REVIEW**
+**Phiên bản 1.8 · 13/12/2026 · APPROVED**
 
 ## Nhu cầu truy cập trên điện thoại
 

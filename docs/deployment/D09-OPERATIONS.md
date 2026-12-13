@@ -1,6 +1,6 @@
 # D09 — Triển khai, sử dụng và vận hành
 
-**Phiên bản 1.8 · 13/12/2026 · IN_REVIEW**
+**Phiên bản 1.8 · 13/12/2026 · APPROVED**
 
 ## Hệ thống và điều kiện cài đặt
 

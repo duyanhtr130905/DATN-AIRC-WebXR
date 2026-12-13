@@ -1,6 +1,6 @@
 # P507 — Bản sao số không gian dựa trên dữ liệu quản lý
 
-**Thiết kế M3 · IN_REVIEW · 13/12/2026**
+**Thiết kế M3 · APPROVED · 13/12/2026**
 
 Mục tiêu của hệ thống là mô tả phòng và các tài sản định danh được, trình bày thông tin quản lý theo nguồn qua WebXR, đồng thời giữ lịch sử quan sát và trải nghiệm. P507 là phạm vi triển khai của đợt này. Khả năng đóng gói cho phòng tiếp theo tiếp tục dựa trên Room Package. [ADR-0001](0001-technology-options.md) · [Yêu cầu và KPI](../requirements/D02-SRS.md)
 

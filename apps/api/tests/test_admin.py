@@ -6,6 +6,7 @@ import time
 from concurrent.futures import ThreadPoolExecutor
 from datetime import UTC, datetime, timedelta
 
+import httpx
 import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import func, select, update
@@ -13,6 +14,8 @@ from sqlalchemy.orm import Session
 from starlette.websockets import WebSocketDisconnect
 from test_catalog_postgres import isolated_catalog_database
 from test_state_postgres import live_server as live_server
+from websockets.exceptions import ConnectionClosed, InvalidStatus
+from websockets.sync.client import connect
 
 from app.core.config import Settings
 from app.database.admin_models import AdminAccount, AdminAudit, AdminSession
@@ -121,6 +124,7 @@ def test_auth_catalog_state_and_public_isolation(state_database):
         created = client.post(PRIVATE + "/objects", json=data, headers=csrf)
         assert created.status_code == 201
         object_key = created.json()["id"]
+        assert created.json()["logical_id"] is None and created.json()["version"] == 1
         assert client.get(f"/api/v1/objects/{object_key}").status_code == 404
         assert (
             client.put(
@@ -159,14 +163,14 @@ def test_auth_catalog_state_and_public_isolation(state_database):
             ).status_code
             == 404
         )
-        assert (
-            client.put(
-                f"{PRIVATE}/objects/{object_key}",
-                json={**data, "archived": True, "expected_version": 1},
-                headers=csrf,
-            ).json()["archived"]
-            is True
-        )
+        archived = client.put(
+            f"{PRIVATE}/objects/{object_key}",
+            json={**data, "archived": True, "expected_version": 1},
+            headers=csrf,
+        ).json()
+        assert archived["archived"] is True and archived["version"] == 2
+        assert archived["id"] == object_key and archived["logical_id"] is None
+        assert client.get(f"/api/v1/objects/{object_key}").status_code == 404
         assert (
             client.put(
                 PRIVATE + "/state", json={**value, "target_id": object_key}, headers=csrf
@@ -218,7 +222,7 @@ def test_auth_catalog_state_and_public_isolation(state_database):
             json={**data, "expected_version": 2, "modeling": "MODELED"},
             headers=csrf,
         ).json()
-        assert updated["version"] == 3
+        assert updated["id"] == target and updated["version"] == 3
         assert updated["provenance"] == entered.json()["provenance"]
         assert updated["source_note"] == "Protected observation note"
         assert updated["operator"] == "qa_operator"
@@ -295,6 +299,112 @@ def test_inactive_account_and_throttle(state_database):
             ).status_code
             == 429
         )
+
+
+def test_admin_reconnect_snapshot_and_history_pages(live_server):
+    database, _, _, _, port = live_server
+    password = seed(database, revision=R5_REVISION)
+    stream = f"ws://127.0.0.1:{port}/ws/v1/admin/p507"
+    observed = datetime.fromisoformat("2026-11-19T10:00:00+07:00")
+    with httpx.Client(
+        base_url=f"http://127.0.0.1:{port}", headers={"origin": ORIGIN}, trust_env=False
+    ) as client:
+        login = client.post(BASE + "/login", json={"username": "qa_operator", "password": password})
+        login.raise_for_status()
+        client.headers["X-Admin-CSRF"] = login.json()["csrf"]
+        cookie = {"Cookie": f"{COOKIE}={client.cookies[COOKIE]}"}
+        objects = client.get(PRIVATE).json()["objects"]
+        target = next(row["id"] for row in objects if row["logical_id"])
+
+        def subscribe(origin=ORIGIN):
+            return connect(
+                stream, origin=origin, additional_headers=cookie, open_timeout=5, close_timeout=2
+            )
+
+        def write(kind, value, version=0):
+            body = {
+                "target_id": str(ROOM_ID) if kind == "room_schedule" else target,
+                "state_type": kind,
+                "value": value,
+                "expected_version": version,
+                "observed_at": (observed + timedelta(seconds=version)).isoformat(),
+                "source_note": f"Private fixture {kind} {version}",
+                "provenance": "SYNTHETIC_TEST",
+            }
+            response = client.put(PRIVATE + "/state", json=body)
+            response.raise_for_status()
+            result = response.json()
+            state = result["state"]
+            for key in ("target_id", "state_type", "value", "source_note"):
+                assert state[key] == body[key]
+            assert state["version"] == version + 1
+            assert state["source_kind"] == "unknown"
+            assert state["provenance"] == "SYNTHETIC_TEST / NOT_AIRC"
+            assert datetime.fromisoformat(state["source_observed_at"]) == observed + timedelta(
+                seconds=version
+            )
+            return result
+
+        with pytest.raises(InvalidStatus) as denied:
+            subscribe("https://untrusted.test")
+        assert denied.value.response.status_code == 403
+        initial = {}
+        with subscribe() as ws:
+            assert json.loads(ws.recv(timeout=5)) == {"type": "admin.invalidate", "sequence": 0}
+            for kind, value in (
+                ("room_schedule", {"activity": "Private fixture", "status": "occupied"}),
+                ("exhibit_info", {"title": "Synthetic", "text": "Private fixture"}),
+                ("equipment_status", {"status": "offline"}),
+            ):
+                result = write(kind, value)
+                assert json.loads(ws.recv(timeout=5)) == {
+                    "type": "admin.invalidate",
+                    "sequence": result["sequence"],
+                }
+                states = client.get(PRIVATE).json()["states"]
+                row = next(item for item in states if item["state_type"] == kind)
+                assert row["id"] == result["state"]["id"]
+                for key in ("target_id", "value", "version", "provenance", "source_note"):
+                    assert row[key] == result["state"][key]
+                assert datetime.fromisoformat(row["source_observed_at"]) == observed
+                initial[kind] = row
+                history = f"{PRIVATE}/state/{row['id']}/history"
+                assert client.get(history).json() == {"data": [row], "next_after_version": None}
+
+        # Cross the 100-row boundary while disconnected. Only the latest cursor is needed.
+        row = initial["equipment_status"]
+        history = f"{PRIVATE}/state/{row['id']}/history"
+        assert client.get(f"{PRIVATE}/state/{target}/history").status_code == 404
+        for version in range(1, 101):
+            latest = write("equipment_status", {"status": "available"}, version)
+        with subscribe() as ws:
+            assert json.loads(ws.recv(timeout=5)) == {
+                "type": "admin.invalidate",
+                "sequence": latest["sequence"],
+            }
+            states = client.get(PRIVATE).json()["states"]
+            current = next(item for item in states if item["id"] == latest["state"]["id"])
+            assert current["version"] == 101 and current["value"] == {"status": "available"}
+            first = client.get(history).json()
+            assert first["next_after_version"] == 100
+            assert [item["version"] for item in first["data"]] == list(range(1, 101))
+            assert first["data"][0] == row
+            assert first["data"][-1]["source_note"] == "Private fixture equipment_status 99"
+            second = client.get(history, params={"after_version": first["next_after_version"]})
+            assert second.json() == {"data": [current], "next_after_version": None}
+            assert client.post(BASE + "/logout").status_code == 200
+            with pytest.raises(ConnectionClosed) as closed:
+                ws.recv(timeout=5)
+            assert closed.value.rcvd.code == 1008
+        with pytest.raises(InvalidStatus):
+            subscribe()
+        with connect(
+            f"ws://127.0.0.1:{port}/ws/v1/state?room_id={ROOM_ID}",
+            origin="http://localhost:5173",
+            open_timeout=5,
+            close_timeout=2,
+        ) as public:
+            assert json.loads(public.recv(timeout=5))["states"] == []
 
 
 def test_admin_real_chrome(live_server):

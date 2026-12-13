@@ -30,6 +30,7 @@ from app.database.visitor_models import (
 from app.main import create_app
 from app.modules.admin_auth import digest, hash_password
 from app.modules.product_reports import csv_text
+from app.modules.state.service import change_state
 
 ORIGIN = "http://127.0.0.1:5173"
 URL = "/api/v1/admin/product-reports"
@@ -271,6 +272,18 @@ def test_product_report_oracle_scope_audit_and_typed_export(monkeypatch):
     with isolated_catalog_database() as (database, url):
         with Session(database.engine) as db, db.begin():
             credentials, rooms, completed, old_id = fixture(db)
+            change_state(
+                db,
+                room_id=rooms[1],
+                target_kind="room",
+                target_id=rooms[1],
+                state_type="room_schedule",
+                value={"activity": "Private schedule fixture", "status": "occupied"},
+                expected_version=0,
+                source_observed_at=WINDOW,
+                audience="admin",
+                source_note="Private source fixture",
+            )
         with report_client(url) as client:
             assert client.get(f"{URL}/analytics", params=FILTERS).status_code == 401
             login = client.post("/api/v1/admin/login", json=credentials)
@@ -380,6 +393,8 @@ def test_product_report_oracle_scope_audit_and_typed_export(monkeypatch):
                         "password_hash",
                         "legacy-secret",
                         "Private question fixture",
+                        "Private schedule fixture",
+                        "Private source fixture",
                     )
                 )
             monkeypatch.setattr("app.modules.product_reports.MAX_EVENTS", 2)
