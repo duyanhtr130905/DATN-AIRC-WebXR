@@ -1,6 +1,6 @@
 # D07 — Thiết kế giao diện và tương tác
 
-**Phiên bản 1.8 · 13/12/2026 · IN_REVIEW**
+**Phiên bản 1.8 · 13/12/2026 · APPROVED**
 
 ## Nguyên tắc thiết kế
 

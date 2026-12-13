@@ -1,6 +1,6 @@
 # D08 — Kế hoạch, kịch bản và kết quả kiểm thử
 
-**Phiên bản 1.8 · 13/12/2026 · IN_REVIEW**
+**Phiên bản 1.8 · 13/12/2026 · APPROVED**
 
 ## Mục đích và phạm vi
 
@@ -409,7 +409,11 @@ Bảng tóm tắt kết quả đã có bằng chứng từ các lần kiểm tra
 
 ## Kiểm chứng P507 trong M3 (TO-BE)
 
-Các bước bổ sung dưới đây **chưa chạy**. Dùng fixture có nhãn trong môi trường cô lập trước khi đối chiếu nguồn thật có quyền.
+Thiết kế 1.8 đã được nghiệm thu trong PR #46. Các kiểm thử backend dưới đây dùng PostgreSQL tạm đã qua kiểm tra an toàn và dữ liệu tổng hợp. Kết quả theo từng commit nằm trong CI. Việc hiển thị trong Shared Viewer của Admin và đối chiếu nguồn thật vẫn cần kiểm chứng riêng.
+
+- TC-09/10 · [test_admin.py](../../apps/api/tests/test_admin.py) kiểm tra UUID, lưu trữ, CAS đồng thời và rollback. Sau lỗi, đối chiếu số bản ghi hiện tại, lịch sử, audit và outbox.
+- TC-05/10/11 · `test_admin_reconnect_snapshot_and_history_pages` dùng WebSocket TCP, kiểm tra Origin, phiên bị thu hồi, ba loại quan sát và snapshot đọc lại sau thông báo. Ngắt kết nối rồi ghi đến phiên bản 101 để kiểm tra phục hồi và ranh giới hai trang lịch sử.
+- TC-11/14 · [test_guest_preview.py](../../apps/api/tests/test_guest_preview.py) kiểm tra phạm vi REST và WebSocket của Guest. [test_product_reports.py](../../apps/api/tests/test_product_reports.py) kiểm tra giá trị lịch riêng và ghi chú nguồn không xuất hiện trong báo cáo JSON, CSV.
 
 | Truy vết | Thao tác và kết quả mong đợi |
 | --- | --- |

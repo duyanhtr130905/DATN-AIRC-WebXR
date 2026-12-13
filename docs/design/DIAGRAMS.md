@@ -1,6 +1,6 @@
 # Biểu đồ hệ thống
 
-**Ấn bản 1.8 · 13/12/2026 · IN_REVIEW**
+**Ấn bản 1.8 · 13/12/2026 · APPROVED**
 
 Biểu đồ đọc cùng [D03](../analysis/D03-USE-CASES.md), [D04](D04-SDD.md), [D05](D05-DATABASE.md), [D06](D06-INTERFACES.md) và [D07](../ui-ux/D07-INTERACTION.md). Use Case và Activity dùng PlantUML. Các dạng khác dùng Mermaid theo mục đích trong danh mục. Bảng dữ liệu D05 xác định field và constraint đầy đủ. Các node chỉ nêu trách nhiệm chính trong từng góc nhìn.
 

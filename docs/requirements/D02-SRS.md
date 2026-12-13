@@ -1,6 +1,6 @@
 # D02 — Đặc tả yêu cầu phần mềm
 
-**Phiên bản 1.8 · 13/12/2026 · IN_REVIEW**
+**Phiên bản 1.8 · 13/12/2026 · APPROVED**
 
 ## Mục tiêu và phạm vi
 

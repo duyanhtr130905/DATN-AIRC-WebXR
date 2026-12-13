@@ -1,6 +1,6 @@
 # D03 — Phân tích nghiệp vụ
 
-**Phiên bản 1.8 · 13/12/2026 · IN_REVIEW**
+**Phiên bản 1.8 · 13/12/2026 · APPROVED**
 
 ## Cách đọc các đặc tả
 
