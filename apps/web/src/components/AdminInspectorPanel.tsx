@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from "react";
+import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { Archive, History, Layers } from "lucide-react";
 import type { AdminStateHistoryResponse, AdminTwinState } from "../api/admin.ts";
 import {
@@ -130,17 +130,16 @@ function AdminStateHistoryBlock({
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
 
-  useEffect(() => {
+  // Both pages share the lifetime of this open state revision.
+  const historyRequest = useRef<AbortController | null>(null);
+  useLayoutEffect(() => {
     setRows([]);
     setNextAfter(null);
     setError("");
-  }, [stateId, version]);
-
-  useEffect(() => {
+    setLoading(open);
     if (!open) return;
     const controller = new AbortController();
-    setLoading(true);
-    setError("");
+    historyRequest.current = controller;
     fetchStateHistory(stateId, 0, controller.signal)
       .then((res) => {
         if (controller.signal.aborted) return;
@@ -155,20 +154,26 @@ function AdminStateHistoryBlock({
       .finally(() => {
         if (!controller.signal.aborted) setLoading(false);
       });
-    return () => controller.abort();
+    return () => {
+      controller.abort();
+      historyRequest.current = null;
+    };
   }, [open, stateId, version, fetchStateHistory]);
 
   async function loadMore() {
-    if (nextAfter === null || loading) return;
+    const signal = historyRequest.current?.signal;
+    if (!signal || signal.aborted || nextAfter === null || loading) return;
+    setError("");
     setLoading(true);
     try {
-      const res = await fetchStateHistory(stateId, nextAfter);
+      const res = await fetchStateHistory(stateId, nextAfter, signal);
+      if (signal.aborted) return;
       setRows((prev) => [...prev, ...res.data]);
       setNextAfter(res.next_after_version);
     } catch {
-      setError("Không đọc được trang lịch sử tiếp theo.");
+      if (!signal.aborted) setError("Không đọc được trang lịch sử tiếp theo.");
     } finally {
-      setLoading(false);
+      if (!signal.aborted) setLoading(false);
     }
   }
 

@@ -59,7 +59,7 @@ const saved = (page, key) => page.evaluate((key) => JSON.parse(localStorage.getI
 try {
   if (assetFree) {
     const { preview } = await import("vite");
-    server = await preview({ root: "apps/web", mode: "p507-local",
+    server = await preview({ configLoader: "runner", root: "apps/web", mode: "p507-local",
       build: { outDir: "dist-p507-local" }, preview: { host: "127.0.0.1", port: 0 } });
     const { port } = server.httpServer.address();
     origin = "http://127.0.0.1:" + port;
@@ -68,6 +68,67 @@ try {
     executablePath: process.env.CHROME_BIN || "C:/Program Files/Google/Chrome/Application/chrome.exe",
     headless: true,
   });
+  if (assetFree) {
+    const session = fixtureSession();
+    const received = [];
+    const [r4, r5] = await Promise.all(["p507-mapping", "p507-r5-mapping"].map(async name =>
+      JSON.parse(await readFile("apps/web/src/app/" + name + ".json", "utf8"))));
+    const stamp = new Date().toISOString();
+    const common = { created_at: stamp, updated_at: stamp, source_kind: "synthetic" };
+    const rows = Object.entries(pkg.catalog).map(([name, id]) => {
+      const extra = r5.additions[name];
+      return { ...common, id, room_id: pkg.room.id, name, type: extra?.type ?? "p507_fixture",
+        metadata: { label: name, description: (extra ? r5 : r4).evidence_ref } };
+    });
+    const pageOf = (data, next_cursor = null) => ({ data, meta: { schema_version: 1, next_cursor } });
+    await scenario({ [visitorKey]: { session, pending: [] } }, async page => {
+      await page.routeWebSocket("**/ws/**", () => {});
+      await page.route("**/api/v1/rooms?*", route => respond(route, 200, pageOf([
+        { ...common, id: pkg.room.id, code: pkg.routing.catalog_code, name: "P507", metadata: {} },
+      ])));
+      await page.route("**/rooms/*/objects?*", route => {
+        const start = Number(new URL(route.request().url()).searchParams.get("cursor"));
+        return respond(route, 200, pageOf(rows.slice(start, start + 25),
+          start + 25 < rows.length ? String(start + 25) : null));
+      });
+      await page.route("**" + base + "/current", route => respond(route, 200, session));
+      await page.route("**" + base + "/" + session.id + "/events", route => {
+        const { events } = route.request().postDataJSON();
+        const receipts = events.map(e => {
+          received.push([e.event_type, e.object_id]);
+          return { id: e.id, ordinal: received.length + 1, status: "accepted", received_at: e.occurred_at };
+        });
+        return respond(route, 200, { remaining_events: 498 - received.length, receipts });
+      });
+    }, async page => {
+      const pick = name => page.locator('[data-object-key="' + name + '"]').click();
+      const hide = () => page.getByRole("button", { name: "Ẩn thông tin" }).click();
+      const a = "P507-AC-01", b = "P507-TV-LARGE";
+      const A = pkg.catalog[a], B = pkg.catalog[b];
+      await page.getByTestId("viewer-room-activity").filter({ hasText: "Chưa có bản ghi" }).waitFor({ timeout: 7000 });
+      await page.locator("#tab-btn-session").click();
+      await page.getByText("Đang ghi phiên tham quan.", { exact: false }).first().waitFor();
+      await page.locator("#tab-btn-info").click();
+      await pick(a);
+      await pick(a);
+      await hide();
+      await pick(b);
+      await hide();
+      await pick(b);
+      await pick(b);
+      const closing = page.waitForResponse(r => r.url().endsWith("/events") &&
+        r.request().postDataJSON().events.some(e => e.event_type === "info_close" && e.object_id === B)
+        && received.filter(([kind, id]) => kind === "info_close" && id === B).length === 2);
+      await hide();
+      await closing;
+      assert.deepEqual(received, [
+        ["object_select", A], ["info_open", A], ["info_close", A],
+        ["object_select", B], ["info_open", B], ["info_close", B],
+        ["info_open", B], ["info_close", B],
+      ]);
+    });
+    console.log("PASS Public Visitor selection, reopen and repeated selection");
+  }
   for (const failure of ["locks unavailable", "read denied", "write denied"]) {
     const writes = [];
     await scenario({}, async (page) => {

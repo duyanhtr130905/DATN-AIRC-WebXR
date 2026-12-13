@@ -341,18 +341,20 @@ export function ViewerPage<T extends ViewerRuntime>({
 
   const selectEntryKey = useCallback(
     (key: string | null, fromScene = false) => {
-      if (!isAdminViewer && selectedId !== key) {
+      if (!isAdminViewer) {
+        const changed = selectedId !== key;
         const events: ProductInteraction[] = [];
         const inspectorVisible = showRightPane && rightTab === "info"
           && (window.innerWidth > 900 || mobilePane === "inspector");
         const oldId = allEntries.find((entry) => entry.entryKey === selectedId)?.catalogUuid;
         const newId = allEntries.find((entry) => entry.entryKey === key)?.catalogUuid;
-        if (oldId && inspectorVisible) {
+        if (changed && oldId && inspectorVisible) {
           events.push({ event_type: "info_close", object_id: oldId });
         }
         if (newId) {
-          events.push({ event_type: "object_select", object_id: newId });
-          if (inspectorVisible || (fromScene && showRightPane && rightTab === "info")) {
+          if (changed) events.push({ event_type: "object_select", object_id: newId });
+          // Both list and scene selections reveal the inspector, even on reselect.
+          if (rightTab === "info" && (changed || !inspectorVisible)) {
             events.push({ event_type: "info_open", object_id: newId });
           }
         }
