@@ -2,6 +2,16 @@
 
 Hồ sơ D01–D09 phiên bản 1.8 đã được nghiệm thu trong [PR #46](https://github.com/duyanhtr130905/DATN-AIRC-WebXR/pull/46). Phạm vi nghiệm thu là thiết kế. AS-IS mô tả sản phẩm hiện hành. Đối chiếu phần TO-BE của thiết kế với [kiểm chứng tích hợp](testing/D08-TEST-RTM.md) và [bản thảo M7](m7/THESIS-DRAFT.md) để phân biệt phần đã triển khai và phần chờ nghiệm thu. Xem [phạm vi M3 và phần hoãn](decisions/P507-MANAGED-DIGITAL-TWIN.md), [hiện trạng](PROJECT_STATUS.md), [yêu cầu](requirements/D02-SRS.md) và [vận hành](deployment/D09-OPERATIONS.md).
 
+## Bắt đầu từ đây
+
+1. Đọc [ba mục tiêu và 13 KPI gốc](02-requirements-kpi.md), rồi xem [hiện trạng](PROJECT_STATUS.md) và [Roadmap](ROADMAP.md). MVP hiện có một phòng P507 R5, gồm Viewer trên máy tính, quản trị và lưu vết/tra cứu với dữ liệu thử. Nghiệm thu thực địa, dữ liệu khách thật và thiết bị vật lý còn mở.
+2. Đọc bảng D01–D09 theo câu hỏi cần trả lời. D01–D03 xác định phạm vi và ca sử dụng. D04–D07 mô tả thiết kế. D08–D09 ghép phép thử với yêu cầu và cách chạy. Dùng [biểu đồ](design/DIAGRAMS.md) và [bản thảo bốn chương](m7/THESIS-DRAFT.md) để tra từ nghiệp vụ tới kiến trúc và đánh giá.
+3. Khi đọc một kết quả, mở [D08](testing/D08-TEST-RTM.md), đối chiếu SHA, phạm vi, nguồn và điều kiện còn thiếu. [Job PostgreSQL của Product](https://github.com/duyanhtr130905/DATN-AIRC-WebXR/actions/runs/49123006975/job/151108449912) là bằng chứng CI theo SHA. Ca trình duyệt C4-BR-01 và sáu lượt P507-MOVE-v1 là bằng chứng local tách riêng. Kết quả synthetic chỉ xác nhận phạm vi đã thử.
+4. Chuẩn bị đánh giá theo [Field and KPI Protocol](closure/FIELD-AND-KPI-PROTOCOL.md), dùng phiếu MT1-02 và workbook pilot bàn giao riêng. Chạy [kịch bản demo](m7/THESIS-AND-DEMO.md) với [runbook D09](deployment/D09-OPERATIONS.md). Phiếu pilot và kịch bản chưa thay mốc nghiệm thu.
+5. GitHub lưu nguồn, thiết kế, quy trình và bằng chứng CI trong phạm vi chia sẻ. Word lần 4 và PDF rà bố cục được bàn giao riêng. Workbook, nhật ký thiết bị, receipt và CSV thô lưu local. Cần quyền trước khi sử dụng ảnh phòng, GLB, dữ liệu quản lý, dữ liệu khách thật hoặc minh chứng thực địa. Đối chiếu [Visitor Policy](closure/VISITOR-POLICY.md) và [quyền dữ liệu/thiết bị](closure/SECURE-DEVICE-AND-VAULT.md).
+
+## Nguồn chính thức D01–D09
+
 | ID | Nguồn chính thức | Dùng khi |
 | --- | --- | --- |
 | D01 | [Khảo sát và hiện trạng](analysis/D01-SURVEY.md) | Xác định dữ liệu, quyền, thiết bị và phạm vi thực địa |

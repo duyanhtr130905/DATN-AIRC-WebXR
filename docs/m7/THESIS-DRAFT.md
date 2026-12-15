@@ -256,25 +256,29 @@ Kịch bản tích hợp đạt 8/8 ca trên dữ liệu synthetic. Snapshot cũ
 | Legacy, schema 1 | /api/v1/admin/visitor-reports, synthetic_local, demo-room-foundation | [CI 8109bc6](https://github.com/duyanhtr130905/DATN-AIRC-WebXR/actions/runs/49102588714/job/151043884814), test_oracle_reconciles_50_sessions_1000_ids_database_report_and_exports | 50 phiên và 1.000 ID, chỉ kiểm luồng demo cũ |
 | Product, schema 2 | /api/v1/visitor/product/sessions/{id}/events, product_synthetic | E2E 05cf80d trên P507, một phiên có 8 tương tác được đối chiếu | Xác minh ngữ nghĩa chọn, mở, đóng và cách ly. Chưa đo tỷ lệ tin cậy theo workload M6 |
 | Báo cáo Product | /api/v1/admin/product-reports/analytics và /export, product_synthetic | test_product_report_oracle_scope_audit_and_typed_export trong [CI 49ee8c4](https://github.com/duyanhtr130905/DATN-AIRC-WebXR/actions/runs/49101998527/job/151042026155) | Fixture riêng với ba lượt ghé ở hai phòng, ba lần mở thông tin thuộc hai phiên. Có kiểm lọc scope, audit và xuất. Mốc kiểm thử fixture nhỏ, trước oracle khối lượng lớn. |
-| Oracle Product, schema 2 | /api/v1/admin/product-reports/analytics và /export, product_synthetic | [CI a01ac8c](https://github.com/duyanhtr130905/DATN-AIRC-WebXR/actions/runs/49123006975/job/151108449912), test_product_oracle_reconciles_50_sessions_and_1000_client_events | Hai phòng mô phỏng, 50 phiên, 100 lượt ghé, 1.000 client ID đối soát đúng PostgreSQL, JSON và CSV. 200 dòng lifecycle đứng ngoài mẫu số. |
+| Oracle Product, schema 2 | /api/v1/admin/product-reports/analytics và /export, product_synthetic | [CI a01ac8c](https://github.com/duyanhtr130905/DATN-AIRC-WebXR/actions/runs/49123006975/job/151108449912), test_product_oracle_reconciles_50_sessions_and_1000_client_events | Hai phòng mô phỏng, 50 phiên, 100 lượt ghé, 1.000 client ID (950 info_open, 50 session_end) đối soát đúng PostgreSQL, JSON và CSV. 200 dòng lifecycle đứng ngoài mẫu số. |
 
-Điều kiện còn thiếu cho MT3 là tập Product độc lập đi qua chính đường ghi và báo cáo Product. Phải giữ các ID kỳ vọng trước khi gửi, phân biệt lượt ghé với phiên, rồi đối soát dữ liệu lưu và tệp xuất sau hạn flush được duyệt. Không cộng các nhóm trên thành một mẫu.
+Oracle Product đã đi qua đường ghi và báo cáo Product với dữ liệu API synthetic. Năm mươi phiên tổng hợp và 1.000 ID ở đây không đại diện 50 người hoặc 1.000 thao tác trình duyệt. Việc còn thiếu là workload trình duyệt theo protocol, khai báo ID kỳ vọng độc lập và đối soát sau hạn flush. Mỗi luồng giữ mẫu số riêng.
+
+**Kiểm chứng local ngày 15/12/2026.** C4-BR-01 (P507-THESIS-C4-20261215-01) bổ sung một ca 7/7 bước trong cùng một lượt trên P507. Sau khi click camera và tải lại với URL sạch, phiên, RoomVisit, revision và vật được giữ nguyên, không phát lại object_select hoặc info_open. Người dùng gửi câu hỏi thử gắn vật. Admin tra câu hỏi và chi tiết phiên qua hai màn riêng, đối chiếu dữ liệu theo vật, phòng và revision. Câu hỏi không có khóa phiên hay lượt ghé vì consent gửi tách riêng theo [Visitor Policy](../closure/VISITOR-POLICY.md). [Kết quả local D08](../testing/D08-TEST-RTM.md#kiểm-chứng-local-p507-ngày-15122026).
+
+**Thăm dò khi di chuyển.** P507-MOVE-v1 dùng RTX 3050 với ba lượt cold và ba lượt warm, mỗi lượt 120 giây. Nhịp rAF 123,87–126,03 FPS, khoảng dài nhất 1.090,90 ms. Phép thử một phòng này bổ sung cho phép đo ba góc tĩnh, chưa đại diện tải MT2-03 và chưa đo AR/VR vật lý.
 
 ### 4.3. Đối chiếu KPI
 
 | KPI | Kỳ vọng và workload | Thực tế, bằng chứng và điều kiện hoàn tất | Đánh giá |
 |---|---|---|---|
-| MT1-01 | ≥3 phòng thật | roomRegistry.test.ts kiểm phân biệt tuyến. Chưa có ba phiếu phòng có quyền và hành trình qua đủ phòng | BLOCKED |
-| MT1-02 | ≥20 đối tượng thực duy nhất có tương tác | Registry 150 ánh xạ mô phỏng. Cần kiểm kê, đối chiếu và mở từng vật theo UUID | BLOCKED |
+| MT1-01 | ≥3 phòng thật | roomRegistry.test.ts kiểm phân biệt tuyến. Phạm vi hiện có là 1/3 phòng. Còn thiếu hai phiếu phòng có quyền và hành trình qua đủ phòng | BLOCKED |
+| MT1-02 | ≥20 đối tượng thực duy nhất có tương tác | Registry có 150 ánh xạ mô phỏng. Phiếu MT1-02 có 20 ứng viên ghép UUID, vẫn PENDING đối chiếu và thử tương tác từng vật thật | BLOCKED |
 | MT1-03 | ≥3 loại có nguồn | Admin đến UI đạt ba loại trên fixture. Cần ba quan sát thật có quyền | PARTIAL |
 | MT1-04 | Mỗi mẫu hợp lệ ≤5 giây | Chưa có t0–t4 cùng offset, ID và phiên bản từ nguồn thật | BLOCKED |
 | MT2-01 | Đi, chuyển phòng, xem vật trên desktop và mobile | Guest mobile thử đường lỗi và điều hướng bảng. Thiếu hành trình thành công trên hai thiết bị | PARTIAL |
 | MT2-02 | AR và VR thật trên thiết bị tương thích | 9/9 ca XR có kiểm soát. Cần mở bằng thao tác thật, tương tác, thoát và phục hồi trên điện thoại và kính | PARTIAL |
-| MT2-03 | Web3D ≥30 FPS, ≥3 phòng và ≥20 vật | Chưa có workload thực và frame time trên thiết bị đại diện | BLOCKED |
+| MT2-03 | Web3D ≥30 FPS, ≥3 phòng và ≥20 vật | C4-GPU-01 là pilot một phòng. Còn thiếu workload quy định và số đo thiết bị đại diện | BLOCKED |
 | MT2-04 | VR ≥72 FPS | Thiếu HMD, Hz được chọn và dữ liệu compositor, dropped và reprojected frames | BLOCKED |
-| MT2-05 | ≥90% tác vụ, ≥15 người đồng thuận | Chưa tuyển người hoặc duyệt kịch bản. Tính cả thất bại và bỏ cuộc trong tổng lượt giao | BLOCKED |
+| MT2-05 | ≥90% tác vụ, ≥15 người đồng thuận | Phiếu pilot chuẩn bị riêng. Chưa tuyển người hoặc phê duyệt thu thập. Tính cả thất bại và bỏ cuộc trong tổng lượt giao | BLOCKED |
 | MT3-01 | Lưu đúng scope, ID, thời điểm và thứ tự | Product 05cf80d khớp 8 tương tác theo ordinal. Cần kiểm thời gian và restart theo protocol | PARTIAL |
-| MT3-02 | Reload giữ phiên, phòng, view và tương tác, retry không trùng | G10 giữ ID qua reload, chặn ghi khi storage lỗi. Còn đối chiếu view, offline và proof trên sản phẩm | PARTIAL |
+| MT3-02 | Reload giữ phiên, phòng, view và tương tác, retry không trùng | G10 kiểm lỗi storage. C4-BR-01 giữ phiên, RoomVisit, revision và vật sau reload. Còn đối chiếu view, offline và proof theo protocol | PARTIAL |
 | MT3-03 | ≥99% ID hợp lệ, bộ đề xuất 1.000 | Oracle Product và oracle legacy mỗi luồng khớp 1.000/1.000 client ID synthetic trong bộ thử riêng. Ca trình duyệt tám tương tác là bằng chứng khác. Nghiệm thu M6 vẫn cần workload offline, timeout và hạn flush đã duyệt | PARTIAL |
 | MT3-04 | Xuất ≥50 phiên, khớp dữ liệu gốc | Oracle Product khớp 50 phiên mô phỏng với PostgreSQL và CSV/JSON. Oracle legacy có tập riêng. Nghiệm thu M6 vẫn theo protocol gốc | PARTIAL |
 
