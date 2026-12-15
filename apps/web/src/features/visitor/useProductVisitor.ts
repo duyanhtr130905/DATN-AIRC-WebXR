@@ -252,7 +252,7 @@ async function flush(stored: Store) {
 
 const expired = "Máy chủ không còn xác nhận quyền ghi phiên. Các thao tác mới sẽ không được lưu.";
 
-export function useProductVisitor(room: RoomIdentity) {
+export function useProductVisitor(room: RoomIdentity, active = true) {
   const [enabled, setEnabled] = useState(false);
   const [submissions, setSubmissions] = useState({ questions: false, feedback: false });
   const [state, setState] = useState<Store>({ session: null, pending: [] });
@@ -262,6 +262,11 @@ export function useProductVisitor(room: RoomIdentity) {
   const supported = typeof navigator !== "undefined" && typeof navigator.locks?.request === "function";
 
   useEffect(() => {
+    if (!active) {
+      setEnabled(false);
+      setSubmissions({ questions: false, feedback: false });
+      return;
+    }
     const controller = new AbortController();
     let retry: number | undefined;
     function probe() {
@@ -287,7 +292,7 @@ export function useProductVisitor(room: RoomIdentity) {
       controller.abort();
       window.clearTimeout(retry);
     };
-  }, [room]);
+  }, [active, room]);
 
   const run = useCallback(async (
     operation: (stored: Store) => Promise<Store>,

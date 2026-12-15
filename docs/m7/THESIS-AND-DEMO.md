@@ -1,6 +1,6 @@
 # Chuẩn bị luận văn và demo M7
 
-Khung đề xuất để điều chỉnh theo mẫu trường và hướng dẫn của giảng viên. M7 đang chuẩn bị. Kết quả thực nghiệm và kết luận khoa học sẽ được viết sau khi có dữ liệu được phép sử dụng.
+[Bản thảo bốn chương, kết luận, đối chiếu 13 KPI và phụ lục](THESIS-DRAFT.md) đã có kết quả kỹ thuật ban đầu. Bảng sau dùng để chuẩn bị đánh giá và demo. Cần bổ sung dữ liệu được phép, thẩm định và hướng dẫn trình bày của trường.
 
 | Nội dung dự kiến | Nguồn | Implementation hoặc bằng chứng | Có thể viết | Điều kiện còn thiếu |
 | --- | --- | --- | --- | --- |
@@ -17,15 +17,38 @@ Khung đề xuất để điều chỉnh theo mẫu trường và hướng dẫn
 
 Thiết kế và tích hợp kiến trúc ứng dụng cùng Room Package, Viewer dùng chung và mapping identity ổn định. Xây dựng mô phỏng tương tác P507, adapter WebXR và Guest Preview đọc có giới hạn. Tích hợp Admin manual-first, State/Realtime, lifecycle Visitor, Questions/Feedback và báo cáo Analytics. Xây dựng regression, oracle và quy trình vận hành tái lập. Ghi Three.js, React Three Fiber, WebXR, FastAPI, PostgreSQL và IWER là công nghệ kế thừa. Phạm vi đồng bộ đã có bằng chứng là backend–Viewer trên dữ liệu synthetic.
 
-## Kịch bản trình diễn trên laptop
+## Kịch bản trình diễn Desktop P507
 
-1. Mở Home → Không gian → P507. Nêu phạm vi một phòng và dữ liệu synthetic.
-2. Di chuyển, chọn đối tượng, mở thông tin, thử tương tác ghế và trở lại điểm nhìn mặc định.
-3. Mở Admin ở tab riêng. Xem Catalog, cập nhật một trạng thái synthetic bằng State Editor và kiểm Viewer nhận đúng giá trị/đối tượng qua luồng được phép.
-4. Đồng ý ghi một phiên synthetic, tương tác, kết thúc và xem bản ghi trong Analytics. Khi cần minh họa gửi câu hỏi hoặc đánh giá, dùng nội dung fixture.
-5. Mở Guest Preview loopback độc lập qua [runbook](../m5/GUEST-PREVIEW.md), giới thiệu phạm vi đọc, nút AR và fallback. Dùng kết quả IWER đã ghi để giải thích vòng đời tương tác, rồi nêu thử nghiệm thiết bị còn chờ.
-6. Kết thúc bằng điều kiện đồng bộ vật lý gồm nguồn, cadence, quyền, provenance, clock alignment và protocol đo.
+**Thời lượng dự kiến 2 phút 35 giây.** Dùng dữ liệu synthetic trên production preview p507-local và PostgreSQL loopback disposable. Luồng này diễn giải một MVP Web3D. Các mốc là ngân sách trình bày, còn thời gian thực phụ thuộc lần khởi chạy. Lượt tổng duyệt giao diện tự động P507-INDEX-DEMO-20261215-01 trên runtime a01ac8c đạt 7/7 bước. Thao tác và thời gian chờ từ lúc bắt đầu ca đến khi ghi bằng chứng cuối là khoảng 109 giây. Chưa bấm giờ phần trình bày có người nói.
 
-## Dự phòng
+| Mốc | Thao tác và điều cần chỉ ra |
+| --- | --- |
+| 0:00–0:25 | Mở P507 đã tải sẵn từ Home → Không gian → P507. Nêu phạm vi một phòng. Mở **Phiên**, giải thích lựa chọn đồng ý rồi chọn **Bắt đầu ghi phiên** cho lượt thử. |
+| 0:25–0:55 | Chuyển sang **Thông tin**, click camera trần bằng chuột trong canvas. Chỉ ra tên và mã công khai trong bảng. Giải thích mô hình chọn theo danh tính của vật, hồ sơ có phạm vi và revision riêng. |
+| 0:55–1:15 | Bỏ tham số obj trong cùng tab rồi tải lại. Lượt kiểm dùng history.replaceState để giữ state và đường dẫn trước khi reload. Nếu giữ obj trong URL, chỉ trình bày đây là mở lại bảng từ đường dẫn. Chỉ ra bảng của cùng vật mở lại. Nếu bước này không ổn định khi tổng duyệt, bỏ phần trực tiếp và giải thích từ C4-BR-01. |
+| 1:15–1:50 | Mở **Hỏi & Phản hồi**, giữ phạm vi đối tượng, gửi một câu hỏi ghi rõ là thử. Quay lại **Phiên**, chọn **Kết thúc phiên**. Đồng ý gửi câu hỏi độc lập với đồng ý ghi phiên. |
+| 1:50–2:25 | Chuyển sang context Admin đã đăng nhập. Tìm marker thử tại **Câu hỏi & Phản hồi**. Mở **Phân tích sản phẩm → Phiên tham quan → Xem phiên**, lọc P507 và ngày UTC với cận cuối loại trừ. Chỉ cùng đối tượng và hai loại sự kiện trong chi tiết. JSON/API chi tiết dùng để kiểm mã phiên khi cần. |
+| 2:25–2:35 | Chốt câu hỏi gắn phòng, vật và revision, còn sự kiện gắn phiên/lượt ghé. Hai màn hình được đối chiếu theo vật trong ca thử. Báo cáo kết thúc ở mức kiểm chứng kỹ thuật trên P507. |
 
-Mất Internet thì tiếp tục loopback với dependencies và bundle đã chuẩn bị. Backend chưa sẵn sàng thì dùng readiness và log theo [D09](../deployment/D09-OPERATIONS.md), sau đó dùng ảnh/báo cáo synthetic đã được phép nếu chưa khôi phục. Khi GLB lỗi, kiểm asset lock và bản sao owner-local. Khi XR unsupported, thiếu HTTPS được duyệt hoặc thiếu thiết bị, dùng Web3D laptop và báo cáo IWER được ghi nhãn emulation. Ghi ngày, SHA và kết quả rehearsal khi thực hiện.
+### Checklist tổng duyệt
+
+- Theo [D09](../deployment/D09-OPERATIONS.md), ghi SHA runtime và kiểm asset lock R5, readiness, backend/DB loopback, các cờ ghi phiên, câu hỏi và báo cáo chỉ trên môi trường disposable.
+- Dùng browser context riêng cho Guest và Admin. Chuẩn bị cảnh ở góc nhìn mặc định, bảng thông tin và tiêu điểm canvas. Xác nhận có thể click camera trực tiếp. Chuẩn bị Admin đúng quyền, tên marker thử và bộ lọc P507 theo khoảng UTC của buổi diễn.
+- Kiểm từ URL sạch rằng reload giữ phiên và vật. Kiểm xác nhận gửi, câu hỏi ở đúng màn và sự kiện ở chi tiết phiên. Giữ một lần thử riêng cho mọi tình huống lỗi để diễn giải đúng, lấy dữ liệu theo đúng khoảng ngày.
+- Ghi số bước đạt, lỗi, SHA và thời gian thao tác. Tách lần chạy tự động với tổng duyệt có người nói và thao tác. Dọn tiến trình và DB dùng một lần khi xong.
+- Báo quyền hiển thị P507, quyền dùng ảnh hoặc xuất báo cáo trước khi trình chiếu. Giữ bộ minh chứng và ảnh đã được phép ngoài Git theo [quyền dữ liệu và thiết bị](../closure/SECURE-DEVICE-AND-VAULT.md).
+
+### Dự phòng
+
+Mất mạng thì dùng loopback đã chuẩn bị. Khi preview hoặc API chưa sẵn sàng, kiểm readiness và log theo D09. Nếu chưa khôi phục được, trình bày sơ đồ và bảng kết quả đã lọc. Ảnh hoặc báo cáo chi tiết chỉ dùng khi được phép và có nhãn ngày/SHA. Nếu không thể click đúng từ góc mặc định, minh họa chọn từ danh sách và nói rõ đây là một thao tác khác. Nếu thiếu kính, giữ phần trình diễn ở desktop và trình bày điều kiện thử thiết bị.
+
+### Câu hỏi hội đồng
+
+| Câu hỏi | Trả lời ngắn |
+| --- | --- |
+| Bản sao số khác tour 3D ở điểm nào? | Mỗi vật có danh tính gắn với hồ sơ và revision. Thay đổi do người phụ trách ghi nhận có thể đồng bộ và lưu lịch sử. P507 hiện kiểm được đường đồng bộ thử, còn nguồn thực được phép và độ trễ toàn trình chờ xác nhận. |
+| Vì sao số FPS cao vẫn chưa kết luận đạt? | P507-MOVE-v1 đo callback rAF trên một tuyến, một phòng và một máy. Sáu lượt đạt 123,87–126,03 FPS rAF nhưng có khoảng 1.090,90 ms. KPI cần tải và thiết bị đại diện. |
+| Hai mươi đối tượng đã được kiểm kê chưa? | Hai mươi mã mới được ghép với UUID của R5. Cần đối chiếu từng vật thật và tương tác theo phiếu. Hai mã dự phòng đứng ngoài mẫu số. |
+| Một nghìn sự kiện đến từ đâu? | Oracle Product gửi 1.000 ID client qua API trong 50 phiên tổng hợp, 100 lượt ghé, rồi đối chiếu PostgreSQL/JSON/CSV. Hai trăm dòng vòng đời ở ngoài mẫu số. Độ phủ trình duyệt cần ca riêng. |
+| Ai được đọc dữ liệu và câu hỏi liên kết với gì? | Viewer có phạm vi công khai theo profile. Báo cáo và xử lý câu hỏi cần Admin đúng quyền. Trong ca thử, câu hỏi gắn vật/phòng/revision, không có khóa session/RoomVisit. Thao tác ghi và gửi có consent riêng. |
+| Vì sao không trình diễn bằng kính? | Kịch bản này là Web3D Desktop. AR/VR thật cần điện thoại hoặc kính phù hợp và môi trường có quyền, còn ngưỡng VR cần timing từ thiết bị. Kết quả IWER chỉ minh họa vòng đời trong môi trường mô phỏng. |

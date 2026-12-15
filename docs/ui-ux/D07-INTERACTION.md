@@ -161,15 +161,15 @@ Guest Preview chỉ hiện bảng **Thông tin** về phòng và đối tượng
 
 **AS-IS.** Trong Admin, dùng danh mục để tìm đúng đối tượng, kiểm tra nhóm, vị trí mô tả và tình trạng mô hình. Dùng biểu mẫu trạng thái để nhập quan sát và xem lịch sử. Viewer của khách hiển thị thông tin công khai theo lựa chọn trong phòng.
 
-**TO-BE trong Admin.** Dùng lại bảng thông tin của Shared Viewer. Trên màn hình hẹp, giữ tên đối tượng và nút quay lại danh sách khi mở chi tiết. Trả tiêu điểm về hàng vừa chọn khi đóng bảng.
+**Đã tích hợp trong Admin.** Tab `Không gian 3D P507` dùng lại [Shared Viewer](../../apps/web/src/pages/ViewerPage.tsx) và [bảng thông tin Admin](../../apps/web/src/components/AdminInspectorPanel.tsx). Trên màn hình hẹp, giữ tên đối tượng và nút quay lại danh sách (`.mobile-inspector-bar`) khi mở chi tiết. Khi đóng bảng trên desktop (`close-inspector-btn` hoặc phím `Escape`) hay quay lại danh sách trên di động, tiêu điểm quay về hàng vừa chọn (`[data-object-key]`).
 
 | Tình huống | Phản hồi cần có |
 | --- | --- |
-| Đã liên kết | Hiện tên, giá trị, nguồn, mức xác minh, giờ quan sát và giờ ghi nhận theo quyền. Phân biệt “Chờ xác minh” với “Mất kết nối”. Khi chưa có chu kỳ cập nhật, ghi “Chưa rõ độ mới”. |
-| Chưa liên kết | Cho đọc trong danh sách. Không bật chức năng định vị chỉ dựa vào nhãn MODELED. |
-| Lưu trữ | Giải thích rằng bản ghi ngừng nhận quan sát mới. Giữ lịch sử và hình học R5. |
+| Đã liên kết | Hiện tên, giá trị, nguồn, mức xác minh (`pending_review` là “Chờ xác minh”, không gán `real_verified`), giờ quan sát và giờ ghi nhận theo quyền. Phân biệt “Chưa có quan sát”, “Chờ xác minh” với “Mất kết nối kênh Admin”. Khi chưa có chu kỳ cập nhật, ghi “Chưa rõ độ mới (chưa có SLA chu kỳ cập nhật)”. |
+| Chưa liên kết | Cho đọc và tìm trong danh sách theo UUID. Không bật chức năng định vị trên cảnh chỉ dựa vào nhãn `MODELED`. |
+| Lưu trữ | Giải thích rằng bản ghi ngừng nhận quan sát mới. Giữ lịch sử (đọc qua `GET /api/v1/admin/p507/state/{id}/history`) và hình học R5. |
 | Xung đột | Giữ nội dung nhập, báo có phiên bản mới và cho đối chiếu trước khi lưu lại. |
-| Hết phiên | Đóng thông tin riêng, yêu cầu đăng nhập lại. Không chuyển dữ liệu sang màn hình khách. |
+| Hết phiên | Đóng thông tin riêng, xóa trạng thái và `?obj=`, báo phiên hết hạn để đăng nhập lại. Không chuyển dữ liệu sang màn hình khách. |
 
 ## Minh họa mô hình P507
 

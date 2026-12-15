@@ -97,7 +97,7 @@ Thiết kế hiện tại dành cho một môi trường trình diễn và một
 
 Admin ghi qua REST. Sau khi giao dịch thành công, bộ phát đọc outbox và đánh thức kênh Admin. Kênh này cũng kiểm tra số thứ tự đã lưu để phục hồi khi bỏ lỡ thông báo. Tab Admin nhận tín hiệu rồi đọc lại dữ liệu qua REST. Viewer của khách dùng kênh trạng thái synthetic độc lập.
 
-**TO-BE.** Trong vùng Admin cục bộ, tái sử dụng Shared Viewer và bộ đọc dữ liệu Admin. Ghép lịch theo UUID phòng, ghép đối tượng theo UUID đã đối chiếu với mapping của gói. Khi dữ liệu đổi, chỉ cập nhật bảng thông tin. Giữ nguyên camera, tương tác, Room Package và phiên tham quan. Không đưa dữ liệu riêng vào bộ nhớ dùng chung với khách, sự kiện Visitor hay báo cáo.
+**Đã tích hợp trong phạm vi Admin.** Trên [AdminPage](../../apps/web/src/pages/AdminPage.tsx), tab `Không gian 3D P507` tái sử dụng [Shared Viewer](../../apps/web/src/pages/ViewerPage.tsx) (`p507Viewer`) và tắt luồng công khai/Visitor của khách (`useP507DigitalTwin(enabled = false)`, `useProductVisitor(active = false)`). [adminP507Sync](../../apps/web/src/features/p507/adminP507Sync.ts) nhận `admin.invalidate` qua `/ws/v1/admin/p507`, đọc lại `GET /api/v1/admin/p507`, bỏ phản hồi đến muộn theo generation/abort, chuyển sang STALE khi socket đóng, kiểm tra phiên và đọc lại snapshot sau khi kết nối lại. Đóng socket không tự xóa snapshot. Khi mất quyền được xác nhận bằng 401 hiện hành, đăng xuất hoặc dừng bộ đồng bộ, ứng dụng xóa dữ liệu riêng. [adminViewerAdapter](../../apps/web/src/features/p507/adminViewerAdapter.ts) ghép lịch theo UUID phòng và ghép đối tượng theo UUID qua `P507_CATALOG_UUID_MAP`, giữ đối tượng chưa liên kết và `archived` trong danh sách, không suy diễn liên kết từ tên hay nhãn `MODELED`. Khi snapshot cập nhật, [AdminInspectorPanel](../../apps/web/src/components/AdminInspectorPanel.tsx) cập nhật thông tin nhưng giữ nguyên camera, selection, Room Package và hình học R5; bundle `dist-guest` không chứa dữ liệu hoặc module đọc Admin riêng.
 
 <!-- publication:diagram DIA-45 -->
 
@@ -108,8 +108,8 @@ Hai phòng tiếp theo có thể dùng cùng Room Context với gói và mapping
 | Thành phần | Điểm tra cứu |
 | --- | --- |
 | Điều hướng ứng dụng | [App](../../apps/web/src/app/App.tsx) và [điều phối cảnh P507](../../apps/web/src/runtime/p507/P507Stage.tsx) |
-| Đối chiếu danh mục | [Bộ điều phối dữ liệu trang tham quan](../../apps/web/src/features/p507/useP507DigitalTwin.ts) và [bộ nhận thay đổi](../../apps/web/src/features/realtime/reducer.ts) |
-| Quản trị | [Trang quản trị](../../apps/web/src/pages/AdminPage.tsx) và [giao diện ghi trạng thái](../../apps/web/src/pages/admin/AdminStatesTab.tsx) |
+| Đối chiếu danh mục | [Bộ điều phối dữ liệu trang tham quan](../../apps/web/src/features/p507/useP507DigitalTwin.ts), [Viewer dùng chung](../../apps/web/src/pages/ViewerPage.tsx) và [bộ nhận thay đổi](../../apps/web/src/features/realtime/reducer.ts) |
+| Quản trị | [Trang quản trị](../../apps/web/src/pages/AdminPage.tsx), [đồng bộ Admin P507](../../apps/web/src/features/p507/adminP507Sync.ts), [adapter Admin Viewer](../../apps/web/src/features/p507/adminViewerAdapter.ts), [bảng thông tin Admin](../../apps/web/src/components/AdminInspectorPanel.tsx) và [giao diện ghi trạng thái](../../apps/web/src/pages/admin/AdminStatesTab.tsx) |
 | Máy chủ và phát tin | [Khởi tạo API](../../apps/api/app/main.py), [giao dịch quan sát](../../apps/api/app/modules/state/service.py) và [bộ phát tin](../../apps/api/app/modules/realtime/dispatcher.py) |
 | Dữ liệu | [Thiết kế cơ sở dữ liệu](D05-DATABASE.md) và [giao diện tích hợp](D06-INTERFACES.md) |
 

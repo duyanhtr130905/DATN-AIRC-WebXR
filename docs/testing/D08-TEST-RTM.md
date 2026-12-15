@@ -407,13 +407,16 @@ Bảng tóm tắt kết quả đã có bằng chứng từ các lần kiểm tra
 | MT3-03 | UC-15 | D06 | FR-15 bài thử mẫu | TC-12 / TC-17 | E-pg oracle synthetic, KPI chưa nghiệm thu |
 | MT3-04 | UC-18 | D06 | FR-18 bài thử mẫu | TC-14 / TC-17 | E-dev/E-pg, KPI chưa nghiệm thu |
 
-## Kiểm chứng P507 trong M3 (TO-BE)
+## Kiểm chứng P507 trong M3
 
-Thiết kế 1.8 đã được nghiệm thu trong PR #46. Các kiểm thử backend dưới đây dùng PostgreSQL tạm đã qua kiểm tra an toàn và dữ liệu tổng hợp. Kết quả theo từng commit nằm trong CI. Việc hiển thị trong Shared Viewer của Admin và đối chiếu nguồn thật vẫn cần kiểm chứng riêng.
+Thiết kế 1.8 đã được nghiệm thu trong PR #46 và kiểm thử hồi quy backend trong PR #47 (44f428a). Hồ sơ 513c8bf mô tả lần tích hợp ban đầu. Ở 8109bc6, kịch bản cũ chưa chứng minh đã giữ request và chưa đọc trang lịch sử thứ hai. Lần kiểm dưới đây dùng mã 05cf80d sau sửa. M3 vẫn IN_PROGRESS, chờ review độc lập cùng quyền và nguồn thật #2/#3.
 
 - TC-09/10 · [test_admin.py](../../apps/api/tests/test_admin.py) kiểm tra UUID, lưu trữ, CAS đồng thời và rollback. Sau lỗi, đối chiếu số bản ghi hiện tại, lịch sử, audit và outbox.
 - TC-05/10/11 · `test_admin_reconnect_snapshot_and_history_pages` dùng WebSocket TCP, kiểm tra Origin, phiên bị thu hồi, ba loại quan sát và snapshot đọc lại sau thông báo. Ngắt kết nối rồi ghi đến phiên bản 101 để kiểm tra phục hồi và ranh giới hai trang lịch sử.
-- TC-11/14 · [test_guest_preview.py](../../apps/api/tests/test_guest_preview.py) kiểm tra phạm vi REST và WebSocket của Guest. [test_product_reports.py](../../apps/api/tests/test_product_reports.py) kiểm tra giá trị lịch riêng và ghi chú nguồn không xuất hiện trong báo cáo JSON, CSV.
+- TC-05/09/10/11/16 · [admin-viewer.test.ts](../../apps/web/tests/admin-viewer.test.ts) kiểm `startAdminP507Sync` (bỏ phản hồi đến muộn, phục hồi sau reconnect, xóa sạch khi 401/hết phiên) và `buildAdminViewerProjection` (ghép duy nhất theo UUID, giữ đối tượng chưa liên kết/MODELED không tự gán mapping, giữ lịch sử đối tượng `archived`, không tự gắn SLA hoặc `real_verified`).
+- TC-05/08/09/11/16 · [admin-viewer-real-e2e.mjs](../../apps/web/tests/admin-viewer-real-e2e.mjs) trên 05cf80d đạt 8/8 ca với Chrome 158, R5 Compact synthetic, FastAPI 0.162.7, PostgreSQL 18.6 disposable đã đối chiếu danh tính trên Windows. Hai tab Admin giữ lựa chọn và camera khi cập nhật, xác minh lại khi reconnect, xóa dữ liệu khi phiên bị thu hồi. Public chưa đăng nhập không đọc được snapshot riêng. Xem thêm [môi trường, kịch bản và giới hạn](../m7/THESIS-DRAFT.md).
+- Kiểm truy cập trên cùng SHA. Báo cáo axe tại một trạng thái Shared Viewer Admin 1440 × 900 ghi totalViolations=0 và seriousOrCritical=0 cho wcag2a, wcag2aa, wcag21aa. Runner chỉ chặn serious/critical. Kiểm thủ công ảnh và tự động kiểm tiêu điểm, nút quay lại và tràn ngang ở 390 × 844, không chạy axe ở viewport này.
+- TC-11/14 · [test_guest_preview.py](../../apps/api/tests/test_guest_preview.py) kiểm tra phạm vi REST và WebSocket của Guest, còn kiểm tra bundle `dist-guest` xác nhận không chứa `/api/v1/admin/p507`, `/ws/v1/admin`, `AdminInspectorPanel` hay `startAdminP507Sync`. [test_product_reports.py](../../apps/api/tests/test_product_reports.py) kiểm tra giá trị lịch riêng và ghi chú nguồn không xuất hiện trong báo cáo JSON, CSV.
 
 | Truy vết | Thao tác và kết quả mong đợi |
 | --- | --- |
@@ -507,3 +510,36 @@ PASS áp dụng cho phạm vi synthetic đã kiểm. PARTIAL giữ phần thiế
 | G26 | PARTIAL | Đã đối chiếu provenance M1-C A/B, kiểm tích hợp Visitor và Room Package, backup/restore, vận hành Guest độc lập và bộ PDF 1.7. Còn chờ thẩm định độc lập trên HEAD của Draft PR. |
 
 Các gate thực địa dùng [protocol riêng](../closure/FIELD-AND-KPI-PROTOCOL.md). TESTROOM phục vụ kỹ thuật. Spaces và Admin đa phòng sẽ bổ sung khi có dữ liệu thực đã được cấp quyền.
+
+## Kiểm chứng local P507 ngày 15/12/2026
+
+Các phép thử local dùng runtime a01ac8c450570a7b6679762efeda2ba88035bf95. Minh chứng đã lọc được bàn giao ngoài Git. CI và các checkpoint phía dưới giữ kết quả theo phạm vi gốc.
+
+| Mã | Phương pháp và quan sát | Phạm vi kết luận |
+| --- | --- | --- |
+| C4-BR-01 | P507-THESIS-C4-20261215-01 đạt 7/7 bước trong một lượt synthetic. Khách đồng ý ghi, click camera trên canvas, nhận object_select và info_open. Tải lại với URL sạch giữ phiên, RoomVisit, revision và UUID, không có thêm hai sự kiện đó. Khách gửi câu hỏi rồi kết thúc. Admin tra câu hỏi và chi tiết phiên trên hai màn. API và JSON đối chiếu hai ID sự kiện. | Câu hỏi gắn phòng/vật/revision, không lưu khóa session hay RoomVisit. Đồng ý gửi riêng theo [Visitor Policy](../closure/VISITOR-POLICY.md#phạm-vi-thử-nghiệm-local). Chưa đo tỷ lệ ≥99% của thao tác trình duyệt. |
+| C4-GPU-01 | P507-MOVE-v1, 3 cold và 3 warm, 120 giây mỗi lượt trên RTX 3050. Nhịp rAF 123,87–126,03 FPS. Khoảng dài nhất 1.090,90 ms ở cold-1, chưa rõ nguyên nhân. | Một phòng, một tuyến, một máy. Số đo là cadence callback trình duyệt. Chưa có workload đại diện, GPU render time hay số đo compositor trên kính. |
+| C4-INV-01 | Phiếu MT1-02 ghép 20 mã ứng viên trong [protocol](../closure/FIELD-AND-KPI-PROTOCOL.md#phiếu-kiểm-kê) với 20 UUID của [Room Package R5](../m6/p507-r5-room-package.json). | Toàn bộ ứng viên chờ đối chiếu vật thật. Hai mã dự phòng nằm ngoài mẫu 20. |
+
+## Rà soát tích hợp P507 và khóa luận · 13/12/2026
+
+Đối chứng main 44f428a, kế thừa commit 513c8bf của nhánh Viewer đã tồn tại. Trình tự xử lý là cách ly danh tính và phiên, kiểm đường lỗi, rồi đối chiếu [13 KPI và phép thử lại](../m7/THESIS-DRAFT.md). Đường dẫn dưới đây tính trong apps/web hoặc apps/api. Kết quả từ nhánh trước là lịch sử, chưa thay cho kiểm chứng trên bản giao.
+
+| Vấn đề | Yêu cầu/KPI | File/luồng | Bằng chứng | Tác động/ưu tiên | Cách xử lý | Trạng thái sau sửa | Bằng chứng kiểm lại |
+|---|---|---|---|---|---|---|---|
+| Thiếu Viewer riêng theo quyền trên main | TC-05/08/09, MT1-03 | AdminPage.tsx, ViewerPage.tsx | 44f428a chưa có phép chiếu Admin | P1 khó đối chiếu | Kế thừa 513c8bf và sửa theo review | PARTIAL, chờ review | 05cf80d kiểm hai tab, sai quyền trả 401, camera và lựa chọn giữ nguyên |
+| Trộn trang hoặc mất cursor sau đổi vật hay phiên bản | FR-11, UC-11 | AdminInspectorPanel.tsx | Trang A thêm dòng thứ 101 dưới B, trang cũ có thể xóa cursor v102 | P1 sai lịch sử | Hủy theo vòng đời stateId và version, chặn cả lỗi và finally | PASS synthetic | [5 ca component](../../apps/web/tests/admin-history-browser.mjs) trên 05cf80d gồm đổi vật, đổi version, hai thứ tự lỗi và unmount. REST 100+1 bản ghi |
+| Thiếu info_open khi tự mở | FR-03/16, MT3-01 | ViewerPage.tsx | 8109bc6 chỉ phát 6/8 tương tác | P1 sai số liệu | Tách đổi vật khỏi thay đổi hiển thị | PASS synthetic | [Public fixture](../../apps/web/tests/p507-final-recovery.mjs) và DB thật 05cf80d khớp 2 chọn, 3 mở, 3 đóng. Admin không ghi Product Visitor |
+| Race trong kiểm snapshot | UC-12 | admin-viewer-real-e2e.mjs | Đọc số thứ tự sau await, có thể bỏ qua release | P1 dương tính giả | Chốt thứ tự trước fetch, chờ giữ, UI mới, release và kết cục | PASS synthetic | 05cf80d có 2 request, request đầu net::ERR_ABORTED, đúng lịch mới và tư thế. Ca Promise kiểm phản hồi bất chấp abort |
+| Nhãn và liên kết chọn ngược sai khi ID mâu thuẫn | MT1-02 | src/features/p507/adminViewerAdapter.ts | UUID AC-01, logical AC-02 vẫn hiện Conflicting asset | P1 sai vật | Chỉ chiếu metadata khi verified_mapped | PASS fixture | admin-viewer.test.ts ca conflicting logical identity, catalogObject null, không focus |
+| 401 cũ xóa snapshot mới | MT1-03 | src/features/p507/adminP507Sync.ts | Hết phiên 1 lần sau snapshot 17 hợp lệ | P1 gián đoạn | Bỏ kết quả probe cũ sau đọc thành công | PASS fixture | delayed session probe từ 1 xuống 0, ca 401 hiện hành vẫn qua |
+| Chưa có inventory và nhiều phòng thật | MT1-01/02 | roomRegistry.test.ts, roomAsset.test.ts, docs/m6 | TESTROOM là fixture, 2 ID chưa đặt | P1 thiếu nguồn | Kiểm registry, giữ khóa R5 | BLOCKED #1/#2 | 150 mapped, test hủy tải và giải phóng tài nguyên đạt, cần biên bản thật |
+| Thiếu phép đo độ trễ thực | MT1-03/04 | p507.py, state/service.py, admin_catalog.py | Thông báo sau commit không chứa t0 | P1 thiếu trace | Giữ contract, kiểm ba loại quan sát | BLOCKED thực địa | 05cf80d ghi và đọc trên DB tạm, còn t0–t4 có đồng bộ đồng hồ |
+| Cắt nhãn ở hàng đã lưu trữ | NFR-01, UC-11 | ViewerPage.tsx, object-picker-btn | Trên ảnh history-101.png của 05cf80d, nhãn trạng thái vượt cạnh phải khi có ba nhãn | P2 khó đọc trạng thái | Cho phép xuống dòng và giới hạn chiều rộng | Kiểm trên HEAD của PR #49 | admin-viewer-real-e2e.mjs yêu cầu cả ba nhãn nằm trong hàng, xem badgeCount và ảnh history-101.png của đúng SHA |
+| Lời dẫn khi tải lỗi dính chữ, chỉ sai vị trí trên mobile | MT2-01 | ViewerPage.tsx, tests/guest-browser.mjs | Ảnh 390 × 844 hiện “trách.Bạn” | P2 khó phục hồi | Tách câu, chỉ mục Danh sách, lưu ảnh | PASS tình huống lỗi | guest-hash-mismatch.png, AR khóa, Guest không có liên kết Admin |
+| Thiếu phần cứng và người dùng | MT2-02…05 | tests/xr-lifecycle-browser.mjs | Fixture cấp phiên có kiểm soát | P1 thiếu nghiệm thu | Chạy preview và giữ protocol | PARTIAL | 9/9 ca, còn AR/VR thật, frame time và ≥15 người |
+| Dùng nhầm oracle legacy cho Product | MT3-01…04 | test_visitor_postgres.py, /api/v1/admin/visitor-reports | test_oracle_reconciles_50_sessions_1000_ids_database_report_and_exports thuộc synthetic_local, demo-room-foundation | P1 sai scope | Tách schema 1 | PASS legacy | [CI 8109bc6](https://github.com/duyanhtr130905/DATN-AIRC-WebXR/actions/runs/49102588714/job/151043884814) 50 phiên, 1.000 ID khớp DB/CSV/JSON. Không quy sang Product |
+| Thiếu workload Product đầy đủ | MT3-01…03 | product_visitor.py, /api/v1/visitor/product/sessions/{id}/events | schema 2, product_synthetic | P1 sai mẫu số | Dùng phiên Public thật trên fixture và kiểm lại reload bằng G10 | PARTIAL | 05cf80d một phiên P507, 8 tương tác đúng DB. G10 kiểm mất ACK với API giả lập. Thiếu đối soát Product M6, restart và offline |
+| Mốc lịch sử trước oracle 50 phiên Product | MT3-04 | product_reports.py, /api/v1/admin/product-reports/analytics và /export | product_synthetic, test_product_report_oracle_scope_audit_and_typed_export | P1 nhầm số phiên | Kiểm riêng fixture báo cáo | PARTIAL | [CI 49ee8c4](https://github.com/duyanhtr130905/DATN-AIRC-WebXR/actions/runs/49101998527/job/151042026155) 3 lượt ghé, 2 phòng, 3 info_open thuộc 2 phiên, kiểm scope và export. Chưa kiểm workload 50 phiên Product tại mốc này |
+| Oracle 50 phiên Product hiện hành | MT3-03/04 | product_reports.py, /api/v1/admin/product-reports/analytics và /export | product_synthetic, test_product_oracle_reconciles_50_sessions_and_1000_client_events | Đối soát kỹ thuật | Hai phòng mô phỏng | PASS synthetic | [CI a01ac8c](https://github.com/duyanhtr130905/DATN-AIRC-WebXR/actions/runs/49123006975/job/151108449912) 50 phiên, 100 lượt ghé, 1.000 client ID (950 info_open, 50 session_end) khớp PostgreSQL/JSON/CSV. 200 dòng lifecycle đứng ngoài mẫu số. Một bộ dữ liệu API synthetic, chưa đưa ra độ phủ thao tác trình duyệt. Nghiệm thu M6 và thực địa theo protocol gốc. |
+| M7 mới có khung và mô tả M0 dễ đọc như hiện tại | MT1–MT3 | docs/m7, docs/02-requirements-kpi.md | Thiếu liên kết kết quả hiện hành | P2 nhầm mốc | Phân biệt lịch sử, nối bản thảo | PASS tài liệu | Bốn chương và 13 dòng KPI, chờ review |

@@ -9,6 +9,8 @@ import {
 } from "react";
 import {
   AlertTriangle,
+  Archive,
+  ArrowLeft,
   Compass,
   Expand,
   Glasses,
@@ -27,16 +29,19 @@ import {
   WifiOff,
   X,
 } from "lucide-react";
+import type { AdminViewerContext } from "../components/AdminInspectorPanel.tsx";
 import {
   EquipmentStatusBadge,
   RoomScheduleBadge,
   SyncStatusBadge,
+  type LiveConnectionState,
 } from "../components/StatusBadge.tsx";
 import { useToast } from "../components/ToastRegion.tsx";
 import { ProductVisitPanel } from "../components/ProductVisitPanel.tsx";
 import { ProductSubmissionsPanel, type SubmissionDraft } from "../components/ProductSubmissionsPanel.tsx";
 import { VisitorFeedbackPanel } from "../components/VisitorFeedbackPanel.tsx";
 import { VisitorSessionPanel } from "../components/VisitorSessionPanel.tsx";
+import type { AdminViewerEntry, AdminViewerProjection } from "../features/p507/adminViewerAdapter.ts";
 import type { ObjectCategory } from "../features/p507/catalogMetadata.ts";
 import type { MappingResolution } from "../features/p507/mappingAdapter.ts";
 import { formatObservationAgeVi, formatTimestampVi } from "../features/p507/timeFormat.ts";
@@ -71,12 +76,27 @@ const CATEGORY_LABELS: Record<"all" | ObjectCategory, string> = {
 };
 
 interface ViewerObjectEntry {
-  logicalId: string;
+  entryKey: string;
+  logicalId: string | null;
+  sceneLogicalId: string | null;
   label: string;
   category: ObjectCategory;
   mapping: MappingResolution;
   catalogUuid: string | null;
+  archived?: boolean;
+  kind?: string;
+  groupName?: string;
+  adminEntry?: AdminViewerEntry;
 }
+
+type ViewerStatusFilter =
+  | "all"
+  | "available"
+  | "maintenance"
+  | "offline"
+  | "no_observation"
+  | "unlinked"
+  | "archived";
 
 const MAPPING_BADGE_INFO: Record<
   MappingResolution["status"],
@@ -92,10 +112,11 @@ const MAPPING_BADGE_INFO: Record<
 };
 
 export function ViewerPage<T extends ViewerRuntime>({
-  adapter, search, onNavigate,
-}: ViewerRouteProps & { adapter: RoomViewerAdapter<T> }) {
+  adapter, search, onNavigate, adminViewer,
+}: ViewerRouteProps & { adapter: RoomViewerAdapter<T>; adminViewer?: AdminViewerContext }) {
   const { Canvas, room, name } = adapter;
   const roomSlug = room.slug;
+  const isAdminViewer = Boolean(adminViewer);
   const { pushToast } = useToast();
   const params = useMemo(() => new URLSearchParams(search), [search]);
   const webglParam = import.meta.env.MODE === "guest-preview" ? null : params.get("webgl");
@@ -108,7 +129,7 @@ export function ViewerPage<T extends ViewerRuntime>({
 
   const [objQuery, setObjQuery] = useState("");
   const [catFilter, setCatFilter] = useState<"all" | ObjectCategory>("all");
-  const [statusFilter, setStatusFilter] = useState<"all" | "available" | "maintenance" | "offline">("all");
+  const [statusFilter, setStatusFilter] = useState<ViewerStatusFilter>("all");
 
   const [showLeftPane, setShowLeftPane] = useState(true);
   const [showRightPane, setShowRightPane] = useState(true);
@@ -132,6 +153,8 @@ export function ViewerPage<T extends ViewerRuntime>({
 
   const stageRef = useRef<HTMLDivElement>(null);
   const helpModalRef = useRef<HTMLDivElement>(null);
+  const listContainerRef = useRef<HTMLDivElement>(null);
+  const rightToggleBtnRef = useRef<HTMLButtonElement>(null);
   useFocusTrap(helpOpen, helpModalRef, () => setHelpOpen(false));
 
   const clearSelection = useCallback(() => {
@@ -139,12 +162,12 @@ export function ViewerPage<T extends ViewerRuntime>({
   }, []);
 
   const runtime = adapter.useRuntime({ onClearSelection: clearSelection });
-  const twin = useRoomDigitalTwin(adapter.catalog);
-  const visitor = useVisitor(Boolean(adapter.legacyVisitor));
-  const productVisitor = useProductVisitor(room);
+  const twin = useRoomDigitalTwin(adapter.catalog, !isAdminViewer);
+  const visitor = useVisitor(Boolean(adapter.legacyVisitor) && !isAdminViewer);
+  const productVisitor = useProductVisitor(room, !isAdminViewer);
   const guest = import.meta.env.MODE === "guest-preview";
-  const sessionTab = !guest || productVisitor.enabled;
-  const questionsTab = !guest || productVisitor.submissions.questions || productVisitor.submissions.feedback;
+  const sessionTab = !isAdminViewer && (!guest || productVisitor.enabled);
+  const questionsTab = !isAdminViewer && (!guest || productVisitor.submissions.questions || productVisitor.submissions.feedback);
   const inspectorTabs = [
     "info",
     ...(sessionTab ? ["session" as const] : []),
@@ -183,13 +206,13 @@ export function ViewerPage<T extends ViewerRuntime>({
   }, [runtime.xr.active, trackedVisitId]);
 
   useEffect(() => {
-    if (!adapter.legacyVisitor) return;
+    if (!adapter.legacyVisitor || isAdminViewer) return;
     const controller = new AbortController();
     probeP507VisitorCapabilities(controller.signal).then((caps) => {
       if (!controller.signal.aborted) setVisitorCaps(caps);
     });
     return () => controller.abort();
-  }, [adapter.legacyVisitor]);
+  }, [adapter.legacyVisitor, isAdminViewer]);
 
   useEffect(() => {
     const t = window.setInterval(() => setNowMs(Date.now()), 10_000);
@@ -223,41 +246,86 @@ export function ViewerPage<T extends ViewerRuntime>({
     return () => document.removeEventListener("keydown", onKeyDown);
   }, [xrInfoOpen]);
 
+  const adminProjection: AdminViewerProjection | null = useMemo(() => {
+    if (!adminViewer) return null;
+    return adminViewer.buildProjection(runtime.ids, room.roomId, adapter.unplaced);
+  }, [adminViewer, runtime.ids, room.roomId, adapter.unplaced]);
+
   const { resolveMapping, objectsByLogicalId } = twin;
   const allEntries = useMemo<ViewerObjectEntry[]>(() => {
+    if (adminProjection) {
+      return adminProjection.entries.map((adminEntry) => ({
+        entryKey: adminEntry.entryKey,
+        logicalId: adminEntry.logicalId,
+        sceneLogicalId: adminEntry.sceneLogicalId,
+        label: adminEntry.label,
+        category: adminEntry.category,
+        mapping: {
+          logicalId: adminEntry.logicalId ?? adminEntry.entryKey,
+          status:
+            adminEntry.mappingStatus === "unlinked"
+              ? "unmapped"
+              : adminEntry.mappingStatus,
+          revision: room.packageRevision,
+          catalogUuid: adminEntry.catalogUuid,
+        },
+        catalogUuid: adminEntry.catalogUuid,
+        archived: adminEntry.archived,
+        kind: adminEntry.kind,
+        groupName: adminEntry.groupName,
+        adminEntry,
+      }));
+    }
     const idSource = Array.from(runtime.ids);
     return idSource.sort().map((logicalId) => {
       const mapping = resolveMapping(logicalId);
       const apiObj = mapping.catalogObject ?? objectsByLogicalId.get(logicalId);
       return {
+        entryKey: logicalId,
         logicalId,
+        sceneLogicalId: logicalId,
         label: apiObj?.metadata.label?.trim() || adapter.describe(logicalId),
         category: adapter.categorize(logicalId),
         mapping,
         catalogUuid: mapping.catalogUuid,
       };
     });
-  }, [adapter, runtime.ids, resolveMapping, objectsByLogicalId]);
+  }, [adminProjection, adapter, objectsByLogicalId, resolveMapping, room.packageRevision, runtime.ids]);
 
   const filteredEntries = useMemo(() => {
     const q = objQuery.trim().toLowerCase();
     return allEntries.filter((entry) => {
       if (catFilter !== "all" && entry.category !== catFilter) return false;
       if (statusFilter !== "all") {
-        const states = twin.statesByLogicalId.get(entry.logicalId) ?? [];
-        const eq = states.find((s) => s.state_type === "equipment_status");
-        if (eq?.value.status !== statusFilter) return false;
+        if (entry.adminEntry) {
+          if (statusFilter === "archived") {
+            if (!entry.archived) return false;
+          } else if (statusFilter === "unlinked") {
+            if (entry.adminEntry.mappingStatus !== "unlinked") return false;
+          } else if (statusFilter === "no_observation") {
+            if (entry.adminEntry.states.length > 0) return false;
+          } else {
+            if (entry.adminEntry.equipmentState?.value.status !== statusFilter) return false;
+          }
+        } else {
+          const states = entry.logicalId ? twin.statesByLogicalId.get(entry.logicalId) ?? [] : [];
+          const eq = states.find((s) => s.state_type === "equipment_status");
+          if (eq?.value.status !== statusFilter) return false;
+        }
       }
       if (!q) return true;
       return (
-        entry.logicalId.toLowerCase().includes(q) ||
-        entry.label.toLowerCase().includes(q)
+        entry.label.toLowerCase().includes(q) ||
+        (entry.logicalId ?? "").toLowerCase().includes(q) ||
+        (entry.catalogUuid ?? "").toLowerCase().includes(q) ||
+        (entry.groupName ?? "").toLowerCase().includes(q)
       );
     });
   }, [allEntries, objQuery, catFilter, statusFilter, twin.statesByLogicalId]);
 
   const restoredRoomVisit = useRef<string | null>(null);
   useEffect(() => {
+    if (isAdminViewer) return;
     const roomVisit = productVisitor.session?.room_visit;
     const latest = productVisitor.session?.latest_interaction;
     if (!roomVisit || roomVisit.room_slug !== roomSlug || !latest
@@ -269,64 +337,124 @@ export function ViewerPage<T extends ViewerRuntime>({
       setSelectedId(logicalId);
       if (latest.event_type === "info_close") setRightTab((current) => current === "info" ? "session" : current);
     }
-  }, [params, productVisitor.session, roomSlug, selectedId, twin.reconciledCatalog]);
+  }, [isAdminViewer, params, productVisitor.session, roomSlug, selectedId, twin.reconciledCatalog]);
 
-  const selectLogicalId = useCallback(
-    (id: string | null, fromScene = false) => {
-      if (selectedId !== id) {
+  const selectEntryKey = useCallback(
+    (key: string | null, fromScene = false) => {
+      if (!isAdminViewer) {
+        const changed = selectedId !== key;
         const events: ProductInteraction[] = [];
         const inspectorVisible = showRightPane && rightTab === "info"
           && (window.innerWidth > 900 || mobilePane === "inspector");
-        const oldId = allEntries.find((entry) => entry.logicalId === selectedId)?.catalogUuid;
-        const newId = allEntries.find((entry) => entry.logicalId === id)?.catalogUuid;
-        if (oldId && inspectorVisible) {
+        const oldId = allEntries.find((entry) => entry.entryKey === selectedId)?.catalogUuid;
+        const newId = allEntries.find((entry) => entry.entryKey === key)?.catalogUuid;
+        if (changed && oldId && inspectorVisible) {
           events.push({ event_type: "info_close", object_id: oldId });
         }
         if (newId) {
-          events.push({ event_type: "object_select", object_id: newId });
-          if (inspectorVisible || (fromScene && showRightPane && rightTab === "info")) {
+          if (changed) events.push({ event_type: "object_select", object_id: newId });
+          // Both list and scene selections reveal the inspector, even on reselect.
+          if (rightTab === "info" && (changed || !inspectorVisible)) {
             events.push({ event_type: "info_open", object_id: newId });
           }
         }
         if (events.length) void sendSelectionEvents.current(events);
       }
-      setSelectedId(id);
-      const nextParams = new URLSearchParams(search);
-      if (id) nextParams.set("obj", id);
-      else nextParams.delete("obj");
-      const query = nextParams.toString();
-      navigateTo(`${roomHref(roomSlug)}${query ? `?${query}` : ""}`, { replace: true });
-      if (fromScene && window.innerWidth <= 900) {
+      setSelectedId(key);
+      if (key !== null) {
+        setShowRightPane(true);
+      }
+      if (adminViewer) {
+        navigateTo(adminViewer.selectionHref(key, search), { replace: true });
+      } else {
+        const nextParams = new URLSearchParams(search);
+        if (key) nextParams.set("obj", key);
+        else nextParams.delete("obj");
+        const query = nextParams.toString();
+        navigateTo(`${roomHref(roomSlug)}${query ? `?${query}` : ""}`, { replace: true });
+      }
+      if (fromScene && key !== null && window.innerWidth <= 900) {
         setMobilePane("inspector");
       }
     },
-    [allEntries, mobilePane, rightTab, roomSlug, search, selectedId, showRightPane],
+    [adminViewer, allEntries, isAdminViewer, mobilePane, rightTab, roomSlug, search, selectedId, showRightPane],
   );
 
-  const selectedEntry = allEntries.find((e) => e.logicalId === selectedId) ?? null;
+  const selectFromScene = useCallback(
+    (logicalId: string | null) => {
+      if (!logicalId) {
+        selectEntryKey(null, true);
+        return;
+      }
+      const match = allEntries.find((entry) => entry.sceneLogicalId === logicalId);
+      selectEntryKey(match?.entryKey ?? logicalId, true);
+    },
+    [allEntries, selectEntryKey],
+  );
+
+  const selectedEntry = allEntries.find((e) => e.entryKey === selectedId) ?? null;
+  const waitingAdminInitialSync =
+    Boolean(adminViewer && !adminViewer.hasSyncedOnce && adminViewer.snapshotStatus === "loading");
   const invalidSelectionId =
-    selectedId && runtime.ids && !selectedEntry ? selectedId : null;
-  const selectedManifestDetail = selectedId ? runtime.details.get(selectedId) : undefined;
-  const selectedTwinStates = selectedId ? twin.statesByLogicalId.get(selectedId) ?? [] : [];
+    selectedId && runtime.ids && !selectedEntry && !waitingAdminInitialSync ? selectedId : null;
+  const selectedLogical = selectedEntry?.logicalId ?? null;
+  const selectedManifestDetail = selectedLogical ? runtime.details.get(selectedLogical) : undefined;
+  const selectedTwinStates = selectedLogical ? twin.statesByLogicalId.get(selectedLogical) ?? [] : [];
   const selectedEquipState = selectedTwinStates.find((s) => s.state_type === "equipment_status");
   const selectedExhibitState = selectedTwinStates.find((s) => s.state_type === "exhibit_info");
-  const selectedCatalogObj = selectedId ? twin.objectsByLogicalId.get(selectedId) : undefined;
+  const selectedCatalogObj = selectedLogical ? twin.objectsByLogicalId.get(selectedLogical) : undefined;
 
-  const selectedLogical = selectedEntry?.logicalId ?? null;
   const selectedLabel = selectedEntry?.label ?? null;
+
+  const focusSelectedRowOrFallback = useCallback(
+    (fallbackEl: HTMLElement | null) => {
+      window.requestAnimationFrame(() => {
+        if (selectedId && listContainerRef.current) {
+          const rowBtn = listContainerRef.current.querySelector<HTMLButtonElement>(
+            `[data-object-key="${CSS.escape(selectedId)}"]`,
+          );
+          if (rowBtn && rowBtn.offsetParent !== null) {
+            rowBtn.scrollIntoView({ block: "nearest" });
+            rowBtn.focus();
+            return;
+          }
+        }
+        fallbackEl?.focus();
+      });
+    },
+    [selectedId],
+  );
+
+  const closeDesktopInspector = useCallback(() => {
+    if (!isAdminViewer) {
+      const object = selectedEntry?.catalogUuid;
+      if (object && rightTab === "info") {
+        void sendProductEvent.current("info_close", { object_id: object });
+      }
+    }
+    setShowRightPane(false);
+    focusSelectedRowOrFallback(rightToggleBtnRef.current);
+  }, [focusSelectedRowOrFallback, isAdminViewer, rightTab, selectedEntry?.catalogUuid]);
+
+  const backToMobileList = useCallback(() => {
+    setMobilePane("list");
+    focusSelectedRowOrFallback(document.getElementById("mob-tab-list"));
+  }, [focusSelectedRowOrFallback]);
 
   function changeRightTab(next: typeof rightTab) {
     if (next === rightTab) return;
-    const object = selectedEntry?.catalogUuid;
-    if (object && showRightPane && (window.innerWidth > 900 || mobilePane === "inspector")) {
-      if (rightTab === "info") void sendProductEvent.current("info_close", { object_id: object });
-      if (next === "info") void sendProductEvent.current("info_open", { object_id: object });
+    if (!isAdminViewer) {
+      const object = selectedEntry?.catalogUuid;
+      if (object && showRightPane && (window.innerWidth > 900 || mobilePane === "inspector")) {
+        if (rightTab === "info") void sendProductEvent.current("info_close", { object_id: object });
+        if (next === "info") void sendProductEvent.current("info_open", { object_id: object });
+      }
     }
     setRightTab(next);
   }
 
   useEffect(() => {
-    if (!selectedLogical || !selectedLabel) return;
+    if (isAdminViewer || !selectedLogical || !selectedLabel) return;
     setViewedObjects((prev) => {
       const existing = prev.find((item) => item.logicalId === selectedLogical);
       if (existing) {
@@ -346,16 +474,26 @@ export function ViewerPage<T extends ViewerRuntime>({
         ...prev,
       ];
     });
-  }, [selectedLogical, selectedLabel]);
+  }, [isAdminViewer, selectedLogical, selectedLabel]);
 
   const scheduleVal = twin.roomSchedule?.value as
     | { status?: string; activity?: string }
     | undefined;
 
+  const effectiveConnectionStatus: LiveConnectionState = useMemo(() => {
+    if (adminViewer) {
+      if (adminViewer.sync === "CONNECTED") return "connected";
+      if (adminViewer.sync === "CONNECTING") return "connecting";
+      if (adminViewer.sync === "STALE") return "stale";
+      return "error";
+    }
+    return twin.connectionStatus;
+  }, [adminViewer, twin.connectionStatus]);
+
   const wsStale =
-    twin.connectionStatus === "stale" ||
-    twin.connectionStatus === "reconnecting" ||
-    twin.connectionStatus === "resync_required";
+    effectiveConnectionStatus === "stale" ||
+    effectiveConnectionStatus === "reconnecting" ||
+    effectiveConnectionStatus === "resync_required";
 
   const xrDisabled =
     !rendererReady ||
@@ -410,22 +548,37 @@ export function ViewerPage<T extends ViewerRuntime>({
   const showWebglFallback = !webglAvailable || webglParam === "off" || runtime.xr.contextLost;
 
   return (
-    <main className="viewer-shell" data-twin-phase={twin.phase} data-twin-status={twin.connectionStatus}>
+    <main
+      className={isAdminViewer ? "viewer-shell viewer-shell--embedded" : "viewer-shell"}
+      data-twin-phase={adminViewer ? adminViewer.snapshotStatus : twin.phase}
+      data-twin-status={effectiveConnectionStatus}
+    >
       <div className="viewer-topbar">
         <div className="viewer-topbar-group">
-          <a
-            href="/spaces"
-            className="btn btn-secondary btn-sm"
-            onClick={(e) => onNavigate(e, "/spaces")}
-          >
-            ← Không gian
-          </a>
+          {isAdminViewer ? (
+            <span className="badge badge-info" data-testid="admin-viewer-scope-badge">
+              Phạm vi Admin · Dữ liệu riêng
+            </span>
+          ) : (
+            <a
+              href="/spaces"
+              className="btn btn-secondary btn-sm"
+              onClick={(e) => onNavigate(e, "/spaces")}
+            >
+              ← Không gian
+            </a>
+          )}
 
           <span className="badge badge-info" data-testid="viewer-baseline-badge">
             {adapter.heading}
           </span>
 
-          <SyncStatusBadge status={twin.connectionStatus} roomName={name} revision={runtime.revision} />
+          <SyncStatusBadge
+            status={effectiveConnectionStatus}
+            roomName={name}
+            revision={runtime.revision}
+            channel={isAdminViewer ? "admin" : "public"}
+          />
         </div>
 
         <div className="viewer-topbar-group">
@@ -440,15 +593,22 @@ export function ViewerPage<T extends ViewerRuntime>({
           </button>
 
           <button
+            ref={rightToggleBtnRef}
             type="button"
             className="btn btn-ghost btn-sm desktop-only-btn"
             aria-pressed={!showRightPane}
             onClick={() => {
-              const object = selectedEntry?.catalogUuid;
-              if (object && rightTab === "info") {
-                void sendProductEvent.current(showRightPane ? "info_close" : "info_open", { object_id: object });
+              if (showRightPane) {
+                closeDesktopInspector();
+                return;
               }
-              setShowRightPane((v) => !v);
+              if (!isAdminViewer) {
+                const object = selectedEntry?.catalogUuid;
+                if (object && rightTab === "info") {
+                  void sendProductEvent.current("info_open", { object_id: object });
+                }
+              }
+              setShowRightPane(true);
             }}
           >
             {showRightPane ? <PanelRightClose size={15} aria-hidden="true" /> : <PanelRightOpen size={15} aria-hidden="true" />}
@@ -485,15 +645,14 @@ export function ViewerPage<T extends ViewerRuntime>({
       )}
 
       {(wsStale ||
-        twin.connectionStatus === "error" ||
-        twin.phase === "invalid_mapping" ||
-        twin.phase === "unseeded") && (
+        effectiveConnectionStatus === "error" ||
+        (!isAdminViewer && (twin.phase === "invalid_mapping" || twin.phase === "unseeded"))) && (
         <div
           className={`notice-bar ${
-            twin.connectionStatus === "error" || twin.phase === "invalid_mapping" ? "danger" : ""
+            effectiveConnectionStatus === "error" || (!isAdminViewer && twin.phase === "invalid_mapping") ? "danger" : ""
           }`}
-          role={twin.phase === "invalid_mapping" ? "alert" : "status"}
-          data-testid={wsStale || twin.connectionStatus === "error" ? "ws-stale-banner" : "twin-status-banner"}
+          role={!isAdminViewer && twin.phase === "invalid_mapping" ? "alert" : "status"}
+          data-testid={wsStale || effectiveConnectionStatus === "error" ? "ws-stale-banner" : "twin-status-banner"}
           style={{
             borderRadius: 0,
             borderLeft: "none",
@@ -506,21 +665,40 @@ export function ViewerPage<T extends ViewerRuntime>({
           <div style={{ display: "flex", alignItems: "flex-start", gap: "10px", flex: "1 1 280px" }}>
             <WifiOff size={16} aria-hidden="true" style={{ flexShrink: 0, marginTop: 2 }} />
             <div>
-              <strong>
-                {twin.phase === "invalid_mapping"
-                   ? `MAPPING CATALOG ${runtime.revision} KHÔNG HỢP LỆ`
-                  : twin.phase === "unseeded"
-                    ? `CATALOG ${name} CHƯA SEED`
-                    : `Trạng thái đồng bộ Digital Twin: ${twin.connectionStatus.toUpperCase()}`}
-              </strong>
-              {twin.replica ? (
-                <span> — Đang giữ snapshot sequence #{twin.replica.sequence}; dữ liệu có thể chưa cập nhật.</span>
+              {adminViewer ? (
+                <>
+                  <strong>
+                    Mất kết nối kênh đồng bộ Admin ({adminViewer.sync})
+                  </strong>
+                  <span>
+                    {adminViewer.hasSyncedOnce
+                      ? ` — Đang giữ bản chụp nội bộ gần nhất${adminViewer.lastSequence !== null ? ` (#${adminViewer.lastSequence})` : ""}; mất kết nối không làm thay đổi mức xác minh hay trạng thái vật lý. Đang tự kết nối lại.`
+                      : ` — ${adminViewer.snapshotError || "Đang thử kết nối lại kênh đồng bộ Admin."}`}
+                  </span>
+                </>
               ) : (
-                <span> — {twin.errorMessage || "Đang thử kết nối lại với /ws/v1/state."}</span>
+                <>
+                  <strong>
+                    {twin.phase === "invalid_mapping"
+                      ? `MAPPING CATALOG ${runtime.revision} KHÔNG HỢP LỆ`
+                      : twin.phase === "unseeded"
+                        ? `CATALOG ${name} CHƯA SEED`
+                        : `Trạng thái đồng bộ Digital Twin: ${twin.connectionStatus.toUpperCase()}`}
+                  </strong>
+                  {twin.replica ? (
+                    <span> — Đang giữ snapshot sequence #{twin.replica.sequence}; dữ liệu có thể chưa cập nhật.</span>
+                  ) : (
+                    <span> — {twin.errorMessage || "Đang thử kết nối lại với /ws/v1/state."}</span>
+                  )}
+                </>
               )}
             </div>
           </div>
-          <button type="button" className="btn btn-primary btn-sm" onClick={twin.reload}>
+          <button
+            type="button"
+            className="btn btn-primary btn-sm"
+            onClick={adminViewer ? adminViewer.refresh : twin.reload}
+          >
             <RefreshCw size={14} aria-hidden="true" />
             <span>Thử đồng bộ lại</span>
           </button>
@@ -542,7 +720,7 @@ export function ViewerPage<T extends ViewerRuntime>({
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
                 <strong style={{ fontSize: "0.9rem" }}>Đối tượng {name} ({filteredEntries.length})</strong>
                 <span className="mono" style={{ fontSize: "0.72rem", color: "var(--ink-muted)" }}>
-                  {runtime.revision} · {allEntries.length} ID
+                  {runtime.revision} · {allEntries.length} {isAdminViewer ? "mục" : "ID"}
                 </span>
               </div>
 
@@ -553,14 +731,14 @@ export function ViewerPage<T extends ViewerRuntime>({
                   style={{ position: "absolute", left: 10, top: "50%", transform: "translateY(-50%)", color: "var(--ink-muted)" }}
                 />
                 <label htmlFor="object-search-input" className="sr-only">
-                  Tìm kiếm đối tượng theo tên hoặc Logical ID
+                  {isAdminViewer ? "Tìm kiếm đối tượng theo tên, Logical ID hoặc UUID" : "Tìm kiếm đối tượng theo tên hoặc Logical ID"}
                 </label>
                 <input
                   id="object-search-input"
                   type="search"
                   className="input"
                   style={{ minHeight: "38px", paddingLeft: "32px", fontSize: "0.86rem" }}
-                  placeholder="Tìm tên, Logical ID…"
+                  placeholder={isAdminViewer ? "Tìm tên, Logical ID, UUID…" : "Tìm tên, Logical ID…"}
                   value={objQuery}
                   onChange={(e) => setObjQuery(e.target.value)}
                 />
@@ -586,13 +764,20 @@ export function ViewerPage<T extends ViewerRuntime>({
                   style={{ minWidth: 0, minHeight: "36px", padding: "4px 6px", fontSize: "0.78rem" }}
                   value={statusFilter}
                   onChange={(e) =>
-                    setStatusFilter(e.target.value as "all" | "available" | "maintenance" | "offline")
+                    setStatusFilter(e.target.value as ViewerStatusFilter)
                   }
                 >
                   <option value="all">Trạng thái</option>
                   <option value="available">Sẵn sàng</option>
                   <option value="maintenance">Bảo trì</option>
                   <option value="offline">Ngoại tuyến</option>
+                  {isAdminViewer && (
+                    <>
+                      <option value="no_observation">Chưa có quan sát</option>
+                      <option value="unlinked">Chưa liên kết 3D</option>
+                      <option value="archived">Đã lưu trữ</option>
+                    </>
+                  )}
                 </select>
               </div>
             </div>
@@ -615,44 +800,68 @@ export function ViewerPage<T extends ViewerRuntime>({
                   </button>
                 </div>
               ) : (
-                <div className="object-picker-list" role="group" aria-label={`Danh sách đối tượng phòng ${name}`}>
+                <div
+                  ref={listContainerRef}
+                  className="object-picker-list"
+                  role="group"
+                  aria-label={`Danh sách đối tượng phòng ${name}`}
+                >
                   {filteredEntries.map((entry) => {
-                    const states = twin.statesByLogicalId.get(entry.logicalId) ?? [];
-                    const eq = states.find((s) => s.state_type === "equipment_status");
-                    const isSelected = selectedId === entry.logicalId;
+                    const eq = entry.adminEntry
+                      ? entry.adminEntry.equipmentState
+                      : entry.logicalId
+                        ? (twin.statesByLogicalId.get(entry.logicalId) ?? []).find((s) => s.state_type === "equipment_status")
+                        : undefined;
+                    const isSelected = selectedId === entry.entryKey;
                     return (
                       <button
-                        key={entry.logicalId}
+                        key={entry.entryKey}
                         type="button"
                         className="object-picker-btn"
-                        data-object-logical-id={entry.logicalId}
+                        data-object-key={entry.entryKey}
+                        data-object-logical-id={entry.logicalId ?? undefined}
+                        data-object-archived={entry.archived ? "true" : undefined}
+                        data-object-unlinked={entry.adminEntry?.mappingStatus === "unlinked" ? "true" : undefined}
                         aria-pressed={isSelected}
                         onClick={() => {
-                          selectLogicalId(entry.logicalId, false);
+                          selectEntryKey(entry.entryKey, false);
                           if (window.innerWidth <= 900) setMobilePane("inspector");
                         }}
                       >
-                        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: "6px" }}>
-                          <span style={{ fontSize: "0.86rem", fontWeight: 600, color: "var(--ink-primary)", lineHeight: 1.3 }}>
+                        <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "space-between", alignItems: "flex-start", gap: "6px" }}>
+                          <span style={{ overflowWrap: "anywhere", fontSize: "0.86rem", fontWeight: 600, color: "var(--ink-primary)", lineHeight: 1.3 }}>
                             {entry.label}
                           </span>
-                          {eq ? (
-                            <span
-                              className={`badge ${
-                                eq.value.status === "available"
-                                  ? "badge-ok"
-                                  : eq.value.status === "maintenance"
-                                    ? "badge-warn"
-                                    : "badge-danger"
-                              }`}
-                              style={{ fontSize: "0.68rem", padding: "1px 6px", flexShrink: 0 }}
-                            >
-                              {eq.value.status}
-                            </span>
-                          ) : null}
+                          <span style={{ display: "inline-flex", gap: "4px", flexWrap: "wrap", justifyContent: "flex-end", maxWidth: "100%" }}>
+                            {entry.archived && (
+                              <span className="badge badge-danger" style={{ fontSize: "0.68rem", padding: "1px 6px" }}>
+                                <Archive size={11} aria-hidden="true" />
+                                Đã lưu trữ
+                              </span>
+                            )}
+                            {entry.adminEntry?.mappingStatus === "unlinked" && (
+                              <span className="badge badge-neutral" style={{ fontSize: "0.68rem", padding: "1px 6px" }}>
+                                Chưa liên kết
+                              </span>
+                            )}
+                            {eq ? (
+                              <span
+                                className={`badge ${
+                                  eq.value.status === "available"
+                                    ? "badge-ok"
+                                    : eq.value.status === "maintenance"
+                                      ? "badge-warn"
+                                      : "badge-danger"
+                                }`}
+                                style={{ fontSize: "0.68rem", padding: "1px 6px" }}
+                              >
+                                {eq.value.status}
+                              </span>
+                            ) : null}
+                          </span>
                         </div>
                         <span className="mono" style={{ fontSize: "0.71rem", color: "var(--ink-muted)" }}>
-                          {entry.logicalId}
+                          {entry.logicalId ?? `${entry.adminEntry?.modeling ?? "NOT_MODELED"} · ${entry.catalogUuid?.slice(0, 8) ?? ""}`}
                         </span>
                       </button>
                     );
@@ -727,8 +936,8 @@ export function ViewerPage<T extends ViewerRuntime>({
                 </h2>
                 <p style={{ color: "#cbd5e1", fontSize: "0.9rem" }}>
                   {guest ? "Hãy thử tải lại mô hình hoặc báo người phụ trách."
-                    : "Kiểm tra tệp asset đã chuẩn bị ở `.local/` và chạy lại bước kiểm chứng SHA-256."}
-                  Bạn vẫn có thể tra cứu toàn bộ danh mục đối tượng ở bảng bên cạnh.
+                    : "Kiểm tra tệp asset đã chuẩn bị ở `.local/` và chạy lại bước kiểm chứng SHA-256."}{" "}
+                  Mở Danh sách để tra cứu đối tượng.
                 </p>
                 <div style={{ display: "flex", gap: "8px", flexWrap: "wrap", justifyContent: "center" }}>
                   <button type="button" className="btn btn-primary btn-sm" onClick={runtime.retryAsset}>
@@ -786,8 +995,8 @@ export function ViewerPage<T extends ViewerRuntime>({
           ) : runtime.asset && runtime.canvasAvailable ? (
             <Canvas
               runtime={runtime}
-              selectedId={selectedId}
-              onSelect={(id) => selectLogicalId(id, true)}
+              selectedId={selectedEntry?.sceneLogicalId ?? null}
+              onSelect={selectFromScene}
               onBlocked={setBlockedReason}
               onFirstRender={(calls) => setRenderCalls(calls)}
               onAttachRenderer={setRendererReady}
@@ -947,16 +1156,61 @@ export function ViewerPage<T extends ViewerRuntime>({
             aria-selected={mobilePane === "inspector"}
             onClick={() => setMobilePane("inspector")}
           >
-            {guest ? "Thông tin" : "Thông tin & Phiên"}
+            {guest || isAdminViewer ? "Thông tin" : "Thông tin & Phiên"}
           </button>
         </div>
 
           <aside
             className="viewer-sidebar-right"
             style={showRightPane ? undefined : { display: "none" }}
-            aria-label={guest ? "Bảng thông tin Digital Twin" : "Bảng thông tin Digital Twin và phiên tham quan"}
+            aria-label={guest || isAdminViewer ? "Bảng thông tin Digital Twin" : "Bảng thông tin Digital Twin và phiên tham quan"}
             data-mobile-hidden={mobilePane !== "inspector"}
+            onKeyDown={(e) => {
+              if (e.key !== "Escape" || e.defaultPrevented || helpOpen || xrInfoOpen) return;
+              e.preventDefault();
+              if (window.innerWidth <= 900) {
+                backToMobileList();
+              } else {
+                closeDesktopInspector();
+              }
+            }}
           >
+            {selectedEntry && (
+              <div className="mobile-inspector-bar">
+                <button
+                  type="button"
+                  className="btn btn-secondary btn-sm"
+                  data-testid="back-to-list-btn"
+                  onClick={backToMobileList}
+                >
+                  <ArrowLeft size={14} aria-hidden="true" />
+                  <span>Quay lại danh sách</span>
+                </button>
+                <strong className="mobile-inspector-title" data-testid="mobile-inspector-object-name">
+                  {selectedEntry.label}
+                </strong>
+              </div>
+            )}
+
+            {inspectorTabs.length === 1 && (
+              <div className="inspector-panel-header">
+                <strong style={{ fontSize: "0.86rem" }}>
+                  {isAdminViewer ? "Bảng thông tin Admin" : "Thông tin"}
+                </strong>
+                <button
+                  type="button"
+                  className="btn btn-ghost btn-sm desktop-only-btn"
+                  style={{ minHeight: "34px", paddingInline: "8px" }}
+                  aria-label="Đóng bảng thông tin"
+                  data-testid="close-inspector-btn"
+                  onClick={closeDesktopInspector}
+                >
+                  <X size={15} aria-hidden="true" />
+                  <span>Đóng bảng</span>
+                </button>
+              </div>
+            )}
+
             {inspectorTabs.length > 1 && (
               <div
                 className="panel-tabs"
@@ -1017,6 +1271,36 @@ export function ViewerPage<T extends ViewerRuntime>({
                   data-testid="digital-twin-panel"
                   style={{ display: "flex", flexDirection: "column", gap: "14px" }}
                 >
+                  {adminViewer && adminProjection ? (
+                    adminViewer.renderInspector({
+                      roomName: name,
+                      roomCatalogCode: room.catalogCode,
+                      roomPackageRevision: room.packageRevision,
+                      assetLabel: adapter.assetLabel,
+                      geometryHeading: adapter.geometryHeading,
+                      geometryLabel: adapter.geometryLabel,
+                      geometryEvidence: adapter.geometryEvidence,
+                      runtimeAsset: runtime.asset,
+                      selectedManifestDetail: selectedManifestDetail,
+                      projection: adminProjection,
+                      selectedEntry: selectedEntry?.adminEntry ?? null,
+                      invalidSelectionId,
+                      onClearSelection: () => selectEntryKey(null),
+                      objectActions:
+                        adapter.ObjectActions &&
+                        selectedEntry?.adminEntry?.mappingStatus === "verified_mapped" &&
+                        selectedEntry.sceneLogicalId ? (
+                          <adapter.ObjectActions
+                            key={selectedEntry.sceneLogicalId}
+                            runtime={runtime}
+                            id={selectedEntry.sceneLogicalId}
+                            disabled={xrDisabled}
+                          />
+                        ) : undefined,
+                      nowMs,
+                    })
+                  ) : (
+                    <>
                   <section className="panel-subtle" style={{ padding: "12px" }} aria-label={`Lịch phòng ${name}`}>
                     <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "8px", marginBottom: "4px", flexWrap: "wrap" }}>
                       <strong style={{ fontSize: "0.84rem" }}>Lịch phòng {name}</strong>
@@ -1055,7 +1339,7 @@ export function ViewerPage<T extends ViewerRuntime>({
                         type="button"
                         className="btn btn-secondary btn-sm"
                         style={{ alignSelf: "flex-start" }}
-                        onClick={() => selectLogicalId(null)}
+                        onClick={() => selectEntryKey(null)}
                       >
                         Xóa lựa chọn
                       </button>
@@ -1126,9 +1410,9 @@ export function ViewerPage<T extends ViewerRuntime>({
                         </div>
                       )}
 
-                      {adapter.ObjectActions && (
-                        <adapter.ObjectActions key={selectedEntry.logicalId} runtime={runtime}
-                          id={selectedEntry.logicalId} disabled={xrDisabled} />
+                      {adapter.ObjectActions && selectedEntry.sceneLogicalId && (
+                        <adapter.ObjectActions key={selectedEntry.sceneLogicalId} runtime={runtime}
+                          id={selectedEntry.sceneLogicalId} disabled={xrDisabled} />
                       )}
 
                       <div className="panel-subtle" style={{ padding: "10px 12px" }} data-testid="inspector-equipment-status">
@@ -1233,6 +1517,8 @@ export function ViewerPage<T extends ViewerRuntime>({
                         </dl>
                       </details>
                     </div>
+                  )}
+                    </>
                   )}
                 </div>
               )}

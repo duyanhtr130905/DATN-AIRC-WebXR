@@ -65,7 +65,7 @@ export function useP507DigitalTwin(): P507DigitalTwinState {
   return useRoomDigitalTwin(p507Profile);
 }
 
-export function useRoomDigitalTwin(profile: RoomCatalogProfile): P507DigitalTwinState {
+export function useRoomDigitalTwin(profile: RoomCatalogProfile, enabled = true): P507DigitalTwinState {
   const { room: { roomId, catalogCode, packageRevision }, name, expectedCount, reconcile, unplaced } = profile;
   const [revision, setRevision] = useState(0);
   const [phase, setPhase] = useState<DigitalTwinCatalogPhase>("loading");
@@ -80,6 +80,15 @@ export function useRoomDigitalTwin(profile: RoomCatalogProfile): P507DigitalTwin
   }, []);
 
   useEffect(() => {
+    if (!enabled) {
+      setPhase("loading");
+      setErrorMessage("");
+      setRooms([]);
+      setP507Room(null);
+      setReconciledCatalog(null);
+      setReplica(null);
+      return;
+    }
     const controller = new AbortController();
     let active = true;
     setPhase("loading");
@@ -132,7 +141,7 @@ export function useRoomDigitalTwin(profile: RoomCatalogProfile): P507DigitalTwin
       active = false;
       controller.abort();
     };
-  }, [revision, roomId, catalogCode, packageRevision, name, expectedCount, reconcile]);
+  }, [enabled, revision, roomId, catalogCode, packageRevision, name, expectedCount, reconcile]);
 
   const objectsByLogicalId = useMemo(
     () => reconciledCatalog?.objectsByLogicalId ?? new Map<string, CatalogObject>(),
@@ -140,10 +149,10 @@ export function useRoomDigitalTwin(profile: RoomCatalogProfile): P507DigitalTwin
   );
 
   useEffect(() => {
-    if (phase !== "ready" || objectsByLogicalId.size === 0) return;
+    if (!enabled || phase !== "ready" || objectsByLogicalId.size === 0) return;
     const objectIds = new Set(Array.from(objectsByLogicalId.values(), (o) => o.id));
     return subscribe(roomId, objectIds, setReplica);
-  }, [phase, objectsByLogicalId, roomId]);
+  }, [enabled, phase, objectsByLogicalId, roomId]);
 
   const scopedReplica = replica?.roomId === roomId ? replica : null;
 

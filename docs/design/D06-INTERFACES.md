@@ -532,7 +532,7 @@ POST /api/v1/admin/product-reports/export?start=2026-12-01&until=2026-12-02&form
 | Đồng bộ riêng | `/ws/v1/admin/p507` kiểm tra Origin và phiên. Khi kết nối hoặc khi con trỏ đổi, server gửi `{"type":"admin.invalidate","sequence":42}` (ví dụ). Đọc lại `GET /api/v1/admin/p507` lấy `objects` và `states`. `sequence` không thay thế phiên bản CAS. `catalog.invalidate` là nội dung outbox nội bộ. |
 | Đồng bộ khách | [WebSocket công khai](../../apps/api/app/modules/realtime/router.py) dùng `/ws/v1/state?room_id={uuid}&protocol=2`. Nhận đủ `snapshot.start`, `snapshot.chunk`, `snapshot.end` trước khi áp dụng. Xử lý `state.updated` và đồng bộ lại khi nhận `resync.required`. Chỉ dùng dữ liệu synthetic công khai. |
 
-**TO-BE.** Dùng cùng snapshot riêng cho bảng thông tin trong Admin. Bỏ phản hồi đến muộn, đọc lại sau khi kết nối lại và xóa dữ liệu riêng khi hết phiên. Giữ xác thực, CSRF, kiểm tra đầu vào, CAS và các quy tắc idempotency, replay, recovery hiện hành. Không thêm endpoint hay event.
+**Đã tích hợp.** [adminP507Sync](../../apps/web/src/features/p507/adminP507Sync.ts) và [ViewerPage](../../apps/web/src/pages/ViewerPage.tsx) dùng cùng snapshot `GET /api/v1/admin/p507` cho bảng thông tin trong Admin, đọc lịch sử phân trang theo yêu cầu qua `GET /api/v1/admin/p507/state/{id}/history`, bỏ phản hồi HTTP đến muộn bằng abort + generation guard, đọc lại sau khi WebSocket kết nối lại và xóa dữ liệu riêng cùng `?obj=` khi hết phiên hoặc đăng xuất. Giữ xác thực, CSRF, kiểm tra đầu vào, CAS và các quy tắc idempotency, replay, recovery hiện hành. Không thêm hay sửa endpoint và event backend.
 
 ## Điều kiện sử dụng dữ liệu thực địa
 
