@@ -255,7 +255,8 @@ Kịch bản tích hợp đạt 8/8 ca trên dữ liệu synthetic. Snapshot cũ
 |---|---|---|---|
 | Legacy, schema 1 | /api/v1/admin/visitor-reports, synthetic_local, demo-room-foundation | [CI 8109bc6](https://github.com/duyanhtr130905/DATN-AIRC-WebXR/actions/runs/49102588714/job/151043884814), test_oracle_reconciles_50_sessions_1000_ids_database_report_and_exports | 50 phiên và 1.000 ID, chỉ kiểm luồng demo cũ |
 | Product, schema 2 | /api/v1/visitor/product/sessions/{id}/events, product_synthetic | E2E 05cf80d trên P507, một phiên có 8 tương tác được đối chiếu | Xác minh ngữ nghĩa chọn, mở, đóng và cách ly. Chưa đo tỷ lệ tin cậy theo workload M6 |
-| Báo cáo Product | /api/v1/admin/product-reports/analytics và /export, product_synthetic | test_product_report_oracle_scope_audit_and_typed_export trong [CI 49ee8c4](https://github.com/duyanhtr130905/DATN-AIRC-WebXR/actions/runs/49101998527/job/151042026155) | Fixture riêng với ba lượt ghé ở hai phòng, ba lần mở thông tin thuộc hai phiên. Có kiểm lọc scope, audit và xuất. Chưa chứng minh xuất 50 phiên Product |
+| Báo cáo Product | /api/v1/admin/product-reports/analytics và /export, product_synthetic | test_product_report_oracle_scope_audit_and_typed_export trong [CI 49ee8c4](https://github.com/duyanhtr130905/DATN-AIRC-WebXR/actions/runs/49101998527/job/151042026155) | Fixture riêng với ba lượt ghé ở hai phòng, ba lần mở thông tin thuộc hai phiên. Có kiểm lọc scope, audit và xuất. Mốc kiểm thử fixture nhỏ, trước oracle khối lượng lớn. |
+| Oracle Product, schema 2 | /api/v1/admin/product-reports/analytics và /export, product_synthetic | [CI a01ac8c](https://github.com/duyanhtr130905/DATN-AIRC-WebXR/actions/runs/49123006975/job/151108449912), test_product_oracle_reconciles_50_sessions_and_1000_client_events | Hai phòng mô phỏng, 50 phiên, 100 lượt ghé, 1.000 client ID đối soát đúng PostgreSQL, JSON và CSV. 200 dòng lifecycle đứng ngoài mẫu số. |
 
 Điều kiện còn thiếu cho MT3 là tập Product độc lập đi qua chính đường ghi và báo cáo Product. Phải giữ các ID kỳ vọng trước khi gửi, phân biệt lượt ghé với phiên, rồi đối soát dữ liệu lưu và tệp xuất sau hạn flush được duyệt. Không cộng các nhóm trên thành một mẫu.
 
@@ -274,8 +275,8 @@ Kịch bản tích hợp đạt 8/8 ca trên dữ liệu synthetic. Snapshot cũ
 | MT2-05 | ≥90% tác vụ, ≥15 người đồng thuận | Chưa tuyển người hoặc duyệt kịch bản. Tính cả thất bại và bỏ cuộc trong tổng lượt giao | BLOCKED |
 | MT3-01 | Lưu đúng scope, ID, thời điểm và thứ tự | Product 05cf80d khớp 8 tương tác theo ordinal. Cần kiểm thời gian và restart theo protocol | PARTIAL |
 | MT3-02 | Reload giữ phiên, phòng, view và tương tác, retry không trùng | G10 giữ ID qua reload, chặn ghi khi storage lỗi. Còn đối chiếu view, offline và proof trên sản phẩm | PARTIAL |
-| MT3-03 | ≥99% ID hợp lệ, bộ đề xuất 1.000 | Legacy khớp 1.000/1.000 synthetic. Product mới kiểm 8 tương tác trong ca này. Cần workload M6 gồm offline, timeout và hạn flush đã duyệt | PARTIAL |
-| MT3-04 | Xuất ≥50 phiên, khớp dữ liệu gốc | Legacy có 50 session ID khớp DB và CSV/JSON. Chưa có tập 50 phiên Product theo M6 | PARTIAL |
+| MT3-03 | ≥99% ID hợp lệ, bộ đề xuất 1.000 | Oracle Product và oracle legacy mỗi luồng khớp 1.000/1.000 client ID synthetic trong bộ thử riêng. Ca trình duyệt tám tương tác là bằng chứng khác. Nghiệm thu M6 vẫn cần workload offline, timeout và hạn flush đã duyệt | PARTIAL |
+| MT3-04 | Xuất ≥50 phiên, khớp dữ liệu gốc | Oracle Product khớp 50 phiên mô phỏng với PostgreSQL và CSV/JSON. Oracle legacy có tập riêng. Nghiệm thu M6 vẫn theo protocol gốc | PARTIAL |
 
 ### 4.4. Diễn giải và thiết kế phép đo tiếp theo
 
