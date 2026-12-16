@@ -9,7 +9,7 @@ on:
       - 'experiments/p507-g1-g2/generate_blender.py'
       - 'experiments/p507-webxr/tv_diagnostic_math.py'
       - 'apps/api/tests/test_state_postgres.py'
-      - 'apps/web/src/app/roomAsset.ts'
+      - 'apps/web/src/runtime/roomAsset.ts'
       - 'apps/web/tests/roomAsset.test.ts'
       - '.github/workflows/m6-room-packages.yml'
 permissions:

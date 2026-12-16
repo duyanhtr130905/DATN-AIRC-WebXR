@@ -38,10 +38,6 @@ Thiết kế và tích hợp kiến trúc ứng dụng cùng Room Package, Viewe
 - Ghi số bước đạt, lỗi, SHA và thời gian thao tác. Tách lần chạy tự động với tổng duyệt có người nói và thao tác. Dọn tiến trình và DB dùng một lần khi xong.
 - Báo quyền hiển thị P507, quyền dùng ảnh hoặc xuất báo cáo trước khi trình chiếu. Giữ bộ minh chứng và ảnh đã được phép ngoài Git theo [quyền dữ liệu và thiết bị](../closure/SECURE-DEVICE-AND-VAULT.md).
 
-- Dành tối đa 2 phút 35 giây cho demo nội bộ. Nếu phần dựng cảnh vượt thời gian, chuyển sang bảng kết quả đã lọc và nói rõ checkpoint. Lượt bấm giờ tự động ghi riêng với phần thuyết trình có người nói.
-
-Tổng duyệt tự động ngày 16/12 trên launcher cô lập mất 22,68 giây từ trang chủ đến Admin Shared Viewer (P507-CLOSE-CANVAS-TV-20261216-v1, e6b267f). Chín sự kiện từ hai vật khớp Product JSON. Ca này thêm nhánh đổi vật và ngắt/nối mạng. Demo nói 2 phút 35 giây và phần gửi câu hỏi tham chiếu kịch bản chính ở trên.
-
 ### Dự phòng
 
 Mất mạng thì dùng loopback đã chuẩn bị. Khi preview hoặc API chưa sẵn sàng, kiểm readiness và log theo D09. Nếu chưa khôi phục được, trình bày sơ đồ và bảng kết quả đã lọc. Ảnh hoặc báo cáo chi tiết chỉ dùng khi được phép và có nhãn ngày/SHA. Nếu không thể click đúng từ góc mặc định, minh họa chọn từ danh sách và nói rõ đây là một thao tác khác. Nếu thiếu kính, giữ phần trình diễn ở desktop và trình bày điều kiện thử thiết bị.
@@ -53,12 +49,6 @@ Mất mạng thì dùng loopback đã chuẩn bị. Khi preview hoặc API chưa
 | Bản sao số khác tour 3D ở điểm nào? | Mỗi vật có danh tính gắn với hồ sơ và revision. Thay đổi do người phụ trách ghi nhận có thể đồng bộ và lưu lịch sử. P507 hiện kiểm được đường đồng bộ thử, còn nguồn thực được phép và độ trễ toàn trình chờ xác nhận. |
 | Vì sao số FPS cao vẫn chưa kết luận đạt? | P507-MOVE-v1 đo callback rAF trên một tuyến, một phòng và một máy. Sáu lượt đạt 123,87–126,03 FPS rAF nhưng có khoảng 1.090,90 ms. KPI cần tải và thiết bị đại diện. |
 | Hai mươi đối tượng đã được kiểm kê chưa? | Hai mươi mã mới được ghép với UUID của R5. Cần đối chiếu từng vật thật và tương tác theo phiếu. Hai mã dự phòng đứng ngoài mẫu số. |
-| Một nghìn sự kiện đến từ đâu? | Oracle Product gửi 1.000 ID client qua API trong 50 phiên tổng hợp, 100 lượt ghé, rồi đối chiếu PostgreSQL/JSON/CSV. Hai trăm dòng vòng đời ở ngoài mẫu số. Bộ thử trình duyệt riêng khớp 1.080/1.080 sự kiện của 30 phiên P507 trên desktop. Tải đại diện còn chờ theo protocol. |
+| Một nghìn sự kiện đến từ đâu? | Oracle Product gửi 1.000 ID client qua API trong 50 phiên tổng hợp, 100 lượt ghé, rồi đối chiếu PostgreSQL/JSON/CSV. Hai trăm dòng vòng đời ở ngoài mẫu số. Độ phủ trình duyệt cần ca riêng. |
 | Ai được đọc dữ liệu và câu hỏi liên kết với gì? | Viewer có phạm vi công khai theo profile. Báo cáo và xử lý câu hỏi cần Admin đúng quyền. Trong ca thử, câu hỏi gắn vật/phòng/revision, không có khóa session/RoomVisit. Thao tác ghi và gửi có consent riêng. |
 | Vì sao không trình diễn bằng kính? | Kịch bản này là Web3D Desktop. AR/VR thật cần điện thoại hoặc kính phù hợp và môi trường có quyền, còn ngưỡng VR cần timing từ thiết bị. Kết quả IWER chỉ minh họa vòng đời trong môi trường mô phỏng. |
-
-## Phần cần chốt trước kiểm thực địa và bảo vệ
-
-- GVHD/khoa xác nhận mẫu Word HUS, phạm vi trình bày, lịch và yêu cầu khai báo hỗ trợ bằng AI. Cẩm nang và mẫu SnapLingua dùng để tham khảo trình tự ca sử dụng, giao diện và kết quả.
-- Chủ dữ liệu xác nhận quyền phòng, asset, nguồn tình trạng và nhật ký biến đổi có thời điểm. P507-TV-LARGE là đích đối chiếu ánh xạ, khác TV nhỏ và giá treo. Giữ phiếu PENDING đến khi đối chiếu thật.
-- Phê duyệt đồng thuận và kế hoạch tối thiểu 15 người trước khi thử. Thử AR và VR vật lý khi có thiết bị đã chọn, giữ riêng với IWER và browser emulation.
