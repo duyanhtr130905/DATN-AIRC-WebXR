@@ -28,7 +28,7 @@ Push-Location apps/api
 Pop-Location
 ```
 
-PostgreSQL suite chạy từ apps/api. Chọn instance PostgreSQL dành riêng cho test, loopback, và cấu hình TEST_DATABASE_URL cho database cơ sở airc_foundation_test, AIRC_ALLOW_TEST_DATABASES=1. Runner tạo các database disposable có tên UUID. Đặt CHROME_BIN và chuẩn bị foundation build với VITE_TEST_DIAGNOSTICS=1 theo [Web README](../web/README.md). Owner-local P507_TEST_R5_BUNDLE cho phép kiểm thêm R5 canonical. CI định nghĩa profile database độc lập.
+PostgreSQL suite chạy từ apps/api. Chọn instance PostgreSQL dành riêng cho test, loopback, và cấu hình TEST_DATABASE_URL cho database cơ sở airc_foundation_test, AIRC_ALLOW_TEST_DATABASES=1. Runner tạo các database disposable có tên UUID. Đặt CHROME_BIN và chuẩn bị foundation build với VITE_TEST_DIAGNOSTICS=1 theo [Web README](../web/README.md). Owner-local P507_TEST_R5_BUNDLE cho phép kiểm thêm R5 canonical. CI định nghĩa profile database độc lập. Ca Chrome Admin của pytest ghi báo cáo vào thư mục riêng cho ca khi chạy local. Đặt P507_ADMIN_BROWSER_OUT nếu cần đường dẫn lưu rõ ràng. CI đặt biến này để tải artifact ở vị trí hiện có.
 
 ```powershell
 Push-Location apps/api

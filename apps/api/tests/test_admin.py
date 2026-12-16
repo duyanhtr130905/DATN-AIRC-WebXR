@@ -407,20 +407,26 @@ def test_admin_reconnect_snapshot_and_history_pages(live_server):
             assert json.loads(public.recv(timeout=5))["states"] == []
 
 
-def test_admin_real_chrome(live_server):
+def test_admin_real_chrome(live_server, tmp_path):
     database, _, _, _, port = live_server
     password = seed(database, revision=R5_REVISION)
+    configured_output = os.environ.get("P507_ADMIN_BROWSER_OUT")
+    output = ROOT / configured_output if configured_output else tmp_path / "admin-browser"
     process = subprocess.run(
         ["node", str(ROOT / "apps/web/tests/admin-browser.mjs")],
         cwd=ROOT,
         text=True,
-        env={**os.environ, "API_PORT": str(port), "M3_TEST_LOGIN": password},
+        env={
+            **os.environ,
+            "API_PORT": str(port),
+            "M3_TEST_LOGIN": password,
+            "P507_ADMIN_BROWSER_OUT": str(output),
+        },
         capture_output=True,
         timeout=150,
         check=False,
     )
     assert process.returncode == 0, process.stdout[-1600:] + process.stderr[-2300:]
-    output = ROOT / os.environ.get("P507_ADMIN_BROWSER_OUT", ".local/m3-admin-browser")
     report_path = output / "report.json"
     report = json.loads(report_path.read_bytes())
     assert report["status"] == "PASS"

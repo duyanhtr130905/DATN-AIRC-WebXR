@@ -507,7 +507,7 @@ PASS áp dụng cho phạm vi synthetic đã kiểm. PARTIAL giữ phần thiế
 | G23 | PARTIAL | Viewport 1440 × 900, 1280 × 720, 768 × 1024 và 390 × 844 qua browser emulation. Axe không ghi vi phạm tại các route đã scan; kiểm tự động không kết luận tương phản trên nền canvas. Galaxy và HMD chưa chạy. |
 | G24 | PASS | Oracle synthetic tại `711627f` đối chiếu 50 phiên, 100 lượt ghé, 1.000 event ID và 200 lifecycle record. |
 | G25 | PASS | D01–D09 cùng phiên bản, KPI gốc, ERD theo schema 0011 và RTM. Năm PDF ở checkpoint xuất bản, kèm manifest và ảnh Chrome synthetic. |
-| G26 | PARTIAL | Đã đối chiếu provenance M1-C A/B, kiểm tích hợp Visitor và Room Package, backup/restore, vận hành Guest độc lập và bộ PDF 1.7. Còn chờ thẩm định độc lập trên HEAD của Draft PR. |
+| G26 | PARTIAL | Đã đối chiếu provenance M1-C A/B, kiểm tích hợp Visitor và Room Package, backup/restore, vận hành Guest độc lập và bộ PDF 1.7. Giữ kết quả tại checkpoint này. Xem PROJECT_STATUS cho trạng thái hợp nhất và các điều kiện còn mở. |
 
 Các gate thực địa dùng [protocol riêng](../closure/FIELD-AND-KPI-PROTOCOL.md). TESTROOM phục vụ kỹ thuật. Spaces và Admin đa phòng sẽ bổ sung khi có dữ liệu thực đã được cấp quyền.
 
@@ -520,6 +520,24 @@ Các phép thử local dùng runtime a01ac8c450570a7b6679762efeda2ba88035bf95. M
 | C4-BR-01 | P507-THESIS-C4-20261215-01 đạt 7/7 bước trong một lượt synthetic. Khách đồng ý ghi, click camera trên canvas, nhận object_select và info_open. Tải lại với URL sạch giữ phiên, RoomVisit, revision và UUID, không có thêm hai sự kiện đó. Khách gửi câu hỏi rồi kết thúc. Admin tra câu hỏi và chi tiết phiên trên hai màn. API và JSON đối chiếu hai ID sự kiện. | Câu hỏi gắn phòng/vật/revision, không lưu khóa session hay RoomVisit. Đồng ý gửi riêng theo [Visitor Policy](../closure/VISITOR-POLICY.md#phạm-vi-thử-nghiệm-local). Chưa đo tỷ lệ ≥99% của thao tác trình duyệt. |
 | C4-GPU-01 | P507-MOVE-v1, 3 cold và 3 warm, 120 giây mỗi lượt trên RTX 3050. Nhịp rAF 123,87–126,03 FPS. Khoảng dài nhất 1.090,90 ms ở cold-1, chưa rõ nguyên nhân. | Một phòng, một tuyến, một máy. Số đo là cadence callback trình duyệt. Chưa có workload đại diện, GPU render time hay số đo compositor trên kính. |
 | C4-INV-01 | Phiếu MT1-02 ghép 20 mã ứng viên trong [protocol](../closure/FIELD-AND-KPI-PROTOCOL.md#phiếu-kiểm-kê) với 20 UUID của [Room Package R5](../m6/p507-r5-room-package.json). | Toàn bộ ứng viên chờ đối chiếu vật thật. Hai mã dự phòng nằm ngoài mẫu 20. |
+
+## Oracle trình duyệt P507 · 15/12/2026
+
+Lượt MT3-P507-BROWSER-ORACLE-20261215-v1/run-01, SHA e6b267f9b0b14186c0651cd9141d2bf127b458ee. 30 phiên tự động Chrome desktop trên P507 R5 đều chọn cùng camera từ danh sách. Mạng bình thường, reload URL bỏ obj và ngắt/nối lại trong context lần lượt khớp 360/360. Tổng 1.080/1.080 giữa PostgreSQL, Product JSON và CSV. Có 80 sự kiện phát sinh trong cửa sổ ngắt mạng thuộc mẫu 1.080. Ba lần gửi lặp cùng ID (2 reload, 1 ngắt mạng) tạo 0 dòng trùng. Không có sự kiện thiếu, sai hoặc đến muộn theo hạn thử 12 giây. 60 dòng vòng đời do server sinh nằm ngoài mẫu số.
+
+| Điều kiện | Phiên | Sự kiện khớp / đã phát | Lặp cùng ID trên mạng |
+| --- | ---: | ---: | ---: |
+| Mạng bình thường | 10 | 360 / 360 | 0 |
+| Reload giữa phiên, URL bỏ obj | 10 | 360 / 360 | 2 |
+| Ngắt mạng rồi nối lại trong context | 10 | 360 / 360 | 1 |
+
+Manifest khóa trước SHA-256 6b4c668cf375d06fd89611c00cca924bc9e9711d9ecee5bfe36e14d239664111. Đối chiếu hành động đã phát qua ledger độc lập, đối sánh scope, ordinal và tuple từng dòng ở ba nguồn. Hai bộ tính cùng kết quả. Minh chứng lưu ngoài Git theo quyền. Lượt này bổ sung cho C4-BR-01 trên canvas và oracle API 50 phiên tại a01ac8c. MT3-01–04 giữ PARTIAL theo [ma trận 13 KPI](../m7/THESIS-DRAFT.md#43-đối-chiếu-kpi). Chưa đại diện nhiều đối tượng, các trường hợp mất ACK sau commit, timeout, out-of-order, thiết bị hay workload thực địa.
+
+## Đổi vật và khôi phục trong launcher thử · 16/12/2026
+
+P507-CLOSE-CANVAS-TV-20261216-v1 chạy trên e6b267f9b0b14186c0651cd9141d2bf127b458ee với launcher thử, dữ liệu tổng hợp và PostgreSQL loopback. Kế hoạch SHA-256 034b4a37d1a62515557f17b9fe6deecf1f2b6402f40d4a26e4fb49022a386cca. Luồng gồm trang chủ, opt-in, chọn camera trên canvas, chuyển sang TV lớn từ danh mục, reload URL sạch, đóng/mở bảng khi ngắt mạng rồi nối lại và kết thúc qua UI. Admin tra đúng chín ID theo thứ tự và scope trong Product JSON, có hai dòng vòng đời riêng. Admin Shared Viewer mở đúng TV lớn. Lượt tự động mất 22,68 giây. Đây là ca chức năng một phiên, bổ sung đường đổi đối tượng. Bằng chứng lưu local ngoài Git.
+
+Job browser M0 của main e6b267f dừng trước kịch bản vì chưa thấy DevToolsActivePort trong 15 giây, kể cả lần chạy lại lịch sử. Bộ kiểm tra M0 chạy local trên Chrome 158.0.8127.109 đạt 3/3, thấy marker sau 610 ms. Workflow ở mốc này lưu result và ảnh checker. Chưa có stderr từ runner CI để kết luận nguyên nhân khởi động.
 
 ## Rà soát tích hợp P507 và khóa luận · 13/12/2026
 
@@ -539,7 +557,13 @@ Các phép thử local dùng runtime a01ac8c450570a7b6679762efeda2ba88035bf95. M
 | Lời dẫn khi tải lỗi dính chữ, chỉ sai vị trí trên mobile | MT2-01 | ViewerPage.tsx, tests/guest-browser.mjs | Ảnh 390 × 844 hiện “trách.Bạn” | P2 khó phục hồi | Tách câu, chỉ mục Danh sách, lưu ảnh | PASS tình huống lỗi | guest-hash-mismatch.png, AR khóa, Guest không có liên kết Admin |
 | Thiếu phần cứng và người dùng | MT2-02…05 | tests/xr-lifecycle-browser.mjs | Fixture cấp phiên có kiểm soát | P1 thiếu nghiệm thu | Chạy preview và giữ protocol | PARTIAL | 9/9 ca, còn AR/VR thật, frame time và ≥15 người |
 | Dùng nhầm oracle legacy cho Product | MT3-01…04 | test_visitor_postgres.py, /api/v1/admin/visitor-reports | test_oracle_reconciles_50_sessions_1000_ids_database_report_and_exports thuộc synthetic_local, demo-room-foundation | P1 sai scope | Tách schema 1 | PASS legacy | [CI 8109bc6](https://github.com/duyanhtr130905/DATN-AIRC-WebXR/actions/runs/49102588714/job/151043884814) 50 phiên, 1.000 ID khớp DB/CSV/JSON. Không quy sang Product |
-| Thiếu workload Product đầy đủ | MT3-01…03 | product_visitor.py, /api/v1/visitor/product/sessions/{id}/events | schema 2, product_synthetic | P1 sai mẫu số | Dùng phiên Public thật trên fixture và kiểm lại reload bằng G10 | PARTIAL | 05cf80d một phiên P507, 8 tương tác đúng DB. G10 kiểm mất ACK với API giả lập. Thiếu đối soát Product M6, restart và offline |
+| Mốc 05cf80d trước oracle trình duyệt 1.080 ID | MT3-01…03 | product_visitor.py, /api/v1/visitor/product/sessions/{id}/events | schema 2, product_synthetic | P1 sai mẫu số | Dùng phiên Public thật trên fixture và kiểm lại reload bằng G10 | PARTIAL | 05cf80d một phiên P507, 8 tương tác đúng DB. G10 kiểm mất ACK với API giả lập. Thiếu đối soát Product M6, restart và offline |
 | Mốc lịch sử trước oracle 50 phiên Product | MT3-04 | product_reports.py, /api/v1/admin/product-reports/analytics và /export | product_synthetic, test_product_report_oracle_scope_audit_and_typed_export | P1 nhầm số phiên | Kiểm riêng fixture báo cáo | PARTIAL | [CI 49ee8c4](https://github.com/duyanhtr130905/DATN-AIRC-WebXR/actions/runs/49101998527/job/151042026155) 3 lượt ghé, 2 phòng, 3 info_open thuộc 2 phiên, kiểm scope và export. Chưa kiểm workload 50 phiên Product tại mốc này |
 | Oracle 50 phiên Product hiện hành | MT3-03/04 | product_reports.py, /api/v1/admin/product-reports/analytics và /export | product_synthetic, test_product_oracle_reconciles_50_sessions_and_1000_client_events | Đối soát kỹ thuật | Hai phòng mô phỏng | PASS synthetic | [CI a01ac8c](https://github.com/duyanhtr130905/DATN-AIRC-WebXR/actions/runs/49123006975/job/151108449912) 50 phiên, 100 lượt ghé, 1.000 client ID (950 info_open, 50 session_end) khớp PostgreSQL/JSON/CSV. 200 dòng lifecycle đứng ngoài mẫu số. Một bộ dữ liệu API synthetic, chưa đưa ra độ phủ thao tác trình duyệt. Nghiệm thu M6 và thực địa theo protocol gốc. |
 | M7 mới có khung và mô tả M0 dễ đọc như hiện tại | MT1–MT3 | docs/m7, docs/02-requirements-kpi.md | Thiếu liên kết kết quả hiện hành | P2 nhầm mốc | Phân biệt lịch sử, nối bản thảo | PASS tài liệu | Bốn chương và 13 dòng KPI, chờ review |
+
+### Rà soát đường ghi phiên ngày 16/12/2026
+
+Trong ca DATN-AUDIT-P507-20261216-01 tại e6b267f9b0b14186c0651cd9141d2bf127b458ee, dùng bản p507-local, PostgreSQL loopback mới và Chrome 159.0.8154.107 với profile riêng. Viewer mở P507 R5. Sau đồng ý qua giao diện, trình duyệt nhận 200 ở bước chuẩn bị và 201 ở bước tạo phiên. Trong lần thử này, UI xác nhận ghi ngay lần đầu. Guest chọn camera trong canvas và kết thúc phiên. Admin mở Viewer và xuất đúng sáu dòng theo thứ tự gồm hai dòng vòng đời máy chủ, chọn vật, mở bảng, đóng bảng và kết thúc phiên từ client. Đây là một lần smoke synthetic, riêng với các phép đo 9/9 và 1.080/1.080.
+
+Trong lượt canary trước, FastAPI cũng ghi HTTP 201 nhưng ca trình duyệt không quan sát phản hồi khớp trong cửa sổ chờ. Khác biệt về lần chạy và môi trường chỉ đủ ghi nhận hai kết quả riêng. Chưa có căn cứ quy nguyên nhân cho mã sản phẩm hoặc đường proxy. Giữ minh chứng đã lọc ở vùng kiểm chứng local.
