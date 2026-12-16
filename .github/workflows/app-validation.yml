@@ -112,6 +112,7 @@ jobs:
           CHROME_BIN: /usr/bin/google-chrome
           AIRC_ALLOW_TEST_DATABASES: '1'
           TEST_DATABASE_URL: postgresql+psycopg://airc_ci:ci-only-ephemeral@127.0.0.1:5432/airc_foundation_test
+          P507_ADMIN_BROWSER_OUT: .local/m3-admin-browser
       - name: Build the neutral Room Package
         run: |
           sudo apt-get update
