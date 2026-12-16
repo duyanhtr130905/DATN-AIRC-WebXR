@@ -264,23 +264,25 @@ Oracle Product đã đi qua đường ghi và báo cáo Product với dữ liệ
 
 **Thăm dò khi di chuyển.** P507-MOVE-v1 dùng RTX 3050 với ba lượt cold và ba lượt warm, mỗi lượt 120 giây. Nhịp rAF 123,87–126,03 FPS, khoảng dài nhất 1.090,90 ms. Phép thử một phòng này bổ sung cho phép đo ba góc tĩnh, chưa đại diện tải MT2-03 và chưa đo AR/VR vật lý.
 
+**Oracle trình duyệt tại e6b267f9b0b14186c0651cd9141d2bf127b458ee.** 30 phiên tự động Chrome desktop trên P507 R5 đều chọn cùng camera từ danh sách. Mạng bình thường, reload URL bỏ obj và ngắt/nối lại trong context lần lượt khớp 360/360. Tổng 1.080/1.080 giữa PostgreSQL, Product JSON và CSV. Có 80 sự kiện phát sinh trong cửa sổ ngắt mạng thuộc mẫu 1.080. Ba lần gửi lặp cùng ID (2 reload, 1 ngắt mạng) tạo 0 dòng trùng. Không có sự kiện thiếu, sai hoặc đến muộn theo hạn thử 12 giây. 60 dòng vòng đời do server sinh nằm ngoài mẫu số. [Phương pháp, mã lượt và checksum](../testing/D08-TEST-RTM.md#oracle-trình-duyệt-p507--15122026). Đây là phép thử riêng với C4-BR-01 trên canvas và bộ API 50 phiên tại a01ac8c.
+
 ### 4.3. Đối chiếu KPI
 
-| KPI | Kỳ vọng và workload | Thực tế, bằng chứng và điều kiện hoàn tất | Đánh giá |
-|---|---|---|---|
-| MT1-01 | ≥3 phòng thật | roomRegistry.test.ts kiểm phân biệt tuyến. Phạm vi hiện có là 1/3 phòng. Còn thiếu hai phiếu phòng có quyền và hành trình qua đủ phòng | BLOCKED |
-| MT1-02 | ≥20 đối tượng thực duy nhất có tương tác | Registry có 150 ánh xạ mô phỏng. Phiếu MT1-02 có 20 ứng viên ghép UUID, vẫn PENDING đối chiếu và thử tương tác từng vật thật | BLOCKED |
-| MT1-03 | ≥3 loại có nguồn | Admin đến UI đạt ba loại trên fixture. Cần ba quan sát thật có quyền | PARTIAL |
-| MT1-04 | Mỗi mẫu hợp lệ ≤5 giây | Chưa có t0–t4 cùng offset, ID và phiên bản từ nguồn thật | BLOCKED |
-| MT2-01 | Đi, chuyển phòng, xem vật trên desktop và mobile | Guest mobile thử đường lỗi và điều hướng bảng. Thiếu hành trình thành công trên hai thiết bị | PARTIAL |
-| MT2-02 | AR và VR thật trên thiết bị tương thích | 9/9 ca XR có kiểm soát. Cần mở bằng thao tác thật, tương tác, thoát và phục hồi trên điện thoại và kính | PARTIAL |
-| MT2-03 | Web3D ≥30 FPS, ≥3 phòng và ≥20 vật | C4-GPU-01 là pilot một phòng. Còn thiếu workload quy định và số đo thiết bị đại diện | BLOCKED |
-| MT2-04 | VR ≥72 FPS | Thiếu HMD, Hz được chọn và dữ liệu compositor, dropped và reprojected frames | BLOCKED |
-| MT2-05 | ≥90% tác vụ, ≥15 người đồng thuận | Phiếu pilot chuẩn bị riêng. Chưa tuyển người hoặc phê duyệt thu thập. Tính cả thất bại và bỏ cuộc trong tổng lượt giao | BLOCKED |
-| MT3-01 | Lưu đúng scope, ID, thời điểm và thứ tự | Product 05cf80d khớp 8 tương tác theo ordinal. Cần kiểm thời gian và restart theo protocol | PARTIAL |
-| MT3-02 | Reload giữ phiên, phòng, view và tương tác, retry không trùng | G10 kiểm lỗi storage. C4-BR-01 giữ phiên, RoomVisit, revision và vật sau reload. Còn đối chiếu view, offline và proof theo protocol | PARTIAL |
-| MT3-03 | ≥99% ID hợp lệ, bộ đề xuất 1.000 | Oracle Product và oracle legacy mỗi luồng khớp 1.000/1.000 client ID synthetic trong bộ thử riêng. Ca trình duyệt tám tương tác là bằng chứng khác. Nghiệm thu M6 vẫn cần workload offline, timeout và hạn flush đã duyệt | PARTIAL |
-| MT3-04 | Xuất ≥50 phiên, khớp dữ liệu gốc | Oracle Product khớp 50 phiên mô phỏng với PostgreSQL và CSV/JSON. Oracle legacy có tập riêng. Nghiệm thu M6 vẫn theo protocol gốc | PARTIAL |
+| KPI | Yêu cầu gốc | Thành phần | Ca | Mã nguồn và bằng chứng | Trạng thái | Phụ thuộc |
+| --- | --- | --- | --- | --- | --- | --- |
+| MT1-01 | ≥3 phòng thật | Room Registry / Viewer | TC-02, TC-17 | D08 G21 và smoke main e6b267f, 1 phòng P507 | BLOCKED | Hai phòng, quyền và các lượt đi đủ phạm vi |
+| MT1-02 | ≥20 định danh thật có tương tác | R5 Catalog / UUID | TC-03, TC-17 | C4-INV-01, 20 ứng viên PENDING, Room Package p507-r5-synthetic-v1 tại e6b267f | BLOCKED | Định danh từng vật và quyền kiểm tại phòng |
+| MT1-03 | ≥3 loại có nguồn | State / Admin / Realtime | TC-05, TC-09 | D08 test_p507_browser_three_types và Admin Shared Viewer mốc 05cf80d, fixture synthetic | PARTIAL | Ba nguồn quan sát thực được duyệt |
+| MT1-04 | Mỗi mẫu hợp lệ ≤5 s | Nguồn State / Outbox / Viewer | TC-17 | D08 G21, đồng bộ UI thử trên dữ liệu synthetic | BLOCKED | Biến đổi thật, t0–t4, độ lệch đồng hồ và workload được duyệt |
+| MT2-01 | Tham quan desktop và mobile | Viewer / Room Registry | TC-02, TC-17 | Smoke R5/Admin e6b267f; Guest mobile fixture D08 G22/G23 | PARTIAL | Đủ hành trình desktop/mobile và phạm vi phòng được duyệt |
+| MT2-02 | AR và VR vật lý | Viewer / WebXR | TC-06, TC-17 | D08 G22 IWER và 9/9 ca vòng đời có kiểm soát | PARTIAL | Galaxy A17 5G và kính tương thích, quyền cấp phiên |
+| MT2-03 | ≥30 FPS, tải ≥3 phòng, ≥20 ID | R5 Web3D | TC-17 | C4-GPU-01 P507-MOVE-v1/run-02, a01ac8c, 6 × 120 s rAF | BLOCKED | Thiết bị và tải đại diện |
+| MT2-04 | VR ≥72 FPS | XR runtime / compositor | TC-17 | D08 G22 chỉ có IWER | BLOCKED | HMD, Hz đã chọn, timing và khung hình bỏ hoặc tái tạo |
+| MT2-05 | ≥90% trên ≥15 người đồng thuận | Tác vụ P507 / phiếu điều phối | TC-17 | Phiếu pilot T1/T2/T3, kiểm công thức bằng dữ liệu giả | BLOCKED | Phê duyệt quy trình và thử với người tham gia |
+| MT3-01 | Đúng phiên, sự kiện, scope và thứ tự | Visitor v2 / PostgreSQL | TC-12, TC-13 | MT3-P507-BROWSER-ORACLE-20261215-v1/run-01 e6b267f; C4-BR-01 riêng | PARTIAL | Điều kiện restart, thời gian và policy thật |
+| MT3-02 | Reload/retry giữ ngữ cảnh, không trùng | Viewer / useProductVisitor | TC-12, TC-13 | MT3-P507-BROWSER-ORACLE-20261215-v1/run-01 e6b267f, reload và offline; G10 kiểm recovery fixture | PARTIAL | Đủ điều kiện view, proof, storage và reconnect theo protocol |
+| MT3-03 | ≥99% ID hợp lệ | UI, Visitor, PG và Product export | TC-12, TC-17 | MT3-P507-BROWSER-ORACLE-20261215-v1/run-01 e6b267f, 1.080/1.080 tại P507 | PARTIAL | Nhiều vật/phòng, timeout và out-of-order, hạn flush được duyệt |
+| MT3-04 | Xuất ≥50 phiên, khớp dữ liệu gốc | Analytics và Product export | TC-14, TC-17 | C4-API-01 a01ac8c, job 151108449912, 50/100/1.000; trình duyệt e6b267f là 30 phiên riêng | PARTIAL | Nghiệm thu theo protocol và quyền đối với mẫu thật |
 
 ### 4.4. Diễn giải và thiết kế phép đo tiếp theo
 
@@ -292,7 +294,7 @@ Với MT3, cố định danh sách kỳ vọng trước khi gửi. Thử online,
 
 ## Kết luận
 
-Kết quả cho thấy có thể kiểm tra độc lập ánh xạ và xử lý phản hồi đến muộn mà không cần quan sát vật thật. Kiểm tra hai tab đã nối được quan sát synthetic tới đúng vật mà vẫn giữ góc nhìn. Lỗi ghép trang lịch sử cho thấy tính đúng ở DB chưa đủ bảo đảm tính đúng trên màn hình. Lỗi thiếu info_open cho thấy phải quan sát cả thao tác trước khi gửi dữ liệu. Tám tương tác Product khớp kịch bản là bằng chứng ở mức chức năng, còn độ tin cậy trên tập lớn phải được đo riêng. Phạm vi kết luận dừng ở mô phỏng và kiểm thử phần mềm. Muốn đánh giá bản sao số ở AIRC cần xác nhận thực thể, nguồn, quyền và nhịp quan sát trước khi diễn giải độ trễ hoặc độ trung thực. Chưa có căn cứ nghiệm thu trọn vẹn MT1–MT3.
+Kết quả cho thấy có thể kiểm tra độc lập ánh xạ và xử lý phản hồi đến muộn mà không cần quan sát vật thật. Kiểm tra hai tab đã nối được quan sát synthetic tới đúng vật mà vẫn giữ góc nhìn. Lỗi ghép trang lịch sử cho thấy tính đúng ở DB chưa đủ bảo đảm tính đúng trên màn hình. Lỗi thiếu info_open cho thấy phải quan sát cả thao tác trước khi gửi dữ liệu. Ngoài ca chức năng, oracle trình duyệt kiểm đúng 1.080 sự kiện của 30 phiên tổng hợp một phòng, một đối tượng. Tải đại diện vẫn cần đo theo quy trình riêng. Phạm vi kết luận dừng ở mô phỏng và kiểm thử phần mềm. Muốn đánh giá bản sao số ở AIRC cần xác nhận thực thể, nguồn, quyền và nhịp quan sát trước khi diễn giải độ trễ hoặc độ trung thực. Chưa có căn cứ nghiệm thu trọn vẹn MT1–MT3.
 
 ## Tài liệu tham khảo
 
