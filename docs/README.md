@@ -8,9 +8,11 @@ Hồ sơ D01–D09 phiên bản 1.8 đã được nghiệm thu trong [PR #46](ht
 2. Đọc bảng D01–D09 theo câu hỏi cần trả lời. D01–D03 xác định phạm vi và ca sử dụng. D04–D07 mô tả thiết kế. D08–D09 ghép phép thử với yêu cầu và cách chạy. Dùng [biểu đồ](design/DIAGRAMS.md) và [bản thảo bốn chương](m7/THESIS-DRAFT.md) để tra từ nghiệp vụ tới kiến trúc và đánh giá.
 3. Khi đọc một kết quả, mở [D08](testing/D08-TEST-RTM.md), đối chiếu SHA, phạm vi, nguồn và điều kiện còn thiếu. [Job PostgreSQL của Product](https://github.com/duyanhtr130905/DATN-AIRC-WebXR/actions/runs/49123006975/job/151108449912) là bằng chứng CI theo SHA. Ca trình duyệt C4-BR-01 và sáu lượt P507-MOVE-v1 là bằng chứng local tách riêng. Kết quả synthetic chỉ xác nhận phạm vi đã thử.
 4. Chuẩn bị đánh giá theo [Field and KPI Protocol](closure/FIELD-AND-KPI-PROTOCOL.md), dùng phiếu MT1-02 và workbook pilot bàn giao riêng. Chạy [kịch bản demo](m7/THESIS-AND-DEMO.md) với [runbook D09](deployment/D09-OPERATIONS.md). Phiếu pilot và kịch bản chưa thay mốc nghiệm thu.
-5. GitHub lưu nguồn, thiết kế, quy trình và bằng chứng CI trong phạm vi chia sẻ. Word lần 4 và PDF rà bố cục được bàn giao riêng. Workbook, nhật ký thiết bị, receipt và CSV thô lưu local. Cần quyền trước khi sử dụng ảnh phòng, GLB, dữ liệu quản lý, dữ liệu khách thật hoặc minh chứng thực địa. Đối chiếu [Visitor Policy](closure/VISITOR-POLICY.md) và [quyền dữ liệu/thiết bị](closure/SECURE-DEVICE-AND-VAULT.md).
+5. GitHub lưu nguồn, thiết kế, quy trình và bằng chứng CI trong phạm vi chia sẻ. Bản Word chính, ứng viên rà soát và PDF tương ứng được bàn giao riêng theo từng lần. Bản thảo trong M7 dùng để dẫn tới mã nguồn và bằng chứng. Workbook, nhật ký thiết bị, receipt và CSV thô lưu local. Cần quyền trước khi sử dụng ảnh phòng, GLB, dữ liệu quản lý, dữ liệu khách thật hoặc minh chứng thực địa. Đối chiếu [Visitor Policy](closure/VISITOR-POLICY.md) và [quyền dữ liệu/thiết bị](closure/SECURE-DEVICE-AND-VAULT.md).
 
 ## Nguồn chính thức D01–D09
+
+[PROJECT_STATUS](PROJECT_STATUS.md) là nơi xem trạng thái hiện tại. [D08](testing/D08-TEST-RTM.md) là nơi tra phép thử theo SHA. Các biên bản milestone lưu theo checkpoint để đọc lại kết quả lịch sử.
 
 | ID | Nguồn chính thức | Dùng khi |
 | --- | --- | --- |
@@ -32,7 +34,7 @@ Hồ sơ D01–D09 phiên bản 1.8 đã được nghiệm thu trong [PR #46](ht
 - **DRAFT / BLOCKED.** [Visitor Policy](closure/VISITOR-POLICY.md) ghi đề xuất chính sách dữ liệu thật. [Quyền vault và thiết bị](closure/SECURE-DEVICE-AND-VAULT.md) ghi các điều kiện phê duyệt.
 - **HISTORICAL / AS-OF.** [M3 R4](m3/P507-M3-INTEGRATION.md), [M4 fixture](m4/VISITOR-SESSIONS.md), [M5 R4](m5/P507-WEBXR.md), [Product Handoff](closure/P507-PRODUCT-HANDOFF.md), [M0–M5 Gap Matrix](closure/M0-M5-GAP-MATRIX.md) và [Unified Finalization](closure/P507-UNIFIED-FINALIZATION.md) giữ provenance theo checkpoint.
 - **COMPATIBILITY.** [R4 preservation](3d-production/P507-R4-PRESERVATION.md) và các [experiment R4](../experiments/p507-webxr/README.md) giữ nguồn tái lập và regression.
-- **Lịch sử và khả năng tái lập.** Acceptance report có ngày và exact HEAD trong thư mục milestone, 3d-production hoặc closure giữ phạm vi tại thời điểm ghi. PoC renderer và R4 dùng cho nghiên cứu, khôi phục và so sánh. [PoC](11-renderer-poc-comparison.md) · [Experiment index](../experiments/README.md) · [R4 preservation](3d-production/P507-R4-PRESERVATION.md).
+- **Lịch sử và khả năng tái lập.** Checkpoint M1-C trước review đã quy về [biên bản M1-C](18-m1-c-vertical-slice-acceptance.md). Acceptance report có ngày và exact HEAD trong thư mục milestone, 3d-production hoặc closure giữ phạm vi tại thời điểm ghi. PoC renderer và R4 dùng cho nghiên cứu, khôi phục và so sánh. [PoC](11-renderer-poc-comparison.md) · [Experiment index](../experiments/README.md) · [R4 preservation](3d-production/P507-R4-PRESERVATION.md).
 
 ## Quy trình thay đổi
 

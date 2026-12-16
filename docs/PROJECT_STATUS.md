@@ -13,6 +13,10 @@
 - **Còn thiếu.** Khảo sát và quyền nguồn AIRC (#1–#3), policy Visitor/Feedback thật, Galaxy A17 5G và HMD (#4/#5), quyền xuất bản HTTPS cho Guest, quyền trusted-main vault (#22), nghiệm thu MT1–MT3. G18/G23/G26 còn PARTIAL. [Backlog](backlog/README.md) · [Thực địa và KPI](closure/FIELD-AND-KPI-PROTOCOL.md) · [Visitor Policy](closure/VISITOR-POLICY.md) · [Chuẩn bị M7](m7/THESIS-AND-DEMO.md).
 - **Nguồn chính.** [Hồ sơ D01–D09](README.md) · [Vận hành D09](deployment/D09-OPERATIONS.md) · [13 KPI gốc](02-requirements-kpi.md) · [Guest Preview](m5/GUEST-PREVIEW.md).
 
+## Điều kiện còn mở ở luồng ghi phiên P507
+
+Lượt canary synthetic riêng ngày 16/12 trên main e6b267f mở được P507 R5. FastAPI ghi HTTP 201 khi tạo phiên, nhưng công cụ quan sát trình duyệt hết hạn chờ phản hồi tương ứng. Lượt rà soát sau đó trên cùng mã nguồn bằng Chrome 159 xác nhận ghi ngay lần đầu. Viewer và Admin đối chiếu một phiên, sáu dòng Product theo thứ tự. Hai ca chạy trong điều kiện khác nhau và nguyên nhân lượt trước còn mở. Xem [D08](testing/D08-TEST-RTM.md#rà-soát-đường-ghi-phiên-ngày-16122026). Các ca trước vẫn giữ phạm vi bằng chứng ban đầu.
+
 ## Lịch sử · kết quả theo checkpoint
 
 ### AS-OF PR #43 · Mobile WebXR và Guest Preview

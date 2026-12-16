@@ -1,5 +1,7 @@
 # Nghiệm thu M1-C — Synthetic Digital Twin vertical slice
 
+> Hồ sơ lịch sử tại 15/11/2026. Xem [trạng thái hiện hành](PROJECT_STATUS.md) và [runbook P507](deployment/D09-OPERATIONS.md) để chạy sản phẩm.
+
 Ngày 15/11/2026. Một branch `feat/m1-c-digital-twin-vertical-slice`, một PR vào main; không merge/deploy hoặc bắt đầu milestone sau. C1 → C2 → C3 được triển khai tuần tự sau gate kiểm thử, có checkpoint riêng.
 
 ## Kết luận và phạm vi bằng chứng
@@ -35,6 +37,13 @@ Source09f3e23:
 - [Snapshot JSON trong repository](evidence/m1-c-validation.json) giữ source SHA, raw20samples, clock calibration, frame intervals, bundle sizes và scenario results. Ảnh đã tải và xem trực quan; desktop chụp sau functional updatev2, mobile sau measurementv22.
 
 Các command CI thực sự chạy: `npm ci --ignore-scripts --prefix apps/web`; `npm run build --prefix apps/web`; `npm test --prefix apps/web`; `npm run test:browser --prefix apps/web`; `python -m ruff check apps/api`; `python -m compileall -q apps/api/app apps/api/alembic apps/api/tests`; unit pytest; `python -m pytest -v -m postgres`; verifier và diff check. Tất cả exit0 trên source trên. Workflow giữ permissions contents:read, action SHA pins, Python hashlock, PG18.7 service riêng; không secrets thật/deploy/auto-merge.
+
+### Các checkpoint trước bàn giao
+
+- C1: [CI 43671658702](https://github.com/duyanhtr130905/DATN-AIRC-WebXR/actions/runs/43671658702), mốc 5a13cf2. Lượt đầu tại feed865 lỗi lint do import fixture. Commit 404a862 xuất lại fixture tường minh và giữ nguyên assertion.
+- C2: [CI 43672737190](https://github.com/duyanhtr130905/DATN-AIRC-WebXR/actions/runs/43672737190), mốc 8372630. Sửa timeout khi phản hồi body bị kẹt và xử lý metadata tùy chọn rỗng.
+- C3: chốt 09f3e23, xử lý phục hồi sau lỗi từng phần, kết thúc tiến trình thử và giới hạn sai lệch đồng hồ. Số liệu và các liên kết ở trên giữ nguyên theo SHA.
+- [Bản checkpoint đầy đủ trước review](https://github.com/duyanhtr130905/DATN-AIRC-WebXR/blob/e6b267f9b0b14186c0651cd9141d2bf127b458ee/docs/18-m1-c-progress.md) lưu phần lịch sử của ghi chú vận hành đã được hợp nhất vào trang này.
 
 ## C1 — Snapshot protocol và scalability
 
