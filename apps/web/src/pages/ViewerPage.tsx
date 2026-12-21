@@ -281,11 +281,12 @@ export function ViewerPage<T extends ViewerRuntime>({
     return idSource.sort().map((logicalId) => {
       const mapping = resolveMapping(logicalId);
       const apiObj = mapping.catalogObject ?? objectsByLogicalId.get(logicalId);
+      const catalogLabel = apiObj?.metadata.label?.trim();
       return {
         entryKey: logicalId,
         logicalId,
         sceneLogicalId: logicalId,
-        label: apiObj?.metadata.label?.trim() || adapter.describe(logicalId),
+        label: catalogLabel && catalogLabel !== logicalId ? catalogLabel : adapter.describe(logicalId),
         category: adapter.categorize(logicalId),
         mapping,
         catalogUuid: mapping.catalogUuid,

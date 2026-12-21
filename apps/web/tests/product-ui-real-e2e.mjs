@@ -542,6 +542,14 @@ db.close()
     await twinPage.locator('[data-testid="sync-badge"][data-status="connected"]').waitFor({ timeout: 25000 });
     await twinPage.getByTestId("inspector-mapping-badge").waitFor();
     assert.match(await twinPage.getByRole("complementary", { name: "Danh mục đối tượng P507" }).innerText(), /150 ID/);
+    const search = twinPage.getByRole("searchbox", { name: "Tìm kiếm đối tượng theo tên hoặc Logical ID" });
+    const airConditioner = twinPage.locator('[data-object-logical-id="P507-AC-01"]');
+    await search.fill("DIEU HOA");
+    assert.match(await airConditioner.innerText(), /Điều hòa/);
+    await search.fill("p507-ac-01");
+    assert.equal(await twinPage.locator(".object-picker-btn").count(), 1);
+    assert.match(await airConditioner.innerText(), /Điều hòa/);
+    await search.clear();
     if (preview) await twinPage.screenshot({ path: resolve(out, "product-viewer.png") });
     await twinPage.locator("summary", { hasText: "Định danh kỹ thuật" }).click();
     assert.match(await twinPage.locator("main").innerText(), new RegExp(pkg.catalog["P507-COMPUTER-03"]));
