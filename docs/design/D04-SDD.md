@@ -79,7 +79,7 @@ Bộ điều khiển Web3D quản lý chuột, bàn phím và các giới hạn 
 
 ## Phiên tham quan, phản hồi và báo cáo
 
-Một phiên ghi trải nghiệm gồm một hoặc nhiều lượt ghé. Mỗi lượt ghé giữ phòng và phiên bản gói đang hoạt động khi bắt đầu lượt. Mỗi sự kiện có mã riêng. Khi kết nối bị gián đoạn, giao diện giữ những sự kiện còn chờ xác nhận và dùng lại mã cũ ở lần gửi sau.
+Một phiên ghi trải nghiệm gồm một hoặc nhiều lượt ghé. Mỗi lượt ghé giữ phòng và phiên bản gói đang hoạt động khi bắt đầu lượt. Mỗi sự kiện có mã riêng. Khi kết nối bị gián đoạn, giao diện giữ những sự kiện còn chờ xác nhận và dùng lại mã cũ ở lần gửi sau. Giao dịch chuyển phòng đóng lượt cũ và mở lượt mới trong cùng phiên. Khôi phục đọc bản ghi phiên và lượt đã lưu theo quyền còn hạn. Kết thúc ghi `session_end`, đóng phiên và lượt hiện hành trong cùng giao dịch. [D06](D06-INTERFACES.md#phiên-tham-quan-phản-hồi-và-báo-cáo) mô tả dữ liệu trả về sau từng thao tác.
 
 Khách cấp đồng thuận riêng khi gửi câu hỏi hoặc đánh giá. Máy chủ quản lý quyền gửi và quyền xóa của từng lượt. Quản trị viên xử lý câu hỏi theo phiên bản và có nhật ký. Báo cáo dùng dữ liệu mẫu, đếm phiên phân biệt và lọc theo thời gian UTC, phòng và quyền xuất.
 

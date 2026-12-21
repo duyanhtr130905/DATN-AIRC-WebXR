@@ -24,7 +24,7 @@ Quyền đưa ảnh khảo sát vào tài liệu chia sẻ chưa được xác n
 
 ## Hiện trạng phòng P507
 
-P507 là phòng làm việc của nghiên cứu sinh AIRC và thực tập sinh. Theo chủ dự án, phòng thường làm việc từ 08:30 đến 17:30, thứ Hai đến thứ Sáu. Thiết bị nhìn chung còn tốt và chủ dự án chưa ghi nhận hỏng hóc. Phòng hiện không có sản phẩm nghiên cứu hoặc thiết bị đặc biệt theo mô tả đã cung cấp.
+P507 là phòng làm việc của nghiên cứu sinh AIRC và thực tập sinh. Theo chủ dự án, phòng thường làm việc từ 08:30 đến 17:30, thứ Hai đến thứ Sáu. Thiết bị nhìn chung còn tốt và chủ dự án chưa ghi nhận hỏng hóc. Phòng hiện không có sản phẩm nghiên cứu hoặc thiết bị đặc biệt theo mô tả đã cung cấp. Khung giờ làm việc được mô tả là thông tin bối cảnh, chưa có lịch phòng chính thức để nhập vào hệ thống. Hiện cán bộ quản lý và bảo trì ghi nhận thông tin thủ công. AIRC chưa có cảm biến hoặc hệ thống quản lý thiết bị tích hợp. Cần xác nhận riêng lịch phòng, tình trạng thiết bị và thông tin trưng bày trước khi công bố.
 
 Từ 13 ảnh tham chiếu, có thể nhận ra các khu bàn ghế và máy tính, khu lưu trữ tài liệu, bảng trắng, TV, máy chiếu, cây nước, tủ lạnh, kệ sinh hoạt với bộ ấm chén, kệ giày, cửa sổ, rèm và các cụm trang trí. Ảnh đủ để đối chiếu bố cục và các nhóm đồ vật. Số lượng, kiểu máy, tình trạng của từng thiết bị và quyền công bố vẫn cần xác nhận theo quy trình khảo sát. [Checklist khảo sát](../04-airc-survey-checklist.md).
 

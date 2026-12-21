@@ -115,7 +115,7 @@ Khách dùng chế độ web mặc định. Các thao tác trên cảnh được
 | 2 | Khách dùng phím di chuyển hoặc xoay. | Hệ thống cập nhật góc nhìn và chặn đường đi xuyên vật cản. |
 | 3 | Khách chọn Đặt lại. | Góc nhìn trở lại vị trí được cấu hình. |
 
-**Luồng thay thế và ngoại lệ.** Ở bước 2 hoặc 3, đổi đối tượng không đổi góc nhìn. Nếu WebGL gặp lỗi, khách vẫn có thể dùng danh sách.
+**Luồng thay thế và ngoại lệ.** Ở bước 2, sau khi chọn vật có ánh xạ đã xác minh và cảnh Web3D đã sẵn sàng, khách có thể bấm **Hướng về đối tượng**. Viewer xoay camera về tâm hình học từ vị trí hiện tại. Riêng thao tác chọn vật giữ nguyên góc nhìn. Nếu WebGL gặp lỗi, khách vẫn có thể dùng danh sách.
 
 **Quy tắc nghiệp vụ.** Giới hạn di chuyển theo vùng va chạm, phù hợp với chế độ hiện hành.
 
@@ -404,7 +404,7 @@ Khách quyết định có ghi phiên hay không. Quản trị viên có thể �
 
 **Tiền điều kiện.** Chức năng mẫu được bật, phòng hợp lệ và trình duyệt hỗ trợ lưu/đồng bộ phiên.
 
-**Hậu điều kiện.** Phiên có một lượt ghé đầu, quyền ghi và quyền xóa theo phạm vi.
+**Hậu điều kiện.** Sau khi bắt đầu, phiên có lượt ghé đầu và quyền ghi, xóa theo phạm vi. Sau khi kết thúc, phiên và lượt hiện hành đều đóng. Nếu mất quyền ghi, dữ liệu chờ ở máy vẫn cần đối chiếu hoặc xử lý theo quyền xóa còn lại.
 
 <!-- publication:table Thao tác và phản hồi cho UC-16 -->
 
@@ -412,9 +412,12 @@ Khách quyết định có ghi phiên hay không. Quản trị viên có thể �
 | --- | --- | --- |
 | 1 | Khách mở tab Phiên và chọn đồng thuận. | Trang giải thích mục đích và cho phép bắt đầu. |
 | 2 | Khách chọn Bắt đầu ghi phiên. | Máy chủ ghi phiên, lượt ghé và cấp quyền có thời hạn. |
-| 3 | Khách chuyển phòng tương thích, tải lại hoặc kết thúc. | Hệ thống giữ ngữ cảnh lượt ghé hoặc khôi phục theo quyền còn hạn. |
+| 3 | Khách tiếp tục tham quan và mở thông tin đối tượng. | Hệ thống ghi sự kiện hợp lệ vào lượt ghé đang mở sau khi xác nhận quyền ghi. |
+| 4 | Khách chọn **Kết thúc phiên**. | Sau khi máy chủ ghi `session_end`, phiên và lượt ghé đang mở có cùng thời điểm kết thúc. Giao diện xác nhận kết thúc sau khi gửi hàng chờ và đọc lại trạng thái `ended` từ máy chủ. |
 
-**Luồng thay thế và ngoại lệ.** Ở bước 1, khách từ chối vẫn tham quan được. Khi chậm phản hồi, thử lại cùng mã. Khi mất quyền, trang báo phạm vi có thể xử lý trên máy.
+**Luồng thay thế.** Ở bước 1, khách từ chối vẫn tham quan được. Ở bước 3, khi chuyển tới phòng tương thích, `transition()` đóng lượt hiện tại và mở lượt mới trong cùng phiên, đồng thời ghi `room_exit` rồi `room_enter`. Nếu tải lại trang, `resume()` trả phiên đang mở và lượt ghé hiện hành nếu quyền ghi còn hiệu lực. Với phiên đã đóng còn đọc được, phản hồi có `status: ended` và `room_visit: null`.
+
+**Ngoại lệ.** Khi mất xác nhận ở bước 3 hoặc 4, gửi lại thao tác cùng mã để máy chủ đối chiếu. Nếu quyền ghi hết hiệu lực, giao diện báo dừng ghi. Nếu còn sự kiện kết thúc đang chờ, giao diện chưa xác nhận phiên đã đóng. Máy chủ xử lý `session_end` trong `ingest()`.
 
 **Quy tắc nghiệp vụ.** Mỗi lượt ghé gắn với phiên bản gói phòng và chỉ nhận loại sự kiện được phép.
 

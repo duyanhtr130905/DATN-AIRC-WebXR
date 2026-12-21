@@ -133,6 +133,8 @@ Chọn **Quản trị** và đăng nhập bằng tài khoản cục bộ đã đ
 | Mất phiên quản trị | Đăng nhập lại. Với thông báo xung đột, đối chiếu bản mới trước khi áp thay đổi. |
 | Tùy chọn AR hoặc VR đang tắt | Dùng Web3D. Khả năng nhập vai phụ thuộc thiết bị, trình duyệt và quyền truy cập. |
 
+Nếu một đường dẫn Cloudflare đã được cấp quyền gặp lỗi, trước tiên kiểm tra `/api/ready` ở origin cục bộ. Sau đó kiểm tra tải HTML, đường gọi API và tệp GLB qua cùng origin từ xa. Phân biệt yêu cầu bị chặn ở cổng xác thực, lỗi kết nối từ đường hầm tới origin và lỗi do ứng dụng trả về. Với WebSocket, đối chiếu yêu cầu nâng cấp kết nối và trạng thái đọc lại dữ liệu trong Viewer. Giữ nguyên xác thực, quyền dữ liệu và profile khi chẩn đoán. Bản trình diễn Admin của launcher dùng loopback.
+
 ## Vận hành, sao lưu và phục hồi
 
 Launcher lưu dữ liệu và nhật ký trình diễn trong `.local/airc-demo`. Giữ cấu hình và dữ liệu của cùng phiên cài đặt. Windows bảo vệ bí mật kết nối theo tài khoản đã tạo. Khi cần xem lỗi, kiểm tra `launcher.log`, `frontend.log` và `postgres.log`. Các cổng mặc định 4173, 8000 và 55497 chỉ lắng nghe trên địa chỉ cục bộ.

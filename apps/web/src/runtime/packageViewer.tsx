@@ -10,7 +10,7 @@ import type { RoomIdentity } from "../features/rooms/registry.ts";
 import { RendererLifecycle } from "./RendererLifecycle.tsx";
 import { disposeRoom, fetchVerifiedRoomAsset, parseVerifiedRoom, validateEmbeddedGlb, type RoomAssetIdentity } from "./roomAsset.ts";
 import type { RoomViewerAdapter, ViewerCanvasProps, ViewerRuntime } from "./viewerAdapter.ts";
-import { Desktop, type DeskAction } from "./p507/Desktop.tsx";
+import { Desktop, type DeskCommand } from "./p507/Desktop.tsx";
 import { logicalId, Navigation, type NavigationManifest, type Point } from "./p507/navigation.ts";
 
 interface PackageDescriptor {
@@ -145,7 +145,7 @@ export async function loadPackageViewer(slug: string, signal: AbortSignal): Prom
       const [assetError, setAssetError] = useState("");
       const [attempt, setAttempt] = useState(0);
       const [contextLost, setContextLost] = useState(false);
-      const controlsRef = useRef<((action: DeskAction) => void) | null>(null);
+      const controlsRef = useRef<((action: DeskCommand) => void) | null>(null);
       const chairCommandRef = useRef(null);
       const loseContext = useCallback(() => { setContextLost(true); onClearSelection(); }, [onClearSelection]);
       const details = useMemo(() => new Map(manifest.instances.map((item) => [item.id, {

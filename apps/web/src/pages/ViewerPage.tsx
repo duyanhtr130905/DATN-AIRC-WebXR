@@ -43,6 +43,7 @@ import { VisitorFeedbackPanel } from "../components/VisitorFeedbackPanel.tsx";
 import { VisitorSessionPanel } from "../components/VisitorSessionPanel.tsx";
 import type { AdminViewerEntry, AdminViewerProjection } from "../features/p507/adminViewerAdapter.ts";
 import type { ObjectCategory } from "../features/p507/catalogMetadata.ts";
+import { normalizeObjectSearch } from "../features/rooms/objectSearch.ts";
 import type { MappingResolution } from "../features/p507/mappingAdapter.ts";
 import { formatObservationAgeVi, formatTimestampVi } from "../features/p507/timeFormat.ts";
 import { useRoomDigitalTwin } from "../features/p507/useP507DigitalTwin.ts";
@@ -280,11 +281,12 @@ export function ViewerPage<T extends ViewerRuntime>({
     return idSource.sort().map((logicalId) => {
       const mapping = resolveMapping(logicalId);
       const apiObj = mapping.catalogObject ?? objectsByLogicalId.get(logicalId);
+      const catalogLabel = apiObj?.metadata.label?.trim();
       return {
         entryKey: logicalId,
         logicalId,
         sceneLogicalId: logicalId,
-        label: apiObj?.metadata.label?.trim() || adapter.describe(logicalId),
+        label: catalogLabel && catalogLabel !== logicalId ? catalogLabel : adapter.describe(logicalId),
         category: adapter.categorize(logicalId),
         mapping,
         catalogUuid: mapping.catalogUuid,
@@ -294,6 +296,7 @@ export function ViewerPage<T extends ViewerRuntime>({
 
   const filteredEntries = useMemo(() => {
     const q = objQuery.trim().toLowerCase();
+    const displayQuery = normalizeObjectSearch(q);
     return allEntries.filter((entry) => {
       if (catFilter !== "all" && entry.category !== catFilter) return false;
       if (statusFilter !== "all") {
@@ -315,10 +318,12 @@ export function ViewerPage<T extends ViewerRuntime>({
       }
       if (!q) return true;
       return (
-        entry.label.toLowerCase().includes(q) ||
+        (displayQuery !== "" && (
+          normalizeObjectSearch(entry.label).includes(displayQuery) ||
+          normalizeObjectSearch(entry.groupName ?? "").includes(displayQuery)
+        )) ||
         (entry.logicalId ?? "").toLowerCase().includes(q) ||
-        (entry.catalogUuid ?? "").toLowerCase().includes(q) ||
-        (entry.groupName ?? "").toLowerCase().includes(q)
+        (entry.catalogUuid ?? "").toLowerCase().includes(q)
       );
     });
   }, [allEntries, objQuery, catFilter, statusFilter, twin.statesByLogicalId]);
@@ -398,6 +403,7 @@ export function ViewerPage<T extends ViewerRuntime>({
   const invalidSelectionId =
     selectedId && runtime.ids && !selectedEntry && !waitingAdminInitialSync ? selectedId : null;
   const selectedLogical = selectedEntry?.logicalId ?? null;
+  const selectedSceneId = selectedEntry?.sceneLogicalId ?? null;
   const selectedManifestDetail = selectedLogical ? runtime.details.get(selectedLogical) : undefined;
   const selectedTwinStates = selectedLogical ? twin.statesByLogicalId.get(selectedLogical) ?? [] : [];
   const selectedEquipState = selectedTwinStates.find((s) => s.state_type === "equipment_status");
@@ -1271,6 +1277,16 @@ export function ViewerPage<T extends ViewerRuntime>({
                   data-testid="digital-twin-panel"
                   style={{ display: "flex", flexDirection: "column", gap: "14px" }}
                 >
+                  {selectedSceneId && selectedEntry?.mapping.status === "verified_mapped" &&
+                    runtime.ids.has(selectedSceneId) && !showWebglFallback && !xrDisabled && renderCalls > 0 && (
+                      <button
+                        type="button"
+                        className="btn btn-secondary btn-sm"
+                        onClick={() => runtime.controlsRef.current?.({ lookAtObject: selectedSceneId })}
+                      >
+                        Hướng về đối tượng
+                      </button>
+                  )}
                   {adminViewer && adminProjection ? (
                     adminViewer.renderInspector({
                       roomName: name,

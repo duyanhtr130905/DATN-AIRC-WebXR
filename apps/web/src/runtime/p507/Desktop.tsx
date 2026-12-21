@@ -1,7 +1,7 @@
 import { useFrame, useThree } from "@react-three/fiber";
 import { useEffect, useRef, type RefObject } from "react";
-import { Raycaster, type Object3D } from "three";
-import { displacement, InputState, type Navigation, PLAYER, SPAWN, type Point } from "./navigation.ts";
+import { Box3, Mesh, Raycaster, Vector3, type Object3D } from "three";
+import { displacement, InputState, logicalId, type Navigation, PLAYER, SPAWN, type Point } from "./navigation.ts";
 import type { Action, ChairRoom } from "./chairs.ts";
 import { intersectLogical, pointerRay } from "./runtime.ts";
 
@@ -18,6 +18,7 @@ declare global {
 }
 
 export type DeskAction = "forward" | "back" | "left" | "right" | "turn-left" | "turn-right" | "reset" | "focus";
+export type DeskCommand = DeskAction | { lookAtObject: string };
 const walkKeys = ["KeyW", "KeyS", "KeyA", "KeyD"];
 const directions: Partial<Record<DeskAction, Point>> = {
     forward: [1, 0], back: [-1, 0], left: [0, -1], right: [0, 1],
@@ -26,7 +27,7 @@ const directions: Partial<Record<DeskAction, Point>> = {
 export function Desktop({ room, ids, nav, chairRoom, enabled, pick, blocked, controls, chairCommand, start = SPAWN, heading = -Math.PI / 2, sceneLabel = "Cảnh P507 tương tác" }: {
     room: Object3D; ids: Set<string>; nav: Pick<Navigation, "blocked" | "move">; chairRoom?: ChairRoom; enabled: boolean;
     pick(id: string | null): void; blocked(id: string | null): void;
-    controls: RefObject<((action: DeskAction) => void) | null>;
+    controls: RefObject<((action: DeskCommand) => void) | null>;
     start?: Point; heading?: number; sceneLabel?: string;
     chairCommand: RefObject<((id: string, action: Action) => string | null) | null>;
 }) {
@@ -70,7 +71,30 @@ export function Desktop({ room, ids, nav, chairRoom, enabled, pick, blocked, con
             pointerRay(ray, camera, canvas, x, y);
             pick(intersectLogical(ray, room, ids));
         };
+        const lookAtObject = (id: string) => {
+            const bounds = new Box3();
+            const meshBounds = new Box3();
+            room.updateWorldMatrix(true, true);
+            room.traverseVisible(node => {
+                if (!(node instanceof Mesh) || logicalId(node, ids) !== id) return;
+                node.geometry.computeBoundingBox();
+                if (node.geometry.boundingBox) {
+                    bounds.union(meshBounds.copy(node.geometry.boundingBox).applyMatrix4(node.matrixWorld));
+                }
+            });
+            if (bounds.isEmpty()) return;
+            const target = bounds.getCenter(new Vector3()).sub(camera.position);
+            if (target.lengthSq() < 1e-8 || !Number.isFinite(target.lengthSq())) return;
+            const horizontal = Math.hypot(target.x, target.z);
+            if (horizontal > 1e-4) yaw = Math.atan2(-target.x, -target.z);
+            pitch = Math.max(-1.45, Math.min(1.45, Math.atan2(target.y, horizontal)));
+            sync();
+        };
         controls.current = action => {
+            if (typeof action !== "string") {
+                lookAtObject(action.lookAtObject);
+                return;
+            }
             const direction = directions[action];
             if (direction) move(displacement(...direction, yaw, PLAYER.maxDelta));
             if (action === "turn-left") look(-0.16, 0);

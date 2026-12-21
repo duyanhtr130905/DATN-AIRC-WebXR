@@ -6,7 +6,7 @@ import { ErrorBoundary } from "../../components/ErrorBoundary.tsx";
 import { type Point } from "../../runtime/p507/navigation.ts";
 import { p507Package, p507Ids } from "../../runtime/p507Package.ts";
 import { ChairRoom, labels, type Action } from "../../runtime/p507/chairs.ts";
-import { Desktop, type DeskAction } from "../../runtime/p507/Desktop.tsx";
+import { Desktop, type DeskAction, type DeskCommand } from "../../runtime/p507/Desktop.tsx";
 import { Immersive } from "../../runtime/p507/Immersive.tsx";
 import { modes, useP507Session } from "../../runtime/p507/session.ts";
 import {
@@ -62,7 +62,7 @@ export default function Visitor() {
     const [ready, setReady] = useState(false);
     const [chairMessage, setChairMessage] = useState("");
     const [, chairUpdate] = useState(0);
-    const run = useRef<((action: DeskAction) => void) | null>(null);
+    const run = useRef<((action: DeskCommand) => void) | null>(null);
     const mount = useRef<Group>(null);
     const chairCommand = useRef<((id: string, action: Action) => string | null) | null>(null);
     const clearSelection = useCallback(() => select(null), []);

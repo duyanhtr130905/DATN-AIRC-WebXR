@@ -335,6 +335,23 @@ try {
     assert.equal(await page.locator(".object-picker-btn").count(), 150);
     await page.locator('[data-testid="sync-badge"][data-status="offline-only"]').waitFor();
 
+    const search = page.getByRole("searchbox", { name: "Tìm kiếm đối tượng theo tên hoặc Logical ID" });
+    const category = page.getByRole("combobox", { name: "Lọc theo nhóm đối tượng" });
+    const rows = page.locator(".object-picker-btn");
+    await category.selectOption("equipment");
+    await search.fill("Điều hòa");
+    const original = await rows.evaluateAll((items) => items.map((row) => row.dataset.objectLogicalId));
+    assert.ok(original.includes("P507-AC-01"));
+    await search.fill("DIEU HOA");
+    assert.deepEqual(await rows.evaluateAll((items) => items.map((row) => row.dataset.objectLogicalId)), original);
+    await search.fill("p507-ac-01");
+    assert.equal(await rows.count(), 1);
+    assert.match(await rows.first().innerText(), /Điều hòa/);
+    await rows.first().click();
+    assert.equal(new URL(page.url()).searchParams.get("obj"), "P507-AC-01");
+    await search.clear();
+    await category.selectOption("all");
+
     // Selecting an object when backend is offline must NOT show verified_mapped and must NOT reset camera!
     const poseBefore = await page.evaluate(() => window.__P507_M5__.webPose);
     await page.getByRole("button", { name: "Tiến", exact: true }).click();
