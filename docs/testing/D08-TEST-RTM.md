@@ -88,7 +88,7 @@ Các ca kiểm thử xác định việc cần thực hiện. Kết quả quan s
 | 2 | Nạp 150 mục hợp lệ, làm trễ một lượt đọc rồi thử lại | Hệ thống không chấp nhận dữ liệu dở dang và xác minh được bộ đủ. |
 | 3 | Chọn cùng đối tượng trong danh sách và trong cảnh | Hai lần chọn dẫn đến cùng định danh danh mục và thông tin. |
 
-**Tiêu chí bổ sung cho tra cứu.** Trong danh sách khách và Shared Viewer của Admin, tìm tên tiếng Việt có dấu, không dấu và chữ hoa. Các từ khóa tương đương phải trả cùng danh sách với bộ lọc đang áp dụng. Tìm bằng mã mô hình hoặc UUID vẫn trả đúng đối tượng. Văn bản hiển thị giữ dấu và lựa chọn vẫn mở đúng bảng thông tin. Kiểm riêng Catalog trung tính trả nhãn bằng logical ID. Cùng vật phải tìm được qua mô tả của gói phòng và qua mã gốc. Khi Catalog có nhãn riêng, hiển thị và tìm theo nhãn đó.
+**Tiêu chí bổ sung cho tra cứu.** Trong danh sách khách và Shared Viewer của Admin, tìm tên tiếng Việt có dấu, không dấu và chữ hoa. Các từ khóa tương đương phải trả cùng danh sách với bộ lọc đang áp dụng. Tìm bằng mã mô hình hoặc UUID vẫn trả đúng đối tượng. Văn bản hiển thị giữ dấu và lựa chọn vẫn mở đúng bảng thông tin. Kiểm riêng Catalog trung tính trả nhãn bằng logical ID. Cùng vật phải tìm được qua mô tả của gói phòng và qua mã gốc. Khi Catalog có nhãn riêng, hiển thị và tìm theo nhãn đó. Chọn hàng trong danh sách và kiểm camera giữ nguyên. Bấm **Hướng về đối tượng** với vật có ánh xạ xác minh để kiểm hướng đổi và tọa độ đứng giữ nguyên. Nút không xuất hiện khi chưa có ánh xạ xác minh hoặc cảnh Web3D chưa sẵn sàng.
 
 ### TC-04 · Thao tác ghế và vùng va chạm
 

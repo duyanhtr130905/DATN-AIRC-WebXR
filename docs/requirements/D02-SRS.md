@@ -19,7 +19,7 @@ Các yêu cầu mô tả thao tác và phản hồi cần quan sát được. C�
 | ID | Yêu cầu và tiêu chí chấp nhận | Nguồn | Vai trò và ưu tiên | Truy vết |
 | --- | --- | --- | --- | --- |
 | FR-01 | Khách chọn một phòng từ trang Không gian. P507 mở trang tham quan và những phòng chưa khảo sát hiển thị lý do chưa thể mở. | thiết kế giao diện, M6 | Khách · cao | UC-01 · TC-01 |
-| FR-02 | Khách di chuyển và đổi hướng nhìn bằng chuột hoặc bàn phím, có thể đặt lại góc nhìn. Việc đổi đối tượng đang xem giữ nguyên góc nhìn. Khi cảnh 3D không mở được, danh sách vẫn sử dụng được. | M5, thiết kế giao diện | Khách · cao | UC-02 · TC-02 |
+| FR-02 | Khách di chuyển và đổi hướng nhìn bằng chuột hoặc bàn phím, có thể đặt lại góc nhìn. Việc đổi đối tượng đang xem giữ nguyên góc nhìn. Nút hướng về đối tượng chỉ đổi hướng nhìn theo hình học có ánh xạ xác minh. Khi cảnh 3D không mở được, danh sách vẫn sử dụng được. | M5, thiết kế giao diện | Khách · cao | UC-02 · TC-02 |
 | FR-03 | Khách mở thông tin từ cảnh hoặc danh sách. Hệ thống hiển thị thông tin của đúng đối tượng và báo rõ mức xác minh. | R5, thiết kế giao diện | Khách · cao | UC-03 · TC-03 |
 | FR-04 | Khách có thể kéo, ngồi, đứng dậy và cất 34 ghế có tương tác trong P507. Hệ thống kiểm tra trạng thái ghế, chỗ trống và đường di chuyển trước khi thực hiện. | R5 | Khách · cao | UC-04 · TC-04 |
 | FR-05 | Khách xem trạng thái được công bố cùng nguồn, thời điểm và cảnh báo khi thông tin đã cũ. Khu vực tham quan chỉ nhận dữ liệu công khai. | M3, thiết kế giao diện | Khách · cao | UC-05 · TC-05 |
