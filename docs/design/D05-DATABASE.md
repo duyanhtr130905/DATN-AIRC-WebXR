@@ -378,9 +378,9 @@ Phụ lục dùng tên trường PostgreSQL để hỗ trợ tra cứu và tiế
 | `event_type` | `VARCHAR(16)` | Không | — | Loại tương tác theo allowlist. |
 | `room_id` | `VARCHAR(32)` | Có | — | Phòng fixture và đối tượng legacy v1. |
 | `object_id` | `VARCHAR(32)` | Có | — | Phòng fixture và đối tượng legacy v1. |
-| `room_visit_id` | `UUID` | Có | — | Context v2. Chỉ sự kiện đối tượng có `catalog_object_id`. |
-| `catalog_room_id` | `UUID` | Có | — | Context v2. Chỉ sự kiện đối tượng có `catalog_object_id`. |
-| `catalog_object_id` | `UUID` | Có | — | Context v2. Chỉ sự kiện đối tượng có `catalog_object_id`. |
+| `room_visit_id` | `UUID` | Có | — | Mã lượt ghé bắt buộc cho mọi sự kiện v2. |
+| `catalog_room_id` | `UUID` | Có | — | Mã phòng Catalog của lượt ghé, bắt buộc cho mọi sự kiện v2. |
+| `catalog_object_id` | `UUID` | Có | — | UUID Catalog bắt buộc với sự kiện đối tượng v2. Sự kiện vòng đời và XR dùng null. |
 | `package_revision` | `VARCHAR(96)` | Có | — | Revision v2 được ghim theo lượt ghé. |
 | `xr_mode` | `VARCHAR(16)` | Có | — | Mode chỉ dành cho XR lifecycle v2. |
 | `xr_lifecycle_id` | `UUID` | Có | — | Nhận diện lần vào/ra XR từ browser, tách các lượt XR sau reload. |

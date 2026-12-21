@@ -404,7 +404,7 @@ Khách quyết định có ghi phiên hay không. Quản trị viên có thể �
 
 **Tiền điều kiện.** Chức năng mẫu được bật, phòng hợp lệ và trình duyệt hỗ trợ lưu/đồng bộ phiên.
 
-**Hậu điều kiện.** Phiên có một lượt ghé đầu, quyền ghi và quyền xóa theo phạm vi.
+**Hậu điều kiện.** Sau khi bắt đầu, phiên có lượt ghé đầu và quyền ghi, xóa theo phạm vi. Sau khi kết thúc, phiên và lượt hiện hành đều đóng. Nếu mất quyền ghi, dữ liệu chờ ở máy vẫn cần đối chiếu hoặc xử lý theo quyền xóa còn lại.
 
 <!-- publication:table Thao tác và phản hồi cho UC-16 -->
 
@@ -413,9 +413,9 @@ Khách quyết định có ghi phiên hay không. Quản trị viên có thể �
 | 1 | Khách mở tab Phiên và chọn đồng thuận. | Trang giải thích mục đích và cho phép bắt đầu. |
 | 2 | Khách chọn Bắt đầu ghi phiên. | Máy chủ ghi phiên, lượt ghé và cấp quyền có thời hạn. |
 | 3 | Khách tiếp tục tham quan và mở thông tin đối tượng. | Hệ thống ghi sự kiện hợp lệ vào lượt ghé đang mở sau khi xác nhận quyền ghi. |
-| 4 | Khách chọn Kết thúc ghi phiên. | Sau khi máy chủ ghi `session_end`, phiên và lượt ghé đang mở có cùng thời điểm kết thúc. Giao diện xác nhận kết thúc khi nhận được biên nhận. |
+| 4 | Khách chọn **Kết thúc phiên**. | Sau khi máy chủ ghi `session_end`, phiên và lượt ghé đang mở có cùng thời điểm kết thúc. Giao diện xác nhận kết thúc sau khi gửi hàng chờ và đọc lại trạng thái `ended` từ máy chủ. |
 
-**Luồng thay thế.** Ở bước 1, khách từ chối vẫn tham quan được. Ở bước 3, khi chuyển tới phòng tương thích, `transition()` đóng lượt hiện tại và mở lượt mới trong cùng phiên, đồng thời ghi `room_exit` rồi `room_enter`. Nếu tải lại trang, `resume()` trả về phiên còn hiệu lực và lượt ghé hiện hành.
+**Luồng thay thế.** Ở bước 1, khách từ chối vẫn tham quan được. Ở bước 3, khi chuyển tới phòng tương thích, `transition()` đóng lượt hiện tại và mở lượt mới trong cùng phiên, đồng thời ghi `room_exit` rồi `room_enter`. Nếu tải lại trang, `resume()` trả phiên đang mở và lượt ghé hiện hành nếu quyền ghi còn hiệu lực. Với phiên đã đóng còn đọc được, phản hồi có `status: ended` và `room_visit: null`.
 
 **Ngoại lệ.** Khi mất xác nhận ở bước 3 hoặc 4, gửi lại thao tác cùng mã để máy chủ đối chiếu. Nếu quyền ghi hết hiệu lực, giao diện báo dừng ghi. Nếu còn sự kiện kết thúc đang chờ, giao diện chưa xác nhận phiên đã đóng. Máy chủ xử lý `session_end` trong `ingest()`.
 

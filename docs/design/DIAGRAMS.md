@@ -693,7 +693,9 @@ Starting --> Active: Intent và proof hợp lệ
 Active --> Active: Chuyển phòng thành công, đổi lượt ghé
 Active --> Restoring: Tải lại
 Restoring --> Active: Khôi phục cùng phiên và lượt ghé
-Restoring --> Idle: Proof không hợp lệ
+Restoring --> ProofLost: Mất quyền ghi, giữ dữ liệu chờ
+Restoring --> Ended: Phiên đã đóng
+ProofLost --> Idle: Xóa hoặc dọn dữ liệu theo điều kiện
 Active --> TerminalPending: Kết thúc offline / online
 TerminalPending --> Ended: Máy chủ xác nhận đóng phiên và lượt ghé
 Ended --> Starting: Opt-in mới
