@@ -7,7 +7,7 @@ import { p507Ids, p507Package } from "../p507Package.ts";
 import { ErrorBoundary } from "../../components/ErrorBoundary.tsx";
 import { type Point } from "./navigation.ts";
 import { ChairRoom, type Action } from "./chairs.ts";
-import { Desktop, type DeskAction } from "./Desktop.tsx";
+import { Desktop, type DeskCommand } from "./Desktop.tsx";
 import { Immersive, type Detail } from "./Immersive.tsx";
 import { useP507Session, type Mode } from "./session.ts";
 import {
@@ -38,7 +38,7 @@ export interface P507RuntimeController {
   footprint: Point | undefined;
   dimensionsLabel: string;
   xr: ReturnType<typeof useP507Session>;
-  controlsRef: MutableRefObject<((action: DeskAction) => void) | null>;
+  controlsRef: MutableRefObject<((action: DeskCommand) => void) | null>;
   chairCommandRef: MutableRefObject<((id: string, action: Action) => string | null) | null>;
   triggerLostContext: () => void;
   recordEvidence: (event: string) => void;
@@ -57,7 +57,7 @@ export function useP507Runtime({
   const [ready, setReady] = useState(false);
   const [, setChairTick] = useState(0);
 
-  const controlsRef = useRef<((action: DeskAction) => void) | null>(null);
+  const controlsRef = useRef<((action: DeskCommand) => void) | null>(null);
   const chairCommandRef = useRef<((id: string, action: Action) => string | null) | null>(null);
 
   const xr = useP507Session(onClearSelection);

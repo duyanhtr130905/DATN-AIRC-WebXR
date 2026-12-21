@@ -403,6 +403,7 @@ export function ViewerPage<T extends ViewerRuntime>({
   const invalidSelectionId =
     selectedId && runtime.ids && !selectedEntry && !waitingAdminInitialSync ? selectedId : null;
   const selectedLogical = selectedEntry?.logicalId ?? null;
+  const selectedSceneId = selectedEntry?.sceneLogicalId ?? null;
   const selectedManifestDetail = selectedLogical ? runtime.details.get(selectedLogical) : undefined;
   const selectedTwinStates = selectedLogical ? twin.statesByLogicalId.get(selectedLogical) ?? [] : [];
   const selectedEquipState = selectedTwinStates.find((s) => s.state_type === "equipment_status");
@@ -1276,6 +1277,16 @@ export function ViewerPage<T extends ViewerRuntime>({
                   data-testid="digital-twin-panel"
                   style={{ display: "flex", flexDirection: "column", gap: "14px" }}
                 >
+                  {selectedSceneId && selectedEntry?.mapping.status === "verified_mapped" &&
+                    runtime.ids.has(selectedSceneId) && !showWebglFallback && !xrDisabled && renderCalls > 0 && (
+                      <button
+                        type="button"
+                        className="btn btn-secondary btn-sm"
+                        onClick={() => runtime.controlsRef.current?.({ lookAtObject: selectedSceneId })}
+                      >
+                        Hướng về đối tượng
+                      </button>
+                  )}
                   {adminViewer && adminProjection ? (
                     adminViewer.renderInspector({
                       roomName: name,

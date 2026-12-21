@@ -750,6 +750,10 @@ db.close()
     }));
     report.viewerNavigation = { initial: p0, walked: pWalked, selected: viewerEvidence };
     assert.deepEqual(viewerEvidence.pose, pWalked);
+    await viewerPage.getByRole("button", { name: "Hướng về đối tượng", exact: true }).click();
+    await viewerPage.waitForFunction(yaw => Math.abs(window.__P507_M5__.webPose.yaw - yaw) > 0.01, pWalked.yaw);
+    const oriented = await viewerPage.evaluate(() => window.__P507_M5__.webPose);
+    assert.deepEqual([oriented.x, oriented.z, oriented.eye], [pWalked.x, pWalked.z, pWalked.eye]);
 
     await viewerPage.locator('[data-object-logical-id="P507-POSTER-01"]').click();
     await viewerPage.getByTestId("inspector-exhibit-info").filter({ hasText: "REAL_R5_POSTER_EXHIBIT" }).waitFor();
