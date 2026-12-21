@@ -43,6 +43,7 @@ import { VisitorFeedbackPanel } from "../components/VisitorFeedbackPanel.tsx";
 import { VisitorSessionPanel } from "../components/VisitorSessionPanel.tsx";
 import type { AdminViewerEntry, AdminViewerProjection } from "../features/p507/adminViewerAdapter.ts";
 import type { ObjectCategory } from "../features/p507/catalogMetadata.ts";
+import { normalizeObjectSearch } from "../features/rooms/objectSearch.ts";
 import type { MappingResolution } from "../features/p507/mappingAdapter.ts";
 import { formatObservationAgeVi, formatTimestampVi } from "../features/p507/timeFormat.ts";
 import { useRoomDigitalTwin } from "../features/p507/useP507DigitalTwin.ts";
@@ -294,6 +295,7 @@ export function ViewerPage<T extends ViewerRuntime>({
 
   const filteredEntries = useMemo(() => {
     const q = objQuery.trim().toLowerCase();
+    const displayQuery = normalizeObjectSearch(q);
     return allEntries.filter((entry) => {
       if (catFilter !== "all" && entry.category !== catFilter) return false;
       if (statusFilter !== "all") {
@@ -315,10 +317,12 @@ export function ViewerPage<T extends ViewerRuntime>({
       }
       if (!q) return true;
       return (
-        entry.label.toLowerCase().includes(q) ||
+        (displayQuery !== "" && (
+          normalizeObjectSearch(entry.label).includes(displayQuery) ||
+          normalizeObjectSearch(entry.groupName ?? "").includes(displayQuery)
+        )) ||
         (entry.logicalId ?? "").toLowerCase().includes(q) ||
-        (entry.catalogUuid ?? "").toLowerCase().includes(q) ||
-        (entry.groupName ?? "").toLowerCase().includes(q)
+        (entry.catalogUuid ?? "").toLowerCase().includes(q)
       );
     });
   }, [allEntries, objQuery, catFilter, statusFilter, twin.statesByLogicalId]);
