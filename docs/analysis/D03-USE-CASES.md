@@ -115,7 +115,7 @@ Khách dùng chế độ web mặc định. Các thao tác trên cảnh được
 | 2 | Khách dùng phím di chuyển hoặc xoay. | Hệ thống cập nhật góc nhìn và chặn đường đi xuyên vật cản. |
 | 3 | Khách chọn Đặt lại. | Góc nhìn trở lại vị trí được cấu hình. |
 
-**Luồng thay thế và ngoại lệ.** Ở bước 2 hoặc 3, đổi đối tượng không đổi góc nhìn. Nếu WebGL gặp lỗi, khách vẫn có thể dùng danh sách.
+**Luồng thay thế và ngoại lệ.** Ở bước 2, sau khi chọn vật có ánh xạ đã xác minh và cảnh Web3D đã sẵn sàng, khách có thể bấm **Hướng về đối tượng**. Viewer xoay camera về tâm hình học từ vị trí hiện tại. Riêng thao tác chọn vật giữ nguyên góc nhìn. Nếu WebGL gặp lỗi, khách vẫn có thể dùng danh sách.
 
 **Quy tắc nghiệp vụ.** Giới hạn di chuyển theo vùng va chạm, phù hợp với chế độ hiện hành.
 
