@@ -1,6 +1,6 @@
 # Xây dựng bản sao số không gian AIRC trên nền tảng WebXR hỗ trợ tham quan tương tác và lưu vết trải nghiệm
 
-Bản thảo nghiên cứu · 13/12/2026 · Phạm vi thực nghiệm kỹ thuật P507 R5 Compact
+Bản thảo nghiên cứu · Phạm vi thực nghiệm kỹ thuật P507 R5 Compact
 
 ## MỞ ĐẦU
 
@@ -12,7 +12,7 @@ Khóa luận dùng P507 để xây dựng và kiểm tra liên kết giữa mô 
 
 ### 1.1. Lý do lựa chọn đề tài
 
-Một sinh viên chưa đến AIRC có thể muốn biết vị trí khu bàn làm việc, nơi đặt máy chiếu và thiết bị nào nằm cạnh bảng trắng. Trong hồ sơ khảo sát P507, 13 ảnh tham chiếu cho thấy các cụm bàn ghế, máy tính, thiết bị trình chiếu và khu sinh hoạt [6]. Mỗi ảnh chỉ ghi một hướng nhìn tại một thời điểm. Người xem phải tự nối các góc nhìn để tìm mối liên hệ giữa những vật có hình dáng giống nhau. Các ảnh đủ để dựng thử bố cục, còn việc xác nhận từng mã tài sản, kích thước và quyền sử dụng cần khảo sát tại chỗ.
+Một sinh viên chưa đến AIRC có thể muốn biết vị trí khu bàn làm việc, nơi đặt máy chiếu và thiết bị nào nằm cạnh bảng trắng. Trong hồ sơ khảo sát P507, 13 ảnh tham chiếu trong [hồ sơ khảo sát P507](../analysis/D01-SURVEY.md#hiện-trạng-phòng-p507) cho thấy các cụm bàn ghế, máy tính, thiết bị trình chiếu và khu sinh hoạt. Mỗi ảnh chỉ ghi một hướng nhìn tại một thời điểm. Người xem phải tự nối các góc nhìn để tìm mối liên hệ giữa những vật có hình dáng giống nhau. Các ảnh đủ để dựng thử bố cục, còn việc xác nhận từng mã tài sản, kích thước và quyền sử dụng cần khảo sát tại chỗ.
 
 Với người quản lý, vấn đề phát sinh khi thông tin về cùng một thiết bị thay đổi. AIRC hiện cập nhật bằng quan sát và nhập tay, chưa có hệ thống cảm biến hoặc API quản lý thiết bị được xác nhận. Nếu chỉ đặt mô tả dưới ảnh hoặc đính chuỗi văn bản vào tên mesh, mỗi lần đổi bố cục hoặc xuất lại mô hình đều có nguy cơ làm lệch liên kết. Người đọc cũng khó xác định thông tin vừa được quan sát lại hay chỉ được nhập lại từ một ghi chú cũ. Lịch sử dụng phòng chính thức chưa có nên giao diện phải thể hiện tình trạng thiếu dữ liệu.
 
@@ -30,7 +30,7 @@ Mục đích chung là xây dựng bản sao số phục vụ tham quan tương 
 
 ### 1.3. Đối tượng nghiên cứu
 
-Đối tượng nghiên cứu là mối quan hệ giữa thực thể tham chiếu, hình học 3D, bản ghi quan sát theo thời gian và sự kiện tương tác. Chẳng hạn, tên mô hình của điều hòa phục vụ chọn vật trong cảnh, còn UUID danh mục giúp gắn dữ liệu với một tài sản qua nhiều phiên bản mô hình. Giá trị đang hiển thị, giờ người phụ trách quan sát và thời điểm dịch vụ lưu dữ liệu trả lời ba câu hỏi khác nhau.
+Đối tượng nghiên cứu là mối quan hệ giữa thực thể tham chiếu, hình học 3D, bản ghi quan sát theo thời gian và sự kiện tương tác. Chẳng hạn, logical ID của điều hòa phục vụ chọn vật trong cảnh, còn UUID danh mục giúp gắn dữ liệu với một tài sản qua nhiều phiên bản mô hình. Giá trị đang hiển thị, giờ người phụ trách quan sát và thời điểm dịch vụ lưu dữ liệu trả lời ba câu hỏi khác nhau.
 
 Người dùng dự kiến gồm sinh viên, nghiên cứu sinh và thực tập sinh quan tâm đến AIRC. Nhân viên quản lý và bảo trì là nhóm sử dụng giao diện nhập quan sát, duyệt nội dung và tra báo cáo theo quyền. Vai trò này dùng để phân tích tình huống và thiết kế thử nghiệm. Mức độ khó khăn, tần suất tham quan và mức hài lòng của các nhóm cần được đo với người tham gia.
 
@@ -117,9 +117,35 @@ Yêu cầu chức năng bao gồm chọn phòng và kiểm tra gói, điều hư
 
 ### 3.2. Phân tích và thiết kế
 
+#### 3.2.1. Tác nhân và vòng đời lượt ghé
+
 Khách tham quan mở cảnh và đọc thông tin công khai. Quản trị viên có quyền đối chiếu dữ liệu, ghi quan sát hoặc đọc báo cáo theo nhiệm vụ. Người bảo trì đăng ký gói phòng và kiểm tra môi trường trước khi đưa bản dựng vào sử dụng. Khi khách đồng ý lưu vết, hệ thống tạo một lượt ghé đầu. Chuyển phòng đóng lượt cũ và mở lượt mới trong cùng phiên. Tải lại đọc ngữ cảnh còn quyền. Khi ghi sự kiện kết thúc, thời điểm đóng phiên và lượt hiện hành trùng nhau. [D03](../analysis/D03-USE-CASES.md) mô tả riêng ba nhánh để kiểm thử vòng đời.
 
+#### 3.2.2. Mô hình dữ liệu và ý nghĩa của khóa
+
+Sơ đồ rút gọn theo D05 chỉ biểu diễn các quan hệ cần cho tình huống trên. Mỗi hàng ánh xạ thuộc một revision và tham chiếu một đối tượng. Một lượt ghé Product lưu ngữ cảnh phòng tại lúc vào. Sự kiện legacy có thể không có lượt ghé.
+
+```mermaid
+erDiagram
+    ROOMS ||--o{ OBJECTS : "chứa"
+    ROOMS ||--o{ ROOM_PACKAGE_REVISIONS : "có phiên bản"
+    ROOM_PACKAGE_REVISIONS ||--o{ ROOM_PACKAGE_OBJECTS : "định nghĩa"
+    OBJECTS ||--o{ ROOM_PACKAGE_OBJECTS : "được ánh xạ"
+    ROOM_PACKAGE_REVISIONS ||--o{ VISITOR_ROOM_VISITS : "được sử dụng"
+    VISITOR_SESSIONS ||--o{ VISITOR_ROOM_VISITS : "gồm"
+    VISITOR_SESSIONS ||--o{ VISITOR_EVENTS : "ghi"
+    VISITOR_ROOM_VISITS o|--o{ VISITOR_EVENTS : "đặt ngữ cảnh"
+```
+
+Hình 1. Hai đường dẫn đến một lần chọn vật. Đường qua gói phòng xác định vật được hiển thị. Đường qua phiên xác định lần ghé đã phát sinh hành động.
+
+Với P507-AC-01, cặp room_id và revision chọn đúng bộ ánh xạ trong room_package_objects. Từ `logical_id` tra được `room_package_objects.object_id`, UUID của đối tượng trong Catalog. Đầu vào Product dùng `object_id` và lưu UUID vào `visitor_events.catalog_object_id`. Cột `visitor_events.object_id` dạng chuỗi dành cho luồng legacy. Nếu hai phiên bản mô hình cùng thể hiện một điều hòa đã được xác minh, giữ UUID cho phép nối các lần quan sát. Nếu thiết bị được thay thế, việc dùng lại logical ID trên cảnh không đủ chứng minh đó vẫn là tài sản cũ. Cần quyết định kiểm kê trước khi liên kết.
+
+Dòng nghiệp vụ có một chiều thời gian khác. current_states lưu giá trị đang được công bố cho một đối tượng hoặc phòng theo loại và phạm vi quyền. state_history lưu các lần thay đổi theo phiên bản. admin_audit bổ sung người thao tác và nguồn, còn outbox phục vụ truyền thay đổi. Phiên bản gói mô hình, phiên bản trạng thái và thứ tự sự kiện tham quan là ba đại lượng khác nhau. Ví dụ sửa tình trạng điều hòa từ v1 lên v2 không tạo một gói hình học mới và cũng không chứng minh có thêm một lượt xem.
+
 ### 3.3. Kiến trúc và triển khai
+
+#### 3.3.1. Thành phần và phân quyền
 
 Guest chọn phòng, chờ kiểm tra gói và mở thông tin được phép. Người vận hành đăng nhập để đối chiếu hồ sơ và ghi quan sát. Người có quyền báo cáo xem dữ liệu theo phạm vi. Ví dụ, khi Admin ghi nhận một thiết bị đang bảo trì, tab Admin khác cần đọc được phiên bản mới mà không làm lộ nội dung đó cho Guest. Đây là kịch bản kiểm thử giả định.
 
@@ -138,9 +164,9 @@ flowchart TD
   K["Catalog công khai synthetic"] --> J
 ```
 
-Hình 1. Đường đọc theo quyền. Mũi tên từ gói phòng chỉ quan hệ ánh xạ hình học. Guest không đăng ký kênh Admin.
+Hình 2. Đường đọc theo quyền. Mũi tên từ gói phòng chỉ quan hệ ánh xạ hình học. Guest không đăng ký kênh Admin.
 
-### 3.4. Sáu thành phần của mô hình P507
+#### 3.3.2. Sáu thành phần của mô hình P507
 
 | Thành phần | Biểu diễn trong hệ thống | Kiểm tra cần thiết |
 |---|---|---|
@@ -153,7 +179,7 @@ Hình 1. Đường đọc theo quyền. Mũi tên từ gói phòng chỉ quan h�
 
 Kích thước nêu trên thuộc mô phỏng [6]. Để bổ sung phòng, cần hồ sơ nguồn và quyền, UUID riêng, gói có phiên bản, ánh xạ Catalog, tài nguyên có checksum và adapter phù hợp. Sau khi kiểm registry, thử mở tuyến mới, chuyển ngược và xác nhận giải phóng tài nguyên. Không suy từ việc registry nhận fixture rằng quy trình quản trị nhiều phòng đã sẵn sàng.
 
-### 3.5. Ghi và phân phối quan sát
+#### 3.3.3. Ghi và phân phối quan sát
 
 Người vận hành nhập theo thay đổi được biết. Thời điểm quan sát có múi giờ riêng và có thể sớm hơn thời điểm hệ thống ghi. Nhãn OWNER_ENTERED / PENDING_VERIFICATION biểu thị tình trạng chờ xác minh. SYNTHETIC_TEST / NOT_AIRC dành cho kiểm thử. Với nguồn không rõ, giao diện phải giữ trạng thái chưa rõ. Hiện chưa có chu kỳ lấy mẫu bảo đảm, SLA hoặc ước lượng sai số so với hiện trường.
 
@@ -161,13 +187,13 @@ Trong FastAPI, lớp nghiệp vụ kiểm tra đích và phiên bản mong đợ
 
 Viewer dùng chung cảnh và chiếu dữ liệu Admin qua adapter. Khi UUID khớp nhưng logical ID mâu thuẫn, tên và liên kết chọn ngược cũng bị loại. Khi socket đóng, ứng dụng kiểm tra phiên. Nếu một lần đọc được xác thực đã thành công sau reconnect, phản hồi kiểm tra cũ không còn đại diện cho phiên đang hiển thị. Bộ đếm trong adminP507Sync phân biệt các lần kiểm tra. Phản hồi 401 hiện hành vẫn xóa dữ liệu riêng. Kiểm thử hai tab cần đối chiếu thêm vị trí camera và lựa chọn qua mỗi lần đồng bộ.
 
-### 3.6. Lưu vết và vận hành
+#### 3.3.4. Lưu vết và vận hành
 
 Chọn một vật có thể tạo sự kiện tham quan. Sự kiện mang danh tính phiên, sự kiện, đích và thời gian. Việc chọn không ghi phiên bản trạng thái tài sản. Ngược lại, một lần sửa thông tin thiết bị không được tính vào lượt xem. Hàng đợi giữ các ID chưa được xác nhận để gửi lại khi mạng phục hồi. Khi không biết yêu cầu trước đã được ghi hay chưa, gửi lại cùng ID cho phép đối chiếu trùng lặp. Cần kiểm thêm trường hợp cùng ID nhưng khác nội dung.
 
 Câu hỏi và phản hồi phụ thuộc khả năng được máy chủ cho phép. Báo cáo phải kiểm tra scope, nhãn và quyền trước khi xuất. Với dữ liệu người thật, cần xác nhận đồng thuận, lưu giữ, rút lại và đối tượng được đọc. Theo D09, thử migration, ghi và khôi phục chỉ trên cơ sở dữ liệu dùng một lần đã xác minh danh tính. Tài khoản, chứng thực phiên, ảnh gốc và bản sao dữ liệu riêng nằm ngoài Git.
 
-### 3.7. Từ yêu cầu đến một hành trình có thể kiểm tra
+#### 3.3.5. Từ yêu cầu đến một hành trình có thể kiểm tra
 
 Xét một tình huống xuyên suốt trên dữ liệu mô phỏng. Người phụ trách ghi điều hòa P507-AC-01 đang bảo trì. Một quản trị viên khác đang đứng gần thiết bị trong cảnh muốn xem căn cứ của ghi nhận mới. Cùng lúc, khách tham quan có thể chọn điều hòa từ danh sách công khai. Cả ba thao tác phải trỏ đúng tài sản. Hai người có quyền khác nhau có thể nhận nội dung khác nhau dù chọn cùng hình học.
 
@@ -184,7 +210,7 @@ Các mã FR dưới đây thuộc [D02](../requirements/D02-SRS.md), mã UC thu�
 
 Hai yêu cầu dữ liệu ràng buộc các ca sử dụng trên. DR-01 giữ 121 mã đã có và bổ sung 29 mã của R5. DR-02 yêu cầu đối chiếu trạng thái, lịch sử và dữ liệu thông báo của cùng lần ghi. NFR-01 dẫn đến phép thử bàn phím và tiêu điểm. NFR-02 và NFR-06 đòi hỏi kiểm tra phạm vi vận hành và tính toàn vẹn gói. Khả năng mở rộng theo NFR-03 cần phòng thực. NFR-04 dẫn tới protocol MT1–MT3, còn NFR-05 yêu cầu kiểm tra khả năng thiết bị và cung cấp đường tiếp tục khi không mở được XR.
 
-### 3.8. Trách nhiệm kiến trúc và các điểm kiểm soát
+#### 3.3.6. Trách nhiệm kiến trúc và các điểm kiểm soát
 
 [D04](../design/D04-SDD.md) tách bộ hiển thị khỏi cách đọc dữ liệu. Adapter của phòng biết tài nguyên, danh sách logical ID và cách tương tác với từng loại vật. ViewerPage giữ góc nhìn thông qua runtime, cùng lựa chọn và bố cục. AdminPage cung cấp phép chiếu riêng cho người quản lý. Khi lịch thay đổi, việc dựng lại toàn bộ Canvas sẽ làm mất điểm nhìn của người đang đối chiếu. Thay phần dữ liệu đầu vào cho bảng thông tin cho phép giữ nguyên cảnh. Vì vậy kiểm thử so sánh cả mã vật lẫn tư thế camera.
 
@@ -194,29 +220,7 @@ Tại ranh giới API, máy chủ xác thực phiên và giới hạn truy vấn
 
 Ở lớp dữ liệu, một yêu cầu chỉnh sửa chuyển qua kiểm quyền, xác thực đích, kiểm phiên bản rồi mới ghi. Nếu thất bại, rollback phải bảo toàn cả trạng thái lẫn dấu thông báo. Dùng WebSocket như tín hiệu đọc lại giúp trình duyệt không phải tái tạo trạng thái bằng cách phát lại toàn bộ thay đổi sau khoảng mất mạng. Chi phí là truy vấn snapshot bổ sung. Khi hai yêu cầu chồng nhau, kết quả cũ bị loại để tránh đưa giao diện về phiên bản trước.
 
-### 3.9. Mô hình dữ liệu và ý nghĩa của khóa
-
-Sơ đồ rút gọn theo D05 chỉ biểu diễn các quan hệ cần cho tình huống trên. Mỗi hàng ánh xạ thuộc một revision và tham chiếu một đối tượng. Một lượt ghé Product lưu ngữ cảnh phòng tại lúc vào. Sự kiện legacy có thể không có lượt ghé.
-
-```mermaid
-erDiagram
-    ROOMS ||--o{ OBJECTS : "chứa"
-    ROOMS ||--o{ ROOM_PACKAGE_REVISIONS : "có phiên bản"
-    ROOM_PACKAGE_REVISIONS ||--o{ ROOM_PACKAGE_OBJECTS : "định nghĩa"
-    OBJECTS ||--o{ ROOM_PACKAGE_OBJECTS : "được ánh xạ"
-    ROOM_PACKAGE_REVISIONS ||--o{ VISITOR_ROOM_VISITS : "được sử dụng"
-    VISITOR_SESSIONS ||--o{ VISITOR_ROOM_VISITS : "gồm"
-    VISITOR_SESSIONS ||--o{ VISITOR_EVENTS : "ghi"
-    VISITOR_ROOM_VISITS o|--o{ VISITOR_EVENTS : "đặt ngữ cảnh"
-```
-
-Hình 2. Hai đường dẫn đến một lần chọn vật. Đường qua gói phòng xác định vật được hiển thị. Đường qua phiên xác định lần ghé đã phát sinh hành động.
-
-Với P507-AC-01, cặp room_id và revision chọn đúng bộ ánh xạ trong room_package_objects. Từ `logical_id` tra được `room_package_objects.object_id`, UUID của đối tượng trong Catalog. Đầu vào Product dùng `object_id` và lưu UUID vào `visitor_events.catalog_object_id`. Cột `visitor_events.object_id` dạng chuỗi dành cho luồng legacy. Nếu hai phiên bản mô hình cùng thể hiện một điều hòa đã được xác minh, giữ UUID cho phép nối các lần quan sát. Nếu thiết bị được thay thế, việc dùng lại logical ID trên cảnh không đủ chứng minh đó vẫn là tài sản cũ. Cần quyết định kiểm kê trước khi liên kết.
-
-Dòng nghiệp vụ có một chiều thời gian khác. current_states lưu giá trị đang được công bố cho một đối tượng hoặc phòng theo loại và phạm vi quyền. state_history lưu các lần thay đổi theo phiên bản. admin_audit bổ sung người thao tác và nguồn, còn outbox phục vụ truyền thay đổi. Phiên bản gói mô hình, phiên bản trạng thái và thứ tự sự kiện tham quan là ba đại lượng khác nhau. Ví dụ sửa tình trạng điều hòa từ v1 lên v2 không tạo một gói hình học mới và cũng không chứng minh có thêm một lượt xem.
-
-### 3.10. Quy trình từ mô hình đến đối tượng chọn được
+#### 3.3.7. Quy trình từ mô hình đến đối tượng chọn được
 
 1. **Đối chiếu thực thể.** Ghi mã tham chiếu phòng, vật, vị trí và căn cứ được sử dụng theo [D01](../analysis/D01-SURVEY.md). Với R5 hiện tại, ghi rõ nguồn mô phỏng. Không gán kết quả kiểm kê thật cho các mục chưa xác nhận.
 2. **Chuẩn bị gói.** Dùng [descriptor R5](../m6/p507-r5-room-package.json) để xác định phòng, revision, tuyến, manifest và Catalog. Giữ checksum đã chốt. Trong roomAsset.ts, trình duyệt kiểm tra tài nguyên cùng nguồn trước khi gọi GLTFLoader. Bộ nạp P507 tại runtime/p507/load.ts biến đổi tọa độ đỉnh về hệ tọa độ chung, loại giá trị không hữu hạn và đối chiếu biên với manifest. Các mesh cùng đại diện một thiết bị phải dẫn đến cùng logical ID. Hai ghế UNPLACED không tạo thêm vị trí chọn trong cảnh.
@@ -224,7 +228,7 @@ Dòng nghiệp vụ có một chiều thời gian khác. current_states lưu gi�
 4. **Đối soát ở trình duyệt.** Với Public, kiểm phòng, nguồn mô phỏng, tập UUID, kiểu và căn cứ revision. Với Admin, ghép snapshot bằng UUID đã biết. Nếu hồ sơ có tên giống vật nhưng chưa có ánh xạ, cho phép tìm hồ sơ mà không tự lấy vị trí trên cảnh. Nếu logical ID mâu thuẫn với UUID, loại nhãn và đường chọn ngược của hồ sơ đó.
 5. **Kiểm vòng đời.** Mở đúng phòng, chọn từ hai đường, chuyển phòng rồi trở lại. Khi giải mã hoàn tất sau lúc rời phòng, giải phóng tài nguyên cũ. Kiểm tải lỗi độc lập với tình trạng kết nối dữ liệu. Một lần lỗi tài nguyên không cho phép suy ra thiết bị vật lý đã hỏng.
 
-### 3.11. Hai tình huống cạnh tranh ở bảng thông tin
+#### 3.3.8. Hai tình huống cạnh tranh ở bảng thông tin
 
 ```mermaid
 sequenceDiagram
@@ -249,7 +253,7 @@ Giả sử người xem đang đọc 100 phiên bản đầu của thiết bị 
 
 Ở cấp kết nối, đóng socket chuyển trạng thái sang STALE và kích hoạt kiểm tra phiên cùng kết nối lại. Nếu người dùng vẫn được phép, lần đọc mới cập nhật bảng. Khi mất quyền được xác nhận, dữ liệu riêng bị xóa. Một lỗi đường truyền đơn lẻ không đủ kết luận tài khoản hết quyền.
 
-### 3.12. Diễn giải các sự kiện trải nghiệm
+#### 3.3.9. Diễn giải các sự kiện trải nghiệm
 
 Theo [D07](../ui-ux/D07-INTERACTION.md), người xem có thể mở thông tin từ danh sách hoặc cảnh. Điều cần đo là chuyển đổi quan sát được của bảng. Gọi A là điều hòa, B là màn hình lớn. Bảng sau mô tả phiên Product hợp lệ với tab Thông tin đang chọn.
 
@@ -280,11 +284,13 @@ Trong bản trình diễn P507, khách có hai đường đến cùng một bả
 
 Registry xác nhận gói p507-r5-synthetic-v1 với 150 ánh xạ. Trong ca nhận diện sai, trước sửa, bản ghi có UUID của AC-01 và logical ID của AC-02 vẫn thay nhãn cảnh thành “Conflicting asset”. Sau sửa, phép chiếu giữ invalid_mapping, bỏ hồ sơ và đường chọn ngược. Trong ca reconnect, phản hồi 401 cũ từng gọi xử lý hết phiên một lần sau khi snapshot sequence 17 thành công. Sau sửa số lần là 0. Hai phép thử có đối chứng trước và sau, nhưng chưa kiểm tra thời gian phản hồi trên mạng thực.
 
-Có 80/80 test web đạt. Typecheck và ba build mặc định, Guest, p507-local thành công, có cảnh báo kích thước chunk. Chrome ở khung nhìn cảm ứng 390 × 844 với SwiftShader và API giả lập hiển thị lỗi HASH_MISMATCH, giữ AR bị khóa và cho phép mở bảng thông tin. Chín ca vòng đời XR có kiểm soát đạt, gồm thoát tuyến, kết thúc phiên và vào lại sau mất ngữ cảnh. Đây là kiểm tra hành vi, chưa phải phép đo hiệu năng.
+Ở đợt kiểm thử hồi quy trước khi bổ sung tìm kiếm không dấu, cả 80 ca web đã qua. Kiểm kiểu và ba bản dựng mặc định, Guest và P507 cục bộ thành công, có cảnh báo về kích thước gói JavaScript. Chrome ở khung nhìn cảm ứng 390 × 844 với SwiftShader và API giả lập hiển thị lỗi HASH_MISMATCH, giữ AR bị khóa và cho phép mở bảng thông tin. Chín ca vòng đời XR có kiểm soát đạt, gồm thoát tuyến, kết thúc phiên và vào lại sau mất ngữ cảnh. Đây là kiểm tra hành vi, chưa phải phép đo hiệu năng.
 
 Ở mốc lịch sử 49ee8c4 của PR #49, [job API](https://github.com/duyanhtr130905/DATN-AIRC-WebXR/actions/runs/49101998527/job/151042026155) dùng Ubuntu 24.04, Python 3.13 và PostgreSQL 18.7. Có 83 test ngoài PostgreSQL đạt, nhóm PostgreSQL chính đạt 107 và bỏ qua 5, nhóm Guest riêng đạt 1. Năm ca bỏ qua ở nhóm chính liên quan Guest R5, nâng cấp R5, pg-dump/restore, vòng đời Visitor sản phẩm và hoán đổi gói phòng. Các test Admin xác nhận phân quyền, rollback khi ghi cạnh tranh, reconnect, phân trang lịch sử và Chrome. [Job web](https://github.com/duyanhtr130905/DATN-AIRC-WebXR/actions/runs/49101998527/job/151042026383) xác nhận giữ ID gốc sau mất biên nhận, lỗi lưu cục bộ và tải lại trong fixture.
 
 Trong luồng legacy, test_oracle_reconciles_50_sessions_1000_ids_database_report_and_exports dùng bộ sinh độc lập tạo 50 nhóm, mỗi nhóm 20 sự kiện trước gửi. Máy chủ nhận 1.000 sự kiện, nhận diện 1.000 lần gửi trùng và 50 xung đột được chủ động tạo. Cả DB, JSON và CSV đều khớp 1.000/1.000 ID kỳ vọng (100%), không thiếu, thừa, trùng bản ghi hay sai trường đối chiếu. Mỗi phiên còn có một sự kiện bắt đầu do máy chủ ghi, nên báo cáo có 21 sự kiện mỗi phiên. Đếm cả 1.050 hàng làm tử số sẽ cho kết quả sai. Đây là PASS kỹ thuật cho tập synthetic của demo-room-foundation, chưa đại diện toàn bộ workload M6.
+
+Trong lần kiểm tra bản dựng P507 cục bộ ngày 21/12/2026, Chrome làm việc với FastAPI và một cụm PostgreSQL thử nghiệm riêng. Mười một ca đạt, gồm ba loại dữ liệu trạng thái, xung đột khi ghi, tải lại phiên, câu hỏi, phản hồi và xuất CSV/JSON theo quyền. Hành trình P507 → TESTROOM → P507 giữ cùng một phiên với ba lượt ghé. Trình duyệt xác nhận cảnh và kết nối của phòng cũ được tháo khi đổi phòng. TESTROOM là gói tổng hợp để kiểm khả năng thay đổi ngữ cảnh.
 
 ### 4.2.1. Xử lý cạnh tranh, khôi phục và phân quyền
 
@@ -371,6 +377,8 @@ Kết quả cho thấy có thể kiểm tra độc lập ánh xạ và xử lý 
 12. X. Zhang và cộng sự (2025). [A review of building digital twins: Framework and enabling technologies](https://doi.org/10.1016/j.jobe.2025.113117). Journal of Building Engineering, 111, 113117.
 
 ## Phụ lục A. Tái lập
+
+Phép thử tích hợp ngày 21/12 chạy trên mã ứng dụng `806044d0bf13633e6dd79bb330b4d40961eab2f3`. Một ca fixture legacy được bỏ qua ở chế độ bản dựng P507. Dấu vết SHA-256 của bản ghi thử là `325aac986a90d5c3317658b01a5388d06b34187bb89aaa1bc49bdedb3676cab7`.
 
 Từ checkout sạch ghi git rev-parse HEAD, git status, phiên bản và hash input. Theo [D09](../deployment/D09-OPERATIONS.md) chuẩn bị dependencies và bundle R5 đã cấp quyền. Lệnh web chạy trong apps/web với trình nạp chuẩn trên máy không bị giới hạn. Khi cần, thêm --configLoader runner trực tiếp vào lệnh Vite. Ghi report.json trong .local/guest-browser-asset-free và .local/xr-lifecycle ngoài Git.
 
