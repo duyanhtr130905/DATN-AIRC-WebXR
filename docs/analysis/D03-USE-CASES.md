@@ -412,9 +412,12 @@ Khách quyết định có ghi phiên hay không. Quản trị viên có thể �
 | --- | --- | --- |
 | 1 | Khách mở tab Phiên và chọn đồng thuận. | Trang giải thích mục đích và cho phép bắt đầu. |
 | 2 | Khách chọn Bắt đầu ghi phiên. | Máy chủ ghi phiên, lượt ghé và cấp quyền có thời hạn. |
-| 3 | Khách chuyển phòng tương thích, tải lại hoặc kết thúc. | Hệ thống giữ ngữ cảnh lượt ghé hoặc khôi phục theo quyền còn hạn. |
+| 3 | Khách tiếp tục tham quan và mở thông tin đối tượng. | Hệ thống ghi sự kiện hợp lệ vào lượt ghé đang mở sau khi xác nhận quyền ghi. |
+| 4 | Khách chọn Kết thúc ghi phiên. | Sau khi máy chủ ghi `session_end`, phiên và lượt ghé đang mở có cùng thời điểm kết thúc. Giao diện xác nhận kết thúc khi nhận được biên nhận. |
 
-**Luồng thay thế và ngoại lệ.** Ở bước 1, khách từ chối vẫn tham quan được. Khi chậm phản hồi, thử lại cùng mã. Khi mất quyền, trang báo phạm vi có thể xử lý trên máy.
+**Luồng thay thế.** Ở bước 1, khách từ chối vẫn tham quan được. Ở bước 3, khi chuyển tới phòng tương thích, `transition()` đóng lượt hiện tại và mở lượt mới trong cùng phiên, đồng thời ghi `room_exit` rồi `room_enter`. Nếu tải lại trang, `resume()` trả về phiên còn hiệu lực và lượt ghé hiện hành.
+
+**Ngoại lệ.** Khi mất xác nhận ở bước 3 hoặc 4, gửi lại thao tác cùng mã để máy chủ đối chiếu. Nếu quyền ghi hết hiệu lực, giao diện báo dừng ghi. Nếu còn sự kiện kết thúc đang chờ, giao diện chưa xác nhận phiên đã đóng. Máy chủ xử lý `session_end` trong `ingest()`.
 
 **Quy tắc nghiệp vụ.** Mỗi lượt ghé gắn với phiên bản gói phòng và chỉ nhận loại sự kiện được phép.
 

@@ -52,7 +52,7 @@ Các mã định danh giữ quan hệ giữa phòng, mô hình và hồ sơ đ�
 
 | Mã liên quan | Điều kiện áp dụng cho bản triển khai |
 | --- | --- |
-| `FR-03` | Đối chiếu mã mô hình, UUID danh mục, phòng, loại và phiên bản gói trước khi báo thông tin đã xác minh. |
+| `FR-03` | Đối chiếu mã mô hình, UUID danh mục, phòng, loại và phiên bản gói trước khi báo thông tin đã xác minh. Tra cứu theo tên hoặc nhóm phải chấp nhận từ khóa tiếng Việt có hoặc không dấu. |
 | `FR-08` | Kiểm phiên, nguồn yêu cầu và mã chống giả mạo khi ghi. |
 | `FR-10` | Trả 409 khi phiên bản quan sát đã thay đổi. Giữ bản nháp trên giao diện. |
 | `DR-02` | Ghi trạng thái hiện hành, lịch sử, hàng phát tin và vị trí đồng bộ nhất quán trong giao dịch. |

@@ -36,7 +36,7 @@ Biểu đồ đọc cùng [D03](../analysis/D03-USE-CASES.md), [D04](D04-SDD.md)
 | DIA-26 | Đọc và khôi phục phiên sau khi tải lại | AS-IS | D03 · UC-14 |
 | DIA-27 | Báo cáo và export | AS-IS | D06 · visitor_reports |
 | DIA-28 | Vòng đời XR | AS-IS | D04 · runtime session |
-| DIA-29 | Vòng đời Visitor synthetic | AS-IS | D03 · UC-13 đến UC-15 |
+| DIA-29 | Vòng đời Visitor sản phẩm | AS-IS | D03 · UC-16 |
 | DIA-30 | Vòng đời đồng bộ | AS-IS | D04 · Digital Twin hook |
 | DIA-31 | Từ khảo sát đến mô hình trình duyệt | AS-IS | D01/D04 · survey, Blender, registry và Viewer |
 | DIA-32 | Cấu trúc trang và khu vực tham quan | AS-IS | D07 · AppShell, Viewer và Admin |
@@ -681,20 +681,21 @@ Active --> Recovering: Session end hoặc context loss
 Recovering --> Web: Resource cleanup
 ```
 
-## DIA-29 · Vòng đời Visitor synthetic
+## DIA-29 · Vòng đời Visitor sản phẩm
 
-Sơ đồ trạng thái cho thấy cách phiên bắt đầu, khôi phục, kết thúc hoặc bị xóa khi người dùng có quyền.
+Sơ đồ theo dõi phiên ghi của khách tại UC-16. Chuyển phòng làm đổi lượt ghé trong cùng phiên, còn tải lại đọc lượt ghé hiện hành khi quyền vẫn còn hiệu lực.
 
 ```mermaid
 stateDiagram-v2
 [*] --> Idle
 Idle --> Starting: Opt-in
 Starting --> Active: Intent và proof hợp lệ
-Active --> Restoring: Reload
-Restoring --> Active: Reconcile
+Active --> Active: Chuyển phòng thành công, đổi lượt ghé
+Active --> Restoring: Tải lại
+Restoring --> Active: Khôi phục cùng phiên và lượt ghé
 Restoring --> Idle: Proof không hợp lệ
 Active --> TerminalPending: Kết thúc offline / online
-TerminalPending --> Ended: Terminal ACK
+TerminalPending --> Ended: Máy chủ xác nhận đóng phiên và lượt ghé
 Ended --> Starting: Opt-in mới
 Active --> Idle: DELETE thành công, proof thu hồi
 TerminalPending --> Idle: DELETE thành công

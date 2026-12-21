@@ -88,6 +88,8 @@ Các ca kiểm thử xác định việc cần thực hiện. Kết quả quan s
 | 2 | Nạp 150 mục hợp lệ, làm trễ một lượt đọc rồi thử lại | Hệ thống không chấp nhận dữ liệu dở dang và xác minh được bộ đủ. |
 | 3 | Chọn cùng đối tượng trong danh sách và trong cảnh | Hai lần chọn dẫn đến cùng định danh danh mục và thông tin. |
 
+**Tiêu chí bổ sung cho tra cứu.** Trong danh sách khách và Shared Viewer của Admin, tìm tên tiếng Việt có dấu, không dấu và chữ hoa. Các từ khóa tương đương phải trả cùng danh sách với bộ lọc đang áp dụng. Tìm bằng mã mô hình hoặc UUID vẫn trả đúng đối tượng. Văn bản hiển thị giữ dấu và lựa chọn vẫn mở đúng bảng thông tin.
+
 ### TC-04 · Thao tác ghế và vùng va chạm
 
 **Mục đích.** Xác minh chu trình tương tác và điều kiện chặn ghế.
@@ -245,10 +247,10 @@ Các ca kiểm thử xác định việc cần thực hiện. Kết quả quan s
 | Bước | Thao tác | Kết quả mong đợi |
 | --- | --- | --- |
 | 1 | Thử khi tính năng tắt và khi khách từ chối | Khách vẫn tham quan được, không mở phiên ghi khi chưa đồng ý. |
-| 2 | Đồng ý, bắt đầu phiên, tải lại rồi kết thúc | Phiên có trạng thái đúng và được khôi phục trong phạm vi còn quyền. |
+| 2 | Đồng ý, bắt đầu ghi, tải lại khi còn quyền rồi kết thúc | ID phiên và ID lượt ghé giữ nguyên sau tải lại. Sau xác nhận `session_end`, phiên và lượt ghé mở cùng được đóng. |
 | 3 | Gửi câu hỏi và đánh giá riêng, rồi cập nhật câu hỏi bằng Admin | Từng lượt có xác nhận riêng; quản trị viên đọc và cập nhật đúng quyền. |
 | 4 | Gián đoạn khi còn thao tác chờ, hết quyền ghi rồi tải lại và thử đồng bộ | Giữ mã sự kiện và lượt ghé gốc, báo dừng ghi và giữ thao tác chờ. Quyền xóa độc lập có thể dùng trong thời hạn còn lại, với xác nhận từ máy chủ. |
-| 5 | Mất xác nhận sau khi ghi thao tác, chuyển sang phòng thử rồi đồng bộ lại | Sự kiện được đối chiếu ở lượt ghé gốc. Lượt ghé mới chỉ có hiệu lực khi máy chủ xác nhận và mỗi lượt có một mã riêng. |
+| 5 | Mất xác nhận sau khi ghi thao tác, chuyển sang phòng thử rồi đồng bộ lại | Sự kiện được đối chiếu ở lượt ghé gốc. Lượt ghé mới chỉ có hiệu lực khi máy chủ xác nhận. ID phiên giữ nguyên, lượt cũ đóng, lượt mới có ID riêng và hai sự kiện `room_exit`, `room_enter` được ghi theo thứ tự. |
 
 ### TC-14 · Đọc và xuất báo cáo theo bộ lọc
 

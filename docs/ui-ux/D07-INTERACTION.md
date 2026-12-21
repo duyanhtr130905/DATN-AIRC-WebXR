@@ -159,6 +159,8 @@ Guest Preview chỉ hiện bảng **Thông tin** về phòng và đối tượng
 
 ## Tra cứu và kiểm chứng tại P507
 
+**Thiết kế cập nhật tra cứu.** Ô tìm kiếm trong Shared Viewer chấp nhận tên hoặc tên nhóm tiếng Việt có dấu, không dấu và khác kiểu chữ. Chuyển chuỗi nhập, nhãn và tên nhóm về chữ thường, chuẩn hóa Unicode dạng NFD, bỏ dấu kết hợp và đổi `đ` thành `d` khi so khớp. Mã mô hình và UUID vẫn so khớp chuỗi con theo chữ thường. Kết quả dùng nhãn gốc và giữ nguyên điều kiện của bộ lọc, phạm vi phòng và quyền hiện hành. Chọn một kết quả vẫn mở đúng bảng thông tin theo mã của hàng.
+
 **AS-IS.** Trong Admin, dùng danh mục để tìm đúng đối tượng, kiểm tra nhóm, vị trí mô tả và tình trạng mô hình. Dùng biểu mẫu trạng thái để nhập quan sát và xem lịch sử. Viewer của khách hiển thị thông tin công khai theo lựa chọn trong phòng.
 
 **Đã tích hợp trong Admin.** Tab `Không gian 3D P507` dùng lại [Shared Viewer](../../apps/web/src/pages/ViewerPage.tsx) và [bảng thông tin Admin](../../apps/web/src/components/AdminInspectorPanel.tsx). Trên màn hình hẹp, giữ tên đối tượng và nút quay lại danh sách (`.mobile-inspector-bar`) khi mở chi tiết. Khi đóng bảng trên desktop (`close-inspector-btn` hoặc phím `Escape`) hay quay lại danh sách trên di động, tiêu điểm quay về hàng vừa chọn (`[data-object-key]`).
