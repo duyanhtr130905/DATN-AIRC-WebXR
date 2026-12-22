@@ -551,3 +551,7 @@ Chỉ phục vụ cùng origin loopback, database dùng thử và Room Package a
 
 Không có quyền Admin trả 401, sai origin hoặc CSRF trả 403, không có đối tượng trong phạm vi trả 404, xung đột phiên bản trả 409, sai schema trả 422 và database không khả dụng trả 503. Không dùng API này cho Guest Preview qua mạng.
 Trong demo phòng P507, GET Admin bổ sung simulation {status, version} hoặc null. PUT /api/admin/agents/{id}/simulation chỉ cho Admin có CSRF trên P507-AC-01 và P507-AC-02, JSON {room, status (available, maintenance hoặc offline), version (của trạng thái)}, trả {status, version} hoặc 409 khi cũ. Ghi trạng thái synthetic public bằng change_state, dùng outbox hiện có. Không đọc hoặc chuyển trạng thái riêng UC21 thành dữ liệu công khai.
+
+### Cấu hình lựa chọn đoạn
+
+Schema HTTP của tác vụ hỏi giữ nguyên. Để bật bộ chọn cục bộ phải cùng đặt AGENT_LOCAL_MODEL (tên mô hình đã cài) và AGENT_LOCAL_PORT (1024–65535). Mặc định cả hai để trống. Chỉ POST tới http://127.0.0.1:{port}/v1/chat/completions với model, messages, temperature 0, max_tokens 4. Tắt proxy môi trường, không theo chuyển hướng. Timeout mỗi thao tác I/O 1 giây, phản hồi tối đa 16 KiB. Chỉ đọc choices[0].message.content là một chữ số đánh từ 0 trong phạm vi ứng viên. Khi lỗi, không trả thông tin dịch vụ cho khách. Không dùng cho trạng thái, chỉ đường hoặc câu hỏi bị từ chối.
