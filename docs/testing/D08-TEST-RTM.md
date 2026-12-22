@@ -581,3 +581,5 @@ Thiết kế và ca hồi quy trong `apps/web/tests/product-ui-real-e2e.mjs`. Tr
 ## Thử nghiệm hội thoại P507
 
 TC-AG-01 ↔ UC-22 ↔ FR-AG-01 kiểm tra 25 câu cho từng vai hướng dẫn, giảng viên, AC-01 và AC-02. Mỗi nhóm cơ bản, chuyên biệt, vị trí, ngoài phạm vi và dễ nhầm có năm câu. So sánh A (kho chung), B (tách theo ID), C (thêm trạng thái và quan hệ) trên cùng fixture có phiên bản. Đo riêng thời gian xử lý cục bộ, không suy ra thời gian giọng nói. TC-AG-02 ↔ UC-23 ↔ FR-AG-02 đổi tri thức và kiểm tra cách ly, quyền, số mẫu và phiên bản. TC-AG-03 ↔ NFR-AG-01 thử từ chối mic, mất mạng, đổi agent khi đang chờ, không đồng ý ghi và tắt cờ.
+
+Trong test_agent_benchmark.py, fixture v1 dùng initial("P507"), hai hồ sơ điều hòa theo D04 và trạng thái khởi tạo. A nối các đoạn văn công khai dưới định danh phòng, B dùng hồ sơ riêng, C thêm công cụ vị trí và trạng thái. Cờ allow_location của resolve chỉ dùng để tắt tra cứu vị trí trong phép đối chứng A/B. Cả ba dùng cùng tiêu chí theo status, định danh, từ khóa, đích điều hướng và cách ly. Mỗi câu là một cặp mã và lời hỏi, có lặp lời hỏi giữa các mã để kiểm soát biến. Không dùng tên nhóm câu hỏi để định tuyến.

@@ -33,6 +33,8 @@ Nhóm khách và quản trị mô tả tính năng thấy được trên bản t
 | UC-19 | Kích hoạt gói phòng | Người bảo trì |
 | UC-20 | Kết thúc hoặc xóa phiên kiểm thử | Khách trong bài kiểm thử |
 | UC-21 | Công bố quan sát mẫu | Người bảo trì được phép |
+| UC-22 | Hỏi đối tượng thử nghiệm | Khách |
+| UC-23 | Quản lý agent thử nghiệm | Admin |
 
 ## Tham quan không gian
 

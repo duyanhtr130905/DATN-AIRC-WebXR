@@ -142,6 +142,7 @@ rectangle "AIRC WebXR local" {
   usecase "UC-14 · Khôi phục phiên" as U14
   usecase "UC-15 · Đồng bộ hàng đợi" as U15
   usecase "UC-20 · Dừng hoặc xóa phiên" as U20
+  usecase "UC-22 · Hỏi agent thử nghiệm" as U22
 }
 A5 -- U01
 A5 -- U02
@@ -156,6 +157,7 @@ A6 -- U13
 A6 -- U14
 A6 -- U15
 A6 -- U20
+A5 -- U22
 @enduml
 ```
 
@@ -209,6 +211,7 @@ rectangle "AIRC WebXR local" {
   usecase "UC-11 · Đọc lịch sử" as U11
   usecase "UC-12 · Phục hồi đồng bộ" as U12
   usecase "UC-18 · Báo cáo và export" as U18
+  usecase "UC-23 · Quản lý agent thử nghiệm" as U23
 }
 A5 -- U08
 A5 -- U09
@@ -216,6 +219,7 @@ A5 -- U10
 A5 -- U11
 A5 -- U12
 A5 -- U18
+A5 -- U23
 @enduml
 ```
 
@@ -309,6 +313,8 @@ Stage --> Asset[Package và asset lifecycle]
 Stage --> Input[Điều hướng desktop / raycast]
 Diag[DEV diagnostics] --> Stage
 Diag --> Asset
+UI --> Chat[Hỏi agent khi bật] --> Transport
+Chat --> Voice[Giọng nói tùy chọn]
 ```
 
 ## DIA-10 · Thành phần backend
@@ -326,6 +332,8 @@ A --> S
 S --> DB[(PostgreSQL)]
 V --> DB
 D --> DB
+F --> G[Agent thử nghiệm] --> DB
+G --> S
 ```
 
 ## DIA-11 · Domain model
@@ -341,6 +349,9 @@ Object --> State
 State --> H[History]
 State -. Cùng transaction khi public .-> O[Outbox]
 VS[VisitorSession synthetic] --> VE[VisitorEvent]
+Object -. Ánh xạ .-> Agent
+Agent --> AgentHistory
+Agent --> AgentInteraction
 ```
 
 ## DIA-12 · Class diagram tương tác phòng
@@ -503,12 +514,29 @@ participant U as Khách
 participant S as Vùng cảnh 3D
 participant V as Trang tham quan
 participant M as Đối chiếu danh mục
+participant F as FastAPI
+participant P as PostgreSQL
 U->>S: Chọn vật trong cảnh
 S-->>V: Mã trong mô hình
 U->>V: Hoặc chọn từ danh sách
 V->>M: Tìm mã trong danh mục
 M-->>V: Hồ sơ và mức xác minh
 V-->>U: Hiện thông tin, giữ góc nhìn
+opt Bật hội thoại
+  U->>V: Nhập hoặc xác nhận lời nhận dạng
+  V->>F: Hỏi theo phòng và agent
+  F->>P: Đọc tri thức công khai và trạng thái
+  P-->>F: Dữ liệu theo mã và phiên bản
+  opt Đồng ý đo
+    F->>P: Ghi chỉ số xử lý
+  end
+  alt Mất mạng hoặc đổi vật
+    V-->>U: Dừng tiếng và bỏ kết quả cũ
+  else Còn chọn vật
+    F-->>V: Trả lời, hỏi rõ hoặc báo thiếu
+    V-->>U: Hiện chữ và tùy chọn phát
+  end
+end
 ```
 
 ## DIA-20 · Admin authentication
@@ -766,6 +794,10 @@ B -->|Bật| D{Khách chọn đồng thuận riêng}
 D -->|Ghi phiên| E[Intent và Room Visit]
 D -->|Câu hỏi| F[Intent và câu hỏi]
 D -->|Đánh giá| G[Xác nhận đồng thuận và mở biểu mẫu đánh giá]
+D -->|Agent thử nghiệm| H[Nhập chữ hoặc cho phép mic]
+H --> I{Cho phép đo?}
+I -->|Có| J[Ghi chỉ số]
+I -->|Không| K[Chỉ trả lời]
 ```
 
 ## DIA-34 · Gói phòng và định danh đối tượng
@@ -887,6 +919,10 @@ rooms |o--o{ current_states : target_room_id
 objects |o--o{ current_states : "object_id + room_id"
 current_states ||--o{ state_history : state_id
 rooms ||--o{ outbox : room_id
+objects |o--o{ agents : object_id
+room_package_revisions ||--o{ agents : revision
+agents ||--o{ agent_history : version
+agents ||--o{ agent_interactions : agent_id
 ```
 
 ## DIA-41 · Tài khoản, danh mục riêng và phiên bắt đầu
