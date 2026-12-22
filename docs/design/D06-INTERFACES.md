@@ -559,3 +559,7 @@ Schema HTTP của tác vụ hỏi giữ nguyên. Để bật bộ chọn cục b
 ### Diễn giải chỉ số trong Admin
 
 Trong metrics, thêm successes, unknown, clarify, timeouts, min_ms, max_ms và routing_ms (trung bình). errors bao gồm timeout. Nếu gọi bộ chọn thất bại, API vẫn trả đoạn dự phòng và thêm provider_status bằng error hoặc timeout. Khi không lỗi, provider_status bằng structured hoặc selected. Khi khách đồng ý đo, agent_interactions.status ghi lỗi bộ chọn thay cho ok để không tăng số thành công. Phạm vi là lượt đã xử lý tới bước ghi. Không suy ra tỷ lệ lỗi kết nối từ số liệu này. Chỉ số xử lý không bao gồm giọng nói, truyền HTTP hoặc commit.
+
+### Hiệu chỉnh sau rà soát độc lập bfdbedd
+
+POST /api/agents/ask luôn trả lời không ghi đo. Khi chủ động bật đo, client dùng POST /api/v1/visitor/product/agents/ask với cùng schema để trình duyệt gửi đúng cookie Product. Chỉ ghi nếu consent=true, Product đang bật, cookie hợp lệ, phiên chưa kết thúc và lượt ghé đúng phòng, đúng revision còn mở. Cả hai đường trả metrics_recorded kiểu boolean. Không nới đường dẫn cookie hoặc lưu định danh phiên vào chỉ số. Admin chỉ tổng hợp đúng version đang hiển thị. Không dùng trạng thái trưng bày để trả lời tình trạng thiết bị.

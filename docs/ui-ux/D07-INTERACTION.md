@@ -192,3 +192,5 @@ Luồng sẵn sàng → lắng nghe → nhận dạng → sửa văn bản → t
 AdminPage → AgentAdmin cho phép lọc P507 theo loại và tên, tới Viewer, thử hỏi công khai, sửa nội dung, nguồn, quyền hiển thị và bật hội thoại theo phiên bản, xem lịch sử, so sánh chỉ số và xuất CSV/JSON. Không diễn giải mẫu mô phỏng thành nghiệm thu. Kiểm tra bàn phím, màn hình hẹp, phản hồi đến muộn sau đổi AC-01 sang AC-02, cập nhật khi đang hỏi và tắt cờ.
 
 Trong chi tiết agent, hiển thị tỷ lệ trả lời, số lần thiếu dữ liệu, hỏi rõ, timeout, khoảng thời gian xử lý và thời gian định tuyến. Ẩn tỷ lệ nếu chưa có mẫu. Tách kết quả bộ câu hỏi v1 cố định khỏi đo trong phiên. Chỉ hiển thị điểm lấy từ lần chạy đã ghi ở D08 kèm phiên bản và phạm vi, không coi là điểm của tri thức đang sửa.
+
+Khi thu gọn hoặc ẩn trang, dừng micro và tiếng phát. Khi Admin không tải lại được, bỏ dữ liệu cũ và vô hiệu xuất, lỗi 401 đưa về đăng nhập. Chỉ số theo phiên bản hiện tại. Khi không thể ghi chỉ số dù khách đã chọn đo, vẫn cho đọc câu trả lời và báo chưa ghi.
