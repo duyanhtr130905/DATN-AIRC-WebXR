@@ -1,3 +1,6 @@
+import { lazy, Suspense } from "react";
+import { agentsEnabled } from "../features/agents/flag.ts";
+const AgentPanel = lazy(() => import("../features/agents/AgentPanel.tsx"));
 import {
   useCallback,
   useEffect,
@@ -885,6 +888,13 @@ export function ViewerPage<T extends ViewerRuntime>({
           data-scene-rendered={renderCalls > 0 ? "true" : "false"}
           data-render-calls={renderCalls}
         >
+          {agentsEnabled && roomSlug === "p507" && !isAdminViewer &&
+            <Suspense fallback={null}><AgentPanel
+              key={productVisitor.session?.id + "-" + productVisitor.session?.status}
+              active={productVisitor.session?.status === "active"}
+              selected={selectedLogical}
+              look={id => runtime.controlsRef.current?.({ lookAtObject: id })}
+            /></Suspense>}
           <div className="stage-hud-top">
             {runtime.asset ? (
               <div

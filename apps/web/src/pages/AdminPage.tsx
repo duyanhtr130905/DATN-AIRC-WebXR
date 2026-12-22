@@ -1,3 +1,6 @@
+import { lazy, Suspense } from "react";
+import { agentsEnabled } from "../features/agents/flag.ts";
+const AgentAdmin = lazy(() => import("../features/agents/AgentAdmin.tsx"));
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent, type MouseEvent } from "react";
 import { flushSync } from "react-dom";
 import {
@@ -56,7 +59,7 @@ import { AdminProductReports } from "./admin/AdminProductReports.tsx";
 import { AdminSessionsTab } from "./admin/AdminSessionsTab.tsx";
 import { AdminStatesTab } from "./admin/AdminStatesTab.tsx";
 
-type AdminTab = "overview" | "viewer" | "rooms" | "objects" | "states" | "history" | "sessions" | "feedback" | "reports";
+type AdminTab = "agents" | "overview" | "viewer" | "rooms" | "objects" | "states" | "history" | "legacy" | "sessions" | "feedback" | "reports";
 
 const ADMIN_TABS: { id: AdminTab; label: string; icon: typeof LayoutDashboard }[] = [
   { id: "overview", label: "Tổng quan", icon: LayoutDashboard },
@@ -64,9 +67,11 @@ const ADMIN_TABS: { id: AdminTab; label: string; icon: typeof LayoutDashboard }[
   { id: "rooms", label: "Danh mục phòng", icon: Building2 },
   { id: "objects", label: "Quản lý đối tượng", icon: Box },
   { id: "states", label: "Trạng thái & Lịch", icon: Activity },
+  ...(agentsEnabled ? [{ id: "agents" as const, label: "Agent", icon: MessageSquare }] : []),
   { id: "history", label: "Lịch sử thay đổi", icon: History },
   { id: "sessions", label: "Phiên & Báo cáo", icon: ClipboardList },
   { id: "feedback", label: "Câu hỏi & Phản hồi", icon: MessageSquare },
+  { id: "legacy", label: "Phiên M4", icon: ClipboardList },
   { id: "reports", label: "Phân tích sản phẩm", icon: Activity },
 ];
 
@@ -319,7 +324,7 @@ function AdminWorkspace({
         setVisitorTotals({ status: "error", sessions: 0, events: 0, note: probe.reason });
         return;
       }
-      const start = new Date(Date.now() - 30 * 86_400_000).toISOString().slice(0, 10);
+      const start = new Date(Date.now() - 29 * 86_400_000).toISOString().slice(0, 10);
       const until = new Date(Date.now() + 86_400_000).toISOString().slice(0, 10);
       try {
         const rep = await adminFetchVisitorReports(start, until, 1, 1, controller.signal);
@@ -738,7 +743,7 @@ function AdminWorkspace({
                 <span style={{ fontSize: "0.8rem" }}>Đã lưu trữ: {kpis.archivedObjects} đối tượng</span>
               </div>
               <div className="kpi-box">
-                <span style={{ fontSize: "0.8rem", color: "var(--ink-muted)", fontWeight: 600 }}>Phiên tham quan (30 ngày)</span>
+                <span style={{ fontSize: "0.8rem", color: "var(--ink-muted)", fontWeight: 600 }}>Phiên M4 (30 ngày UTC)</span>
                 <span className="kpi-value">
                   {visitorTotals.status === "loading"
                     ? "…"
@@ -1196,6 +1201,9 @@ function AdminWorkspace({
           />
         )}
 
+        {activeTab === "agents" && agentsEnabled && (
+          <Suspense fallback={null}><AgentAdmin csrf={account.csrf} /></Suspense>
+        )}
         {activeTab === "history" && (
           <AdminHistoryTab
             objects={snapshot.objects}
@@ -1207,7 +1215,7 @@ function AdminWorkspace({
           />
         )}
 
-        {activeTab === "sessions" && (
+        {activeTab === "legacy" && (
           <AdminSessionsTab
             csrf={account.csrf}
             onAuthExpired={() => {
@@ -1226,8 +1234,10 @@ function AdminWorkspace({
             }}
           />
         )}
-        {activeTab === "reports" && (
+        {(activeTab === "reports" || activeTab === "sessions") && (
           <AdminProductReports
+            key={activeTab}
+            initialMode={activeTab === "sessions" ? "sessions" : "overview"}
             csrf={account.csrf}
             onAuthExpired={() => {
               syncControllerRef.current?.stop();

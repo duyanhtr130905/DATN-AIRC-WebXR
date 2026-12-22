@@ -1,3 +1,4 @@
+import { tmpdir } from "node:os";
 import assert from "node:assert/strict";
 import { execFileSync, spawn } from "node:child_process";
 import { createHash, randomUUID } from "node:crypto";
@@ -15,12 +16,13 @@ const web = resolve(root, "apps/web");
 const apiDir = resolve(root, "apps/api");
 const out = resolve(root, process.env.PRODUCT_UI_REAL_OUT || ".local/ui-real-e2e");
 const clusterId = randomUUID().replace(/-/g, "");
-const pgClusterDir = resolve(root, ".local/ui-pg-clusters", `cluster-${clusterId}`);
+const pgRoot = resolve(tmpdir(), "airc-ui-pg-clusters");
+const pgClusterDir = resolve(pgRoot, `cluster-${clusterId}`);
 const pgOwnerMarker = resolve(pgClusterDir, ".ui-e2e-owner.json");
-const pgLogFile = resolve(out, `postgres-${clusterId.slice(0, 8)}.log`);
+const pgLogFile = resolve(pgRoot, `postgres-${clusterId.slice(0, 8)}.log`);
 
 await mkdir(out, { recursive: true });
-await mkdir(resolve(root, ".local/ui-pg-clusters"), { recursive: true });
+await mkdir(pgRoot, { recursive: true });
 
 const pkg = JSON.parse(await readFile(resolve(root, "docs/m6/p507-r5-room-package.json"), "utf8"));
 const r5Mapping = JSON.parse(await readFile(resolve(web, "src/app/p507-r5-mapping.json"), "utf8"));
@@ -1055,10 +1057,17 @@ db.close()
     await sessionPanel.getByRole("checkbox").check();
     await sessionPanel.getByRole("button", { name: "Bắt đầu ghi phiên" }).click();
     await sessionPanel.getByRole("status").filter({ hasText: "Đang ghi phiên" }).waitFor();
+    const savedId = await visitor.evaluate(() => JSON.parse(localStorage.getItem("airc-product-visitor-v2")).session.id);
+    await sessionPanel.getByText(savedId.slice(0, 8), { exact: true }).waitFor();
     await sessionPanel.getByRole("button", { name: "Kết thúc phiên" }).click();
     await sessionPanel.getByRole("status").filter({ hasText: "Đã kết thúc phiên" }).waitFor();
     await visitor.close();
 
+    await adminPage.getByRole("button", { name: "Phiên M4", exact: true }).click();
+    await adminPage.getByTestId("visitor-totals").filter({ hasText: /0 phiên · 0 sự kiện/ }).waitFor();
+    await adminPage.getByRole("button", { name: "Phiên & Báo cáo", exact: true }).click();
+    await adminPage.getByRole("row").filter({ hasText: savedId.slice(0, 8) }).getByRole("button", { name: "Xem phiên" }).click();
+    await adminPage.getByText(savedId, { exact: true }).waitFor();
     await adminPage.goto(`${origin}/admin?tab=reports`, { waitUntil: "domcontentloaded" });
     const reports = adminPage.getByTestId("admin-product-reports");
     await reports.getByText("Phiên phân biệt", { exact: true }).waitFor();
@@ -1086,6 +1095,7 @@ db.close()
     const json = JSON.parse(await readFile(await (await jsonDownload).path(), "utf8"));
     assert.equal(json.scope, "product_synthetic");
     assert.equal(json.sessions.length, 1);
+    assert.equal(json.sessions[0].session_id, savedId);
     assert.equal(json.room_visits.length, 1);
     assert.equal(json.events.length, 3);
     assert.equal(json.visitors.completed_sessions, 1);
@@ -1093,6 +1103,7 @@ db.close()
     const csvDownload = adminPage.waitForEvent("download");
     await reports.getByRole("button", { name: "Xuất CSV", exact: true }).click();
     const csv = await readFile(await (await csvDownload).path(), "utf8");
+    assert.ok(csv.includes(savedId));
     assert.ok(csv.includes(json.events[0].event_id));
     assert.ok(csv.includes(json.events.at(-1).event_id));
     return { sessions: 1, visits: 1, events: 3, exportFormats: ["json", "csv"], accessibility };
@@ -1323,7 +1334,7 @@ room_package_cli.main()
     await m4Page.getByTestId("visitor-session").filter({ hasText: /Đã kết thúc · 0 sự kiện chờ/ }).waitFor();
     await m4Page.close();
 
-    await adminPage.getByRole("button", { name: "Phiên & Báo cáo" }).click();
+    await adminPage.getByRole("button", { name: "Phiên M4" }).click();
     await adminPage.getByTestId("visitor-totals").filter({ hasText: /1 phiên/ }).waitFor();
     await adminPage.getByRole("button", { name: "Xem" }).first().click();
     const detailText = await adminPage.getByTestId("admin-session-detail").innerText();
