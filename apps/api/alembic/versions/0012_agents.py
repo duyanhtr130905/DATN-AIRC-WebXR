@@ -55,4 +55,4 @@ def upgrade():
 
 
 def downgrade():
-    raise RuntimeError("Agent history must be retained")
+    raise RuntimeError("Forward-only: agent history must be retained")

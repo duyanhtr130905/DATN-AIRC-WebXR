@@ -2,7 +2,6 @@
 
 import re
 import sys
-import unicodedata
 from contextlib import contextmanager
 from time import perf_counter
 from typing import Annotated, Literal
@@ -20,6 +19,7 @@ from app.database.models import Object
 from app.database.package_models import RoomPackageObject
 from app.database.state_models import CurrentState
 from app.modules.admin_auth import admin_db, operator
+from app.modules.agent_provider import LocalSelector, fold, select_passage
 from app.modules.room_packages import active_context, is_disposable, local_read
 from app.modules.state.service import StateConflict, change_state, public_state, visible_states
 
@@ -144,13 +144,6 @@ def register(db, room):
     return len(rows)
 
 
-def fold(value):
-    value = unicodedata.normalize("NFD", value.lower().replace("đ", "d"))
-    return " ".join(
-        re.findall("[a-z0-9]+", "".join(c for c in value if not unicodedata.combining(c)))
-    )
-
-
 def resolve(agent, question, directory, state, *, allow_location=True):
     q = fold(question)
     code = agent.id.split("-")[0]
@@ -262,7 +255,7 @@ class Edit(Payload):
 
 
 @router.post("/api/agents/ask")
-def ask(body: Question, db: DB):
+def ask(body: Question, db: DB, request: Request):
     start = perf_counter()
     ctx = scope(db, body.room)
     directory = {a.id: a for a in db.scalars(public(ctx).with_for_update(read=True))}
@@ -287,6 +280,14 @@ def ask(body: Question, db: DB):
             state = public_state(row)
     fetched = perf_counter()
     status, answer, target = resolve(agent, body.question, directory, state and state["value"])
+    profile = status == "ok" and answer == f"{agent.name} ({agent.id}). {agent.knowledge}"
+    if profile:
+        config = request.app.state.admin_config
+        selector = None
+        if config.agent_local_port and config.agent_local_model:
+            selector = LocalSelector(config.agent_local_port, config.agent_local_model)
+        passage = select_passage(agent.knowledge, body.question, selector)
+        answer = f"{agent.name} ({agent.id}). {passage}"
     elapsed = (perf_counter() - start) * 1000
     if body.consent:
         db.add(
@@ -302,7 +303,7 @@ def ask(body: Question, db: DB):
             )
         )
     source = agent.source
-    if state and status == "ok" and not target and agent.knowledge not in answer:
+    if state and status == "ok" and not target and not profile:
         source = f"{state['state_type']} v{state['version']} · {state['committed_at']}"
     return dict(
         agent_id=agent.id,

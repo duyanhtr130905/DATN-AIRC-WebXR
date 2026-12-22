@@ -9,6 +9,7 @@ from sqlalchemy.dialects import postgresql
 from sqlalchemy.schema import CreateTable
 
 from app.core.config import Settings
+from app.database import agent_models  # noqa: F401 -- register optional tables in isolation
 from app.database.models import Base, Object, Room
 from app.database.session import get_session
 from app.main import create_app
@@ -38,6 +39,9 @@ def test_orm_ddl_has_catalog_constraints():
         "feedback_answers",
         "room_package_revisions",
         "room_package_objects",
+        "agents",
+        "agent_history",
+        "agent_interactions",
     }
     for model in (Room, Object):
         sql = str(CreateTable(model.__table__).compile(dialect=postgresql.dialect()))

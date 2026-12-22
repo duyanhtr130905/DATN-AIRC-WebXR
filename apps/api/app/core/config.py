@@ -9,6 +9,8 @@ class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file=".env", extra="ignore", hide_input_in_errors=True)
 
     agents_enabled: bool = False
+    agent_local_model: str | None = Field(default=None, min_length=1, max_length=128)
+    agent_local_port: int | None = Field(default=None, ge=1024, le=65535)
     visitor_synthetic_enabled: bool = False
     room_packages_local_enabled: bool = False
     product_visitor_enabled: bool = False
