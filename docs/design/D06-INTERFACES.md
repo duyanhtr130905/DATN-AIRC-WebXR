@@ -550,3 +550,4 @@ Chỉ phục vụ cùng origin loopback, database dùng thử và Room Package a
 | PUT /api/admin/agents/{id} | {room, knowledge (tối đa 4000 ký tự), source (1–256), visibility, enabled, version} | {version} sau khi tăng một đơn vị |
 
 Không có quyền Admin trả 401, sai origin hoặc CSRF trả 403, không có đối tượng trong phạm vi trả 404, xung đột phiên bản trả 409, sai schema trả 422 và database không khả dụng trả 503. Không dùng API này cho Guest Preview qua mạng.
+Trong demo phòng P507, GET Admin bổ sung simulation {status, version} hoặc null. PUT /api/admin/agents/{id}/simulation chỉ cho Admin có CSRF trên P507-AC-01 và P507-AC-02, JSON {room, status (available, maintenance hoặc offline), version (của trạng thái)}, trả {status, version} hoặc 409 khi cũ. Ghi trạng thái synthetic public bằng change_state, dùng outbox hiện có. Không đọc hoặc chuyển trạng thái riêng UC21 thành dữ liệu công khai.
