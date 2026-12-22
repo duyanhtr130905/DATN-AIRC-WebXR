@@ -105,6 +105,8 @@ Bảng dưới đây đối chiếu chức năng đã đọc được trong mã 
 
 Trong các ví dụ đã khảo sát, ontology giải quyết ngữ nghĩa không gian, hệ thống cảm biến giải quyết thu nhận và dự án tham quan tập trung vào cách khám phá cảnh. Phần đề tài cần làm rõ là kết nối định danh của vật trong gói phòng với quan sát nhập tay và các tương tác đã được đồng thuận. So sánh này giới hạn ở các phiên bản mã và bài báo được kiểm tra.
 
+Trong bảo tàng ảo, người xem có thể hỏi một hướng dẫn viên hoặc trao đổi trực tiếp với vật trưng bày. Nghiên cứu tại ISMAR 2024 so sánh hai cách thể hiện này [13]. Khi áp dụng vào P507, điểm khác biệt nằm ở cách xác định chủ thể. Người hướng dẫn cần biết khách muốn tìm ai, trong khi mã vật đã chọn đủ để xác định chủ thể của câu hỏi “Còn bạn thì sao?”. Việc trả lời đúng vì thế phụ thuộc cả vào dữ liệu và thao tác ngay trước câu hỏi.
+
 ### 2.5. Tiêu chí rút ra cho đề tài
 
 Đơn vị đối chiếu phù hợp với MT1 là bộ gồm phòng, vật, loại trạng thái, phiên bản và nguồn. Với MT2, đơn vị là lượt tác vụ trên một cấu hình thiết bị. Với MT3, đơn vị là sự kiện kỳ vọng gắn đúng lượt ghé. Ba mẫu số khác nhau giải thích vì sao một lần chạy trình duyệt có thể xác nhận thao tác mở bảng, nhưng chưa chứng minh người dùng đọc đúng thông tin hoặc thiết bị ngoài thực địa có trạng thái như hiển thị.
@@ -270,6 +272,12 @@ Nếu chuyển trực tiếp từ A đang hiển thị sang B thì phải đóng
 
 Báo cáo Product lọc lượt ghé theo phòng và khoảng thời gian UTC. Ba lần mở trong một phiên vẫn chỉ là một phiên có mở thông tin. Dữ liệu thử legacy dùng scope synthetic_local và đường báo cáo riêng. Khi đánh giá cần nêu rõ phiên bản lược đồ và phạm vi của tập dữ liệu trước khi so sánh số tổng hợp. Kết quả khảo sát hoặc phản hồi chỉ có ý nghĩa khi có quy trình thu thập được phê duyệt.
 
+#### 3.3.10. Hội thoại theo đối tượng trong P507
+
+Trong bản thử nghiệm, 150 mã của gói R5 được liên kết với 150 định danh đối tượng. Phòng, hướng dẫn viên và giảng viên ảo có ba hồ sơ bổ sung. Một hồ sơ gắn với phòng, phiên bản gói và mã agent. Hai mã chưa đặt trong cảnh vẫn có thể xuất hiện trong danh mục. Số hồ sơ không phản ánh số thiết bị thật đã kiểm kê.
+
+Khi khách chọn vật, trình duyệt giữ lịch sử riêng theo mã và hủy yêu cầu cũ lúc chuyển vật. Khách có thể nhập chữ hoặc cho phép nhận dạng giọng nói, sửa câu rồi gửi. Máy chủ lọc hồ sơ đang bật và được công khai. Với câu hỏi về tình trạng, hệ thống đọc quan sát công khai của đúng vật. Với câu hỏi về hồ sơ, hệ thống truy xuất nội dung đã biên tập. Nếu nhiều máy cùng khớp tên, khách cần chỉ rõ mã.
+
 ## Chương 4. Thực nghiệm, đánh giá và thảo luận
 
 ### 4.1. Phương pháp và môi trường
@@ -330,6 +338,20 @@ Oracle Product đã đi qua đường ghi và báo cáo Product với dữ liệ
 
 **Độ trễ hiển thị sau thao tác lưu.** Ba lượt thử Admin với tình trạng thiết bị, thông tin trưng bày và lịch phòng lần lượt mất 2.124,46 ms, 2.235,15 ms và 2.142,26 ms từ lúc bấm lưu ở tab thứ nhất đến khi giá trị tương ứng xuất hiện ở tab thứ hai. Bộ thử chưa đo độ lệch đồng hồ và thời điểm nguồn ghi nhận thay đổi. Các số liệu mô tả đường cập nhật giao diện trong môi trường tổng hợp, còn MT1-04 cần đo từ nguồn theo quy trình ở mục 4.4.
 
+#### 4.2.3. Đối chiếu câu trả lời theo đối tượng
+
+Trên máy Intel Core i5-12450HX, em dùng 25 cặp mã và câu hỏi cho mỗi vai gồm hướng dẫn viên, giảng viên và hai điều hòa. Năm nhóm bao gồm thông tin cơ bản, nội dung chuyên biệt, vị trí, yêu cầu ngoài phạm vi và tên gây nhầm lẫn. Mỗi nhóm có năm câu. Các vai dùng lại một số lời hỏi để kiểm tra ảnh hưởng của mã đã chọn.
+
+Ví dụ ở Hình 5, câu hỏi về giảng viên được chuyển thành đích nhìn trong phòng. Vị trí làm việc và lĩnh vực nghiên cứu thuộc kịch bản mô phỏng. Khi khách đồng ý lưu chỉ số trong phiên, hệ thống ghi mã agent, phiên bản, kết quả và thời gian xử lý. Bản ghi đo không chứa âm thanh hay lời hỏi.
+
+Hình 5. Hướng dẫn viên chỉ vị trí giảng viên trong phòng P507 mô phỏng.
+
+Với cùng dữ liệu mô phỏng phiên bản 1, bộ xử lý dùng kho chung đạt 50/100, hồ sơ riêng đạt 70/100 và hồ sơ kết hợp công cụ vị trí, trạng thái đạt 100/100 trong một lượt đối chiếu. Hai mươi câu về vị trí và mười câu về tình trạng điều hòa giải thích chênh lệch giữa hai cấu hình sau. Các câu hỏi được thiết kế theo quy tắc hiện có và được chấm bằng mã đích, trạng thái trả lời và cụm từ mong đợi. Kết quả chỉ phản ánh độ bao phủ của bộ quy tắc trên tập này.
+
+Khi gọi API qua máy chủ cục bộ, mỗi câu trong năm tình huống được gửi mười lần. Trung vị thời gian xử lý phía máy chủ lần lượt là 12,89 ms khi giới thiệu phòng, 11,64 ms khi tìm giảng viên, 10,74 ms khi hỏi lĩnh vực nghiên cứu, 13,57 ms với điều hòa 01 và 13,08 ms với điều hòa 02. Hai máy có trạng thái mô phỏng lần lượt là sẵn sàng và ngoại tuyến. Phép đo không bao gồm đường truyền, nhận dạng giọng nói, phát âm thanh hoặc suy luận mô hình ngôn ngữ.
+
+Trong phép kiểm tra báo cáo độc lập, một phiên Product có một lượt ghé và ba sự kiện. Mã phiên khớp giữa trình duyệt, màn hình quản trị và hai bản xuất JSON, CSV. Cùng thời điểm, báo cáo M4 có số phiên bằng không vì sử dụng tập dữ liệu khác. Do đó, nhãn phạm vi và việc đối chiếu mã phiên cần đi cùng số tổng hợp.
+
 ### 4.3. Đối chiếu KPI
 
 | KPI và yêu cầu gốc | Ca kiểm tra và bằng chứng | Điều kiện còn thiếu |
@@ -375,6 +397,8 @@ Kết quả cho thấy có thể kiểm tra độc lập ánh xạ và xử lý 
 
 11. W. Kritzinger, M. Karner, G. Traar, J. Henjes và W. Sihn (2018). [Digital Twin in manufacturing: A categorical literature review and classification](https://doi.org/10.1016/j.ifacol.2018.08.474). IFAC-PapersOnLine, 51(11), 1016–1022.
 12. X. Zhang và cộng sự (2025). [A review of building digital twins: Framework and enabling technologies](https://doi.org/10.1016/j.jobe.2025.113117). Journal of Building Engineering, 111, 113117.
+
+13. Speaking with Objects: Conversational Agents’ Embodiment in Virtual Museums. IEEE ISMAR, 2024. DOI 10.1109/ISMAR62088.2024.00042.
 
 ## Phụ lục A. Tái lập
 

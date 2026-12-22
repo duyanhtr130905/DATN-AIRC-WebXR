@@ -592,3 +592,19 @@ Thiết kế và ca hồi quy trong `apps/web/tests/product-ui-real-e2e.mjs`. Tr
 TC-18 ↔ UC-22 ↔ FR-21 kiểm tra 25 câu cho từng vai hướng dẫn, giảng viên, AC-01 và AC-02. Mỗi nhóm cơ bản, chuyên biệt, vị trí, ngoài phạm vi và dễ nhầm có năm câu. So sánh A (kho chung), B (tách theo ID), C (thêm trạng thái và quan hệ) trên cùng fixture có phiên bản. Đo riêng thời gian xử lý cục bộ, không suy ra thời gian giọng nói. TC-19 ↔ UC-23 ↔ FR-22 đổi tri thức và kiểm tra cách ly, quyền, số mẫu và phiên bản. TC-20 ↔ NFR-07 thử từ chối mic, mất mạng, đổi agent khi đang chờ, không đồng ý ghi và tắt cờ.
 
 Trong test_agent_benchmark.py, fixture v1 dùng initial("P507"), hai hồ sơ điều hòa theo D04 và trạng thái khởi tạo. A nối các đoạn văn công khai dưới định danh phòng, B dùng hồ sơ riêng, C thêm công cụ vị trí và trạng thái. Cờ allow_location của resolve chỉ dùng để tắt tra cứu vị trí trong phép đối chứng A/B. Cả ba dùng cùng tiêu chí theo status, định danh, từ khóa, đích điều hướng và cách ly. Mỗi câu là một cặp mã và lời hỏi, có lặp lời hỏi giữa các mã để kiểm soát biến. Không dùng tên nhóm câu hỏi để định tuyến.
+
+### Kết quả kiểm tra trên nhánh thử nghiệm
+
+Với test_agent_benchmark.py tại 92afb92, mỗi cấu hình chạy một lượt 100 cặp mã và câu hỏi. Điểm A/B/C theo thứ tự hướng dẫn viên 15/20/25, giảng viên 15/20/25, AC-01 10/15/25, AC-02 10/15/25 trên 25 câu mỗi mã. Đây là kiểm tra resolve trên fixture v1, không phải kết quả gọi LLM hoặc đánh giá khách thật. Điểm chỉ gắn với fixture. Cấm suy ra chất lượng hồ sơ đã được Admin sửa.
+
+Trên Windows, i5-12450HX, RTX 3050 6 GiB, RAM khả dụng cho hệ điều hành khoảng 23,7 GiB. API 4174 qua proxy cục bộ, mỗi câu 10 lần liên tiếp không lưu lượt, trước khi thêm bộ chọn tùy chọn. Đơn vị ms từ lúc bắt đầu hàm ask đến khi có lời đáp. Dữ liệu P507 R5 synthetic. Không so sánh cấu hình máy khác từ phép đo này.
+
+| Câu hỏi | Min | TB | P50 | P95 nội suy | Max |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Giới thiệu phòng | 10,38 | 21,04 | 12,89 | 59,78 | 97,08 |
+| Tìm giảng viên | 9,61 | 11,60 | 11,64 | 12,74 | 12,96 |
+| Lĩnh vực giảng viên | 10,13 | 11,14 | 10,74 | 12,78 | 13,48 |
+| Trạng thái AC-01 | 12,50 | 13,70 | 13,57 | 14,62 | 14,80 |
+| Hỏi tiếp AC-02 | 12,19 | 13,07 | 13,08 | 13,60 | 13,72 |
+
+Ca tập trung trên Chrome và PostgreSQL tạm đạt 5/5. Mã phiên Product đối chiếu đúng giữa Visitor, Admin, JSON và CSV, với 1 lượt ghé và 3 sự kiện khi M4 có 0 phiên. Kiểm thử đầy đủ tại máy chưa kết luận do DOM bị thay thế, vị trí camera và lỗi kết nối lúc nạp Catalog ở các lần khác nhau. Không sửa ngưỡng kết nối. Chrome có nhận dạng tiếng nói và giọng Microsoft An, chưa nghiệm thu thiết bị vật lý.

@@ -555,3 +555,7 @@ Trong demo phòng P507, GET Admin bổ sung simulation {status, version} hoặc 
 ### Cấu hình lựa chọn đoạn
 
 Schema HTTP của tác vụ hỏi giữ nguyên. Để bật bộ chọn cục bộ phải cùng đặt AGENT_LOCAL_MODEL (tên mô hình đã cài) và AGENT_LOCAL_PORT (1024–65535). Mặc định cả hai để trống. Chỉ POST tới http://127.0.0.1:{port}/v1/chat/completions với model, messages, temperature 0, max_tokens 4. Tắt proxy môi trường, không theo chuyển hướng. Timeout mỗi thao tác I/O 1 giây, phản hồi tối đa 16 KiB. Chỉ đọc choices[0].message.content là một chữ số đánh từ 0 trong phạm vi ứng viên. Khi lỗi, không trả thông tin dịch vụ cho khách. Không dùng cho trạng thái, chỉ đường hoặc câu hỏi bị từ chối.
+
+### Diễn giải chỉ số trong Admin
+
+Trong metrics, thêm successes, unknown, clarify, timeouts, min_ms, max_ms và routing_ms (trung bình). errors bao gồm timeout. Nếu gọi bộ chọn thất bại, API vẫn trả đoạn dự phòng và thêm provider_status bằng error hoặc timeout. Khi không lỗi, provider_status bằng structured hoặc selected. Khi khách đồng ý đo, agent_interactions.status ghi lỗi bộ chọn thay cho ok để không tăng số thành công. Phạm vi là lượt đã xử lý tới bước ghi. Không suy ra tỷ lệ lỗi kết nối từ số liệu này. Chỉ số xử lý không bao gồm giọng nói, truyền HTTP hoặc commit.
