@@ -37,6 +37,9 @@ Các ca kiểm thử xác định việc cần thực hiện. Kết quả quan s
 | TC-15 | Kiểm và kích hoạt gói phòng |
 | TC-16 | Duyệt bằng bàn phím và màn hình hẹp |
 | TC-17 | Đánh giá thực địa theo MT1–MT3 |
+| TC-18 | Truy xuất và định tuyến theo mã |
+| TC-19 | Sửa tri thức và mô phỏng AC |
+| TC-20 | Phân quyền và đồng thuận |
 
 ## Thủ tục theo ca
 
@@ -397,6 +400,9 @@ Bảng tóm tắt kết quả đã có bằng chứng từ các lần kiểm tra
 | NFR-05 | UC-02 / UC-06 | D04 | [XR](../../apps/web/src/runtime/p507/session.ts) | TC-06 / TC-17 | E-r5 · emulator, chờ hiện trường |
 | NFR-06 | UC-19 | D04 | [Registry](../../tools/room_packages/registry.py) | TC-15 | E-package · kỹ thuật |
 | FR-20 | UC-21 | D06 | [CLI publication](../../apps/api/app/modules/p507_cli.py) | TC-05 / TC-10 | E-preview, E-pg · synthetic |
+| FR-21 | UC-22 | D07 | Hỏi theo mã | TC-18 | Thử nghiệm |
+| FR-22 | UC-23 | D06 | Quản trị | TC-19 | Mô phỏng |
+| NFR-07 | UC-22 / UC-23 | D05 | Phạm vi lượt hỏi | TC-20 | Mô phỏng |
 | MT1-01 | UC-19 | D01 | Registry, một room P507 | TC-17 | chờ đủ ≥3 phòng thực |
 | MT1-02 | UC-03 | D01 | FR-03/DR-01 ánh xạ kỹ thuật | TC-03 / TC-17 | E-preview, chờ kiểm kê thực |
 | MT1-03 | UC-10 | D05 | FR-10 trạng thái mẫu | TC-10 / TC-17 | E-pg, chờ nguồn thực |
@@ -460,6 +466,9 @@ Thiết kế 1.8 đã được nghiệm thu trong PR #46 và kiểm thử hồi 
 | **TC-15** | `apps/api/tests/test_p507.py::test_p507_operator_upgrades_to_pinned_r5`, `tools/room_packages/test_registry.py`, `apps/api/tests/test_room_packages.py::test_p507_and_fixture_isolation_revision_swap_and_retire` | E-win và E-package cho baseline. Kiểm lifecycle trên PostgreSQL disposable với bundle R5 và fixture M6, gồm profile isolation, conflict và FK chéo phòng. |
 | **TC-16** | `apps/web/tests/product-ui-browser.mjs::Multi-viewport checks` | E-ui · viewport, axe và manual contrast có phạm vi. |
 | **TC-17** | [Field and KPI protocol](../closure/FIELD-AND-KPI-PROTOCOL.md) | BLOCKED · dữ liệu có quyền, thiết bị, người tham gia và workload. |
+| **TC-18** | `apps/api/tests/test_agent_benchmark.py`, `apps/web/tests/agents-browser.mjs` | Đối chiếu độc lập, chưa đo mic thật. |
+| **TC-19** | `apps/api/tests/test_agents.py` | Kiểm tra version và trạng thái. |
+| **TC-20** | `apps/api/tests/test_agents.py` | Kiểm tra truy cập và ghi chỉ số. |
 
 Các chuỗi sau `::` nhận diện hàm Python hoặc tiền tố tên kịch bản browser trong file. Một nhóm có thể gồm phép thử tự động và bước kiểm thủ công. JUnit và report ghi phạm vi từng lần chạy. Coverage truy vết được đánh giá ở cấp requirement, executable check và evidence. 13 KPI giữ ở nguồn gốc.
 
@@ -580,6 +589,6 @@ Thiết kế và ca hồi quy trong `apps/web/tests/product-ui-real-e2e.mjs`. Tr
 
 ## Thử nghiệm hội thoại P507
 
-TC-AG-01 ↔ UC-22 ↔ FR-AG-01 kiểm tra 25 câu cho từng vai hướng dẫn, giảng viên, AC-01 và AC-02. Mỗi nhóm cơ bản, chuyên biệt, vị trí, ngoài phạm vi và dễ nhầm có năm câu. So sánh A (kho chung), B (tách theo ID), C (thêm trạng thái và quan hệ) trên cùng fixture có phiên bản. Đo riêng thời gian xử lý cục bộ, không suy ra thời gian giọng nói. TC-AG-02 ↔ UC-23 ↔ FR-AG-02 đổi tri thức và kiểm tra cách ly, quyền, số mẫu và phiên bản. TC-AG-03 ↔ NFR-AG-01 thử từ chối mic, mất mạng, đổi agent khi đang chờ, không đồng ý ghi và tắt cờ.
+TC-18 ↔ UC-22 ↔ FR-21 kiểm tra 25 câu cho từng vai hướng dẫn, giảng viên, AC-01 và AC-02. Mỗi nhóm cơ bản, chuyên biệt, vị trí, ngoài phạm vi và dễ nhầm có năm câu. So sánh A (kho chung), B (tách theo ID), C (thêm trạng thái và quan hệ) trên cùng fixture có phiên bản. Đo riêng thời gian xử lý cục bộ, không suy ra thời gian giọng nói. TC-19 ↔ UC-23 ↔ FR-22 đổi tri thức và kiểm tra cách ly, quyền, số mẫu và phiên bản. TC-20 ↔ NFR-07 thử từ chối mic, mất mạng, đổi agent khi đang chờ, không đồng ý ghi và tắt cờ.
 
 Trong test_agent_benchmark.py, fixture v1 dùng initial("P507"), hai hồ sơ điều hòa theo D04 và trạng thái khởi tạo. A nối các đoạn văn công khai dưới định danh phòng, B dùng hồ sơ riêng, C thêm công cụ vị trí và trạng thái. Cờ allow_location của resolve chỉ dùng để tắt tra cứu vị trí trong phép đối chứng A/B. Cả ba dùng cùng tiêu chí theo status, định danh, từ khóa, đích điều hướng và cách ly. Mỗi câu là một cặp mã và lời hỏi, có lặp lời hỏi giữa các mã để kiểm soát biến. Không dùng tên nhóm câu hỏi để định tuyến.

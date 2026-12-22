@@ -640,10 +640,10 @@ Quản trị viên xác thực trước khi thực hiện các tác vụ cần q
 
 ## Nghiệp vụ bổ sung trong thử nghiệm P507
 
-### UC-22 · Hỏi đối tượng (FR-AG-01)
+### UC-22 · Hỏi đối tượng (FR-21)
 
-Khách mở phòng đã đăng ký, chọn người hướng dẫn, giảng viên hoặc vật rồi nhập câu hỏi. Nếu đồng ý dùng mic, khách có thể đọc và sửa lời nhận dạng trước khi gửi. Hệ thống kiểm tra phòng, tìm nguồn công khai theo ID, đọc trạng thái hiện hành khi cần và trả lời kèm nguồn. Khi trùng tên, khách chọn lại. Thiếu dữ liệu thì báo rõ. Khi đổi vật, hủy hoặc mất mạng, dừng phát và bỏ phản hồi cũ. Không cấp mic vẫn nhập chữ được.
+FR-21 và NFR-07. Khách mở phòng đã đăng ký, chọn người hướng dẫn, giảng viên hoặc vật rồi nhập câu hỏi. Nếu đồng ý dùng mic, khách có thể đọc và sửa lời nhận dạng trước khi gửi. Hệ thống kiểm tra phòng, tìm nguồn công khai theo ID, đọc trạng thái hiện hành khi cần và trả lời kèm nguồn. Khi trùng tên, khách chọn lại. Thiếu dữ liệu thì báo rõ. Khi đổi vật, hủy hoặc mất mạng, dừng phát và bỏ phản hồi cũ. Không cấp mic vẫn nhập chữ được.
 
-### UC-23 · Quản lý tri thức và đối chiếu lượt hỏi (FR-AG-02)
+### UC-23 · Quản lý tri thức và đối chiếu lượt hỏi (FR-22)
 
-Admin đăng nhập, tìm mã trong phòng, kiểm tra nguồn, sửa tri thức và thử lại UC-22. Kiểm tra phiên bản mới và đối chiếu thống kê của đúng mã với các lượt được phép ghi. Thiếu quyền thì từ chối thao tác. Khi chưa có mẫu, không suy diễn độ chính xác. Thử cập nhật bảo trì AC-01 trong dữ liệu mô phỏng và xác nhận AC-02 giữ nguyên.
+FR-22 và NFR-07. Admin đăng nhập, tìm mã trong phòng, kiểm tra nguồn, sửa tri thức và thử lại UC-22. Kiểm tra phiên bản mới và đối chiếu thống kê của đúng mã với các lượt được phép ghi. Thiếu quyền thì từ chối thao tác. Khi chưa có mẫu, không suy diễn độ chính xác. Thử cập nhật bảo trì AC-01 trong dữ liệu mô phỏng và xác nhận AC-02 giữ nguyên.

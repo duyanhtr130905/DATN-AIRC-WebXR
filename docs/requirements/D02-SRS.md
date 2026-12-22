@@ -38,6 +38,8 @@ Các yêu cầu mô tả thao tác và phản hồi cần quan sát được. C�
 | FR-18 | Quản trị viên xem báo cáo mẫu theo ngày UTC và phòng. Số tổng hợp phải đối chiếu được với chi tiết. Quyền xuất CSV hoặc JSON được kiểm tra riêng. | M4 và phạm vi sản phẩm local | Admin · cao | UC-18 · TC-14 |
 | FR-19 | Khi khách kết thúc phiên kiểm thử, hệ thống giữ lịch sử và đồng bộ sự kiện kết thúc một lần. Khi khách xóa, các bản ghi phụ thuộc bị xóa và bằng chứng quyền cũ mất hiệu lực. | M4 scope, phạm vi đồng bộ ngoại tuyến | Khách kiểm thử · cao | UC-20 · TC-12 |
 | FR-20 | Người bảo trì được phép công bố quan sát mẫu bằng dòng lệnh trong phạm vi kiểm soát. Hệ thống kiểm tra cơ sở dữ liệu, phiên bản, nguồn và đối tượng trước khi ghi. Thử lại cùng quan sát không tạo bản ghi trùng. | Quyết định dữ liệu mẫu | Bảo trì · cao | UC-21 · TC-05 / TC-10 |
+| FR-21 | Chọn và hỏi agent bằng chữ hoặc giọng nói. | Seminar | Khách · thử nghiệm | UC-22 · TC-18 |
+| FR-22 | Quản lý tri thức, trạng thái mô phỏng và chỉ số. | Seminar | Admin · thử nghiệm | UC-23 · TC-19 |
 
 ## Yêu cầu dữ liệu
 
@@ -71,6 +73,7 @@ Các yêu cầu chất lượng quy định điều kiện sử dụng, bảo v�
 | NFR-04 | Đánh giá theo các ngưỡng, khối lượng tác vụ và phương pháp của MT1–MT3. Phương pháp thực địa cần được xác nhận trước khi kết luận. | KPI | Giảng viên · cao | UC-19 · TC-17 |
 | NFR-05 | Trang kiểm tra khả năng Web3D, AR và VR khi mở, có đường tiếp tục phù hợp. Điều kiện trên thiết bị mục tiêu được kiểm theo MT2-01 và MT2-02. | M5, KPI | Khách · cao | UC-02 / UC-06 · TC-06 / TC-17 |
 | NFR-06 | Trước khi kích hoạt, người bảo trì có thể xác minh mã băm, lược đồ tệp mô tả và định danh gói. Hợp đồng dữ liệu và kiểm thử phải có thể tái lập khi nâng phiên bản. | R5 baseline, quy tắc repo | Bảo trì · cao | UC-19 · TC-15 |
+| NFR-07 | Tách dữ liệu, quyền và sự đồng ý đo agent. | Seminar | Thử nghiệm | UC-22 / UC-23 · TC-20 |
 
 ## Tình trạng phê duyệt và kiểm chứng
 
@@ -145,4 +148,4 @@ Khi đề xuất thay đổi, ghi mã yêu cầu, lý do, vai trò chịu tác �
 
 ## Phần mở rộng thử nghiệm sau seminar
 
-FR-AG-01 cho phép khách chọn agent theo phòng và vật, hỏi bằng văn bản hoặc tiếng Việt, dừng và đổi đối tượng. FR-AG-02 cho phép Admin sửa tri thức và kiểm tra hiệu năng từng mã. NFR-AG-01 yêu cầu từ chối khi thiếu nguồn, không gửi dữ liệu riêng, không lưu tiếng thô, không gộp M4 với Product. Các yêu cầu này thuộc nhánh thử nghiệm P507, tắt mặc định cho đến khi luồng AR/VR và lưu phiên ổn định. Giữ nguyên 13 KPI và phạm vi ba phòng.
+FR-21 cho phép khách chọn agent theo phòng và vật, hỏi bằng văn bản hoặc tiếng Việt, dừng và đổi đối tượng. FR-22 cho phép Admin sửa tri thức và kiểm tra hiệu năng từng mã. NFR-07 yêu cầu từ chối khi thiếu nguồn, không gửi dữ liệu riêng, không lưu tiếng thô, không gộp M4 với Product. Các yêu cầu này thuộc nhánh thử nghiệm P507, tắt mặc định cho đến khi luồng AR/VR và lưu phiên ổn định. Giữ nguyên 13 KPI và phạm vi ba phòng.
