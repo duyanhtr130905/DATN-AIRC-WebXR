@@ -2,7 +2,7 @@
 
 import re
 import sys
-from contextlib import contextmanager
+from contextlib import ExitStack, contextmanager
 from time import perf_counter
 from typing import Annotated, Literal
 
@@ -18,6 +18,7 @@ from app.database.connection import Database
 from app.database.models import Object
 from app.database.package_models import RoomPackageObject
 from app.database.state_models import CurrentState
+from app.modules import product_visitor
 from app.modules.admin_auth import admin_db, operator
 from app.modules.agent_provider import LocalSelector, fold, rank_passage
 from app.modules.room_packages import active_context, is_disposable, local_read
@@ -254,9 +255,32 @@ class Edit(Payload):
     version: int = Field(ge=1, lt=2147483647)
 
 
+def measurement_allowed(request, db, ctx, consent):
+    if not (
+        consent
+        and request.url.path == product_visitor.PATH + "/agents/ask"
+        and request.app.state.admin_config.product_visitor_enabled
+    ):
+        return False
+    session = product_visitor.current(db, request)
+    if not session or session.ended_at or session.consent_marker != product_visitor.PRODUCT_CONSENT:
+        return False
+    visit = product_visitor.room_visit(db, session.id)
+    return bool(
+        visit and visit.room_id == ctx.room_id and visit.package_revision == ctx.package_revision
+    )
+
+
+@router.post(product_visitor.PATH + "/agents/ask")
 @router.post("/api/agents/ask")
-def ask(body: Question, db: DB, request: Request):
+def ask(body: Question, request: Request, response: Response):
+    with ExitStack() as stack:
+        return answer_question(body, request, response, stack)
+
+
+def answer_question(body, request, response, stack):
     start = perf_counter()
+    db = stack.enter_context(contextmanager(agent_db)(request, response))
     ctx = scope(db, body.room)
     directory = {a.id: a for a in db.scalars(public(ctx).with_for_update(read=True))}
     agent = directory.get(body.agent_id)
@@ -272,7 +296,13 @@ def ask(body: Question, db: DB, request: Request):
         )
         row = db.scalar(
             visible_states(ctx.room_id)
-            .where(condition)
+            .where(
+                condition,
+                CurrentState.state_type
+                == {"room": "room_schedule", "exhibit": "exhibit_info"}.get(
+                    agent.kind, "equipment_status"
+                ),
+            )
             .order_by(CurrentState.committed_at.desc())
             .limit(1)
         )
@@ -287,10 +317,26 @@ def ask(body: Question, db: DB, request: Request):
         selector = None
         if config.agent_local_port and config.agent_local_model:
             selector = LocalSelector(config.agent_local_port, config.agent_local_model)
+            # Release database locks and the pool slot for the duration of inference.
+            stack.close()
         passage, provider_status = rank_passage(agent.knowledge, body.question, selector)
+        if selector:
+            db = stack.enter_context(contextmanager(agent_db)(request, response))
+            refreshed = scope(db, body.room)
+            if (refreshed.room_id, refreshed.package_revision) != (
+                ctx.room_id,
+                ctx.package_revision,
+            ):
+                raise HTTPException(409)
+            live = db.scalar(
+                public(refreshed).where(Agent.id == agent.id).with_for_update(read=True)
+            )
+            if not live or live.version != agent.version:
+                raise HTTPException(409)
         answer = f"{agent.name} ({agent.id}). {passage}"
     elapsed = (perf_counter() - start) * 1000
-    if body.consent:
+    recorded = measurement_allowed(request, db, ctx, body.consent)
+    if recorded:
         db.add(
             AgentInteraction(
                 room_id=ctx.room_id,
@@ -308,6 +354,7 @@ def ask(body: Question, db: DB, request: Request):
         source = f"{state['state_type']} v{state['version']} · {state['committed_at']}"
     return dict(
         agent_id=agent.id,
+        metrics_recorded=recorded,
         provider_status=provider_status,
         answer="Mô phỏng · " + answer,
         status=status,
@@ -346,6 +393,13 @@ def management(request: Request, db: DB, room: str = "P507"):
             func.percentile_cont(0.5).within_group(m.elapsed_ms).label("p50_ms"),
             func.percentile_cont(0.95).within_group(m.elapsed_ms).label("p95_ms"),
             func.avg(m.retrieval_ms).label("retrieval_ms"),
+        )
+        .join(
+            Agent,
+            (Agent.room_id == m.room_id)
+            & (Agent.revision == m.revision)
+            & (Agent.id == m.agent_id)
+            & (Agent.version == m.version),
         )
         .where(m.room_id == ctx.room_id, m.revision == ctx.package_revision)
         .group_by(m.agent_id)

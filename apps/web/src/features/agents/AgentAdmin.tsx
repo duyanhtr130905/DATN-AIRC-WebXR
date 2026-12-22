@@ -1,6 +1,6 @@
 import "./agents.css";
-import { useEffect, useState, useMemo } from "react";
-import { api, ask, csvCell, type Knowledge } from "./contract.ts";
+import { useEffect, useState, useRef } from "react";
+import { AgentUnauthorized, api, ask, csvCell, type Knowledge } from "./contract.ts";
 
 function download(rows:Knowledge[],csv:boolean){
   const stats=rows.map(({id,version,metrics})=>({id,version,...metrics}));
@@ -10,7 +10,9 @@ function download(rows:Knowledge[],csv:boolean){
   a.href=URL.createObjectURL(new Blob([data],{type:csv?"text/csv":"application/json"}));
   a.download="P507-agents."+(csv?"csv":"json");a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
 }
-export default function AgentAdmin({csrf}:{csrf:string}){
+export default function AgentAdmin({csrf,onSignedOut}:{csrf:string;onSignedOut:()=>void}){
+  const expired=useRef(onSignedOut);
+  expired.current=onSignedOut;
   const [rows,setRows]=useState<Knowledge[]>([]);
   const [query,setQuery]=useState("");
   const [type,setType]=useState("");
@@ -19,17 +21,23 @@ export default function AgentAdmin({csrf}:{csrf:string}){
   const [error,setError]=useState(false);
   useEffect(()=>{
     const c=new AbortController();
+    setRows([]);
     setError(false);
     api<{agents:Knowledge[]}>("admin/agents?room=P507",{signal:c.signal})
       .then(r=>{if(!c.signal.aborted)setRows(r.agents)})
-      .catch(()=>{if(!c.signal.aborted)setError(true)});
+      .catch(error=>{
+        if(c.signal.aborted)return;
+        setRows([]);
+        setError(true);
+        if(error instanceof AgentUnauthorized)expired.current();
+      });
     return ()=>c.abort();
   },[refresh]);
   const filtered=rows.filter(a=>(!type||a.kind===type)&&(a.id+" "+a.name).toLowerCase().includes(query.toLowerCase()));
   const agent=filtered.find(a=>a.id===id)??filtered[0];
   const max=Math.max(1,...filtered.map(a=>a.metrics.count??0));
   return <section className="agent-box">
-    <h2>Agent · P507 · Mô phỏng</h2>
+    <h2>Agent · P507 · Mô phỏng · Chỉ số theo phiên bản hiện tại</h2>
     <p>{rows.length} agent · {rows.filter(a=>a.knowledge).length} có nội dung · {rows.filter(a=>a.metrics.count).length} có lượt đo</p>
     <div className="agent-line">
       <input aria-label="Tìm agent" placeholder="Mã hoặc tên" value={query} onChange={e=>setQuery(e.target.value)}/>
@@ -46,23 +54,44 @@ export default function AgentAdmin({csrf}:{csrf:string}){
           <td><meter value={a.metrics.count??0} max={max}/> {a.metrics.count}</td>
           {["errors","avg_ms","p50_ms","p95_ms","retrieval_ms"].map(k=><td key={k}>{a.metrics[k]?.toFixed(k==="errors"?0:1)??"—"}</td>)}</tr>)}</tbody></table>
       </div>
-      <Editor key={agent.id+":"+agent.version} item={agent} csrf={csrf} reload={()=>setRefresh(r=>r+1)}/>
+      <Editor key={agent.id+":"+agent.version} item={agent} csrf={csrf} onSignedOut={onSignedOut} reload={()=>setRefresh(r=>r+1)}/>
     </>}
   </section>
 }
-function Editor({item,csrf,reload}:{item:Knowledge;csrf:string;reload:()=>void}){
+function Editor({item,csrf,reload,onSignedOut}:{onSignedOut:()=>void;item:Knowledge;csrf:string;reload:()=>void}){
   const [draft,setDraft]=useState(item);
   const [note,setNote]=useState("");
   const [question,setQuestion]=useState("");
-  const controller=useMemo(()=>new AbortController(),[item.id]);
+  const request=useRef<AbortController|null>(null);
+  useEffect(()=>()=>request.current?.abort(),[]);
+  function begin(){
+    request.current?.abort();
+    const controller=new AbortController();
+    request.current=controller;
+    setNote("");
+    return controller.signal;
+  }
+  function failed(signal:AbortSignal,error:unknown,text:string){
+    if(signal.aborted)return;
+    if(error instanceof AgentUnauthorized)onSignedOut();
+    else setNote(text);
+  }
+  async function preview(){
+    const signal=begin();
+    try{
+      const result=await ask(item.id,question,false,signal);
+      if(!signal.aborted)setNote(result.answer);
+    }catch(error){failed(signal,error,"Không hỏi được")}
+  }
   async function save(){
+    const signal=begin();
     const {knowledge,source,visibility,enabled,version}=draft;
     try{
-      await api("admin/agents/"+encodeURIComponent(item.id),{method:"PUT",signal:controller.signal,
+      await api("admin/agents/"+encodeURIComponent(item.id),{method:"PUT",signal,
         headers:{"Content-Type":"application/json","X-Admin-CSRF":csrf},
         body:JSON.stringify({knowledge,source,visibility,enabled,version,room:"P507"})});
-      reload();
-    }catch{setNote("Không lưu được. Kiểm tra quyền và tải lại phiên bản mới.")}
+      if(!signal.aborted)reload();
+    }catch(error){failed(signal,error,"Không lưu được. Kiểm tra quyền và tải lại phiên bản mới.")}
   }
   const m = item.metrics;
   const count = m.count ?? 0;
@@ -85,12 +114,13 @@ function Editor({item,csrf,reload}:{item:Knowledge;csrf:string;reload:()=>void})
           <button key={status} aria-pressed={item.simulation?.status===status}
             disabled={item.simulation?.status===status}
             onClick={async()=>{
+              const signal=begin();
               try {
                 await api("admin/agents/"+encodeURIComponent(item.id)+"/simulation",{
-                  method:"PUT",headers:{"Content-Type":"application/json","X-Admin-CSRF":csrf},
+                  method:"PUT",signal,headers:{"Content-Type":"application/json","X-Admin-CSRF":csrf},
                   body:JSON.stringify({room:"P507",status,version:item.simulation?.version})});
-                setNote("Đã cập nhật mô phỏng · "+label);reload();
-              }catch{setNote("Không cập nhật được. Tải lại để kiểm tra phiên bản.")}
+                if(!signal.aborted)reload();
+              }catch(error){failed(signal,error,"Không cập nhật được. Tải lại để kiểm tra phiên bản.")}
             }}>{item.simulation?.status===status?"✓ ":""}{label}</button>)}
       </div>
     </fieldset>}
@@ -104,8 +134,7 @@ function Editor({item,csrf,reload}:{item:Knowledge;csrf:string;reload:()=>void})
     <details><summary>Lịch sử</summary>{item.history.map(v=><p key={v.version}>v{v.version} · {v.knowledge} · {v.source}</p>)}</details>
     <div className="agent-line">
       <input aria-label="Hỏi thử" value={question} onChange={e=>setQuestion(e.target.value)}/>
-      <button disabled={!question.trim()||!item.enabled||item.visibility!=="public"} onClick={()=>ask(item.id,question,false,controller.signal)
-        .then(r=>setNote(r.answer)).catch(()=>setNote("Không hỏi được"))}>Hỏi thử bản công khai</button>
+      <button disabled={!question.trim()||!item.enabled||item.visibility!=="public"} onClick={preview}>Hỏi thử bản công khai</button>
     </div>
     <p role="status">{note}</p>
   </>

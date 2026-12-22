@@ -14,15 +14,17 @@ export interface Knowledge extends Agent {
   metrics: Record<string,number|null>;
 }
 export interface Answer {
-  agent_id:string; answer:string; status:string; target_id:string|null; source:string; version:number; elapsed_ms:number;
+  agent_id:string; answer:string; status:string; target_id:string|null; source:string; version:number; elapsed_ms:number; metrics_recorded:boolean;
 }
+export class AgentUnauthorized extends Error {}
 export async function api<T>(path:string, options:RequestInit = {}):Promise<T> {
   const response = await fetch("/api/"+path,{ cache:"no-store", ...options });
+  if (response.status===401) throw new AgentUnauthorized("HTTP 401");
   if (!response.ok) throw new Error("HTTP "+response.status);
   return response.json();
 }
 export async function ask(id:string, question:string, consent:boolean, signal:AbortSignal) {
-  const data = await api<Answer>("agents/ask", {
+  const data = await api<Answer>(consent ? "v1/visitor/product/agents/ask" : "agents/ask", {
     method:"POST", signal, headers:{"Content-Type":"application/json"},
     body:JSON.stringify({agent_id:id,question,consent,room:"P507"}),
   });

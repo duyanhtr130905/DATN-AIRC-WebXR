@@ -8,7 +8,7 @@ interface Mic {
   onerror:()=>void; onend:()=>void;
 }
 type Engine = new()=>Mic;
-type Turn = Answer & {question:string};
+type Turn = Answer & {question:string;requestedMetrics:boolean};
 export default function AgentPanel({selected,active,look}:{selected:string|null;active:boolean;look:(id:string)=>void}) {
   const [agents,setAgents] = useState<Agent[]>([]);
   const [id,setId] = useState(guide);
@@ -44,7 +44,7 @@ export default function AgentPanel({selected,active,look}:{selected:string|null;
           {!agent && <option value={id}>{id} · Chưa khả dụng</option>}
           {agents.map(a=><option key={a.id} value={a.id}>{a.name} · {a.id}</option>)}
         </select>}
-        {agent && <Conversation key={id} agent={agent} active={active} turns={turns} look={look}
+        {agent && !minimized && <Conversation key={id} agent={agent} active={active} turns={turns} look={look}
           add={turn=>setHistory(h=>({...h,[id]:[...(h[id]??[]),turn].slice(-20)}))}/>}
       </div>}
   </aside>
@@ -77,7 +77,13 @@ function Conversation({agent,active,turns,add,look}:{agent:Agent;active:boolean;
     update();
     synth?.addEventListener("voiceschanged",update);
     window.addEventListener("offline",cancel);
-    return ()=>{window.removeEventListener("offline",cancel);synth?.removeEventListener("voiceschanged",update);cancel()};
+    const hidden=()=>{if(document.hidden)cancel()};
+    document.addEventListener("visibilitychange",hidden);
+    window.addEventListener("pagehide",cancel);
+    return ()=>{
+      document.removeEventListener("visibilitychange",hidden);
+      window.removeEventListener("pagehide",cancel);
+      window.removeEventListener("offline",cancel);synth?.removeEventListener("voiceschanged",update);cancel()};
   },[]);
   useEffect(()=>{
     const change=(phase:string)=>window.dispatchEvent(new CustomEvent("agent-motion",{detail:{id,phase}}));
@@ -85,7 +91,7 @@ function Conversation({agent,active,turns,add,look}:{agent:Agent;active:boolean;
     return ()=>{change("")};
   },[id,status]);
   function record(){
-    if(!Recognition||!allow)return;
+    if(!Recognition||!allow||document.hidden)return;
     cancel();
     try {
       const m=mic.current=new Recognition();
@@ -116,7 +122,7 @@ function Conversation({agent,active,turns,add,look}:{agent:Agent;active:boolean;
     try{
       const result=await ask(id,question,active&&log,c.signal);
       if(c.signal.aborted)return;
-      request.current=null;add({...result,question});setQuery("");speak(result.answer);
+      request.current=null;add({...result,question,requestedMetrics:active&&log});setQuery("");speak(result.answer);
     }catch{if(!c.signal.aborted)setStatus("Lỗi kết nối · Hãy thử lại")}
     finally{clearTimeout(timer)}
   }
@@ -129,7 +135,9 @@ function Conversation({agent,active,turns,add,look}:{agent:Agent;active:boolean;
       {turns.length>1 && <details><summary>Lịch sử</summary>{turns.slice(0,-1).map((t,i)=><p key={i}><b>{t.question}</b> {t.answer}</p>)}</details>}
     </div>
     {last && <div className="agent-answer" aria-live="polite"><b>{last.question}</b><p>{last.answer}</p>
-      <small>{last.source} · v{last.version} · {last.elapsed_ms.toFixed(1)} ms</small></div>}
+      <small>{last.source} · v{last.version} · {last.elapsed_ms.toFixed(1)} ms</small>
+      {last.requestedMetrics && !last.metrics_recorded && <p>Chưa ghi chỉ số. Hãy kiểm tra phiên tham quan đang hoạt động.</p>}
+    </div>}
     <div className="agent-line">{suggestions.map(s=><button key={s} onClick={()=>setQuery(s)}>{s}</button>)}</div>
     <form onSubmit={e=>{e.preventDefault();void send()}} className="agent-line">
       <input aria-label="Câu hỏi" placeholder="Nhập câu hỏi…" maxLength={500} value={query} onChange={e=>setQuery(e.target.value)}/>

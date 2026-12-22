@@ -61,5 +61,58 @@ try {
   await shot("mobile");
   await dock.getByRole("button",{name:"Kết thúc"}).click();
   assert.equal(await dock.locator(".agent-answer").count(),0);
+  // Mock the recognition engine only. Never request microphone access in CI.
+  await page.addInitScript(()=>{
+    window.SpeechRecognition=class {
+      start(){document.body.dataset.recording="yes"}
+      abort(){document.body.dataset.recording="no"}
+    };
+  });
+  await page.goto("http://127.0.0.1:4174/visit/p507?webgl=off");
+  await dock.getByRole("button",{name:/Hỏi ·/}).click();
+  const permission=dock.getByRole("checkbox",{name:/Đồng ý cho trình duyệt/});
+  async function listen(){
+    await permission.check();
+    await dock.getByRole("button",{name:"Micro",exact:true}).click();
+    await page.locator('body[data-recording="yes"]').waitFor();
+  }
+  await listen();
+  await dock.getByRole("button",{name:"Thu gọn"}).click();
+  await page.locator('body[data-recording="no"]').waitFor();
+  await dock.getByRole("button",{name:/Mở ·/}).click();
+  assert.equal(await permission.isChecked(),false);
+  await listen();
+  await page.evaluate(()=>{
+    Object.defineProperty(document,"hidden",{value:true,configurable:true});
+    document.dispatchEvent(new Event("visibilitychange"));
+  });
+  await page.locator('body[data-recording="no"]').waitFor();
+  // Synthetic Admin endpoints, no access to an operator session.
+  const admin=await browser.newPage();
+  admin.setDefaultTimeout(12000);
+  await admin.routeWebSocket("**/ws/v1/admin/p507",()=>{});
+  let status=200;
+  await admin.route("**/api/**",route=>{
+    const path=new URL(route.request().url()).pathname;
+    if(path==="/api/v1/admin/session")return route.fulfill({json:{username:"mock",csrf:"mock"}});
+    if(path==="/api/v1/admin/p507")return route.fulfill({json:{objects:[],states:[]}});
+    if(path==="/api/admin/agents")return route.fulfill({status,json:{agents:[{
+      id:"P507-GUIDE",name:"Guide",kind:"guide",version:3,visibility:"internal",enabled:true,
+      knowledge:"private-fixture",source:"mock",history:[],metrics:{count:0},
+    }]}});
+    return route.fulfill({status:503,json:{}});
+  });
+  await admin.goto("http://127.0.0.1:4174/admin?tab=agents");
+  const box=admin.locator(".agent-box");
+  await box.locator("textarea").waitFor();
+  status=503;
+  await box.getByText("Làm mới",{exact:true}).click();
+  await box.getByRole("alert").waitFor();
+  assert.equal(await box.locator("textarea").count(),0);
+  for(const format of ["CSV","JSON"])assert(await box.getByText(format,{exact:true}).isDisabled());
+  status=401;
+  await box.getByText("Làm mới",{exact:true}).click();
+  await admin.getByRole("heading",{name:"Đăng nhập quản trị P507"}).waitFor();
+  assert.equal(await box.count(),0);
   assert.deepEqual(errors,[]);
 } finally {await browser.close()}

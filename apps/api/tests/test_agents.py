@@ -1,3 +1,6 @@
+import secrets
+from uuid import uuid4
+
 import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy.orm import Session
@@ -17,7 +20,9 @@ def test_agents_off():
 
 
 @pytest.mark.postgres
-def test_agents_local():
+def test_agents_local(monkeypatch):
+    from test_product_visitor import interaction
+
     with isolated_catalog_database() as (database, url):
         login = seed_operator(database)
         with Session(database.engine) as db, db.begin():
@@ -34,11 +39,21 @@ def test_agents_local():
                 value={"status": "maintenance"},
                 expected_version=0,
             )
+            change_state(
+                db,
+                room_id=db.get(Object, obj).room_id,
+                target_kind="object",
+                target_id=obj,
+                state_type="exhibit_info",
+                value={"title": "Unrelated", "text": "Other"},
+                expected_version=0,
+            )
         app = create_app(
             Settings(
                 _env_file=None,
                 database_url=url,
                 agents_enabled=True,
+                product_visitor_enabled=True,
                 room_packages_local_enabled=True,
                 admin_enabled=True,
                 realtime_dispatcher_enabled=False,
@@ -55,7 +70,38 @@ def test_agents_local():
             req = dict(agent_id="p507-object", question="Trạng thái?")
             assert "bảo trì" in client.post(ask, json=req).json()["answer"]
             req.update(consent=True, question="Giới thiệu")
-            assert client.post(ask, json=req).json()["status"] == "ok"
+            assert not client.post(ask, json=req).json()["metrics_recorded"]
+            visit = "/api/v1/visitor/product"
+            measured_path = visit + "/agents/ask"
+            assert not client.post(measured_path, json=req).json()["metrics_recorded"]
+            payload = dict(
+                attempt_id=str(uuid4()),
+                room_slug="p507",
+                package_revision="fixture-v1",
+                manifest_digest="f" * 64,
+                consent="product_tracking_v1",
+            )
+            headers = {"X-AIRC-Visitor": "1"}
+            intent = dict(
+                **payload, proof=secrets.token_urlsafe(32), delete_proof=secrets.token_urlsafe(32)
+            )
+            assert (
+                client.post(visit + "/sessions/intent", json=intent, headers=headers).status_code
+                == 200
+            )
+            created = client.post(visit + "/sessions", json=payload, headers=headers)
+            assert created.status_code == 201, created.text
+            assert client.post(measured_path, json=req).json()["metrics_recorded"]
+            assert not client.post(measured_path, json=dict(req, consent=False)).json()[
+                "metrics_recorded"
+            ]
+            session = created.json()
+            end = interaction(session["room_visit"]["id"], kind="session_end")
+            ended = client.post(
+                f"{visit}/sessions/{session['id']}/events", json={"events": [end]}, headers=headers
+            )
+            assert ended.status_code == 200, ended.text
+            assert not client.post(measured_path, json=req).json()["metrics_recorded"]
             csrf = client.post("/api/v1/admin/login", json=login).json()["csrf"]
 
             def item():
@@ -80,6 +126,7 @@ def test_agents_local():
             assert client.put(path, json=edit, headers=headers).json() == {"version": 2}
             assert client.put(path, json=edit, headers=headers).status_code == 409
             assert item()["history"][0]["version"] == 1
+            assert item()["metrics"]["count"] == 0
             assert client.post(ask, json=req).status_code == 404
             assert "private" not in client.get("/api/agents").text
             edit.update(version=2, visibility="public", knowledge="Mô tả mới cho khách.")
@@ -88,8 +135,21 @@ def test_agents_local():
             assert updated["version"] == 3
             assert "Mô tả mới" in updated["answer"] and "private" not in updated["answer"]
             assert updated["provider_status"] == "structured"
-            edit.update(version=3, enabled=False)
-            assert client.put(path, json=edit, headers=headers).status_code == 200
+            config = app.state.admin_config
+            monkeypatch.setattr(config, "agent_local_port", 13459)
+            monkeypatch.setattr(config, "agent_local_model", "test-only")
+
+            def revoke_while_waiting(knowledge, question, selector):
+                assert selector is not None
+                assert app.state.database.engine.pool.checkedout() == 0
+                edit.update(version=3, enabled=False)
+                assert client.put(path, json=edit, headers=headers).status_code == 200
+                return knowledge, "selected"
+
+            monkeypatch.setattr("app.modules.agents.rank_passage", revoke_while_waiting)
+            delayed = client.post(ask, json=req)
+            assert delayed.status_code == 409
+            assert "Mô tả mới" not in delayed.text
             assert client.post(ask, json=req).status_code == 404
 
 

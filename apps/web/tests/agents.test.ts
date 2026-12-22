@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { ask, normalizeVoice, csvCell, reserved, obstacle } from "../src/features/agents/contract.ts";
+import { api, AgentUnauthorized, ask, normalizeVoice, csvCell, reserved, obstacle } from "../src/features/agents/contract.ts";
 import { ChairRoom, type Layout } from "../src/runtime/p507/chairs.ts";
 
 test("voice transcript normalizes P507 identifiers without switching AC",()=>{
@@ -18,6 +18,12 @@ test("cross-agent responses and failed requests are not accepted",async t=>{
   const options=fetch.mock.calls[0].arguments[1]!;
   assert.equal(JSON.parse(options.body as string).consent,false);
   assert.equal(options.signal,c.signal);
+  assert.equal(fetch.mock.calls[0].arguments[0],"/api/agents/ask");
+  await ask("P507-AC-02","?",true,c.signal);
+  assert.equal(fetch.mock.calls[1].arguments[0],"/api/v1/visitor/product/agents/ask");
+  assert.equal(JSON.parse(fetch.mock.calls[1].arguments[1]!.body as string).consent,true);
+  fetch.mock.mockImplementation(async()=>new Response("",{status:401}));
+  await assert.rejects(api("admin/agents"),AgentUnauthorized);
   fetch.mock.mockImplementation(async()=>new Response("",{status:503}));
   await assert.rejects(ask("P507-AC-02","?",false,c.signal),/503/);
 });

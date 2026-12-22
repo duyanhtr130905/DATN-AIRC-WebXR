@@ -1202,7 +1202,10 @@ function AdminWorkspace({
         )}
 
         {activeTab === "agents" && agentsEnabled && (
-          <Suspense fallback={null}><AgentAdmin csrf={account.csrf} /></Suspense>
+          <Suspense fallback={null}><AgentAdmin csrf={account.csrf} onSignedOut={() => {
+            syncControllerRef.current?.stop();
+            onSignedOut("expired");
+          }} /></Suspense>
         )}
         {activeTab === "history" && (
           <AdminHistoryTab

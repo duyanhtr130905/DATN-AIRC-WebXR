@@ -610,3 +610,5 @@ Trên Windows, i5-12450HX, RTX 3050 6 GiB, RAM khả dụng cho hệ điều hà
 Ca tập trung trên Chrome và PostgreSQL tạm đạt 5/5. Mã phiên Product đối chiếu đúng giữa Visitor, Admin, JSON và CSV, với 1 lượt ghé và 3 sự kiện khi M4 có 0 phiên. Kiểm thử đầy đủ tại máy chưa kết luận do DOM bị thay thế, vị trí camera và lỗi kết nối lúc nạp Catalog ở các lần khác nhau. Không sửa ngưỡng kết nối. Chrome có nhận dạng tiếng nói và giọng Microsoft An, chưa nghiệm thu thiết bị vật lý.
 
 TC-20 bổ sung tình huống không cookie, phiên đã kết thúc, bản ghi khác phiên bản, thu gọn lúc ghi và Admin hết phiên. TC-19 kiểm tra thiết bị có thêm dòng trưng bày mới hơn.
+
+Sau rà soát bfdbedd, 13 kiểm thử agent, provider và đối chứng đạt trên PostgreSQL tạm, gồm từ chối đo khi thiếu cookie hoặc đã kết thúc, chống trả kết quả sau thu hồi, đúng loại trạng thái và tách thống kê theo version. Chrome xác nhận bốn agent, hủy phản hồi đến muộn, micro mô phỏng dừng khi thu gọn hoặc ẩn trang, Admin bỏ dữ liệu khi lỗi 503 và đăng xuất khi lỗi 401 mô phỏng. 4 kiểm thử đơn vị giao diện đạt. Chưa nghiệm thu phần cứng.
