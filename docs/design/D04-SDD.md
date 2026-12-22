@@ -114,3 +114,9 @@ Hai phòng tiếp theo có thể dùng cùng Room Context với gói và mapping
 | Dữ liệu | [Thiết kế cơ sở dữ liệu](D05-DATABASE.md) và [giao diện tích hợp](D06-INTERFACES.md) |
 
 <!-- publication:diagram DIA-12 -->
+
+## Mở rộng thử nghiệm cục bộ sau seminar · dự thảo
+
+Trong FastAPI, `app.modules.agents` dùng chung PostgreSQL và Room Package. Chỉ gắn router khi cả `agents_enabled`, `room_packages_local_enabled`, `admin_enabled` bật. Mặc định tắt. Sau Alembic và đăng ký package trên cơ sở dữ liệu dùng thử đã qua guard, chạy `python -m app.modules.agents p507` từ apps/api. Hàm `register` kiểm tra mapping đang hoạt động, thêm định danh còn thiếu và bảo toàn tri thức đã sửa. Mỗi revision có registry riêng. Chỉ ánh xạ vật trong package, không suy diễn từ mesh. Hai nhân vật là vai mô phỏng. Người hướng dẫn ở cửa, giảng viên tại P507-DESK-A05.
+
+Với từng câu hỏi, máy chủ kiểm tra lại package, quyền công khai và agent được chọn. Hàm `resolve` ưu tiên lựa chọn trực tiếp, phân giải mã và tên trong danh mục công khai khi hỏi hướng dẫn viên, yêu cầu làm rõ khi có nhiều đích. Trạng thái lấy từ `visible_states` và `public_state` trong lượt hỏi. Chỉ dùng SQL tham số hóa. Provider cấu trúc trả trích đoạn đã biên tập, vị trí hoặc giá trị trạng thái, từ chối khi thiếu căn cứ. Không suy ra lịch chính thức hay trạng thái vật lý. Lịch sử hội thoại phía khách tách theo phòng và agent. Không có mô hình ngoài, nhận dạng giọng nói máy chủ hoặc tác vụ thay đổi trạng thái qua câu hỏi ở cấu hình này. Không thêm kênh WebSocket.

@@ -182,3 +182,11 @@ Hai hình dựng cùng góc nhìn minh họa thay đổi ở mảng nhận diệ
 <!-- publication:photo comparison-after.png -->
 
 [Hướng dẫn thao tác](../deployment/D09-OPERATIONS.md) · [Kiểm thử giao diện](../testing/D08-TEST-RTM.md) · [Khảo sát P507](../analysis/D01-SURVEY.md).
+
+## Thử nghiệm hội thoại P507 sau seminar · đề xuất, chờ nghiệm thu
+
+Chỉ bật trên loopback với `VITE_AIRC_AGENTS=1`, ngoài guest-preview. Khi tắt, giữ nguyên luồng chọn và hướng camera R5. Trong ViewerPage, AgentPanel mở từ nút Hỏi hoặc chọn nhân vật. Chọn vật trong cảnh hay danh sách dùng logical ID. AgentPanel giữ lịch sử văn bản trong bộ nhớ theo agent và phiên, xóa khi kết thúc. Hướng camera chỉ đổi khi khách yêu cầu. Characters dùng hình học Three.js riêng tải trễ, không sửa GLB. P507-GUIDE đứng gần cửa ở tọa độ khảo sát (1,05 m, 9,85 m). P507-LECTURER ngồi ghế P507-CHAIR-A-09 kéo ra tại bàn P507-DESK-A05, ghế dành riêng khi bật demo. Hồ sơ mô phỏng. Thử trên Web 3D trước, chưa nghiệm thu tương tác nhập liệu trong kính.
+
+Luồng sẵn sàng → lắng nghe → nhận dạng → sửa văn bản → tra cứu → hiện phụ đề và nguồn → phát nếu có giọng cục bộ vi-VN. Cho phép nhập ngay, dừng hoặc hủy thu, nghe lại, chỉnh âm lượng, dừng phát. Chỉ dùng micro khi người dùng đồng ý rõ với khả năng trình duyệt gửi âm thanh tới nhà cung cấp nhận dạng và bấm thu. Không thu dữ liệu nội bộ. Không lưu âm thanh. Ghi chỉ số tự nguyện khi có phiên Product đang hoạt động. Chuyển agent, đóng, đổi phiên hay rời phòng phải hủy nhận dạng, truy vấn và phát cũ. Mất mạng, thiếu giọng hoặc bị từ chối quyền phải báo bằng chữ, vẫn cho nhập. Câu mơ hồ cần làm rõ, thiếu dữ liệu phải nói rõ.
+
+AdminPage → AgentAdmin cho phép lọc P507 theo loại và tên, tới Viewer, thử hỏi công khai, sửa nội dung, nguồn, quyền hiển thị và bật hội thoại theo phiên bản, xem lịch sử, so sánh chỉ số và xuất CSV/JSON. Không diễn giải mẫu mô phỏng thành nghiệm thu. Kiểm tra bàn phím, màn hình hẹp, phản hồi đến muộn sau đổi AC-01 sang AC-02, cập nhật khi đang hỏi và tắt cờ.

@@ -457,3 +457,11 @@ Phụ lục dùng tên trường PostgreSQL để hỗ trợ tra cứu và tiế
 | `rating` | `SMALLINT` | Có | — | 1–5. Null chỉ có nghĩa là không áp dụng cho XR. Bỏ qua tạo 0 hàng. |
 
 - FK `(id, kind)` đến intent, FK Room gói phòng MATCH FULL và FK deferred `(id, overall_criterion)` buộc có answer tổng thể lúc commit. Answer cascade khi xóa Feedback. Không liên kết với Visitor Session.
+
+## PostgreSQL thử nghiệm agent · dự thảo 0012_agents
+
+Sau `0011_visitor_delete_proof`, Alembic bổ sung ba bảng trong `app.database.agent_models`. Mặc định các cột bắt buộc, trừ object_id. Phạm vi dữ liệu mô phỏng local-synthetic, tách khỏi VisitorSession, M4 và feedback.
+
+- `agents` (Agent) có PK ghép (room_id UUID, revision varchar(96), id varchar(128)), FK (room_id, revision) tới room_package_revisions và FK (object_id UUID nullable, room_id) tới objects(id, room_id). name text, kind varchar(24) gồm guide, human, room, equipment, furniture, exhibit. knowledge text, source text, visibility varchar(8) public hoặc internal, enabled boolean và version integer. Vai trò quyết định công cụ tìm kiếm và đọc trạng thái. Agent phòng và nhân vật không có object_id. Quan hệ thuộc phòng và liên kết vật dùng FK, trạng thái dùng nguồn hiện hành.
+- `agent_history` (AgentHistory) dùng (room_id, revision, agent_id varchar(128)) làm FK tới PK agents, thêm version integer thành PK. Lưu knowledge text, source text, enabled boolean, visibility varchar(8) và created_at timestamptz của phiên bản bị thay thế. Khóa hàng khi sửa và kiểm version.
+- `agent_interactions` (AgentInteraction) dùng cùng FK tới agents, PK id UUID, version integer, status varchar(16), elapsed_ms, retrieval_ms và routing_ms kiểu double precision, created_at timestamptz. Chỉ lưu đo xử lý khi đồng ý, không có câu hỏi, âm thanh, định danh khách hoặc mã phiên. Không tính phản hồi thiếu căn cứ hoặc yêu cầu làm rõ là câu trả lời thành công. Chưa bao gồm độ trễ client, lỗi trước giao dịch hay phép đo LLM.

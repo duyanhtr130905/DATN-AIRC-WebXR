@@ -537,3 +537,16 @@ POST /api/v1/admin/product-reports/export?start=2026-12-01&until=2026-12-02&form
 ## Điều kiện sử dụng dữ liệu thực địa
 
 Viewer dùng chung đã có Visitor v2, Questions, Feedback và Analytics trong profile local/synthetic. Với dữ liệu thực địa, chủ dự án còn phải duyệt phạm vi thu thập, consent, bằng chứng quyền xóa, văn bản tự do, thời hạn lưu giữ, quyền truy cập và xuất dữ liệu trước khi áp dụng API cho phạm vi này. [Visitor Policy](../closure/VISITOR-POLICY.md)
+
+## API agent cục bộ · dự thảo
+
+Chỉ phục vụ cùng origin loopback, database dùng thử và Room Package active có mapping ready. Tắt cờ trả 404. Dùng JSON, không cache. Origin bắt buộc khi ghi. Admin dùng cookie airc_admin, ghi kèm X-Admin-CSRF. Phạm vi room là slug không phân biệt hoa thường, mặc định P507.
+
+| Phương thức và đường dẫn | Đầu vào | Đầu ra thành công |
+|---|---|---|
+| GET /api/agents | query room | agents là mảng {id, name, kind, object_id UUID hoặc null, version}, chỉ public đang bật |
+| POST /api/agents/ask | {room, agent_id, question (1–500 ký tự), consent boolean mặc định false} | {agent_id, answer, status (ok, unknown hoặc clarify), target_id (mã điều hướng hoặc null), source, version, elapsed_ms} |
+| GET /api/admin/agents | query room | agents gồm cả bản nội bộ và tắt, thêm knowledge, source, visibility, enabled, history [{version, knowledge, source}], metrics {count, errors, avg_ms, p50_ms, p95_ms, retrieval_ms}. Thời gian tính theo ms, null nếu không có mẫu. errors đếm lỗi xử lý, tách khỏi unknown và clarify. |
+| PUT /api/admin/agents/{id} | {room, knowledge (tối đa 4000 ký tự), source (1–256), visibility, enabled, version} | {version} sau khi tăng một đơn vị |
+
+Không có quyền Admin trả 401, sai origin hoặc CSRF trả 403, không có đối tượng trong phạm vi trả 404, xung đột phiên bản trả 409, sai schema trả 422 và database không khả dụng trả 503. Không dùng API này cho Guest Preview qua mạng.

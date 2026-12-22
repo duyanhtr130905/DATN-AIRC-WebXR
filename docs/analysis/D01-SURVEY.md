@@ -74,3 +74,7 @@ Hiện trạng dùng R5 Compact, dữ liệu tổng hợp và luồng nhập tay
 ## Kết luận khảo sát
 
 Nguồn hiện có đủ để mô tả công năng và nhóm đồ vật, dựng mô hình trình diễn P507 và xác định các chức năng xem thông tin, di chuyển, quản lý danh mục. Khi đưa vào sử dụng thực địa, AIRC cần xác nhận lại số đo, danh mục, người chịu trách nhiệm dữ liệu và quyền công bố. Mức chấp nhận hình thức của mô hình chỉ áp dụng cho bố cục trình diễn đã được đánh giá.
+
+## Khảo sát bổ sung sau seminar
+
+Trong P507, hai máy điều hòa cùng loại có thể có hai trạng thái quản trị khác nhau. Câu “Còn bạn thì sao?” không tự xác định thiết bị. Điểm chọn trong cảnh và mã Catalog giải quyết phần định danh, còn dữ liệu được phép công bố quyết định nội dung. Chưa có cảm biến, lịch chính thức hoặc hồ sơ cá nhân được duyệt. Giảng viên là vai mô phỏng. Cần kiểm tra riêng trường hợp khách quay sang vật khác khi âm thanh vẫn phát.

@@ -72,3 +72,7 @@ Giữ các ref trong lượt chốt này. Chủ dự án quyết định việc 
 - **Smoke hậu merge tại `1f8f67d` · PASS.** Chrome Windows xác nhận Home → Spaces → P507, tải và di chuyển trong R5, mở thông tin đối tượng, bắt đầu/khôi phục cùng ID/kết thúc phiên, gửi Questions và Feedback, đăng nhập Admin và đọc Analytics. Launcher chạy trên bản trích xuất của main với ba cổng loopback riêng và PostgreSQL synthetic mới. Sau stop/start, readiness đạt và fingerprint của 12 bảng khớp. Demo đang chạy ở cổng mặc định được kiểm HTTP ở chế độ chỉ đọc.
 
 Các mốc và DoD nằm trong [Roadmap](ROADMAP.md). Hồ sơ [D01–D09](README.md) là nguồn chính thức. Bằng chứng #35 và hồ sơ xuất bản trước đó nằm tại [checkpoint `f5528c7`](https://github.com/duyanhtr130905/DATN-AIRC-WebXR/blob/f5528c7add67d9360a60d865486b28ddc2adc371/docs/evidence/RESTRUCTURE.md). [Snapshot trạng thái trước hội tụ R5](https://github.com/duyanhtr130905/DATN-AIRC-WebXR/blob/11d83a71fa2fca5e1bbd2ca252fb0d45bec879ec/docs/PROJECT_STATUS.md) lưu lại lịch sử trước đó. Xem [thứ tự thực hiện](ROADMAP.md#thứ-tự-thực-hiện) để tiếp tục.
+
+## Bổ sung sau PR #51 · PARTIAL
+
+Điểm xuất phát e1a82dc trên Draft #51. Phạm vi thử nghiệm gồm đối chiếu báo cáo Product/M4 và UC-22/23. Chưa nghiệm thu giọng nói, thiết bị hay KPI thực địa.

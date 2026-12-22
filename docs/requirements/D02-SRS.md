@@ -142,3 +142,7 @@ Thêm hoặc lưu trữ bản ghi chỉ thay đổi danh mục riêng. Đối t�
 ## Quản lý thay đổi
 
 Khi đề xuất thay đổi, ghi mã yêu cầu, lý do, vai trò chịu tác động và điều kiện chấp nhận. Sau khi được duyệt, cập nhật đặc tả, chức năng liên quan, phép thử và ma trận truy vết cùng lúc. Việc mở thu thập dữ liệu thực hoặc mở rộng sang phòng khác cần xác nhận riêng về nguồn và quyền sử dụng. [Quy trình](../README.md#quy-trình-thay-đổi).
+
+## Phần mở rộng thử nghiệm sau seminar
+
+FR-AG-01 cho phép khách chọn agent theo phòng và vật, hỏi bằng văn bản hoặc tiếng Việt, dừng và đổi đối tượng. FR-AG-02 cho phép Admin sửa tri thức và kiểm tra hiệu năng từng mã. NFR-AG-01 yêu cầu từ chối khi thiếu nguồn, không gửi dữ liệu riêng, không lưu tiếng thô, không gộp M4 với Product. Các yêu cầu này thuộc nhánh thử nghiệm P507, tắt mặc định cho đến khi luồng AR/VR và lưu phiên ổn định. Giữ nguyên 13 KPI và phạm vi ba phòng.

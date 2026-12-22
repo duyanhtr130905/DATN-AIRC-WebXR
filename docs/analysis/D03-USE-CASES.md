@@ -635,3 +635,13 @@ Quản trị viên xác thực trước khi thực hiện các tác vụ cần q
 [Đặc tả yêu cầu](../requirements/D02-SRS.md) · [Kiểm thử và ma trận truy vết](../testing/D08-TEST-RTM.md) · [Thiết kế giao diện](../ui-ux/D07-INTERACTION.md).
 
 <!-- publication:diagram DIA-20 -->
+
+## Nghiệp vụ bổ sung trong thử nghiệm P507
+
+### UC-22 · Hỏi đối tượng (FR-AG-01)
+
+Khách mở phòng đã đăng ký, chọn người hướng dẫn, giảng viên hoặc vật rồi nhập câu hỏi. Nếu đồng ý dùng mic, khách có thể đọc và sửa lời nhận dạng trước khi gửi. Hệ thống kiểm tra phòng, tìm nguồn công khai theo ID, đọc trạng thái hiện hành khi cần và trả lời kèm nguồn. Khi trùng tên, khách chọn lại. Thiếu dữ liệu thì báo rõ. Khi đổi vật, hủy hoặc mất mạng, dừng phát và bỏ phản hồi cũ. Không cấp mic vẫn nhập chữ được.
+
+### UC-23 · Quản lý tri thức và đối chiếu lượt hỏi (FR-AG-02)
+
+Admin đăng nhập, tìm mã trong phòng, kiểm tra nguồn, sửa tri thức và thử lại UC-22. Kiểm tra phiên bản mới và đối chiếu thống kê của đúng mã với các lượt được phép ghi. Thiếu quyền thì từ chối thao tác. Khi chưa có mẫu, không suy diễn độ chính xác. Thử cập nhật bảo trì AC-01 trong dữ liệu mô phỏng và xác nhận AC-02 giữ nguyên.

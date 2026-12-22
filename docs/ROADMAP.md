@@ -259,3 +259,7 @@ Draft PR #34 tại `ae126f2`. Lenovo LOQ RTX 3050 ghi nhận 142,78–143,93 FPS
 ### 29/11/2026 · P507 synthetic product data (M3/M4, chuẩn bị M6)
 
 Nhánh `feat/p507-synthetic-product-data` phụ thuộc Draft PR #34. Scope gồm Catalog R5 versioned, seed synthetic và publication CLI, giữ private Admin. Visitor P507 và feedback chờ duyệt contract và policy. [Quyết định phạm vi](decisions/P507-SYNTHETIC-PRODUCT-DATA-SCOPE.md)
+
+## Nhánh thực nghiệm sau seminar
+
+Song song với kiểm tra M4–M5, thử hội thoại trên P507 synthetic theo UC-22/23. Tách profile và dữ liệu, kiểm tra hồi quy khi tắt. Giữ điều kiện kích hoạt AI sau ổn định AR/VR và lưu phiên. M6 vẫn cần thiết bị và người tham gia thật.
