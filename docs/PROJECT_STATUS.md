@@ -76,3 +76,7 @@ Các mốc và DoD nằm trong [Roadmap](ROADMAP.md). Hồ sơ [D01–D09](READM
 ## Bổ sung sau PR #51 · PARTIAL
 
 Điểm xuất phát e1a82dc trên Draft #51. Phạm vi thử nghiệm gồm đối chiếu báo cáo Product/M4 và UC-22/23. Chưa nghiệm thu giọng nói, thiết bị hay KPI thực địa.
+
+### Kết quả kiểm thử cục bộ · PARTIAL
+
+[Draft #52](https://github.com/duyanhtr130905/DATN-AIRC-WebXR/pull/52) nối tiếp #51. Bản thử nghiệm trên loopback dùng P507 R5, 153 hồ sơ mô phỏng gồm 150 mã vật, một phòng và hai nhân vật. Bốn tình huống agent đã chạy trên Chrome. Phiên Product khớp mã tại Admin và hai bản xuất trong phép thử tập trung. Xem [kết quả và giới hạn](testing/D08-TEST-RTM.md#kết-quả-kiểm-tra-trên-nhánh-thử-nghiệm). Kiểm tra thiết bị thật, tiếng nói hai chiều, provider có trọng số và KPI thực địa vẫn mở. Chưa thay đổi kết luận nghiệm thu M3–M6.

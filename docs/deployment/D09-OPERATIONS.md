@@ -271,3 +271,9 @@ Production hosting, quyền truy cập ngoài loopback, retention/backup của d
 ## Demo agent độc lập trên Windows
 
 Trong PowerShell đặt `$env:AIRC_AGENT_DEMO='1'` trước khi gọi `python tools/airc_demo.py start --no-browser`. Dùng cùng biến cho `admin` (chủ máy tự nhập mật khẩu trong terminal riêng) và `stop`. Profile dùng 127.0.0.1, web 4174, API 8001, PostgreSQL 55498, thư mục riêng dưới LOCALAPPDATA/AIRC/P507-agents để tránh lỗi mã hóa đường dẫn PostgreSQL. Chỉ dùng bộ R5 synthetic, không trỏ tới DB thật. Có thể chỉ định AIRC_API_PYTHON và PG_BIN_DIR cho môi trường đã cài. Launcher bật AGENTS_ENABLED và VITE_AIRC_AGENTS cho profile này, đăng ký sau khi kích hoạt gói. Không chia sẻ cổng Admin. Đóng terminal hoặc bỏ biến để về cấu hình thường.
+
+### Trình bày P507 thử nghiệm
+
+Mở http://127.0.0.1:4174/visit/p507 và chọn Hỏi. Hỏi hướng dẫn viên về phòng rồi tìm giảng viên. Dùng nút Nhìn tới và chọn giảng viên để hỏi lĩnh vực nghiên cứu. So sánh AC-01 và AC-02 qua câu hỏi trạng thái. Muốn dùng micro, đọc thông báo và đồng ý riêng về dịch vụ nhận dạng, dừng thu, sửa câu và gửi. Chọn Nghe lại hoặc Dừng / Hủy. Nếu cần số liệu, bắt đầu phiên có đồng thuận và đánh dấu đồng ý lưu chỉ số trước khi hỏi.
+
+Dùng http://127.0.0.1:4174/admin sau khi tự thiết lập tài khoản. Tại mục Agent tìm AC-01, chọn bảo trì trong điều khiển mô phỏng, hỏi lại cả hai máy. Ghi nhận phiên bản, sửa nội dung công khai và nguồn đã được duyệt, lưu rồi hỏi giới thiệu. Chọn mục Agent lần nữa để tải số liệu mới. Để kiểm tra phiên đã kết thúc, chọn Phiên & Báo cáo và đối chiếu mã với bản xuất trong khoảng UTC tương ứng. Phiên M4 là tập khác. Chỉ sửa dữ liệu thử, ghi lại trạng thái ban đầu để khôi phục sau khi trình bày.

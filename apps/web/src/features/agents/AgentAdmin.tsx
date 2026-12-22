@@ -64,8 +64,19 @@ function Editor({item,csrf,reload}:{item:Knowledge;csrf:string;reload:()=>void})
       reload();
     }catch{setNote("Không lưu được. Kiểm tra quyền và tải lại phiên bản mới.")}
   }
+  const m = item.metrics;
+  const count = m.count ?? 0;
+  const percent = (n:number|null) => count && n != null ? (100*n/count).toFixed(1)+"%" : "—";
+  const score = ["P507-GUIDE","P507-LECTURER"].includes(item.id) ? [15,20,25] :
+    ["P507-AC-01","P507-AC-02"].includes(item.id) ? [10,15,25] : null;
   return <>
     <h3>{item.name} · {item.id} · v{item.version}</h3>
+    <p>Lượt đã ghi · Trả lời {percent(m.successes)} · Lỗi {percent(m.errors)} · Hết hạn {percent(m.timeouts)}</p>
+    <p>Thiếu dữ liệu {m.unknown??"—"} · Hỏi rõ {m.clarify??"—"} · Định tuyến TB {m.routing_ms?.toFixed(2)??"—"} ms · Min–max {m.min_ms?.toFixed(2)??"—"}–{m.max_ms?.toFixed(2)??"—"} ms</p>
+    {score && <details><summary>Kiểm thử tự động · fixture v1 · 92afb92</summary>
+      <p>Đạt trên 25 câu · A kho chung {score[0]} · B hồ sơ riêng {score[1]} · C thêm trạng thái và vị trí {score[2]}.</p>
+      <small>Nguồn D08, test_agent_benchmark.py. Kết quả lịch sử, không đo hồ sơ hiện tại.</small>
+    </details>}
     {item.object_id && <a href={"/admin?tab=viewer&obj="+encodeURIComponent(item.id)}>Xem trong cảnh</a>}
     {item.simulation && <fieldset>
       <legend>Trạng thái công khai mô phỏng · v{item.simulation.version}</legend>

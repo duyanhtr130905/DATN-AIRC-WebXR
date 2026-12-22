@@ -4,7 +4,7 @@ import httpx
 import pytest
 
 from app.core.config import Settings
-from app.modules.agent_provider import LocalSelector, select_passage
+from app.modules.agent_provider import LocalSelector, rank_passage, select_passage
 
 PROFILE = "Phòng có bàn.\r\n\r\nMáy chiếu dùng cho trình bày."
 QUESTION = "Giới thiệu máy chiếu? visitor-secret"
@@ -44,3 +44,7 @@ def test_local_selection(monkeypatch, reply):
     monkeypatch.setattr(httpx, "Client", factory)
     answer = select_passage(PROFILE, QUESTION, LocalSelector(1234, "local"))
     assert answer == ("Phòng có bàn." if reply == "1" else EXPECTED)
+
+    _, result = rank_passage(PROFILE, QUESTION, LocalSelector(1234, "local"))
+    expected = "selected" if reply in ("1", "0") else "timeout" if reply == "timeout" else "error"
+    assert result == expected

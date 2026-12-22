@@ -63,7 +63,10 @@ def test_agents_local():
                     a for a in client.get(admin).json()["agents"] if a["id"] == "p507-object"
                 )
 
-            assert item()["metrics"]["count"] == 1
+            measured = item()["metrics"]
+            assert measured["count"] == measured["successes"] == 1
+            assert measured["timeouts"] == measured["errors"] == 0
+            assert measured["min_ms"] == measured["max_ms"]
             path = admin + "/p507-object"
             edit = dict(
                 knowledge="private",
@@ -79,6 +82,15 @@ def test_agents_local():
             assert item()["history"][0]["version"] == 1
             assert client.post(ask, json=req).status_code == 404
             assert "private" not in client.get("/api/agents").text
+            edit.update(version=2, visibility="public", knowledge="Mô tả mới cho khách.")
+            assert client.put(path, json=edit, headers=headers).json() == {"version": 3}
+            updated = client.post(ask, json=req).json()
+            assert updated["version"] == 3
+            assert "Mô tả mới" in updated["answer"] and "private" not in updated["answer"]
+            assert updated["provider_status"] == "structured"
+            edit.update(version=3, enabled=False)
+            assert client.put(path, json=edit, headers=headers).status_code == 200
+            assert client.post(ask, json=req).status_code == 404
 
 
 @pytest.mark.postgres

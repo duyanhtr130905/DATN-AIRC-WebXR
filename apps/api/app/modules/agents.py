@@ -19,7 +19,7 @@ from app.database.models import Object
 from app.database.package_models import RoomPackageObject
 from app.database.state_models import CurrentState
 from app.modules.admin_auth import admin_db, operator
-from app.modules.agent_provider import LocalSelector, fold, select_passage
+from app.modules.agent_provider import LocalSelector, fold, rank_passage
 from app.modules.room_packages import active_context, is_disposable, local_read
 from app.modules.state.service import StateConflict, change_state, public_state, visible_states
 
@@ -281,12 +281,13 @@ def ask(body: Question, db: DB, request: Request):
     fetched = perf_counter()
     status, answer, target = resolve(agent, body.question, directory, state and state["value"])
     profile = status == "ok" and answer == f"{agent.name} ({agent.id}). {agent.knowledge}"
+    provider_status = "structured"
     if profile:
         config = request.app.state.admin_config
         selector = None
         if config.agent_local_port and config.agent_local_model:
             selector = LocalSelector(config.agent_local_port, config.agent_local_model)
-        passage = select_passage(agent.knowledge, body.question, selector)
+        passage, provider_status = rank_passage(agent.knowledge, body.question, selector)
         answer = f"{agent.name} ({agent.id}). {passage}"
     elapsed = (perf_counter() - start) * 1000
     if body.consent:
@@ -296,7 +297,7 @@ def ask(body: Question, db: DB, request: Request):
                 revision=ctx.package_revision,
                 agent_id=agent.id,
                 version=agent.version,
-                status=status,
+                status=provider_status if provider_status in {"timeout", "error"} else status,
                 elapsed_ms=elapsed,
                 routing_ms=(routed - start) * 1000,
                 retrieval_ms=(fetched - routed) * 1000,
@@ -307,6 +308,7 @@ def ask(body: Question, db: DB, request: Request):
         source = f"{state['state_type']} v{state['version']} · {state['committed_at']}"
     return dict(
         agent_id=agent.id,
+        provider_status=provider_status,
         answer="Mô phỏng · " + answer,
         status=status,
         target_id=target,
@@ -333,6 +335,13 @@ def management(request: Request, db: DB, room: str = "P507"):
             m.agent_id,
             func.count().label("count"),
             func.count().filter(m.status.in_(["error", "timeout"])).label("errors"),
+            func.count().filter(m.status == "ok").label("successes"),
+            func.count().filter(m.status == "unknown").label("unknown"),
+            func.count().filter(m.status == "clarify").label("clarify"),
+            func.count().filter(m.status == "timeout").label("timeouts"),
+            func.avg(m.routing_ms).label("routing_ms"),
+            func.min(m.elapsed_ms).label("min_ms"),
+            func.max(m.elapsed_ms).label("max_ms"),
             func.avg(m.elapsed_ms).label("avg_ms"),
             func.percentile_cont(0.5).within_group(m.elapsed_ms).label("p50_ms"),
             func.percentile_cont(0.95).within_group(m.elapsed_ms).label("p95_ms"),
@@ -342,7 +351,21 @@ def management(request: Request, db: DB, room: str = "P507"):
         .group_by(m.agent_id)
     ).mappings():
         stats[row["agent_id"]] = {k: v for k, v in row.items() if k != "agent_id"}
-    empty = dict(count=0, errors=0, avg_ms=None, p50_ms=None, p95_ms=None, retrieval_ms=None)
+    empty = dict(
+        count=0,
+        errors=0,
+        successes=0,
+        unknown=0,
+        clarify=0,
+        timeouts=0,
+        routing_ms=None,
+        min_ms=None,
+        max_ms=None,
+        avg_ms=None,
+        p50_ms=None,
+        p95_ms=None,
+        retrieval_ms=None,
+    )
     return {
         "agents": [
             dict(
