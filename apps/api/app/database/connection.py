@@ -3,7 +3,7 @@ from sqlalchemy.exc import SQLAlchemyError
 
 from app.core.config import Settings
 
-PRODUCT_SCHEMA = "0011_visitor_delete_proof"
+PRODUCT_SCHEMA = "0012_agents"
 
 
 class Database:

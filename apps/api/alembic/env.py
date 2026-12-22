@@ -3,6 +3,7 @@ from sqlalchemy import create_engine, pool, text
 from alembic import context
 from app.core.config import Settings
 from app.database import (  # noqa: F401 -- register domain metadata
+    agent_models,
     package_models,
     submission_models,
     visitor_models,
