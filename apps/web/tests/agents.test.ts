@@ -5,6 +5,8 @@ import { ChairRoom, type Layout } from "../src/runtime/p507/chairs.ts";
 
 test("voice transcript normalizes P507 identifiers without switching AC",()=>{
   assert.equal(normalizeVoice("A I R C P 5 0 7 điều hoà không hai"),"AIRC P507 điều hòa 02");
+  assert.equal(normalizeVoice("điều hòa thứ hai"),"điều hòa 02");
+  assert.equal(normalizeVoice("điều hòa 12"),"điều hòa 12");
   assert.equal(normalizeVoice("điều hòa một"),"điều hòa 01");
 });
 test("CSV quotes spreadsheet formula cells and source quotes",()=>{

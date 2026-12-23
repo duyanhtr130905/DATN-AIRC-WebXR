@@ -95,6 +95,27 @@ def scope(db, room):
     return context
 
 
+def catalog_knowledge(key, code):
+    uses = {
+        "CAMERA": "ghi hình",
+        "DESK": "bố trí chỗ làm việc",
+        "CHAIR": "làm chỗ ngồi",
+        "BLIND": "điều chỉnh ánh sáng qua cửa sổ",
+        "CABINET": "cất giữ đồ dùng",
+        "COMPUTER": "xử lý dữ liệu",
+        "DISPLAY": "hiển thị hình ảnh",
+        "LIGHT": "chiếu sáng",
+        "FAN": "lưu thông không khí",
+        "TV": "trình chiếu nội dung",
+        "PROJECTOR": "chiếu hình lên màn chiếu",
+    }
+    use = uses.get(key.split("-")[1]) if "-" in key else None
+    info = f"{key} thuộc danh mục mô phỏng phòng {code}."
+    if use:
+        info += f" Công dụng thông thường của nhóm này là {use}."
+    return info
+
+
 def register(db, room):
     ctx = scope(db, room)
     code = ctx.package_code.upper()
@@ -117,7 +138,7 @@ def register(db, room):
             else:
                 kind = "furniture"
         name = key
-        knowledge = f"{key} thuộc danh mục mô phỏng phòng {code}."
+        knowledge = catalog_knowledge(key, code)
         if key in {"P507-AC-01", "P507-AC-02"}:
             name = f"Điều hòa {key[-2:]}"
             knowledge = f"{name} điều chỉnh nhiệt độ trong phòng P507."
@@ -145,6 +166,32 @@ def register(db, room):
     return len(rows)
 
 
+def references(q, directory):
+    """Resolve only visible identifiers. None denotes an unsupported reference."""
+    hits = {}
+    for key, item in directory.items():
+        if f" {fold(key)} " in f" {q} " or (item.kind == "human" and "giang vien" in q):
+            hits[key] = item
+    for match in re.finditer(
+        r"\b(dieu hoa|may lanh|ac|camera)\b(?: (?:thu|so))?(?: (?:khong )?(\d+|mot|hai))?\b",
+        q,
+    ):
+        group, number = match.groups()
+        prefix = "CAMERA" if group == "camera" else "AC"
+        number = {"mot": "1", "hai": "2"}.get(number, number)
+        found = False
+        for key, item in directory.items():
+            if f"-{prefix}-" not in key:
+                continue
+            if number and key.rsplit("-", 1)[-1] != number.zfill(2):
+                continue
+            hits[key] = item
+            found = True
+        if not found:
+            return None
+    return list(hits.values())
+
+
 def resolve(agent, question, directory, state, *, allow_location=True):
     q = fold(question)
     code = agent.id.split("-")[0]
@@ -156,35 +203,39 @@ def resolve(agent, question, directory, state, *, allow_location=True):
         q,
     ):
         return missing
-    matches = []
-    ac = re.search(r"\b(?:dieu hoa|may lanh|ac) ?0?([12])?\b", q)
-    for key, item in directory.items():
-        if (
-            f" {fold(key)} " in f" {q} "
-            or (ac and "-AC-" in key and (not ac[1] or key.endswith("0" + ac[1])))
-            or (item.kind == "human" and "giang vien" in q)
-        ):
-            matches.append(item)
+    matches = references(q, directory)
+    if matches is None:
+        return missing
     if len(matches) > 1:
         return (
             "clarify",
             "Bạn muốn hỏi đối tượng nào? " + ", ".join(a.name for a in matches[:6]),
             None,
         )
-    if matches and matches[0].id != agent.id:
-        if agent.kind != "guide":
-            return missing
-        target = matches[0]
-        place = " tại bàn P507-DESK-A05" if target.kind == "human" and code == "P507" else ""
-        return "ok", f"{target.name} ({target.id}){place} trong phòng {code}.", target.id
-    if re.search(r"o dau|vi tri|thuoc phong|phong nao|cho nao|khu vuc|nam o|gan dau|ngoi dau", q):
+    target = matches[0] if matches else agent
+    if target.id != agent.id and agent.kind != "guide":
+        return missing
+    if re.search(r"\b(bat|tat|cap dien|co dien)\b", q):
+        return missing
+    if re.search(r"lich phong|lich su dung", q) and target.kind != "room":
+        return missing
+    if "trung bay" in q and target.kind != "exhibit":
+        return missing
+    location = re.search(
+        r"o dau|vi tri|thuoc phong|phong nao|cho nao|khu vuc|nam o|gan dau|ngoi dau|"
+        r"\btim\b|chi cho|huong toi|dan toi",
+        q,
+    )
+    if location:
         if not allow_location:
             return missing
-        place = {"human": " tại bàn P507-DESK-A05", "guide": " gần cửa ra vào"}.get(agent.kind, "")
-        return "ok", f"{agent.name}{place} trong phòng {code}.", agent.id
+        place = {"human": " tại bàn P507-DESK-A05", "guide": " gần cửa ra vào"}.get(
+            target.kind, ""
+        )
+        return "ok", f"{target.name} ({target.id}){place} trong phòng {code}.", target.id
     if re.search(
         r"trang thai|hoat dong|bao tri|van hanh|tinh trang|con ban|"
-        r"dang chay|san sang|lich phong|lich su dung|trung bay",
+        r"dung duoc|su dung duoc|co chay|dang chay|san sang|lich phong|lich su dung|trung bay",
         q,
     ):
         if not state:
@@ -198,7 +249,11 @@ def resolve(agent, question, directory, state, *, allow_location=True):
             "closed": "đóng cửa",
         }.get(state.get("status"))
         detail = " ".join(str(state.get(k, "")) for k in ("activity", "title", "text")).strip()
-        return "ok", f"{agent.name}: {label or ''} {detail}".strip(), None
+        if not label and not detail:
+            return missing
+        return "ok", f"{target.name}: {label or ''} {detail}".strip(), None
+    if target.id != agent.id:
+        return missing
     if agent.knowledge and re.search(
         r"gioi thieu|thong tin|chuc nang|ban la|la gi|co the lam|"
         r"dung de|lam gi|mo ta|vai tro|linh vuc|nghien cuu|ho so|chuyen mon|"
@@ -288,10 +343,14 @@ def answer_question(body, request, response, stack):
         raise HTTPException(404)
     routed = perf_counter()
     state = None
-    if agent.object_id or agent.kind == "room":
+    refs = references(fold(body.question), directory)
+    subject = agent
+    if agent.kind == "guide" and refs and len(refs) == 1:
+        subject = refs[0]
+    if subject.object_id or subject.kind == "room":
         condition = (
-            CurrentState.object_id == agent.object_id
-            if agent.object_id
+            CurrentState.object_id == subject.object_id
+            if subject.object_id
             else CurrentState.target_room_id == ctx.room_id
         )
         row = db.scalar(
@@ -300,7 +359,7 @@ def answer_question(body, request, response, stack):
                 condition,
                 CurrentState.state_type
                 == {"room": "room_schedule", "exhibit": "exhibit_info"}.get(
-                    agent.kind, "equipment_status"
+                    subject.kind, "equipment_status"
                 ),
             )
             .order_by(CurrentState.committed_at.desc())

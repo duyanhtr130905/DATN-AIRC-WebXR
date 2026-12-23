@@ -205,6 +205,12 @@ def test_agent_r5_isolation(monkeypatch):
             first, second = "P507-AC-01", "P507-AC-02"
             assert "sẵn sàng" in ask(first)["answer"]
             assert "ngoại tuyến" in ask(second)["answer"]
+            guide = "P507-GUIDE"
+            question = "Điều hòa 01 có đang hoạt động không?"
+            before = ask(guide, question)
+            assert "Điều hòa 01: sẵn sàng" in before["answer"]
+            assert before["source"].startswith("equipment_status v1")
+            assert "ngoại tuyến" in ask(guide, "Máy lạnh thứ hai còn dùng được?")["answer"]
             path = "/api/admin/agents/P507-AC-01/simulation"
             body = dict(status="maintenance", version=1)
             assert client.put(path, json=body).status_code == 401
@@ -212,5 +218,9 @@ def test_agent_r5_isolation(monkeypatch):
             headers = {"X-Admin-CSRF": csrf}
             assert client.put(path, json=body, headers=headers).json()["version"] == 2
             assert client.put(path, json=body, headers=headers).status_code == 409
+            after = ask(guide, question)
+            assert "Điều hòa 01: bảo trì" in after["answer"]
+            assert after["source"].startswith("equipment_status v2")
+            assert after["agent_id"] == guide and after["target_id"] is None
             assert "bảo trì" in ask(first)["answer"]
             assert "ngoại tuyến" in ask(second)["answer"]

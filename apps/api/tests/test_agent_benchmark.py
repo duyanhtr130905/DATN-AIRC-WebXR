@@ -119,4 +119,24 @@ def test_structured_v1():
     for mode in "ABC":
         scores = measure(mode)
         assert scores.keys() == FACTS.keys()
-    assert all(value == 25 for value in scores.values())
+        assert sum(scores.values()) == {"A": 50, "B": 70, "C": 100}[mode]
+
+
+def test_transfer_and_abstention():
+    data = directory()
+    guide = data["P507-GUIDE"]
+    ac = data["P507-AC-01"]
+    camera = SimpleNamespace(id="P507-CAMERA-01", name="Camera 01", kind="equipment")
+    data[camera.id] = camera
+    state = {"status": "maintenance"}
+    for question in ("Điều hòa 01 còn dùng được không?", "Máy lạnh số một đang chạy?"):
+        status, answer, target = resolve(guide, question, data, state)
+        assert status == "ok" and "Điều hòa 01: bảo trì" in answer and target is None
+    assert resolve(guide, "Camera 01 ở đâu?", data, None)[2] == camera.id
+    assert resolve(guide, "Chỉ cho tôi điều hòa thứ hai", data, None)[2] == "P507-AC-02"
+    assert resolve(guide, "Camera 99 ở đâu?", data, None)[0] == "unknown"
+    assert resolve(guide, "Điều hòa 01 và máy lạnh 02", data, state)[0] == "clarify"
+    for question in ("Lịch phòng hôm nay?", "Máy đang bật?", "Điều hòa 02 đang chạy?"):
+        assert resolve(ac, question, data, state)[0] == "unknown"
+    del data[ac.id]
+    assert resolve(guide, "Điều hòa 01 ở đâu?", data, None)[0] == "unknown"

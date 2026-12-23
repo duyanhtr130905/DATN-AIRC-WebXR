@@ -135,7 +135,9 @@ function Conversation({agent,active,turns,add,look}:{agent:Agent;active:boolean;
       {turns.length>1 && <details><summary>Lịch sử</summary>{turns.slice(0,-1).map((t,i)=><p key={i}><b>{t.question}</b> {t.answer}</p>)}</details>}
     </div>
     {last && <div className="agent-answer" aria-live="polite"><b>{last.question}</b><p>{last.answer}</p>
-      <small>{last.source} · v{last.version} · {last.elapsed_ms.toFixed(1)} ms</small>
+      <small>{last.source} · v{last.version} · {last.elapsed_ms.toFixed(1)} ms xử lý máy chủ</small>
+      {last.metrics_recorded && <p>Đã ghi chỉ số lượt hỏi.</p>}
+      {last.status==="clarify" && <p>Hãy nhập mã cụ thể, ví dụ P507-AC-02.</p>}
       {last.requestedMetrics && !last.metrics_recorded && <p>Chưa ghi chỉ số. Hãy kiểm tra phiên tham quan đang hoạt động.</p>}
     </div>}
     <div className="agent-line">{suggestions.map(s=><button key={s} onClick={()=>setQuery(s)}>{s}</button>)}</div>
@@ -155,6 +157,6 @@ function Conversation({agent,active,turns,add,look}:{agent:Agent;active:boolean;
       {voices.map(v=><option key={v.voiceURI} value={v.voiceURI}>{v.name}</option>)}</select>}
     {!voices.length && <small>Thiếu giọng Việt cục bộ · Dùng phụ đề</small>}
     {Recognition && <label><input type="checkbox" checked={allow} onChange={e=>{setAllow(e.target.checked);if(!e.target.checked)cancel()}}/> Đồng ý cho trình duyệt gửi âm thanh tới dịch vụ nhận dạng. Chỉ nói nội dung công khai.</label>}
-    {active && <label><input type="checkbox" checked={log} onChange={e=>setLog(e.target.checked)}/> Đồng ý lưu chỉ số lượt hỏi</label>}
+    {active && <label><input type="checkbox" checked={log} onChange={e=>setLog(e.target.checked)}/> Đồng ý lưu chỉ số lượt hỏi cho {agent.name}</label>}
   </>
 }

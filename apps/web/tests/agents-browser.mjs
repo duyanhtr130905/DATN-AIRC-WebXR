@@ -37,6 +37,22 @@ try {
     console.log(id,result.answer);
     await shot(id);
   }
+  await choose.selectOption("P507-GUIDE");
+  for (const [question, target, pattern] of [
+    ["Camera 01 ở đâu?", "P507-CAMERA-01", /CAMERA-01/i],
+    ["Chỉ cho tôi điều hòa thứ hai", "P507-AC-02", /Điều hòa 02/],
+    ["Máy lạnh thứ hai còn dùng được không?", null, /Điều hòa 02: /],
+  ]) {
+    await dock.getByPlaceholder("Nhập câu hỏi…").fill(question);
+    const pending = page.waitForResponse(r=>r.url().endsWith("/api/agents/ask"));
+    await dock.getByRole("button",{name:"Gửi",exact:true}).click();
+    const reply = await (await pending).json();
+    assert.equal(reply.agent_id,"P507-GUIDE");
+    assert.equal(reply.target_id,target);
+    assert.match(reply.answer,pattern);
+    await dock.locator(".agent-answer").getByText(reply.answer,{exact:true}).waitFor();
+  }
+  await choose.selectOption("P507-AC-02");
   // Intercept only the next request to exercise delayed responses without
   // writing any benchmark traffic to the demo.
   let release;
