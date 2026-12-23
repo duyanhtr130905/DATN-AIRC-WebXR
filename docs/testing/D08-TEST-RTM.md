@@ -321,6 +321,54 @@ Các ca kiểm thử xác định việc cần thực hiện. Kết quả quan s
 | 2 | Chạy tác vụ và phép đo theo từng KPI | Bằng chứng giữ cấu hình, mẫu, nhật ký lỗi và phép đo. |
 | 3 | Tính chỉ tiêu và đối chiếu ngưỡng gốc | Mỗi KPI có kết luận riêng dựa trên bằng chứng đã xác nhận. |
 
+### TC-18 · Hỏi theo đối tượng và mục đích
+
+**Mục đích.** Hỏi theo đối tượng và mục đích.
+
+**Yêu cầu liên quan.** FR-21.
+
+**Môi trường, tiền điều kiện và dữ liệu.** Hướng dẫn viên, giảng viên và hai máy điều hòa có hồ sơ công khai.
+
+<!-- publication:table Thao tác và dấu hiệu quan sát của TC-18 -->
+
+| Bước | Thao tác | Kết quả mong đợi |
+| --- | --- | --- |
+| 1 | Hỏi vị trí camera 01 rồi hỏi điều hòa thứ hai có dùng được không | Đích nhìn đúng mã camera. Câu sau trả trạng thái máy thứ hai. |
+| 2 | Hỏi chung về điều hòa rồi hỏi máy số 99 | Yêu cầu làm rõ khi nhiều đích. Không thay số 99 bằng máy có thật. |
+| 3 | Chạy lại 100 cặp mã và câu hỏi v1 | Ghi điểm riêng A, B, C. Tách kết quả hồi quy khỏi câu hỏi mới. |
+
+### TC-19 · Kiểm tra thay đổi dữ liệu
+
+**Mục đích.** Kiểm tra thay đổi dữ liệu.
+
+**Yêu cầu liên quan.** FR-22.
+
+**Môi trường, tiền điều kiện và dữ liệu.** Admin có quyền trong P507 mô phỏng, hai máy khác trạng thái.
+
+<!-- publication:table Thao tác và dấu hiệu quan sát của TC-19 -->
+
+| Bước | Thao tác | Kết quả mong đợi |
+| --- | --- | --- |
+| 1 | Ghi phiên bản rồi cập nhật riêng máy 01 sang bảo trì | Đọc lại đúng trạng thái qua hướng dẫn viên và trực tiếp. Máy 02 không đổi. |
+| 2 | Gửi lại phiên bản cũ | Nhận HTTP 409, không ghi đè dữ liệu mới. |
+| 3 | Sửa tri thức và hỏi lại | Nguồn và nội dung khớp phiên bản mới. Không cộng mẫu phiên bản cũ. |
+
+### TC-20 · Quyền truy cập và đo lường
+
+**Mục đích.** Quyền truy cập và đo lường.
+
+**Yêu cầu liên quan.** NFR-07.
+
+**Môi trường, tiền điều kiện và dữ liệu.** Bật agent trong môi trường Product dùng dữ liệu thử riêng.
+
+<!-- publication:table Thao tác và dấu hiệu quan sát của TC-20 -->
+
+| Bước | Thao tác | Kết quả mong đợi |
+| --- | --- | --- |
+| 1 | Hỏi khi thiếu phiên hoặc chưa đồng ý đo | Không ghi chỉ số. |
+| 2 | Mở phiên, vào phòng, đồng ý đo và gửi câu hỏi | Ghi đúng một lượt theo mã và phiên bản. Không lưu lời hỏi hoặc âm thanh vào bảng đo. |
+| 3 | Kết thúc phiên rồi thử yêu cầu đo, chuyển hồ sơ sang nội bộ | Không ghi thêm mẫu. Khách không đọc được hồ sơ nội bộ. |
+
 ## Đối chiếu bản tham quan trên điện thoại
 
 <!-- publication:table Truy vết kiểm thử Guest Preview và AR trên điện thoại -->
@@ -612,3 +660,5 @@ Ca tập trung trên Chrome và PostgreSQL tạm đạt 5/5. Mã phiên Product 
 TC-20 bổ sung tình huống không cookie, phiên đã kết thúc, bản ghi khác phiên bản, thu gọn lúc ghi và Admin hết phiên. TC-19 kiểm tra thiết bị có thêm dòng trưng bày mới hơn.
 
 Sau rà soát bfdbedd, 13 kiểm thử agent, provider và đối chứng đạt trên PostgreSQL tạm, gồm từ chối đo khi thiếu cookie hoặc đã kết thúc, chống trả kết quả sau thu hồi, đúng loại trạng thái và tách thống kê theo version. Chrome xác nhận bốn agent, hủy phản hồi đến muộn, micro mô phỏng dừng khi thu gọn hoặc ẩn trang, Admin bỏ dữ liệu khi lỗi 503 và đăng xuất khi lỗi 401 mô phỏng. 4 kiểm thử đơn vị giao diện đạt. Chưa nghiệm thu phần cứng.
+
+Bổ sung sau mốc trên. Theo biên bản PR #52 tại 9d01f79, lượt đầy đủ tại máy đạt 10/10 khi tắt agent. Kết quả này không bao gồm kiểm thử xuyên suốt khi bật agent, thiết bị âm thanh hay suy luận mô hình.

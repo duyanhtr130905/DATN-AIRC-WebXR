@@ -149,3 +149,5 @@ Khi đề xuất thay đổi, ghi mã yêu cầu, lý do, vai trò chịu tác �
 ## Phần mở rộng thử nghiệm sau seminar
 
 FR-21 cho phép khách chọn agent theo phòng và vật, hỏi bằng văn bản hoặc tiếng Việt, dừng và đổi đối tượng. FR-22 cho phép Admin sửa tri thức và kiểm tra hiệu năng từng mã. NFR-07 yêu cầu từ chối khi thiếu nguồn, không gửi dữ liệu riêng, không lưu tiếng thô, không gộp M4 với Product. Các yêu cầu này thuộc nhánh thử nghiệm P507, tắt mặc định cho đến khi luồng AR/VR và lưu phiên ổn định. Giữ nguyên 13 KPI và phạm vi ba phòng.
+
+FR-21 · UC-22. Khách có thể hỏi hướng dẫn viên về trạng thái của thiết bị theo mã hoặc số thứ tự. Không công bố thông tin ngoài danh mục cho phép, không suy diễn nguồn điện từ tình trạng sử dụng.

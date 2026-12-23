@@ -194,3 +194,5 @@ AdminPage → AgentAdmin cho phép lọc P507 theo loại và tên, tới Viewer
 Trong chi tiết agent, hiển thị tỷ lệ trả lời, số lần thiếu dữ liệu, hỏi rõ, timeout, khoảng thời gian xử lý và thời gian định tuyến. Ẩn tỷ lệ nếu chưa có mẫu. Tách kết quả bộ câu hỏi v1 cố định khỏi đo trong phiên. Chỉ hiển thị điểm lấy từ lần chạy đã ghi ở D08 kèm phiên bản và phạm vi, không coi là điểm của tri thức đang sửa.
 
 Khi thu gọn hoặc ẩn trang, dừng micro và tiếng phát. Khi Admin không tải lại được, bỏ dữ liệu cũ và vô hiệu xuất, lỗi 401 đưa về đăng nhập. Chỉ số theo phiên bản hiện tại. Khi không thể ghi chỉ số dù khách đã chọn đo, vẫn cho đọc câu trả lời và báo chưa ghi.
+
+Khi đổi đối tượng, kiểm tra lại đồng ý ghi chỉ số. Trong phiên, hiện kết quả ghi cho từng câu đã yêu cầu đo. Khi chưa xác định được thiết bị, gợi ý hỏi bằng mã cụ thể. Thời gian trên thẻ câu trả lời chỉ đo xử lý máy chủ.

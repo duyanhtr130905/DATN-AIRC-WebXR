@@ -644,6 +644,8 @@ Quản trị viên xác thực trước khi thực hiện các tác vụ cần q
 
 FR-21 và NFR-07. Khách mở phòng đã đăng ký, chọn người hướng dẫn, giảng viên hoặc vật rồi nhập câu hỏi. Nếu đồng ý dùng mic, khách có thể đọc và sửa lời nhận dạng trước khi gửi. Hệ thống kiểm tra phòng, tìm nguồn công khai theo ID, đọc trạng thái hiện hành khi cần và trả lời kèm nguồn. Khi trùng tên, khách chọn lại. Thiếu dữ liệu thì báo rõ. Khi đổi vật, hủy hoặc mất mạng, dừng phát và bỏ phản hồi cũ. Không cấp mic vẫn nhập chữ được.
 
+Khi khách hỏi hướng dẫn viên “Điều hòa 01 có đang hoạt động không?”, người tiếp nhận là hướng dẫn viên, còn bản ghi cần đọc thuộc điều hòa 01. Tách hai vai trò này giúp tránh trả vị trí thay cho tình trạng. Nếu chỉ hỏi “điều hòa” và có nhiều máy, khách cần chọn máy trước. Mã không có trong danh mục công khai không được thay bằng mã gần nhất. Tình trạng sẵn sàng phục vụ không cho biết thiết bị có đang bật điện.
+
 ### UC-23 · Quản lý tri thức và đối chiếu lượt hỏi (FR-22)
 
 FR-22 và NFR-07. Admin đăng nhập, tìm mã trong phòng, kiểm tra nguồn, sửa tri thức và thử lại UC-22. Kiểm tra phiên bản mới và đối chiếu thống kê của đúng mã với các lượt được phép ghi. Thiếu quyền thì từ chối thao tác. Khi chưa có mẫu, không suy diễn độ chính xác. Thử cập nhật bảo trì AC-01 trong dữ liệu mô phỏng và xác nhận AC-02 giữ nguyên.

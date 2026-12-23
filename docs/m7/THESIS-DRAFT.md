@@ -278,6 +278,10 @@ Trong bản thử nghiệm, 150 mã của gói R5 được liên kết với 150
 
 Khi khách chọn vật, trình duyệt giữ lịch sử riêng theo mã và hủy yêu cầu cũ lúc chuyển vật. Khách có thể nhập chữ hoặc cho phép nhận dạng giọng nói, sửa câu rồi gửi. Máy chủ lọc hồ sơ đang bật và được công khai. Với câu hỏi về tình trạng, hệ thống đọc quan sát công khai của đúng vật. Với câu hỏi về hồ sơ, hệ thống truy xuất nội dung đã biên tập. Nếu nhiều máy cùng khớp tên, khách cần chỉ rõ mã.
 
+Khi khách hỏi hướng dẫn viên “Điều hòa 01 có đang hoạt động không?”, người tiếp nhận là hướng dẫn viên, còn bản ghi cần đọc thuộc điều hòa 01. Tách hai vai trò này giúp tránh trả vị trí thay cho tình trạng. Nếu chỉ hỏi “điều hòa” và có nhiều máy, khách cần chọn máy trước. Mã không có trong danh mục công khai không được thay bằng mã gần nhất. Tình trạng sẵn sàng phục vụ không cho biết thiết bị có đang bật điện.
+
+Trong luồng này, trình duyệt gửi mã tác tử và câu hỏi qua hàm `ask`. Máy chủ giới hạn danh mục ở các hồ sơ công khai của phiên bản phòng đang mở. Hàm `references` xác định đối tượng, sau đó `resolve` phân biệt yêu cầu tìm vị trí với yêu cầu tra cứu trạng thái. Ví dụ, khi người quản trị thay đổi trạng thái của máy thứ nhất, câu trả lời về máy thứ hai phải giữ nguyên. Có thể kiểm tra điều kiện này bằng cách đối chiếu tên thiết bị và phiên bản quan sát trước và sau khi cập nhật.
+
 ## Chương 4. Thực nghiệm, đánh giá và thảo luận
 
 ### 4.1. Phương pháp và môi trường
