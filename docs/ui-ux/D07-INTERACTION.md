@@ -196,3 +196,5 @@ Trong chi tiết agent, hiển thị tỷ lệ trả lời, số lần thiếu d
 Khi thu gọn hoặc ẩn trang, dừng micro và tiếng phát. Khi Admin không tải lại được, bỏ dữ liệu cũ và vô hiệu xuất, lỗi 401 đưa về đăng nhập. Chỉ số theo phiên bản hiện tại. Khi không thể ghi chỉ số dù khách đã chọn đo, vẫn cho đọc câu trả lời và báo chưa ghi.
 
 Khi đổi đối tượng, kiểm tra lại đồng ý ghi chỉ số. Trong phiên, hiện kết quả ghi cho từng câu đã yêu cầu đo. Khi chưa xác định được thiết bị, gợi ý hỏi bằng mã cụ thể. Thời gian trên thẻ câu trả lời chỉ đo xử lý máy chủ.
+
+Bên dưới lượt hỏi hiển thị thời gian HTTP, thời gian từ cuối lời đến bản chép nếu trình duyệt hỗ trợ và thời gian tới sự kiện bắt đầu đọc (gồm cả chờ gửi). Không có mốc thì bỏ trống. Không tính lần nghe lại. Admin phân biệt số hồ sơ có nội dung với số hồ sơ có lượt đo và hiển thị riêng kết quả cần làm rõ hoặc thiếu dữ liệu.
