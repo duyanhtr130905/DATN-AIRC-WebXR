@@ -15,6 +15,7 @@ function Person({seated=false}:{seated?:boolean}){
   const id=seated?lecturer:guide;
   const skin=seated?"#dea37e":"#efba95";
   const fabric=seated?"#526787":"#117c81";
+  const word=useRef<number|null>(null);
   const phase=useRef("");
   const head=useRef<Group>(null), torso=useRef<Group>(null), hands=useRef<Group>(null);
   const mouth=useRef<Mesh>(null);
@@ -23,12 +24,15 @@ function Person({seated=false}:{seated?:boolean}){
   useEffect(()=>{
     const motion=(e:Event)=>{
       const detail=(e as CustomEvent).detail;
+      if(detail.phase!=="Đang phát")word.current=null;
       phase.current=detail.id===id?detail.phase:"";
     };
+    const boundary=(e:Event)=>{if((e as CustomEvent).detail===id)word.current=performance.now()};
+    window.addEventListener("agent-word",boundary);
     window.addEventListener("agent-motion",motion);
-    return ()=>window.removeEventListener("agent-motion",motion);
+    return ()=>{window.removeEventListener("agent-motion",motion);window.removeEventListener("agent-word",boundary)};
   },[id]);
-  useFrame(({clock,camera})=>{
+  useFrame(({clock,camera},delta)=>{
     const h=head.current;
     if(!h||!torso.current||!mouth.current||!hands.current)return;
     h.getWorldPosition(origin);
@@ -37,12 +41,15 @@ function Person({seated=false}:{seated?:boolean}){
     const speaking=phase.current==="Đang phát";
     const listening=phase.current==="Đang lắng nghe";
     const yaw=Math.atan2(camera.position.x-origin.x,camera.position.z-origin.z);
-    const target=phase.current||!seated?Math.max(-1.1,Math.min(1.1,yaw)):0;
-    h.rotation.y+=(target-h.rotation.y)*.08;
-    h.rotation.x=listening?-.1:seated&&!phase.current?.32:.035*Math.sin(t*2);
+    const engaged=speaking||listening||phase.current==="Đang tra cứu";
+    const target=engaged||!seated?Math.max(-1.1,Math.min(1.1,yaw)):0;
+    h.rotation.y+=(target-h.rotation.y)*(1-Math.exp(-6*delta));
+    h.rotation.x=listening?-.1:seated&&!engaged?.32:.035*Math.sin(t*2);
     torso.current.position.y=hip+.004*Math.sin(2.1*t);
-    hands.current.rotation.x=seated&&!phase.current?.038*Math.sin(11*t):0;
-    mouth.current.scale.y=speaking?1.8+1.4*Math.sin(t*21):1;
+    hands.current.rotation.x=seated&&!engaged?.038*Math.sin(11*t):0;
+    const pulse=word.current===null ? .7+.45*Math.sin(t*18) :
+      2*Math.exp(-(performance.now()-word.current)/115);
+    mouth.current.scale.y+=(1+(speaking?pulse:0)-mouth.current.scale.y)*(1-Math.exp(-24*delta));
   });
   return <group name={id} userData={{agentId:id}} position={seated?[3.525,0,-9.282]:[1.05,0,-9.85]}>
     {[-1,1].map(s=><group key={s} position={[s*.095,0,0]}>

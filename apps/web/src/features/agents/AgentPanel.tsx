@@ -5,6 +5,7 @@ import "./agents.css";
 interface Mic {
   lang:string; start():void; stop():void; abort():void;
   onresult:(e:{results:{transcript:string}[][]})=>void;
+  onspeechend?:()=>void;
   onerror:()=>void; onend:()=>void;
 }
 type Engine = new()=>Mic;
@@ -55,6 +56,9 @@ function Conversation({agent,active,turns,add,look}:{agent:Agent;active:boolean;
   const [query,setQuery]=useState("");
   const [status,setStatus]=useState("Sẵn sàng");
   const [allow,setAllow]=useState(false);
+  const speechEnd=useRef<number|null>(null);
+  const transcript=useRef<number|null>(null);
+  const [timing,setTiming]=useState<{http:number;recognition?:number;first?:number}|null>(null);
   const [log,setLog]=useState(false);
   const [volume,setVolume]=useState(.8);
   const [voices,setVoices]=useState<SpeechSynthesisVoice[]>([]);
@@ -67,6 +71,8 @@ function Conversation({agent,active,turns,add,look}:{agent:Agent;active:boolean;
   const Recognition=browser.SpeechRecognition??browser.webkitSpeechRecognition;
   const last=turns.at(-1);
   function cancel(){
+    speechEnd.current=null;
+    transcript.current=null;
     const m=mic.current; mic.current=null; m?.abort();
     request.current?.abort(); request.current=null;
     if(audio.current){audio.current=null;synth?.cancel()}
@@ -96,19 +102,35 @@ function Conversation({agent,active,turns,add,look}:{agent:Agent;active:boolean;
     try {
       const m=mic.current=new Recognition();
       m.lang="vi-VN";
-      m.onresult=e=>{if(mic.current===m)setQuery(normalizeVoice(e.results[0][0].transcript))};
+      m.onspeechend=()=>{if(mic.current===m)speechEnd.current=performance.now()};
+      m.onresult=e=>{
+        if(mic.current!==m)return;
+        transcript.current=performance.now();
+        setQuery(normalizeVoice(e.results[0][0].transcript));
+      };
       m.onerror=()=>{if(mic.current===m){mic.current=null;setStatus("Không nhận được tiếng nói. Kiểm tra quyền micro hoặc nhập chữ.")}};
       m.onend=()=>{if(mic.current===m){mic.current=null;setStatus("Sẵn sàng")}};
       m.start();setStatus("Đang lắng nghe");
     }catch{mic.current=null;setStatus("Không mở được micro")}
   }
-  function speak(text:string){
+  function speak(text:string, end:number|null=null){
     cancel();
     if(!voices.length){setStatus("Thiếu giọng Việt cục bộ · Xem phụ đề");return}
     const u=audio.current=new SpeechSynthesisUtterance(text);
     u.voice=voices.find(v=>v.voiceURI===voice)??voices[0];
     u.lang="vi-VN";u.volume=volume;
-    u.onstart=()=>{if(audio.current===u)setStatus("Đang phát")};
+    u.onstart=()=>{
+      if(audio.current!==u)return;
+      if(end!=null){
+        const first=performance.now()-end;
+        setTiming(t=>t && {...t,first});
+      }
+      setStatus("Đang phát");
+    };
+    u.onboundary=e=>{
+      if(audio.current===u && e.name==="word")
+        window.dispatchEvent(new CustomEvent("agent-word",{detail:id}));
+    };
     u.onend=()=>{if(audio.current===u){audio.current=null;setStatus("Sẵn sàng")}};
     u.onerror=()=>{if(audio.current===u){audio.current=null;setStatus("Không phát được · Xem phụ đề")}};
     synth.speak(u);
@@ -116,13 +138,17 @@ function Conversation({agent,active,turns,add,look}:{agent:Agent;active:boolean;
   async function send(){
     const question=query.trim();
     if(!question)return;
-    cancel();setStatus("Đang tra cứu");
+    const end=speechEnd.current, received=transcript.current;
+    const recognition=end!=null && received!=null && received>=end ? received-end : undefined;
+    cancel();setStatus("Đang tra cứu");setTiming(null);
+    const start=performance.now();
     const c=request.current=new AbortController();
     const timer=setTimeout(()=>{if(request.current===c){cancel();setStatus("Hết thời gian chờ")}},15000);
     try{
       const result=await ask(id,question,active&&log,c.signal);
       if(c.signal.aborted)return;
-      request.current=null;add({...result,question,requestedMetrics:active&&log});setQuery("");speak(result.answer);
+      setTiming({http:performance.now()-start,recognition});
+      request.current=null;add({...result,question,requestedMetrics:active&&log});setQuery("");speak(result.answer,recognition==null?null:end);
     }catch{if(!c.signal.aborted)setStatus("Lỗi kết nối · Hãy thử lại")}
     finally{clearTimeout(timer)}
   }
@@ -136,11 +162,15 @@ function Conversation({agent,active,turns,add,look}:{agent:Agent;active:boolean;
     </div>
     {last && <div className="agent-answer" aria-live="polite"><b>{last.question}</b><p>{last.answer}</p>
       <small>{last.source} · v{last.version} · {last.elapsed_ms.toFixed(1)} ms xử lý máy chủ</small>
+      {timing && <p><small>HTTP {timing.http.toFixed(0)} ms
+        {timing.recognition!=null && <> · Hết lời đến bản chép {timing.recognition.toFixed(0)} ms</>}
+        {timing.first!=null && <> · Hết lời đến bắt đầu đọc {timing.first.toFixed(0)} ms (gồm chờ gửi)</>}
+      </small></p>}
       {last.metrics_recorded && <p>Đã ghi chỉ số lượt hỏi.</p>}
       {last.status==="clarify" && <p>Hãy nhập mã cụ thể, ví dụ P507-AC-02.</p>}
       {last.requestedMetrics && !last.metrics_recorded && <p>Chưa ghi chỉ số. Hãy kiểm tra phiên tham quan đang hoạt động.</p>}
     </div>}
-    <div className="agent-line">{suggestions.map(s=><button key={s} onClick={()=>setQuery(s)}>{s}</button>)}</div>
+    <div className="agent-line">{suggestions.map(s=><button key={s} onClick={()=>{cancel();setQuery(s)}}>{s}</button>)}</div>
     <form onSubmit={e=>{e.preventDefault();void send()}} className="agent-line">
       <input aria-label="Câu hỏi" placeholder="Nhập câu hỏi…" maxLength={500} value={query} onChange={e=>setQuery(e.target.value)}/>
       <button disabled={!query.trim()||!!mic.current}>Gửi</button>
