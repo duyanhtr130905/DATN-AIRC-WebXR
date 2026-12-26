@@ -266,7 +266,7 @@ Song song với kiểm tra M4–M5, thử hội thoại trên P507 synthetic the
 
 Phương án C đã được chọn làm hướng phát triển P507. Đề xuất tiếp tục trong profile synthetic opt-in sau khi duyệt thiết kế Gói 2, với cờ mặc định tắt, DB disposable riêng, không phục vụ Guest hoặc dữ liệu thật. Đây là phạm vi thử nghiệm cô lập đã có tiền lệ trên Draft #52. Điều kiện kích hoạt AI ở sản phẩm sau khi ổn định AR/VR và lưu phiên vẫn áp dụng, kể cả khi thử nghiệm đạt.
 
-Thứ tự theo đầu ra: chốt phạm vi công cụ và oracle → xử lý định tuyến sai chủ thể F02 và kiểm Product bật/tắt agent → thực nghiệm truy xuất RQ1 → planner/replanning RQ2 → memory RQ3 sau duyệt → thử voice và đánh giá khả năng thêm phòng. Phạm vi Gói 1 là tài liệu và bằng chứng review, trạng thái PARTIAL. Quyền triển khai, schema/contract, policy và dependency có quyết định riêng. Các ca thực địa M6 tiếp tục theo DoD gốc. [Hiện trạng theo SHA](PROJECT_STATUS.md) · [Thiết kế D04](design/D04-SDD.md#phương-án-c--thiết-kế-chờ-duyệt) · [Đối chứng D08](testing/D08-TEST-RTM.md#thiết-kế-thực-nghiệm-agent-chờ-duyệt).
+Gói 2 đã qua hồi quy F02, seed PostgreSQL, hành trình planner theo luật và smoke RQ1–RQ3. Tiếp theo cần Product E2E bật/tắt với R5, đánh giá holdout, quyết định schema/contract tác vụ và đo theo vai, rồi mới xem xét memory liên phiên và voice trên thiết bị thật. Cờ agent vẫn tắt mặc định. Phạm vi Gói 1 là tài liệu và bằng chứng review, trạng thái PARTIAL. Quyền triển khai, schema/contract, policy và dependency có quyết định riêng. Các ca thực địa M6 tiếp tục theo DoD gốc. [Hiện trạng theo SHA](PROJECT_STATUS.md) · [Thiết kế D04](design/D04-SDD.md#phương-án-c--thiết-kế-chờ-duyệt) · [Đối chứng D08](testing/D08-TEST-RTM.md#thiết-kế-thực-nghiệm-agent-chờ-duyệt).
 
 ### Phạm vi phục hồi M6
 

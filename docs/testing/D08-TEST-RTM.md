@@ -448,9 +448,9 @@ Bảng tóm tắt kết quả đã có bằng chứng từ các lần kiểm tra
 | NFR-05 | UC-02 / UC-06 | D04 | [XR](../../apps/web/src/runtime/p507/session.ts) | TC-06 / TC-17 | E-r5 · emulator, chờ hiện trường |
 | NFR-06 | UC-19 | D04 | [Registry](../../tools/room_packages/registry.py) | TC-15 | E-package · kỹ thuật |
 | FR-20 | UC-21 | D06 | [CLI publication](../../apps/api/app/modules/p507_cli.py) | TC-05 / TC-10 | E-preview, E-pg · synthetic |
-| FR-21 | UC-22 | D07 | [AgentPanel](../../apps/web/src/features/agents/AgentPanel.tsx), [agents.resolve](../../apps/api/app/modules/agents.py) | TC-18 | Fixture v1 và PostgreSQL synthetic. F02 FAIL trên câu chỉ rõ vật nhưng resolver chuyển Guide. Ca Gói 2 kiểm subject, nguồn, scope và focus. |
+| FR-21 | UC-22 | D07 | [AgentPanel](../../apps/web/src/features/agents/AgentPanel.tsx), [agents.resolve](../../apps/api/app/modules/agents.py) | TC-18 | Fixture v1 và PostgreSQL synthetic. F02 FAIL tại a47a60c, hồi quy 7/7 tại Gói 2. Kiểm thêm subject, source, scope và focus trên registry fixture. |
 | FR-22 | UC-23 | D06 | [agents.management/update](../../apps/api/app/modules/agents.py), [AgentAdmin](../../apps/web/src/features/agents/AgentAdmin.tsx) | TC-19 | Admin auth/CSRF, history và metrics theo version trên PG thử |
-| NFR-07 | UC-22 / UC-23 | D06 | [Agent API tests](../../apps/api/tests/test_agents.py), [browser pilot](../../apps/web/tests/agents-browser.mjs), [Product E2E](../../apps/web/tests/product-ui-real-e2e.mjs) | TC-20 | Provider giả, kiểm quyền ghi và hủy callback. Kiểm thêm kết quả muộn khi đổi phiên, consent mới và fallback. E2E flags on/off và thiết bị có bằng chứng riêng. |
+| NFR-07 | UC-22 / UC-23 | D06 | [Agent API tests](../../apps/api/tests/test_agents.py), [browser pilot](../../apps/web/tests/agents-browser.mjs), [Product E2E](../../apps/web/tests/product-ui-real-e2e.mjs) | TC-20 | Provider giả và PostgreSQL kiểm quyền ghi. Browser fixture kiểm hủy callback khi đổi phiên, đổi agent hoặc mục tiêu, consent mới và fallback. Product E2E có R5 và thiết bị dùng bằng chứng riêng. |
 | MT1-01 | UC-19 | D01 | Registry, một room P507 | TC-17 | chờ đủ ≥3 phòng thực |
 | MT1-02 | UC-03 | D01 | FR-03/DR-01 ánh xạ kỹ thuật | TC-03 / TC-17 | E-preview, chờ kiểm kê thực |
 | MT1-03 | UC-10 | D05 | FR-10 trạng thái mẫu | TC-10 / TC-17 | E-pg, chờ nguồn thực |
@@ -773,3 +773,42 @@ Cân bằng thứ tự chạy, reset theo D05, pin model/provider, snapshot và 
 Dùng lại TC-18/19/20. TC-18 kiểm F02 với mã ẩn/vắng, mơ hồ, alias/số Việt, phủ định về trạng thái điện, nhãn sẵn sàng, ngữ cảnh hồ sơ và đích grounded. Giữ oracle fixture v1 nếu yêu cầu benchmark vẫn đúng. Fixtures phát triển mới chỉ đo smoke theo expected status, target, executor, evidence/version và không dựa vào substring. TC-19 kiểm không ghi đè profile và phiên bản quan sát khi seed lại, lựa chọn thay thế khi dữ liệu đổi, chặn khi không có ứng viên. TC-20 kiểm quyền/cờ tắt, lỗi provider, vòng giới hạn planner, hủy ở client, cảnh thay revision và cách ly hai chủ thể thử. Chạy pytest `tests/test_agent_journey.py`, fixture v1, provider, integration PostgreSQL đã qua guard và web unit/browser hiện có. Report smoke xuất stdout vào vùng ngoài Git khi cần. Evaluation độc lập, R5 trọn tuyến, XR và voice/model vật lý cần điều kiện riêng.
 
 M0 tại 39655b8: hai lượt Browser smoke timeout 15 giây khi chờ DevToolsActivePort, lượt hai có tín hiệu devtools_listening. Chưa đủ bằng chứng sửa runner; log này không xác nhận port file hay CDP đã sẵn sàng. Giữ ngưỡng và job.
+
+## Bằng chứng Gói 2 trên Cloud
+
+Runtime `4bcff8a7fb02f15144e7a41128dfdf35f8268ab8`, checkout Cloud Node 22.24, Python 3.13.18, Chromium 156 và PostgreSQL 18.7 disposable. Tài liệu thiết kế được commit ở `6c9b9a3` trước mã. Bản ghi ngoài Git trong `/workspace/scratch/airc-goi2-evidence`. Phân biệt smoke cấu hình, PostgreSQL registry-only, browser fixture và đánh giá sản phẩm.
+
+| Nhóm | Kết quả | Phạm vi |
+| --- | --- | --- |
+| API unit | 118 PASS, 116 deselected | Bộ lọc non-postgres/non-guest. Bao gồm 33 test resolver/benchmark/provider. |
+| PostgreSQL thông thường | 109 PASS, 6 SKIP | 5 ca cần bundle R5 hợp lệ hoặc bundle R5 đi kèm M6, 1 ca native backup/restore cần client. Có API hành trình, Admin đổi trạng thái, seed lại giữ version, thu hồi public. |
+| Frontend | 86 unit PASS. Typecheck và build mặc định, p507-local, Guest PASS | Không private R5. Kiểm hồi quy key gồm revision và Product session. |
+| Agent panel | PASS | `cd apps/web && node tests/agent-panel-browser.mjs`. Mock HTTP và mount đúng panel tại viewport mobile. Kiểm session ID/status, đổi vai, thu gọn, offline, thay mục tiêu, hiển thị fallback timeout và mở hỏi tiếp. |
+| Browser sản phẩm | Guest asset-free PASS trên worktree trước commit, recovery asset-free 9 PASS, XR lifecycle 9 PASS, M5 thiếu R5 2 PASS | Giả lập và fixture cho vòng đời. Không đo thiết bị thật. |
+| Registry fixture | 3 PASS, 1 SKIP | Blender hệ thống xuất được phòng trung tính. Một ca registry cần private R5. |
+| PostgreSQL Guest chuyên dụng | BLOCKED local | Docker port-forward không đáp ứng điều kiện `inet_server_addr()=127.0.0.1` của Guest. Cần tiến trình PostgreSQL trực tiếp như job CI; guard giữ nguyên. |
+| M0 Browser smoke | BLOCKED local | Chromium Cloud thoát trước CDP do SUID sandbox helper không được cấu hình. Tại 39655b8, hai lượt CI timeout chờ DevToolsActivePort; lượt hai stderr báo devtools_listening. Các tín hiệu không đủ để xác định nguyên nhân hoặc sửa runner. |
+| E2E Product agents on/off và XR/voice vật lý | BLOCKED | Thiếu bundle R5 riêng đã xác minh; thiếu thiết bị, model và điều kiện thử. Các lượt asset-free có scope riêng. |
+
+### Smoke phát triển theo cấu hình
+
+`p507-learning-v1`, seed 507, danh mục lấy từ sidecar R5, trạng thái/ký ức dựng lại giữa lượt. Kết quả ở đây dùng oracle có kiểu status, subject, target và phiên bản. RQ1 dùng sáu ca, gồm hỏi trực tiếp, truy vấn địa điểm, trạng thái, phủ định suy diễn nguồn điện, mơ hồ và UNPLACED. RQ2/RQ3 mỗi cấu hình lặp 20 lần cùng một kịch bản để tái lập, không phải 20 mẫu hành vi độc lập. Latency là thời gian trong tiến trình test Python, gồm cấu tạo fixture ở RQ2/RQ3, không gồm HTTP, TTS hoặc inference có trọng số.
+
+| Nhóm | Cấu hình | Khớp | P50 / P95 / Max (ms, làm tròn) |
+| --- | --- | ---: | --- |
+| RQ1 | Kho chung | 3/6 | 0,059 / 0,253 / 0,314 |
+| RQ1 | Hồ sơ theo vật | 4/6 | 0,055 / 0,091 / 0,100 |
+| RQ1 | Thêm trạng thái | 5/6 | 0,053 / 0,074 / 0,078 |
+| RQ1 | Thêm vị trí | 5/6 | 0,050 / 0,054 / 0,055 |
+| RQ1 | Kết hợp | 6/6 | 0,051 / 0,055 / 0,057 |
+| RQ2 | Resolver | 0/20 | 0,066 / 0,140 / 0,276 |
+| RQ2 | Kế hoạch cố định | 0/20 | 0,148 / 0,214 / 0,304 |
+| RQ2 | Có lập lại kế hoạch | 20/20 | 0,202 / 0,385 / 0,404 |
+| RQ3 | Tắt ký ức thử, mục tiêu WebXR | 0/20 | 0,132 / 0,230 / 0,268 |
+| RQ3 | Bật sở thích ở adapter, mục tiêu WebXR | 20/20 | 0,124 / 0,196 / 0,349 |
+
+Fixture v1 tiếp tục 50/70/100 trên cùng oracle cũ. Smoke RQ2 mặc định AC-01 sẵn sàng, mô phỏng chuyển bảo trì ở lần đọc xác nhận. AC-02 có phiên bản mới và sẵn sàng thì trở thành đích; khi AC-02 ngoại tuyến thì trả thiếu thiết bị. Smoke RQ3 kiểm tiếp sở thích thay đổi, hết hạn, quên và tách hai chủ thể. Tập holdout, CPU/RAM, voice timing thiết bị và thử có người dùng chưa được đo.
+
+### Đối chiếu finding trên pilot
+
+F01 PARTIAL: browser fixture đạt các đường dừng, backend cancellation và đăng nhập/R5 qua phiên đầy đủ còn mở. F02 PASS phạm vi các ca TC-18, chưa đo holdout. F03 PASS registry, ngoài thực địa chờ xác minh. F04 PASS xác minh FOR SHARE, chưa có query plan contention. F05 PARTIAL: có type/UI provider_status và test giả lập, model thật và đo phân rã theo vai còn mở. F06 PASS phân biệt provenance hai lượt latency. F07 BLOCKED E2E R5 flags on/off. F08 PARTIAL, mô phỏng và thực địa được ghi riêng. F09–F12 chưa có định nghĩa finding trong hồ sơ review được giao.

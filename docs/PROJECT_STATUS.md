@@ -12,6 +12,8 @@
 
 **Gói 1 · PARTIAL sau review độc lập.** Hồ sơ rà soát ban đầu là `c5bd97116c05843aefcaf4eef21b77fe12188af8`, con của runtime `a47a60c`. Lượt hiệu chỉnh tái hiện F02 (P1): Guide có thể trả thành công về sai đối tượng khi câu hỏi nêu vật ngoài tập tham chiếu nhận diện. F01 được hiệu chỉnh theo React remount và cleanup. Giữ điều kiện kiểm Product khi bật/tắt agent, kiểm bộ câu độc lập và xác minh hình học thực địa. Gói 1 còn chờ nghiệm thu của chủ dự án. [Findings và hồi quy](testing/D08-TEST-RTM.md#hiệu-chỉnh-sau-review-độc-lập).
 
+**Gói 2 · PARTIAL, đã triển khai pilot trên Draft #52.** Baseline thiết kế `39655b8`, đặc tả `6c9b9a3` có trước implementation `4bcff8a`. F02 qua hồi quy resolver trên sidecar 150 mã; hành trình Guide đọc registry synthetic và kiểm lại trạng thái qua PostgreSQL. Planner theo luật, opt-in, trong một request. Adapter sở thích chỉ dùng trong test. Chưa mở API task/memory, chưa chạy Product E2E với R5 riêng, model thật, voice vật lý hoặc đánh giá độc lập. Giữ cổng kích hoạt AI trong sản phẩm, 13 KPI và trạng thái nghiệm thu thực địa. [Bằng chứng Gói 2](testing/D08-TEST-RTM.md#bằng-chứng-gói-2-trên-cloud).
+
 | Mốc | Đánh giá Gói 1 | Căn cứ và việc còn mở |
 | --- | --- | --- |
 | M0 | PASS | Đã tích hợp foundation #6–#8. #45 theo dõi chẩn đoán startup, kiểm tra browser trên a47a60c đạt. |

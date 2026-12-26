@@ -575,3 +575,5 @@ Trong bản dựng `guest-preview`, `readCredentials` nhận giá trị `same-or
 ### Tương thích API Gói 2
 
 Giữ nguyên các phương thức, payload, status code và cửa kiểm hiện có. Hai route hỏi dùng `Question`. `agent_id` và `version` vẫn là hồ sơ tiếp nhận, `target_id` là một đích hướng nhìn hợp lệ hoặc null. `answer` có thể gồm nhiều dòng hành trình có căn cứ. `source` nêu provenance khả dụng, kèm version quan sát khi dùng trạng thái. Frontend khai báo `provider_status` theo giá trị đã có. Không thêm mã lỗi hoặc route task/memory. Contract trả step có kiểu, resume, confirm handoff và đọc trace theo từng executor vẫn PENDING.
+
+OpenAPI route, phương thức và payload giữ tương thích tại pilot. Ô `provider_status` ở giao diện dùng giá trị sẵn có. Pipeline mới dùng nội dung `answer` để trình bày các bước và vẫn chỉ có một `target_id`. Đo hành trình bên trong `Step` thuộc fixture, chưa xuất theo vai qua API/Admin. Phần schema/migration giữ nguyên 0012.

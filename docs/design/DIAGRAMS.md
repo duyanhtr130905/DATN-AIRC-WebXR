@@ -527,6 +527,12 @@ opt Bật hội thoại
   V->>F: Hỏi theo phòng và agent
   F->>P: Đọc tri thức công khai và trạng thái
   P-->>F: Dữ liệu theo mã và phiên bản
+  opt Guide nhận mục tiêu hành trình
+    F->>F: Chọn vai và công cụ đọc trong scope
+    F->>P: Đọc lại phiên bản quan sát ứng viên
+    P-->>F: Kết quả hiện hành
+    F->>F: Giữ, lập lại trong giới hạn hoặc từ chối
+  end
   opt Lượt Product có cookie hợp lệ, còn mở, đúng phòng và revision, đồng ý đo
     F->>P: Ghi chỉ số cho agent tiếp nhận
   end
@@ -542,7 +548,7 @@ opt Bật hội thoại
 end
 ```
 
-Agent dùng REST. Thiết kế Gói 2 bổ sung vòng Guide → chọn công cụ đọc cùng scope → kiểm version quan sát → lập lại nếu đổi → trả lời và đề xuất đích. Điều khiển hướng nhìn tiếp tục do khách xác nhận. UC-22 quy định chỉ focus đích đã xác minh. Resolver ở baseline có thể trả sai đích Guide khi không phân giải được vật đã nhắc (F02). Khi ID hoặc trạng thái phiên Product đổi, React remount panel và hủy tác vụ đang chờ ở trình duyệt. Planner, handoff và long-term memory thuộc [thiết kế chờ duyệt](D04-SDD.md#phương-án-c--thiết-kế-chờ-duyệt).
+Agent dùng REST. Pilot Gói 2 có `RoomTools` và `plan_journey` theo luật trong cùng một yêu cầu. Browser hủy tác vụ đang chờ khi package revision, ID hoặc trạng thái phiên đổi. Khách xác nhận hướng nhìn hoặc chọn tiếp hồ sơ đã đề xuất. Lưu trạng thái tác vụ giữa request, hợp đồng bàn giao vai có ngữ cảnh riêng và bộ nhớ bền vững thuộc thiết kế chờ duyệt. [Phạm vi D04](D04-SDD.md#phạm-vi-triển-khai-gói-2)
 
 ## DIA-20 · Admin authentication
 
