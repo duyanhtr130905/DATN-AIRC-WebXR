@@ -21,7 +21,7 @@
 | M4 | PARTIAL | M4 fixture và Product v2 có đường báo cáo riêng. Oracle synthetic đối chiếu từng ID; policy khách thật chờ duyệt. |
 | M5 | PARTIAL | WebXR lifecycle trên IWER, Guest Preview và same-origin read có bằng chứng phần mềm. Galaxy A17 5G, HMD và quyền phát hành còn mở. |
 | M6 | BLOCKED | Có Room Package và phép chuẩn bị synthetic. Cần ba phòng, quyền, nguồn, thiết bị và protocol/người tham gia theo KPI. |
-| M7 | PARTIAL | Bản thảo bốn chương và kịch bản demo có sẵn. Cần nguồn hướng dẫn chính thức, kết quả M6 và nghiệm thu học thuật. |
+| M7 | PARTIAL | Đã đối chiếu ba tài liệu mẫu và bổ sung truy vết từ mục tiêu đến giao diện, phép kiểm và kết luận. Còn quy chuẩn HUS, quyền dùng ảnh, kết quả M6 và nghiệm thu học thuật. |
 
 ## AS-OF · Hiện trạng ngày 16/12/2026
 

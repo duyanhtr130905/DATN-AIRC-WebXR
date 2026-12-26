@@ -129,6 +129,8 @@ Yêu cầu chức năng bao gồm chọn phòng và kiểm tra gói, điều hư
 
 Khách tham quan mở cảnh và đọc thông tin công khai. Quản trị viên có quyền đối chiếu dữ liệu, ghi quan sát hoặc đọc báo cáo theo nhiệm vụ. Người bảo trì đăng ký gói phòng và kiểm tra môi trường trước khi đưa bản dựng vào sử dụng. Khi khách đồng ý lưu vết, hệ thống tạo một lượt ghé đầu. Chuyển phòng đóng lượt cũ và mở lượt mới trong cùng phiên. Tải lại đọc ngữ cảnh còn quyền. Khi ghi sự kiện kết thúc, thời điểm đóng phiên và lượt hiện hành trùng nhau. [D03](../analysis/D03-USE-CASES.md) mô tả riêng ba nhánh để kiểm thử vòng đời.
 
+Biểu đồ [khách tham quan](../design/DIAGRAMS.md#dia-04--use-case-khách-tham-quan) và [quản trị](../design/DIAGRAMS.md#dia-06--use-case-admin) giữ ranh giới tác nhân. Ca trọng tâm là xem đúng vật (UC-03), ghi quan sát theo phiên bản (UC-10), ghi phiên Product (UC-16) và xuất báo cáo (UC-18). Ví dụ, UC-16 bắt đầu khi khách đang ở phòng hợp lệ và đồng ý ghi. Hệ thống kiểm quyền, tạo phiên/lượt ghé và trả trạng thái cho panel. Khách có thể tiếp tục tham quan nếu từ chối. Khi mất mạng, chỉ các thao tác có mã còn trong hàng chờ mới có thể được gửi lại. Khi phiên kết thúc, máy chủ đóng lượt ghé hiện hành và trả xác nhận. Điều kiện trước/sau và ngoại lệ của từng ca nằm ở [D03](../analysis/D03-USE-CASES.md), kết quả kiểm ở [D08](../testing/D08-TEST-RTM.md).
+
 #### 3.2.2. Mô hình dữ liệu và ý nghĩa của khóa
 
 Sơ đồ rút gọn theo D05 chỉ biểu diễn các quan hệ cần cho tình huống trên. Mỗi hàng ánh xạ thuộc một revision và tham chiếu một đối tượng. Một lượt ghé Product lưu ngữ cảnh phòng tại lúc vào. Sự kiện legacy có thể không có lượt ghé.
@@ -289,6 +291,8 @@ Khi khách hỏi hướng dẫn viên “Điều hòa 01 có đang hoạt độn
 
 Trong luồng này, trình duyệt gửi mã tác tử và câu hỏi qua hàm `ask`. Máy chủ giới hạn danh mục ở các hồ sơ công khai của phiên bản phòng đang mở. Hàm `references` xác định đối tượng, sau đó `resolve` phân biệt yêu cầu tìm vị trí với yêu cầu tra cứu trạng thái. Ví dụ, khi người quản trị thay đổi trạng thái của máy thứ nhất, câu trả lời về máy thứ hai phải giữ nguyên. Có thể kiểm tra điều kiện này bằng cách đối chiếu tên thiết bị và phiên bản quan sát trước và sau khi cập nhật.
 
+Điểm vào triển khai UC-22 là `AgentPanel` trong `ViewerPage.tsx`. Khách nhập chữ hoặc xác nhận bản chép, `Conversation.send` gọi `ask` trong `contract.ts` và hiển thị phản hồi nếu lượt chưa bị hủy. Trong `agents.py`, `answer_question` lấy hồ sơ công khai theo scope, đọc quan sát phù hợp và gọi `resolve`. Nếu resolver đủ căn cứ, phản hồi mang nội dung và nguồn hoặc đích logic để khách chủ động hướng nhìn. Chỉ lượt có đồng thuận đo và phiên Product hợp lệ mới ghi `agent_interactions`. Trình duyệt giữ lịch sử hội thoại trong bộ nhớ. Khi câu hỏi nêu vật mà `references` trả rỗng, fallback hiện tại có thể chọn nhầm Guide. [DIA-19](../design/DIAGRAMS.md#dia-19--chọn-đối-tượng-và-hiển-thị-thông-tin) · [F02 và TC-18](../testing/D08-TEST-RTM.md#hiệu-chỉnh-sau-review-độc-lập).
+
 #### 3.3.11. Phương án C sau seminar · thiết kế chờ duyệt
 
 Guide điều phối hành trình, Lecturer giải thích chủ đề, Room tra lịch, Equipment đọc trạng thái và Exhibit trả nội dung có quyền. Mỗi vai có scope và nguồn riêng, có thể dùng chung engine. Trong thiết kế, Planner sắp xếp mục tiêu thành các bước truy vấn, kiểm quyền và version trước khi thực thi, xử lý khi khách đổi ý hoặc khi AC-01 đổi trạng thái. Chỉ có xử lý xác định và chọn đoạn cục bộ tùy chọn đã có trên nhánh thử. Ký ức liên phiên đề xuất giới hạn ở sở thích có đồng ý riêng và có quyền xóa. Các hợp đồng, điều kiện ghép phiên và dependency chờ duyệt. [D04](../design/D04-SDD.md#phương-án-c--thiết-kế-chờ-duyệt) · [D05](../design/D05-DATABASE.md#dữ-liệu-phương-án-c-chờ-duyệt) · [Policy](../closure/VISITOR-POLICY.md#ghi-nhớ-qua-phiên--đề-xuất-chờ-duyệt).
@@ -300,6 +304,17 @@ Guide điều phối hành trình, Lecturer giải thích chủ đề, Room tra 
 Ngày 13/12/2026, kiểm tra trên Windows, Node 22.16.0, Vite 7.3.8, Chrome 158.0.8127.109, Python 3.12.14. Dùng các phụ thuộc web có sẵn trên máy. Mốc đối chứng main 44f428a qua 74 test web và verify_repository. Mốc thử sau tích hợp a1707d6 kế thừa 513c8bf, bổ sung hai test hồi quy. Kết quả dưới đây đối chiếu với [13 yêu cầu](../02-requirements-kpi.md) và [protocol](../closure/FIELD-AND-KPI-PROTOCOL.md). PASS của ca kỹ thuật chỉ áp dụng cho đầu vào đã chạy. PARTIAL nghĩa là có bằng chứng một phần, BLOCKED là thiếu điều kiện đo chỉ tiêu. FAIL dành cho phép thử đã chạy và vi phạm kỳ vọng.
 
 Bộ nạp cấu hình mặc định của Vite không đọc được thư mục cha trong môi trường giới hạn. Dùng --configLoader runner cho build và preview. Với XR, máy chủ dev không tối ưu được phụ thuộc, dẫn đến timeout chờ fixture. Đã build riêng tests/xr-lifecycle.html rồi chạy cùng kiểm tra trên preview. Đó là giới hạn ở đợt đầu. Đợt kiểm lại mã 05cf80d dùng Windows, Node 22.16.0, Chrome 158.0.8127.109 với SwiftShader, FastAPI 0.162.7 và PostgreSQL 18.6 tạm. Do môi trường Python 3.13 cục bộ không truy cập được, nhóm thử nghiệm dùng runtime riêng Python 3.11.11, Pydantic 2.13.4 và psycopg 3.3.9 ở chế độ Python. Kết quả từ môi trường này được ghi riêng với CI dùng Python 3.13. Kiểm tra kho mã dùng Python 3.12.14.
+
+#### 4.1.1. Giao diện theo hành trình sử dụng
+
+| Điểm trong hành trình | Tác vụ và phản hồi | Lý do thiết kế và phạm vi minh chứng |
+| --- | --- | --- |
+| Viewer P507 · UC-01/03/06 | Mở phòng, chọn vật từ cảnh hoặc danh sách và đọc bảng thông tin. Nếu ánh xạ hoặc tài nguyên lỗi, Viewer báo trạng thái. Khi XR thiếu quyền hoặc không được hỗ trợ, tiếp tục Web3D. | Một bảng dùng chung cho hai cách chọn để khách có thể tìm vật theo tên hoặc theo hình. D08 ghi ca chọn vật, fixture lỗi tài nguyên và vòng đời XR giả lập. |
+| Quan sát trong Shared Viewer Admin · UC-08/10/11 | Người vận hành đăng nhập, chọn vật, sửa quan sát và đối chiếu lịch sử. Khi phiên bản xung đột, đọc lại bản hiện hành trước khi quyết định ghi. | Giữ camera và lựa chọn khi cập nhật dữ liệu để quản trị viên so sánh đúng cùng vật. Xem phép kiểm hai tab ở 4.2.1. |
+| Phiên tham quan và báo cáo · UC-16/17/18 | Khách đồng ý ghi, chọn vật, tải lại hoặc kết thúc. Câu hỏi dùng đồng thuận riêng. Admin tra phiên và xuất theo phạm vi Product trên trang báo cáo. | Tách quyền ghi với quyền xem cảnh và tách Product khỏi M4. C4-BR-01 có hành trình qua trình duyệt, phần 4.2.2 đối chiếu dữ liệu và bản xuất. |
+| Hội thoại local · UC-22/23 | Khách chọn hồ sơ, nhập chữ hoặc sửa bản chép trước khi gửi, đọc phụ đề và nguồn. Thiếu quyền mic vẫn dùng chữ. Khi đích mơ hồ cần chọn lại. | Giữ điều hướng do khách xác nhận. D08 ghi fixture, giới hạn F02 và tình trạng còn thiếu E2E bật agent. |
+
+Ảnh đưa vào bản xuất cần lấy từ đúng build đã kiểm và được phép sử dụng, có caption gắn ca sử dụng và ghi rõ trạng thái minh họa. Ưu tiên ảnh của các hành trình trên cùng trạng thái lỗi có bằng chứng, chẳng hạn thiếu gói hoặc hết quyền. Bản này dùng sơ đồ và minh chứng D08 để tham chiếu trước khi chọn bộ ảnh.
 
 ### 4.2. Kết quả kỹ thuật
 
@@ -393,6 +408,16 @@ RQ1 đo tri thức theo đối tượng kết hợp truy xuất trạng thái v�
 | MT3-03 · ≥99% ID hợp lệ | TC-12, TC-17. MT3-P507-BROWSER-ORACLE-20261215-v1/run-01 e6b267f, 1.080/1.080 tại P507. | Có kết quả kỹ thuật một phần. Nhiều vật/phòng, timeout và out-of-order, hạn flush được duyệt. |
 | MT3-04 · Xuất ≥50 phiên, khớp dữ liệu gốc | TC-14, TC-17. C4-API-01 a01ac8c, job 151108449912, 50/100/1.000; trình duyệt e6b267f là 30 phiên riêng. | Có kết quả kỹ thuật một phần. Nghiệm thu theo protocol và quyền đối với mẫu thật. |
 
+Chuỗi truy vết dưới đây nối mục tiêu ở 1.2 với phần phân tích, triển khai và kết quả. Mỗi kết quả giữ điều kiện của phép kiểm đã chạy.
+
+| Mục tiêu | Yêu cầu và thiết kế | Điểm triển khai và giao diện | Phép kiểm và nhận định |
+| --- | --- | --- | --- |
+| MT1 · Định danh và đồng bộ quan sát | FR-03/05/10/11/12, DR-01/02 · UC-03/05/10/11/12/19 · DIA-18/21/45, Catalog/Room Package và current/history/outbox trong D05 | `mappingAdapter.ts`, `adminP507Sync.ts` và Admin Shared Viewer, xem 3.3.3 và 4.1.1 | TC-03/05/10/11/15/17. Đã kiểm ánh xạ, từ chối xung đột và cập nhật mô phỏng. Còn nguồn, kiểm kê, phòng thật và chuỗi t0–t4. |
+| MT2 · Tham quan và tương tác | FR-01/02/03/04/06/07, NFR-01/05 · UC-01–04/06/07 · DIA-17/19/28, Room Package và adapter | `ViewerPage.tsx` và runtime P507. Xem Viewer và fallback ở 4.1.1 | TC-01–04/06/07/16/17. Có Web3D, pilot callback một phòng và lifecycle XR kiểm soát. Còn tải, thiết bị và tác vụ có người tham gia. |
+| MT3 · Lưu vết và báo cáo | FR-16/18 · UC-16/18 · DIA-27/29/42, session, lượt ghé và event trong D05 | `useProductVisitor.ts`, `product_visitor.py`, `product_reports.py`. Xem panel Phiên và Admin ở 4.1.1 | TC-13/14/17. Có oracle API và trình duyệt ở hai phạm vi riêng. Còn protocol với tải và dữ liệu được phép. |
+
+UC-17 (Câu hỏi và Phản hồi) và UC-22/23 (agent thử nghiệm) có đường kiểm riêng. Chỉ số gửi nội dung, hỏi đáp và voice dùng để đánh giá các chức năng tương ứng, còn kết luận MT1–MT3 dùng ma trận KPI ở trên. [RTM đầy đủ](../testing/D08-TEST-RTM.md#ma-trận-truy-vết-yêu-cầu)
+
 ### 4.4. Diễn giải và thiết kế phép đo tiếp theo
 
 MT1-04 có nguy cơ bị đánh giá quá cao nếu bắt đầu bấm giờ sau khi người vận hành đã nhập xong. Theo protocol, ghi t0 khi nguồn ghi nhận thay đổi, t1 khi bắt đầu nhập, t2 khi commit, t3 khi nhận tín hiệu WebSocket tương ứng và t4 khi frame áp dụng đúng giá trị. Ghép cursor với audit và snapshot để kiểm ID/version. Hiệu chỉnh offset trước và sau, lưu sai số, mạng, mẫu lỗi, phân vị và cực đại. Tách thời gian chờ người nhập, nhập đến commit và commit đến frame. Nếu riêng thời gian chờ nhập đã vượt 5 giây, tăng tốc kết xuất không thể cứu mẫu đó. Không có t0 thì không kết luận đạt.
@@ -403,7 +428,13 @@ Với MT3, cố định danh sách kỳ vọng trước khi gửi. Thử online,
 
 ## Kết luận
 
-Kết quả cho thấy có thể kiểm tra độc lập ánh xạ và xử lý phản hồi đến muộn mà không cần quan sát vật thật. Kiểm tra hai tab đã nối được quan sát synthetic tới đúng vật mà vẫn giữ góc nhìn. Lỗi ghép trang lịch sử cho thấy tính đúng ở DB chưa đủ bảo đảm tính đúng trên màn hình. Lỗi thiếu info_open cho thấy phải quan sát cả thao tác trước khi gửi dữ liệu. Ngoài ca chức năng, oracle trình duyệt kiểm đúng 1.080 sự kiện của 30 phiên tổng hợp một phòng, một đối tượng. Tải đại diện vẫn cần đo theo quy trình riêng. Phạm vi kết luận dừng ở mô phỏng và kiểm thử phần mềm. Muốn đánh giá bản sao số ở AIRC cần xác nhận thực thể, nguồn, quyền và nhịp quan sát trước khi diễn giải độ trễ hoặc độ trung thực. Chưa có căn cứ nghiệm thu trọn vẹn MT1–MT3.
+Kết quả kỹ thuật cho thấy có thể kiểm tra độc lập ánh xạ và xử lý phản hồi đến muộn mà không cần quan sát vật thật. Kiểm tra hai tab đã nối được quan sát synthetic tới đúng vật mà vẫn giữ góc nhìn. Lỗi ghép trang lịch sử cho thấy tính đúng ở DB chưa đủ bảo đảm tính đúng trên màn hình. Lỗi thiếu info_open cho thấy phải quan sát cả thao tác trước khi gửi dữ liệu. Ngoài ca chức năng, oracle trình duyệt kiểm đúng 1.080 sự kiện của 30 phiên tổng hợp một phòng, một đối tượng. Tải đại diện vẫn cần đo theo quy trình riêng. Phạm vi kết luận dừng ở mô phỏng và kiểm thử phần mềm. Muốn đánh giá bản sao số ở AIRC cần xác nhận thực thể, nguồn, quyền và nhịp quan sát trước khi diễn giải độ trễ hoặc độ trung thực. Chưa có căn cứ nghiệm thu trọn vẹn MT1–MT3.
+
+- **MT1.** P507 đã có đường ánh xạ từ gói phòng tới hồ sơ và trạng thái có phiên bản. Phép kiểm hai tab cho thấy quan sát mô phỏng có thể tới đúng vật. Bước tiếp theo là đối chiếu tại phòng, xác nhận nguồn và quyền, rồi đo từ t0 tới t4.
+- **MT2.** Đã kiểm hành trình Web3D và vòng đời XR trong môi trường kiểm soát. Pilot một phòng và số đo callback chưa trả lời yêu cầu về tải đại diện. Cần đo trên cấu hình đích và theo tác vụ đã duyệt.
+- **MT3.** Đã đối chiếu phiên, sự kiện và bản xuất trong phạm vi synthetic. Phép kiểm PostgreSQL và trình duyệt xác nhận hai workload riêng. Các điều kiện còn thiếu của từng KPI nằm ở mục 4.3 và 4.4.
+
+Phần hội thoại bổ trợ đã triển khai pilot theo luật và hồ sơ công khai, với giới hạn định tuyến F02 đã tái hiện. Planner, thích nghi và memory liên phiên thuộc thiết kế chờ duyệt.
 
 ## Tài liệu tham khảo
 
@@ -466,4 +497,4 @@ assert (len(visits), len(ids)) == (50, 1000)
 
 ## Phụ lục B. Hồ sơ cần thu
 
-Dùng [phiếu thực địa hiện hành](../closure/FIELD-AND-KPI-PROTOCOL.md) cho từng phòng và tài sản. Gắn mã phiếu với phiên bản gói, nguồn, quyền và phép đo tương ứng. Dùng [kịch bản M7](THESIS-AND-DEMO.md) để diễn tập. Hình thức trình bày chờ hướng dẫn HUS. Ba tệp tham khảo Tinhting chưa xuất hiện trong vùng attachment truy cập được của lượt Cloud. Đối chiếu C3, mục 3.3, CODE, C4, kết luận, hình ảnh giao diện và tiêu chí khớp xuyên chương theo cẩm nang giữ trạng thái BLOCKED. Nguồn chính hiện dùng cho tái lập là đặc tả, mã, phép thử và evidence gắn SHA của dự án.
+Dùng [phiếu thực địa hiện hành](../closure/FIELD-AND-KPI-PROTOCOL.md) cho từng phòng và tài sản. Gắn mã phiếu với phiên bản gói, nguồn, quyền và phép đo tương ứng. Dùng [kịch bản M7](THESIS-AND-DEMO.md) để diễn tập. Hình thức trình bày chờ hướng dẫn HUS. Đã đối chiếu ba tài liệu Tinhting do chủ dự án cung cấp. Cẩm nang bản 13/12/2026, các mục C3, 3.3, CODE, C4 và KL hướng dẫn nối đặc tả, biểu đồ, mã, giao diện, phép kiểm và kết luận. Báo cáo mẫu, mục 3.2 và 4.1, minh họa cách viết ca sử dụng và trình bày màn hình theo hành trình. Thư mục mẫu, mục kiểm độ khớp, bổ sung đối chiếu ngược từ màn hình, bảng hoặc ca sử dụng về mục tiêu. Đã vận dụng các tiêu chí có liên quan vào Chương 3, Chương 4 và Kết luận. Đây là tài liệu tham khảo cách trình bày. Điều kiện đưa ảnh vào bản xuất và quy chuẩn HUS vẫn cần xác nhận. Nguồn chính hiện dùng cho tái lập là đặc tả, mã, phép thử và evidence gắn SHA của dự án.
