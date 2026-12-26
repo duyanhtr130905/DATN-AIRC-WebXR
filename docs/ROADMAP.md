@@ -265,3 +265,7 @@ Nhánh `feat/p507-synthetic-product-data` phụ thuộc Draft PR #34. Scope gồ
 Song song với kiểm tra M4–M5, thử hội thoại trên P507 synthetic theo UC-22/23. Tách profile và dữ liệu, kiểm tra hồi quy khi tắt. Giữ điều kiện kích hoạt AI sau ổn định AR/VR và lưu phiên. M6 vẫn cần thiết bị và người tham gia thật.
 
 Mốc thử P507 tiếp theo cần đối chiếu câu hỏi ngoài mẫu, trạng thái sau cập nhật, quyền ghi chỉ số và báo cáo Product khi bật agent. Duy trì kiểm thử khi tắt.
+
+### Phạm vi phục hồi M6
+
+Đối chiếu từng phiên Product giữa PostgreSQL, JSON và CSV trước khi cộng số sự kiện. Kiểm tra riêng Guest Preview trên máy thử. Đo vòng lặp hiển thị và độ trễ của ba loại quan sát trên P507 mô phỏng trước khi lập kế hoạch đo tại phòng. Giữ nguyên điều kiện nghiệm thu thực địa.

@@ -664,3 +664,9 @@ Sau rà soát bfdbedd, 13 kiểm thử agent, provider và đối chứng đạt
 Bổ sung sau mốc trên. Theo biên bản PR #52 tại 9d01f79, lượt đầy đủ tại máy đạt 10/10 khi tắt agent. Kết quả này không bao gồm kiểm thử xuyên suốt khi bật agent, thiết bị âm thanh hay suy luận mô hình.
 
 Kiểm tra tích hợp bổ sung TC-18–20. Chạy `node tests/product-ui-real-e2e.mjs --product-visitor --product-reports --agents` từ apps/web với R5 và cụm PostgreSQL tạm. Tùy chọn này chỉ dùng cùng Vite dev. Mở một phiên Product, hỏi hướng dẫn viên về AC-01, đổi trạng thái máy này trong Admin, hỏi lại và đối chiếu AC-02. Đếm ba lượt của hướng dẫn viên ở bản xuất chỉ số rồi kiểm tra mã phiên trong hai bản xuất Product. Tách chỉ số khỏi sự kiện phiên. Chạy lại khi bỏ `--agents`. Ghi riêng kết quả thiết bị âm thanh. Chưa có kết quả của lượt tích hợp mới.
+
+### Tái kiểm tra các luồng phục hồi ngày 26/12/2026
+
+- TC-14. Tách báo cáo M4 khỏi Product. Trong `test_product_oracle.py`, kiểm tra âm tính bằng dữ liệu thiếu, thừa, trùng và sai trường. Với 50 phiên Product, 100 lượt ghé và 1.000 ID do khách tạo, chờ hết cửa sổ ghi rồi kiểm tra từng phiên ở PostgreSQL và hai bản xuất. Các sự kiện vòng đời do máy chủ tạo được đối chiếu riêng. Kết quả trên dữ liệu tổng hợp không thay thế mẫu thực địa.
+- Guest Preview. Dùng cookie giả lập cùng nguồn trong `guest-browser.mjs`. Khi thiếu mô hình, kiểm tra truy vấn manifest. Khi có R5, kiểm tra thêm GLB, danh mục và trạng thái. Phép thử này không xác minh cấu hình Cloudflare thật.
+- TC-17. Chạy các phép đo theo [hướng dẫn M6](../m6/README.md). Loại mẫu thiếu liên kết, sai thứ tự hoặc thiếu thông tin đồng hồ khỏi thống kê độ trễ và báo số mẫu bị loại. Với tác vụ, giữ cả lượt bỏ dở và chưa hoàn tất trong mẫu số. Không cộng chung mẫu thực địa và mô phỏng.

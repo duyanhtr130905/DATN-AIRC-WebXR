@@ -565,3 +565,7 @@ Trong metrics, thêm successes, unknown, clarify, timeouts, min_ms, max_ms và r
 POST /api/agents/ask luôn trả lời không ghi đo. Khi chủ động bật đo, client dùng POST /api/v1/visitor/product/agents/ask với cùng schema để trình duyệt gửi đúng cookie Product. Chỉ ghi nếu consent=true, Product đang bật, cookie hợp lệ, phiên chưa kết thúc và lượt ghé đúng phòng, đúng revision còn mở. Cả hai đường trả metrics_recorded kiểu boolean. Không nới đường dẫn cookie hoặc lưu định danh phiên vào chỉ số. Admin chỉ tổng hợp đúng version đang hiển thị. Không dùng trạng thái trưng bày để trả lời tình trạng thiết bị.
 
 UC-22. Với truy vấn qua hướng dẫn viên, `agent_id` và `version` nhận diện hồ sơ đang hội thoại. `target_id` chỉ dùng cho thao tác hướng nhìn. Khi trả tình trạng máy khác qua hướng dẫn viên, `source` mang loại, phiên bản và thời điểm của quan sát, `answer` nêu tên máy, `target_id` là null. Không thêm trường vào payload.
+
+### Đọc dữ liệu Guest Preview sau cổng xác thực
+
+Trong bản dựng `guest-preview`, `readCredentials` nhận giá trị `same-origin` để trình duyệt chuyển cookie cùng nguồn khi đọc danh mục, trạng thái, manifest và GLB. Các bản dựng khác giữ `omit` ở bốn lượt đọc này. Không đọc giá trị cookie từ JavaScript trong ứng dụng. Máy chủ vẫn kiểm tra quyền riêng cho từng tuyến. Không mở thêm tuyến quản trị.

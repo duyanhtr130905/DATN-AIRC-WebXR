@@ -82,3 +82,7 @@ Các mốc và DoD nằm trong [Roadmap](ROADMAP.md). Hồ sơ [D01–D09](READM
 [Draft #52](https://github.com/duyanhtr130905/DATN-AIRC-WebXR/pull/52) nối tiếp #51. Bản thử nghiệm trên loopback dùng P507 R5, 153 hồ sơ mô phỏng gồm 150 mã vật, một phòng và hai nhân vật. Bốn tình huống agent đã chạy trên Chrome. Phiên Product khớp mã tại Admin và hai bản xuất trong phép thử tập trung. Xem [kết quả và giới hạn](testing/D08-TEST-RTM.md#kết-quả-kiểm-tra-trên-nhánh-thử-nghiệm). Kiểm tra thiết bị thật, tiếng nói hai chiều, provider có trọng số và KPI thực địa vẫn mở. Chưa thay đổi kết luận nghiệm thu M3–M6.
 
 23/12/2026 · PARTIAL. Rà soát UC-22/23 theo TC-18–20. Phân biệt người nhận câu hỏi với đối tượng được hỏi. Chờ kiểm chứng toàn tuyến khi bật agent.
+
+### Đối chiếu bản lưu ngày 26/12/2026
+
+Giữ P507 R5 và nhánh phát triển của PR #52. Phần phục hồi gồm kiểm tra Guest Preview với cookie cùng nguồn, chẩn đoán Chrome và công cụ đo thử M6. Các số đo cũ gắn với phiên bản đã chạy. Việc đưa công cụ trở lại không xác nhận kết quả mới hay thay đổi 13 KPI. Xem [quy trình M6](m6/README.md).
