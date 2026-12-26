@@ -1,4 +1,5 @@
 import type { Health, Readiness } from "../shared/types.ts";
+import { readCredentials } from "../shared/readCredentials.ts";
 async function request(path: string, fetcher: typeof fetch, timeoutMs: number) {
   const controller = new AbortController();
   let timer: ReturnType<typeof setTimeout> | undefined;
@@ -8,7 +9,7 @@ async function request(path: string, fetcher: typeof fetch, timeoutMs: number) {
   try {
     return await Promise.race([
       (async () => {
-        const response = await fetcher(path, { signal: controller.signal, credentials: "omit" });
+        const response = await fetcher(path, { signal: controller.signal, credentials: readCredentials });
         const data: unknown = await response.json();
         return { response, data };
       })(),

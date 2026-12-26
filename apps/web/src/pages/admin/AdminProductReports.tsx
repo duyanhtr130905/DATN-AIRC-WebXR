@@ -23,15 +23,16 @@ const number = new Intl.NumberFormat("vi-VN", { maximumFractionDigits: 2 });
 const value = (item: number | null | undefined) => item == null ? "Không có mẫu" : number.format(item);
 
 interface Props {
+  initialMode: "overview" | "sessions";
   csrf: string;
   onAuthExpired: () => void;
 }
 
-export function AdminProductReports({ csrf, onAuthExpired }: Props) {
+export function AdminProductReports({ initialMode, csrf, onAuthExpired }: Props) {
   const [draft, setDraft] = useState(initialDates);
   const [filters, setFilters] = useState(draft);
   const [rooms, setRooms] = useState<Room[]>([]);
-  const [mode, setMode] = useState<"overview" | "sessions">("overview");
+  const [mode, setMode] = useState<"overview" | "sessions">(initialMode);
   const [analytics, setAnalytics] = useState<ProductAnalytics | null>(null);
   const [sessions, setSessions] = useState<ProductSessionSummary[]>([]);
   const [page, setPage] = useState(1);
@@ -140,6 +141,7 @@ export function AdminProductReports({ csrf, onAuthExpired }: Props) {
   return (
     <section style={{ display: "grid", gap: "14px" }} data-testid="admin-product-reports">
       <h2>Phân tích tham quan mô phỏng</h2>
+      <p>Phiên Product theo ngày vào phòng (UTC). Xem dữ liệu thử nghiệm M4 ở mục Phiên M4.</p>
       <div role="group" aria-label="Dạng báo cáo">
         <button type="button" className="btn btn-ghost btn-sm" aria-pressed={mode === "overview"}
           onClick={() => { setMode("overview"); setMessage(""); }}>Tổng hợp</button>
@@ -245,7 +247,7 @@ export function AdminProductReports({ csrf, onAuthExpired }: Props) {
               <thead><tr><th>Bắt đầu</th><th>Trạng thái</th><th>Lượt ghé</th><th>Sự kiện</th><th>Chi tiết</th></tr></thead>
               <tbody>{sessions.map((session) => (
                 <tr key={session.session_id}>
-                  <td>{new Date(session.started_at).toLocaleString("vi-VN")}</td>
+                  <td>{new Date(session.started_at).toLocaleString("vi-VN")} · <code>{session.session_id.slice(0, 8)}</code></td>
                   <td>{labels[session.status]}</td><td>{session.room_visit_count}</td><td>{session.event_count}</td>
                   <td><button type="button" className="btn btn-ghost btn-sm"
                     onClick={() => { setDetailPage(1); setDetailId(session.session_id); }}>Xem phiên</button></td>
@@ -263,6 +265,7 @@ export function AdminProductReports({ csrf, onAuthExpired }: Props) {
           )}
           {detail && <section className="panel" style={{ padding: "16px" }}>
             <h3>Chi tiết phiên</h3>
+            <code style={{ overflowWrap: "anywhere" }}>{detailId}</code>
             <ul>{detail.room_visits.map((visit) => (
               <li key={visit.room_visit_id}>{roomName(visit.room_id)} · {visit.package_revision}</li>
             ))}</ul>

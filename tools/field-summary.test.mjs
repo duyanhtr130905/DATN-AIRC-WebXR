@@ -1,0 +1,41 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { summarize } from "./field-summary.mjs";
+
+const sample = {
+  kind: "synthetic", network: "fixture", capture: "fixture", expected: { version: 1 },
+  join: { message_id: "e", sequence: 5, state_id: "s", auditHistoryAndSnapshotEqual: true, version: 1 },
+  t0: 100, t1: 150, t2: 250, t3: 300, t4: 5200,
+  received: [{ type: "admin.invalidate", t: 300, sequence: 5 }],
+  before: Array(5).fill({ offset_ms: 0, uncertainty_ms: 1 }),
+  after: Array(5).fill({ offset_ms: 0, uncertainty_ms: 1 }),
+};
+test("synthetic clock, missing source, reversed timeline, missing cursor and threshold", () => {
+  const observations = [sample, { ...sample, t0: null }, { ...sample, after: [] },
+    { ...sample, t2: 400 }, { ...sample, received: [] }, { ...sample, t4: 5100 },
+    { ...sample, after: [...sample.after.slice(0, 4), { offset_ms: 400, uncertainty_ms: 10 }] }];
+  const result = summarize({ kind: "synthetic", observations })["MT1-04"];
+  assert.equal(result.invalid, 4);
+  assert.equal(result.rows[0].over_5000, true);
+  assert.equal(result.rows[5].over_5000, false);
+  assert.equal(result.rows[6].overlaps_limit, true);
+  assert.deepEqual(result.metrics_ms.total, { p50: 5000, p95: 5100, max: 5100 });
+  assert.throws(() => summarize({ kind: "field", observations }));
+});
+
+test("synthetic failures, abandonment and pending stay assigned, by task and device", () => {
+  const data = {
+    kind: "synthetic", tasks: [{ task_id: "T1" }], devices: [{ device_id: "A" }, { device_id: "B" }],
+    assignments: ["success", "fail", "abandoned", null].map((actual, n) => ({
+      assignment_id: "fixture-" + n, task_id: "T1", device_id: n % 2 ? "A" : "B",
+      study_code: "synthetic", consent_ref: "fixture-only", actual,
+    })),
+    runs: [{ kpi: "MT2-03", device_id: "B", mode: "Web3D", result: "FAIL", actual: 26, evidence_ref: "fixture" }],
+  };
+  const result = summarize(data);
+  assert.equal(result["MT2-05"].distinct_codes_with_consent_ref, 1);
+  assert.equal(result["MT2-05"].groups[0].percent, 25);
+  assert.equal(result["MT2-05"].groups.find(g => g.task === "T1" && g.device === "B").percent, 50);
+  assert.equal(result.runs[0].counts.FAIL, 1);
+  assert.throws(() => summarize({ ...data, assignments: [...data.assignments, data.assignments[0]] }));
+});

@@ -20,6 +20,7 @@ export function ProductVisitPanel({ visitor }: { visitor: ReturnType<typeof useP
         {pending > 0 && ` ${pending} thao tác đang chờ đồng bộ.`}
         {visitor.unrecorded > 0 && ` ${visitor.unrecorded} thao tác được giữ trên trình duyệt và chưa được ghi nhận.`}
       </p>
+      {session && !proofLost && <p>Mã đối chiếu phiên Product · <code>{session.id.slice(0, 8)}</code></p>}
       {message && <p role="alert">{message}</p>}
       {canStart && supported && (
         <>

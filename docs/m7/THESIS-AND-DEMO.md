@@ -52,3 +52,16 @@ Mất mạng thì dùng loopback đã chuẩn bị. Khi preview hoặc API chưa
 | Một nghìn sự kiện đến từ đâu? | Oracle Product gửi 1.000 ID client qua API trong 50 phiên tổng hợp, 100 lượt ghé, rồi đối chiếu PostgreSQL/JSON/CSV. Hai trăm dòng vòng đời ở ngoài mẫu số. Độ phủ trình duyệt cần ca riêng. |
 | Ai được đọc dữ liệu và câu hỏi liên kết với gì? | Viewer có phạm vi công khai theo profile. Báo cáo và xử lý câu hỏi cần Admin đúng quyền. Trong ca thử, câu hỏi gắn vật/phòng/revision, không có khóa session/RoomVisit. Thao tác ghi và gửi có consent riêng. |
 | Vì sao không trình diễn bằng kính? | Kịch bản này là Web3D Desktop. AR/VR thật cần điện thoại hoặc kính phù hợp và môi trường có quyền, còn ngưỡng VR cần timing từ thiết bị. Kết quả IWER chỉ minh họa vòng đời trong môi trường mô phỏng. |
+
+## Kiểm tra và trình diễn phần hội thoại
+
+Dùng kịch bản chính khi cờ agent tắt. Với profile P507 synthetic opt-in, mở Guide hỏi trạng thái AC-01, chuyển đến Lecturer từ đích đã xác minh và minh họa text fallback. Cho thấy thay đổi trạng thái do Admin có quyền, giữ nguồn/version, theo dõi chỉ số gán cho Guide và đối chiếu phiên/CSV/JSON Product riêng M4. Nếu thiếu R5 hoặc chưa có evidence toàn tuyến trên bản demo, trình bày từ D08 cùng điều kiện đo. Planner, handoff, ghi nhớ và phép thử voice vật lý đưa vào phần thiết kế tiếp theo. [D08](../testing/D08-TEST-RTM.md#phạm-vi-đã-đối-chiếu-trên-runtime-a47a60c).
+
+Đã đối chiếu ba tài liệu Tinhting về đặc tả, kiến trúc, trình bày màn hình và độ khớp xuyên chương. Dùng mục 4.1.1 của [bản thảo](THESIS-DRAFT.md#411-giao-diện-theo-hành-trình-sử-dụng) để chọn màn hình theo ca sử dụng. Mỗi ảnh cho bản xuất cần nhãn build, luồng và quyền sử dụng. Quy chuẩn trình bày chính thức của HUS và bộ ảnh được phép còn cần xác nhận.
+
+## Demo pilot Gói 2
+
+Theo D09, chuẩn bị profile P507-local và đăng ký hồ sơ trong DB disposable. Dùng Guide hỏi ba gợi ý hành trình. Mở nội dung có nguồn/version, chọn nút hướng nhìn theo ý khách và thử Hỏi tiếp rồi quay về Guide. Trong Admin đổi AC-01 thành bảo trì, hỏi lại và đối chiếu không đề xuất AC-01. Khi AC-02 đang offline, kết quả nêu thiếu thiết bị. Đổi AC-02 sang available nếu được phép trong demo, thử lại và kiểm đích thay thế. Dừng hoặc thay mục tiêu khi đang chờ. Bằng chứng Cloud tách browser fixture, registry HTTP và R5 thật. [D08](../testing/D08-TEST-RTM.md#bằng-chứng-gói-2-trên-cloud)
+
+
+Kịch bản review Gói 2: mở Guide và hỏi “Hãy giới thiệu phòng, sau đó đưa tôi đến gặp giảng viên nghiên cứu WebXR”. Mở hỏi tiếp ở Lecturer, sau đó chủ động chọn lại Guide. Hỏi “Điều hòa 01 ở đâu và có đang bảo trì không?” để kiểm hai ý và nguồn. Đặt hai điều hòa sẵn sàng, rồi hỏi “Tìm điều hòa đang sẵn sàng, không chọn điều hòa 01”; đích chỉ có thể là AC-02. Admin chuyển AC-02 sang bảo trì và khách hỏi lại để kiểm điều kiện loại trừ. Demo này là hai request; ca PostgreSQL ở D08 mới kiểm lập lại kế hoạch ngay trong một request.

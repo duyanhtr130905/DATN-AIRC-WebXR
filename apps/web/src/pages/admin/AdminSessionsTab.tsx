@@ -23,9 +23,9 @@ interface AdminSessionsTabProps {
 export function AdminSessionsTab({ csrf, onAuthExpired }: AdminSessionsTabProps) {
   const { pushToast } = useToast();
   const [probe, setProbe] = useState<VisitorModuleProbe | null>(null);
-  const [start, setStart] = useState(() => utcDay(-7));
+  const [start, setStart] = useState(() => utcDay(-29));
   const [until, setUntil] = useState(() => utcDay(1));
-  const [applied, setApplied] = useState(() => ({ start: utcDay(-7), until: utcDay(1) }));
+  const [applied, setApplied] = useState(() => ({ start: utcDay(-29), until: utcDay(1) }));
   const [page, setPage] = useState(1);
   const [data, setData] = useState<VisitorReportResponse | null>(null);
   const [loading, setLoading] = useState(false);

@@ -6,7 +6,7 @@
 
 Dùng [JSON intake](../m6/field-intake.template.json) để lưu một bản cho mỗi phòng. Ghi room reference và mục đích sử dụng, kích thước và độ không chắc chắn, ngày giờ có múi giờ, người khảo sát, gốc và trục tọa độ. Ghi vị trí nội thất, từng cửa/cửa sổ, tường và trần. Với mỗi ảnh ghi góc, mã tham chiếu và quyền. Liệt kê các điểm chưa xác nhận và ghi `PENDING`.
 
-P507 R5 Compact là bản mô phỏng đang dùng. Kích thước ảo là 7,26 × 10,76 × 3,50 m, gồm 150 logical ID đã đặt và hai UNPLACED. Đo đường đi, vị trí và hành trình ghế theo hệ tọa độ khảo sát trước khi so sánh với collision hoặc camera. Nghiệm thu hình thức mô phỏng qua ảnh là đánh giá chủ quan. [Baseline R5](../decisions/P507-R5-ACTIVE-BASELINE.md)
+P507 R5 Compact là bản mô phỏng đang dùng. Kích thước ảo là 7,26 × 10,76 × 3,50 m, gồm 150 logical ID đã đặt và hai UNPLACED. Đo lại các cạnh và mốc cố định tại phòng, ghi dụng cụ, đơn vị, sai số và provenance. Căn chỉnh trục, gốc và vị trí vật trong cùng hệ tọa độ. Đối chiếu đường đi, độ thông thủy, chiều mở cửa và hành trình ghế với collision hoặc camera. Công bố sai lệch theo từng trục và hạng mục. Chênh lệch diện tích 60,74% tính theo hai bộ kích thước sơ bộ và mô phỏng chỉ dùng để định hướng phép đo. Nghiệm thu hình thức mô phỏng qua ảnh là đánh giá chủ quan. [Baseline R5](../decisions/P507-R5-ACTIVE-BASELINE.md)
 
 ## Mẫu phiếu dùng tại hiện trường
 
@@ -127,3 +127,9 @@ Hoàn thiện phiếu từng lượt với `protocol_revision, approval_refs, co
 | MT3-02 | Reload và retry khôi phục đúng phiên và thao tác | Phiếu giữ IDs trước/sau reload, offline, hết proof, storage bị từ chối, dedupe và thứ tự | Synthetic regression; policy thật BLOCKED |
 | MT3-03 | ≥99% expected unique valid IDs tồn tại đúng scope trong DB | Oracle unique IDs độc lập, count missing/unexpected/duplicates và sai canonical fields, tỷ lệ matched/expected ×100% | Oracle synthetic 50/1.000 là evidence kỹ thuật |
 | MT3-04 | ≥50 session IDs phân biệt | CSV/JSON và DB match theo session/event IDs, count, aggregate, UTC/ordering, scope và labels | Oracle synthetic; mẫu M6 theo protocol chưa chạy |
+
+### Chuẩn bị và tổng hợp bằng chứng TC-17
+
+Khóa kịch bản, quyền nguồn, thiết bị, SHA, room/revision và điều kiện loại mẫu trước khi đo. Thử dry-run bằng thư mục synthetic riêng. Ghép mỗi quan sát với cùng ID/type/version qua t0 nguồn, t1 nhập, t2 commit, t3 nhận và t4 áp dụng trong UI. Kiểm sai số đồng hồ và mẫu mất liên kết. Báo max và mẫu không hợp lệ cùng phân vị. Mốc 5 giây dùng trên từng mẫu hợp lệ theo protocol gốc. Với Web3D, chạy đủ workload ≥3 phòng/≥20 object và giữ cấu hình, những lượt warm/cold, frame time và slow frames. VR đo runtime/compositor trên kính đã chọn, ghi refresh và dropped/reprojected. AR ghi kết quả requestSession thật, quyền, tương tác, thoát và trở về. Các lượt emulator chỉ là kiểm phần mềm.
+
+Với MT3, ghi oracle trước khi phát thao tác, giữ đúng bản ghi phát sinh phía browser, ID phiên, lượt ghé, object, loại, thời gian và thứ tự. Use case reload/retry hoặc mất proof phải kiểm riêng. Sau hạn flush đã duyệt, đối chiếu DB, CSV và JSON cùng scope, lọc UTC và phiên bản. Báo missing, duplicate, unexpected và sai field, phân riêng hàng lifecycle sinh tại server. Không cộng nguồn M4 và Product. Với MT2-05, chỉ tuyển theo quyền và consent, phân công script cố định cho ít nhất 15 người, giữ cả thất bại, bỏ dở và chưa hoàn tất trong mẫu số. Tách ký ức liên phiên và phép đo agent khỏi khảo sát sản phẩm. [13 KPI gốc](../02-requirements-kpi.md) · [Protocol Visitor](VISITOR-POLICY.md) · [M6](../m6/README.md).

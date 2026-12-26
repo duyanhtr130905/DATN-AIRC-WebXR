@@ -182,3 +182,29 @@ Hai hình dựng cùng góc nhìn minh họa thay đổi ở mảng nhận diệ
 <!-- publication:photo comparison-after.png -->
 
 [Hướng dẫn thao tác](../deployment/D09-OPERATIONS.md) · [Kiểm thử giao diện](../testing/D08-TEST-RTM.md) · [Khảo sát P507](../analysis/D01-SURVEY.md).
+
+## Thử nghiệm hội thoại P507 sau seminar · đề xuất, chờ nghiệm thu
+
+Chỉ bật trên loopback với `VITE_AIRC_AGENTS=1`, ngoài guest-preview. Khi tắt, giữ nguyên luồng chọn và hướng camera R5. Trong ViewerPage, AgentPanel mở từ nút Hỏi hoặc chọn nhân vật. Chọn vật trong cảnh hay danh sách dùng logical ID. AgentPanel giữ tối đa 20 lượt văn bản cho mỗi mã trong bộ nhớ UI, xóa khi nút Kết thúc panel được bấm hoặc khi panel unmount/tải lại. Lịch sử không tạo context máy chủ hay gắn với identity của Product Visitor. Hướng camera chỉ đổi khi khách yêu cầu. Characters dùng hình học Three.js riêng tải trễ, không sửa GLB. P507-GUIDE đứng gần cửa ở tọa độ mô phỏng (1,05 m, 9,85 m). P507-LECTURER ngồi ghế P507-CHAIR-A-09 kéo ra tại bàn P507-DESK-A05, ghế dành riêng khi bật demo. Hồ sơ mô phỏng. Thử trên Web 3D trước, chưa nghiệm thu tương tác nhập liệu trong kính.
+
+Luồng sẵn sàng → lắng nghe → nhận dạng → sửa văn bản → tra cứu → hiện phụ đề và nguồn → phát nếu có giọng cục bộ vi-VN. Cho phép nhập ngay, dừng hoặc hủy thu, nghe lại, chỉnh âm lượng, dừng phát. Chỉ dùng micro khi người dùng đồng ý rõ với khả năng trình duyệt gửi âm thanh tới nhà cung cấp nhận dạng và bấm thu. Không thu dữ liệu nội bộ. Không lưu âm thanh. Ghi chỉ số tự nguyện khi có phiên Product đang hoạt động. Chuyển agent, đóng hoặc rời panel hủy nhận dạng, truy vấn và phát cũ. Mất mạng, ẩn trang và pagehide cũng kích hoạt hủy. `ViewerPage` dùng key của AgentPanel từ ID và trạng thái phiên Product. Khi key đổi, React remount, cleanup của Conversation gọi `cancel()`, và state hội thoại/đồng ý đo được tạo lại. Cần hồi quy phản hồi muộn trong luồng đổi hoặc kết thúc phiên Product. Browser abort chưa xác nhận tác vụ backend đã dừng. Mất mạng, thiếu giọng hoặc bị từ chối quyền phải báo bằng chữ, vẫn cho nhập. Câu mơ hồ cần làm rõ, thiếu dữ liệu phải nói rõ.
+
+AdminPage → AgentAdmin cho phép lọc P507 theo loại và tên, tới Viewer, thử hỏi công khai, sửa nội dung, nguồn, quyền hiển thị và bật hội thoại theo phiên bản, xem lịch sử, so sánh chỉ số và xuất CSV/JSON. Không diễn giải mẫu mô phỏng thành nghiệm thu. Kiểm tra bàn phím, màn hình hẹp, phản hồi đến muộn sau đổi AC-01 sang AC-02, cập nhật khi đang hỏi và tắt cờ.
+
+Trong chi tiết agent, hiển thị tỷ lệ trả lời, số lần thiếu dữ liệu, hỏi rõ, timeout, khoảng thời gian xử lý và thời gian định tuyến. Ẩn tỷ lệ nếu chưa có mẫu. Tách kết quả bộ câu hỏi v1 cố định khỏi đo trong phiên. Chỉ hiển thị điểm lấy từ lần chạy đã ghi ở D08 kèm phiên bản và phạm vi, không coi là điểm của tri thức đang sửa.
+
+Khi thu gọn hoặc ẩn trang, dừng micro và tiếng phát. Khi Admin không tải lại được, bỏ dữ liệu cũ và vô hiệu xuất, lỗi 401 đưa về đăng nhập. Chỉ số theo phiên bản hiện tại. Khi không thể ghi chỉ số dù khách đã chọn đo, vẫn cho đọc câu trả lời và báo chưa ghi.
+
+Khi đổi đối tượng, kiểm tra lại đồng ý ghi chỉ số. Trong phiên, hiện kết quả ghi cho từng câu đã yêu cầu đo. Khi chưa xác định được thiết bị, gợi ý hỏi bằng mã cụ thể. Thời gian trên thẻ câu trả lời chỉ đo xử lý máy chủ.
+
+Bên dưới lượt hỏi hiển thị thời gian HTTP, thời gian từ cuối lời đến bản chép nếu trình duyệt hỗ trợ và thời gian tới sự kiện bắt đầu đọc (gồm cả chờ gửi). Không có mốc thì bỏ trống. Không tính lần nghe lại. Admin phân biệt số hồ sơ có nội dung với số hồ sơ có lượt đo và hiển thị riêng kết quả cần làm rõ hoặc thiếu dữ liệu.
+
+### Voice Phương án C · đề xuất chờ duyệt
+
+Ưu tiên chữ và phụ đề, giữ giọng tổng hợp tiếng Việt có `localService` làm trình diễn opt-in. Web Speech recognition `vi-VN` phụ thuộc hỗ trợ của trình duyệt, có thể gửi âm thanh tới dịch vụ nhận dạng của nền tảng. Xin quyền riêng ngay trước thu, cho phép sửa bản chép hoặc nhập chữ. Điều kiện local-only cần kiểm capability/on-device và gói ngôn ngữ thực tế, không suy từ cờ Web Speech. Có thể thử STT local (PhoWhisper hoặc Whisper đa ngôn ngữ) và TTS local với voice preset có quyền, sau xác nhận model, tài nguyên và chất lượng tiếng Việt. Hosted STT/TTS chỉ xem xét với đồng ý disclosure và chính sách provider riêng. Không mặc định chuyển sang dịch vụ từ xa khi local lỗi. [Đánh giá nguồn và chi phí](../research/sources.md#đối-chiếu-nguồn-agentic-digital-twins).
+
+Mỗi lượt mang danh tính xử lý tạm và agent hiện hành. Các trạng thái sẵn sàng → nghe → bản chép/chỉnh → xử lý → phụ đề → phát có nút dừng và đường thoát rõ. Khi bấm ngắt để nói, dừng phát cũ trước khi thu lượt mới. Khi đổi agent, mục tiêu, phòng, phiên, consent hoặc mất mạng, hủy nhận dạng, request và phát đang chờ, bỏ callback muộn. Tách quyền dùng mic khỏi quyền lưu metrics và memory. Chỉ lưu dữ liệu chạy thử đã duyệt, không mặc định lưu audio hoặc transcript. Handoff hiện tên agent mới và chờ xác nhận khi đổi scope. `agent-motion` và `agent-word` minh họa nghe/nói theo sự kiện browser, fallback chuyển động nói đơn giản khi thiếu word boundary. Đo tín hiệu bắt đầu phát của trình duyệt và đo âm thanh thực bằng hai đường riêng.
+
+### Gói 2 · giao diện trong Viewer và Admin hiện có
+
+Giữ điều khiển bàn phím và thao tác chạm, hiển thị nhiều dòng cho hành trình và nguồn trong vùng phản hồi. Guide gợi ý hành trình theo thiết bị sẵn sàng, Lecturer và điều hòa. Khách nhấn nút hướng nhìn hoặc mở hội thoại về đích xác minh, có thể tiếp tục hỏi Guide bằng cách giữ hồ sơ hiện hành. Dừng / Hủy xóa lượt pending, không đưa phản hồi muộn vào lịch sử. `ViewerPage` reset panel theo ID/status phiên và revision để bỏ vùng nhớ cũ. Timeout/lỗi provider hiện nhãn dự phòng chung. Admin giữ thao tác sửa version, xem lịch sử và mô phỏng, bổ sung số timeout và max trong bảng hiện có. Voice dùng engine trình duyệt đã có và phụ đề dự phòng.

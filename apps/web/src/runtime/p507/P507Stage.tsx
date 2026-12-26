@@ -1,3 +1,7 @@
+import { lazy, Suspense } from "react";
+import { agentsEnabled } from "../../features/agents/flag.ts";
+import { obstacle, reserved } from "../../features/agents/contract.ts";
+const Characters = lazy(() => import("../../features/agents/Characters.tsx"));
 import { Canvas } from "@react-three/fiber";
 import { RendererLifecycle } from "../RendererLifecycle.tsx";
 import { XR } from "@react-three/xr";
@@ -71,8 +75,12 @@ export function useP507Runtime({
   const chairRoom = useMemo(
     () =>
       asset
-        ? new ChairRoom(asset.layout, asset.manifest.starting_pose.feet_survey, () =>
-            setChairTick((n) => n + 1),
+        ? new ChairRoom(agentsEnabled ? {
+            ...asset.layout,
+            static_walk_colliders: [...asset.layout.static_walk_colliders, obstacle],
+            static_interaction_colliders: [...asset.layout.static_interaction_colliders, obstacle],
+          } : asset.layout, asset.manifest.starting_pose.feet_survey, () =>
+            setChairTick((n) => n + 1), agentsEnabled ? reserved : undefined,
           )
         : undefined,
     [asset],
@@ -241,6 +249,7 @@ export function P507Canvas({
           <P507Lighting footprint={footprint} chairRoom={chairRoom} />
           <group ref={mount}>
             <primitive object={asset.gltf.scene} />
+            {agentsEnabled && <Suspense fallback={null}><Characters /></Suspense>}
           </group>
           <RendererLifecycle
             attach={attach}

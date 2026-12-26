@@ -267,3 +267,24 @@ Trên cụm PostgreSQL dành riêng cho demo, xác minh lại database nguồn b
 ### Điều kiện đưa vào vận hành chính thức
 
 Production hosting, quyền truy cập ngoài loopback, retention/backup của dữ liệu thật và release khách thật cần quyết định owner/AIRC. Bộ cấu hình hiện hành phục vụ local. [Visitor policy](../closure/VISITOR-POLICY.md)
+
+## Phạm vi phép kiểm trên Cloud
+
+Dùng onboarding local của môi trường, kích hoạt toolchain đã chuẩn bị. Chạy kiểm thử PostgreSQL trên đúng DB ephemeral được guard của repo chấp nhận. Kết quả onboarding trên `557f417` thuộc baseline main. Kết quả tập trung trên runtime `a47a60c` xem D08. Để chạy đủ journey `--agents` cần R5 hợp lệ và profile loopback, cùng lượt đối chứng tắt agent theo D08. Khi thiếu bundle, ghi SKIP lý do, giữ nguyên guard. Không lấy thông số Cloud làm cấu hình máy cá nhân hoặc nghiệm thu trải nghiệm thiết bị. Quy trình Windows bên dưới mô tả lần vận hành đã thiết kế trước.
+
+## Demo agent độc lập trên Windows
+
+Trong PowerShell đặt `$env:AIRC_AGENT_DEMO='1'` trước khi gọi `python tools/airc_demo.py start --no-browser`. Dùng cùng biến cho `admin` (chủ máy tự nhập mật khẩu trong terminal riêng) và `stop`. Profile dùng 127.0.0.1, web 4174, API 8001, PostgreSQL 55498, thư mục riêng dưới LOCALAPPDATA/AIRC/P507-agents để tránh lỗi mã hóa đường dẫn PostgreSQL. Chỉ dùng bộ R5 synthetic, không trỏ tới DB thật. Có thể chỉ định AIRC_API_PYTHON và PG_BIN_DIR cho môi trường đã cài. Launcher bật AGENTS_ENABLED và VITE_AIRC_AGENTS cho profile này, đăng ký sau khi kích hoạt gói. Không chia sẻ cổng Admin. Đóng terminal hoặc bỏ biến để về cấu hình thường.
+
+### Trình bày P507 thử nghiệm
+
+Mở http://127.0.0.1:4174/visit/p507 và chọn Hỏi. Hỏi hướng dẫn viên về phòng rồi tìm giảng viên. Dùng nút Nhìn tới và chọn giảng viên để hỏi lĩnh vực nghiên cứu. So sánh AC-01 và AC-02 qua câu hỏi trạng thái. Muốn dùng micro, đọc thông báo và đồng ý riêng về dịch vụ nhận dạng, dừng thu, sửa câu và gửi. Chọn Nghe lại hoặc Dừng / Hủy. Nếu cần số liệu, bắt đầu phiên có đồng thuận và đánh dấu đồng ý lưu chỉ số trước khi hỏi.
+
+Dùng http://127.0.0.1:4174/admin sau khi tự thiết lập tài khoản. Tại mục Agent tìm AC-01, chọn bảo trì trong điều khiển mô phỏng, hỏi lại cả hai máy. Ghi nhận phiên bản, sửa nội dung công khai và nguồn đã được duyệt, lưu rồi hỏi giới thiệu. Chọn mục Agent lần nữa để tải số liệu mới. Để kiểm tra phiên đã kết thúc, chọn Phiên & Báo cáo và đối chiếu mã với bản xuất trong khoảng UTC tương ứng. Phiên M4 là tập khác. Chỉ sửa dữ liệu thử, ghi lại trạng thái ban đầu để khôi phục sau khi trình bày.
+
+### Chạy thử Gói 2
+
+Dùng cấu hình agent synthetic đã có, backend/DB disposable và Viewer local. `register` đi qua guard và thêm quan sát còn thiếu cho P507 R5. Trước demo kiểm version công khai, trạng thái của hai AC và khả năng focus. Phục hồi trạng thái trong tab Agent bằng cập nhật có version; nếu cần workload lặp từ đầu, chuẩn bị DB disposable mới với Room Package đã xác minh. Dùng các gợi ý Guide cho A/B/C, đổi AC-01 sang bảo trì và hỏi lại, rồi thử dừng hoặc đổi mục tiêu. Kiểm cờ tắt sau kiểm thử. Để trống provider local nếu môi trường chưa có model được cấp.
+
+
+Để tái lập benchmark dev v2, vào `apps/api` và chạy `python -m pytest -q -s tests/test_agent_journey.py tests/test_agent_benchmark.py`. Các kết quả JSON phân biệt số ca với số lần lặp latency; lưu output ngoài Git. Để kiểm đọc lại trạng thái trong cùng request, chạy `python -m pytest -q tests/test_agents.py -k journey` sau khi cấp PostgreSQL disposable theo D08. Agent Panel fixture chạy từ `apps/web` bằng `node tests/agent-panel-browser.mjs` với `CHROME_BIN` trỏ đến Chromium/Chrome có sẵn.

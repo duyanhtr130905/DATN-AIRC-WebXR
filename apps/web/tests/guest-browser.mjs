@@ -55,6 +55,16 @@ try {
   });
   page.on("websocket", socket => sockets.push(socket.url()));
   await page.addInitScript(() => {
+    const originalFetch = window.fetch;
+    window.guestReadRequests = [];
+    window.fetch = (input, init) => {
+      const request = new Request(input, init);
+      const { origin, pathname } = new URL(request.url);
+      if (origin === location.origin && pathname.startsWith("/api/")) {
+        window.guestReadRequests.push({ pathname, credentials: request.credentials });
+      }
+      return originalFetch(input, init);
+    };
     const xr = new EventTarget();
     window.guestXR = { checks: [], calls: [], approveProbe: null, reject: null };
     xr.isSessionSupported = mode => {
@@ -69,11 +79,20 @@ try {
     Object.defineProperty(navigator, "xr", { value: xr });
   });
 
+  const fixtureReadCookies = [];
   if (assetFree) {
-    await page.route("**/api/**", route => route.fulfill({
-      status: 200, contentType: "application/json",
-      json: route.request().url().includes("/bundle/") ? {} : { data: [], meta: { next_cursor: null } },
-    }));
+    await page.context().addCookies([{ name: "guest_fixture_access", value: "authorized", url: origin }]);
+    await page.route("**/api/**", async route => {
+      const url = new URL(route.request().url());
+      const cookie = await route.request().headerValue("cookie");
+      const authorized = cookie?.split("; ").includes("guest_fixture_access=authorized") === true;
+      fixtureReadCookies.push({ pathname: url.pathname, authorized });
+      await route.fulfill({
+        status: authorized ? 200 : 401,
+        contentType: "application/json",
+        json: url.pathname.includes("/bundle/") ? {} : { data: [], meta: { next_cursor: null } },
+      });
+    });
   }
   await page.goto(origin + "/spaces");
   assert.equal(await page.getByRole("link", { name: "Quản trị" }).count(), 0);
@@ -94,6 +113,10 @@ try {
   await page.getByRole("region", { name: "Thông tin phòng và đối tượng" }).waitFor();
   if (assetFree) {
     await page.waitForFunction(() => document.querySelector('[data-testid="asset-status"]')?.getAttribute("data-result") === "HASH_MISMATCH");
+    assert.ok(fixtureReadCookies.some(({ pathname }) => pathname.endsWith("/asset-manifest.json")));
+    for (const { pathname, authorized } of fixtureReadCookies) {
+      assert.ok(authorized, pathname + " must carry the same-origin cookie");
+    }
     assert.equal(await ar.isDisabled(), true);
     assert.equal(await page.evaluate(() => window.guestXR.calls.length), 0);
     assert.equal(await page.evaluate(() => window.__P507_M5__), undefined);
@@ -104,6 +127,17 @@ try {
   } else {
     await page.locator('[data-scene-rendered="true"]').waitFor({ timeout: 45000 });
     await ar.and(page.locator(":enabled")).waitFor();
+    await page.waitForFunction(() => {
+      const paths = window.guestReadRequests.map(request => request.pathname);
+      return paths.some(path => path.endsWith("/objects")) && paths.some(path => path.endsWith("/states"));
+    });
+    const reads = await page.evaluate(() => window.guestReadRequests);
+    for (const suffix of ["asset-manifest.json", "P507_R5_PROPOSAL.glb", "/objects", "/states"]) {
+      assert.ok(reads.some(({ pathname }) => pathname.endsWith(suffix)), suffix);
+    }
+    for (const { pathname, credentials } of reads) {
+      assert.equal(credentials, "same-origin", pathname);
+    }
     const initial = await page.evaluate(() => {
       const navigation = performance.getEntriesByType("navigation")[0];
       return {

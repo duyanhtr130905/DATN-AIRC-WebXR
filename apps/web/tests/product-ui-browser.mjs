@@ -909,7 +909,7 @@ try {
     assert.doesNotMatch(await viewerTab.getByTestId("inspector-equipment-status").innerText(), /maintenance/);
     assert.doesNotMatch(await viewerTab.getByTestId("inspector-exhibit-info").innerText(), /PRIVATE_ADMIN_EXHIBIT_ONLY/);
 
-    await adminTab.getByRole("button", { name: "Phiên & Báo cáo" }).click();
+    await adminTab.getByRole("button", { name: "Phiên M4" }).click();
     await adminTab.getByTestId("visitor-totals").waitFor();
     await capture(adminTab, "11-admin-sessions.png", "Admin Lịch sử phiên tham quan");
     await adminTab.getByRole("button", { name: "Xem" }).first().click();

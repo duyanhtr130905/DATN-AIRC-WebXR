@@ -1,0 +1,54 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { agentConversationKey, api, AgentUnauthorized, ask, normalizeVoice, csvCell, reserved, obstacle } from "../src/features/agents/contract.ts";
+import { ChairRoom, type Layout } from "../src/runtime/p507/chairs.ts";
+
+test("voice transcript normalizes P507 identifiers without switching AC",()=>{
+  assert.equal(normalizeVoice("A I R C P 5 0 7 điều hoà không hai"),"AIRC P507 điều hòa 02");
+  assert.equal(normalizeVoice("điều hòa thứ hai"),"điều hòa 02");
+  assert.equal(normalizeVoice("điều hòa 12"),"điều hòa 12");
+  assert.equal(normalizeVoice("điều hòa một"),"điều hòa 01");
+});
+test("CSV quotes spreadsheet formula cells and source quotes",()=>{
+  assert.equal(csvCell("=2+2"),'"\'=2+2"');
+  assert.equal(csvCell('a"b'),'"a""b"');
+});
+test("cross-agent responses and failed requests are not accepted",async t=>{
+  const c=new AbortController();
+  const fetch=t.mock.method(globalThis,"fetch",async()=>Response.json({agent_id:"P507-AC-02"}));
+  await assert.rejects(ask("P507-AC-01","?",false,c.signal),/mismatch/);
+  const options=fetch.mock.calls[0].arguments[1]!;
+  assert.equal(JSON.parse(options.body as string).consent,false);
+  assert.equal(options.signal,c.signal);
+  assert.equal(fetch.mock.calls[0].arguments[0],"/api/agents/ask");
+  await ask("P507-AC-02","?",true,c.signal);
+  assert.equal(fetch.mock.calls[1].arguments[0],"/api/v1/visitor/product/agents/ask");
+  assert.equal(JSON.parse(fetch.mock.calls[1].arguments[1]!.body as string).consent,true);
+  fetch.mock.mockImplementation(async()=>new Response("",{status:401}));
+  await assert.rejects(api("admin/agents"),AgentUnauthorized);
+  fetch.mock.mockImplementation(async()=>new Response("",{status:503}));
+  await assert.rejects(ask("P507-AC-02","?",false,c.signal),/503/);
+});
+test("lecturer chair remains reserved after reset only with pilot active",()=>{
+  const layout:Layout={chairs:[{id:reserved,desk_id:"P507-DESK-A05",orientation_deg:180,
+    stored:[3.525,9.037,0],pulled:[3.525,9.282,0],seat_eye:[3.525,9.232,1.2],
+    stand:[3.525,9.867,0],components:[],occupied_components:[]}],
+    static_walk_colliders:[obstacle],static_interaction_colliders:[],walkable_rect:[0,0,11,11]};
+  const pilot=new ChairRoom(layout,[1.25,8.86,0],undefined,reserved);
+  pilot.reset();
+  assert.deepEqual(pilot.pose(reserved),layout.chairs[0].pulled);
+  assert.deepEqual(pilot.actions(reserved,"web"),[]);
+  assert.equal(pilot.blocked([1.25,-8.86],[1.05,-9.85]),obstacle.id);
+  assert.deepEqual(new ChairRoom(layout,[1.25,8.86,0]).actions(reserved,"web"),["pull"]);
+});
+
+
+test("agent conversation state is scoped to revision, Product session ID and status", () => {
+    const active = { id: "visit-a", status: "active" };
+    const key = agentConversationKey("r5", active);
+    assert.equal(key, agentConversationKey("r5", { ...active }));
+    assert.notEqual(key, agentConversationKey("r5", { ...active, id: "visit-b" }));
+    assert.notEqual(key, agentConversationKey("r5", { ...active, status: "completed" }));
+    assert.notEqual(key, agentConversationKey("r6", active));
+    assert.notEqual(key, agentConversationKey("r5"));
+});

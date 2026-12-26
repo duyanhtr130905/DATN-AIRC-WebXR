@@ -1,3 +1,4 @@
+import { tmpdir } from "node:os";
 import assert from "node:assert/strict";
 import { execFileSync, spawn } from "node:child_process";
 import { createHash, randomUUID } from "node:crypto";
@@ -15,12 +16,13 @@ const web = resolve(root, "apps/web");
 const apiDir = resolve(root, "apps/api");
 const out = resolve(root, process.env.PRODUCT_UI_REAL_OUT || ".local/ui-real-e2e");
 const clusterId = randomUUID().replace(/-/g, "");
-const pgClusterDir = resolve(root, ".local/ui-pg-clusters", `cluster-${clusterId}`);
+const pgRoot = resolve(tmpdir(), "airc-ui-pg-clusters");
+const pgClusterDir = resolve(pgRoot, `cluster-${clusterId}`);
 const pgOwnerMarker = resolve(pgClusterDir, ".ui-e2e-owner.json");
-const pgLogFile = resolve(out, `postgres-${clusterId.slice(0, 8)}.log`);
+const pgLogFile = resolve(pgRoot, `postgres-${clusterId.slice(0, 8)}.log`);
 
 await mkdir(out, { recursive: true });
-await mkdir(resolve(root, ".local/ui-pg-clusters"), { recursive: true });
+await mkdir(pgRoot, { recursive: true });
 
 const pkg = JSON.parse(await readFile(resolve(root, "docs/m6/p507-r5-room-package.json"), "utf8"));
 const r5Mapping = JSON.parse(await readFile(resolve(web, "src/app/p507-r5-mapping.json"), "utf8"));
@@ -59,6 +61,9 @@ const preview = process.argv.includes("--preview");
 const productVisitor = process.argv.includes("--product-visitor");
 const productSubmissions = process.argv.includes("--product-submissions");
 const productReports = process.argv.includes("--product-reports");
+const agents = process.argv.includes("--agents");
+if (agents) assert.ok(productVisitor && productReports && !preview,
+  "--agents requires Vite dev, --product-visitor and --product-reports");
 const roomViewer = process.argv.includes("--room-viewer");
 const fixtureRoot = resolve(out, `room-packages-${clusterId}`);
 const fixtureSource = process.env.AIRC_ROOM_TEST_BUNDLE;
@@ -253,6 +258,7 @@ print(f"FastAPI worker={os.getpid()} exited", flush=True)
         ...baseEnv,
         DATABASE_URL: targetDbUrl,
         ADMIN_ENABLED: "1",
+        AGENTS_ENABLED: agents ? "1" : "0",
         ADMIN_ORIGIN: origin,
         VISITOR_SYNTHETIC_ENABLED: "1",
         ROOM_PACKAGES_LOCAL_ENABLED: "1",
@@ -413,7 +419,7 @@ with create_engine(${JSON.stringify(targetDbUrl)}).connect() as connection:
       ...(preview ? ["preview", "--mode", "p507-local", "--outDir", "dist-p507-local"] : []),
       "--host", "127.0.0.1", "--port", String(webPort), "--strictPort",
     ],
-    { cwd: web, windowsHide: true, stdio: "ignore", env: { ...baseEnv, API_PROXY_TARGET: apiOrigin } },
+    { cwd: web, windowsHide: true, stdio: "ignore", env: { ...baseEnv, VITE_AIRC_AGENTS: agents ? "1" : "0", API_PROXY_TARGET: apiOrigin } },
   );
   await Promise.all([waitReady(`${apiOrigin}/api/ready`, apiProc), waitReady(origin, viteProc)]);
 
@@ -1047,6 +1053,13 @@ db.close()
   });
 
   if (productReports && productVisitor) await runCheck("Product analytics, session detail and audited exports", async () => {
+    if (agents) {
+      const result = execFileSync(python, ["-m", "app.modules.agents", "p507"], {
+        cwd: apiDir, encoding: "utf8", env: { ...baseEnv, DATABASE_URL: targetDbUrl,
+          AGENTS_ENABLED: "1", ROOM_PACKAGES_LOCAL_ENABLED: "1" },
+      });
+      assert.match(result, /153 synthetic agents/);
+    }
     const visitor = await ctx.newPage();
     attachListeners(visitor, "report-visitor");
     await visitor.goto(`${origin}/visit/p507?webgl=off`, { waitUntil: "domcontentloaded" });
@@ -1055,10 +1068,57 @@ db.close()
     await sessionPanel.getByRole("checkbox").check();
     await sessionPanel.getByRole("button", { name: "Bắt đầu ghi phiên" }).click();
     await sessionPanel.getByRole("status").filter({ hasText: "Đang ghi phiên" }).waitFor();
+    const savedId = await visitor.evaluate(() => JSON.parse(localStorage.getItem("airc-product-visitor-v2")).session.id);
+    await sessionPanel.getByText(savedId.slice(0, 8), { exact: true }).waitFor();
+    if (agents) {
+      const dock = visitor.locator(".agent-dock");
+      await dock.getByRole("button", { name: /Hỏi ·/ }).click();
+      await dock.getByLabel("Đối tượng hội thoại").selectOption("P507-GUIDE");
+      await dock.getByRole("checkbox", { name: /Đồng ý lưu chỉ số/ }).check();
+      async function query(number) {
+        await dock.getByPlaceholder("Nhập câu hỏi…").fill("Điều hòa " + number + " còn dùng được không?");
+        const pending = visitor.waitForResponse(r=>r.url().endsWith("/visitor/product/agents/ask"));
+        await dock.getByRole("button", { name: "Gửi", exact: true }).click();
+        const reply = await (await pending).json();
+        assert.equal(reply.metrics_recorded,true);
+        assert.equal(reply.agent_id,"P507-GUIDE");
+        assert.equal(reply.status,"ok");
+        await dock.locator(".agent-answer").getByText(reply.answer,{exact:true}).waitFor();
+        return reply.answer;
+      }
+      const before = await query("01");
+      const control = await query("02");
+      await adminPage.goto(origin + "/admin?tab=agents");
+      const manager = adminPage.locator(".agent-box");
+      await manager.getByRole("button",{name:"P507-AC-01",exact:true}).click();
+      const next = before.includes("bảo trì") ? "Sẵn sàng" : "Bảo trì";
+      await manager.getByRole("button",{name:next,exact:true}).click();
+      await manager.getByText("✓ "+next,{exact:true}).waitFor();
+      const after = await query("01");
+      assert.ok(after.includes(next.toLowerCase()) && before !== after);
+      await dock.getByRole("checkbox",{name:/Đồng ý lưu chỉ số/}).uncheck();
+      await dock.getByPlaceholder("Nhập câu hỏi…").fill("Điều hòa 02 còn dùng được không?");
+      const plain = visitor.waitForResponse(r=>r.url().endsWith("/api/agents/ask"));
+      await dock.getByRole("button",{name:"Gửi",exact:true}).click();
+      const unchecked = await (await plain).json();
+      assert.equal(unchecked.metrics_recorded,false);
+      assert.equal(unchecked.answer,control);
+      await dock.getByRole("button",{name:"Kết thúc",exact:true}).click();
+      await adminPage.reload();
+      const exported = adminPage.waitForEvent("download");
+      await manager.getByRole("button",{name:"JSON",exact:true}).click();
+      const rows = JSON.parse(await readFile(await (await exported).path(),"utf8"));
+      assert.equal(rows.find(row=>row.id==="P507-GUIDE").count,3);
+    }
     await sessionPanel.getByRole("button", { name: "Kết thúc phiên" }).click();
     await sessionPanel.getByRole("status").filter({ hasText: "Đã kết thúc phiên" }).waitFor();
     await visitor.close();
 
+    await adminPage.getByRole("button", { name: "Phiên M4", exact: true }).click();
+    await adminPage.getByTestId("visitor-totals").filter({ hasText: /0 phiên · 0 sự kiện/ }).waitFor();
+    await adminPage.getByRole("button", { name: "Phiên & Báo cáo", exact: true }).click();
+    await adminPage.getByRole("row").filter({ hasText: savedId.slice(0, 8) }).getByRole("button", { name: "Xem phiên" }).click();
+    await adminPage.getByText(savedId, { exact: true }).waitFor();
     await adminPage.goto(`${origin}/admin?tab=reports`, { waitUntil: "domcontentloaded" });
     const reports = adminPage.getByTestId("admin-product-reports");
     await reports.getByText("Phiên phân biệt", { exact: true }).waitFor();
@@ -1086,6 +1146,7 @@ db.close()
     const json = JSON.parse(await readFile(await (await jsonDownload).path(), "utf8"));
     assert.equal(json.scope, "product_synthetic");
     assert.equal(json.sessions.length, 1);
+    assert.equal(json.sessions[0].session_id, savedId);
     assert.equal(json.room_visits.length, 1);
     assert.equal(json.events.length, 3);
     assert.equal(json.visitors.completed_sessions, 1);
@@ -1093,6 +1154,7 @@ db.close()
     const csvDownload = adminPage.waitForEvent("download");
     await reports.getByRole("button", { name: "Xuất CSV", exact: true }).click();
     const csv = await readFile(await (await csvDownload).path(), "utf8");
+    assert.ok(csv.includes(savedId));
     assert.ok(csv.includes(json.events[0].event_id));
     assert.ok(csv.includes(json.events.at(-1).event_id));
     return { sessions: 1, visits: 1, events: 3, exportFormats: ["json", "csv"], accessibility };
@@ -1323,7 +1385,7 @@ room_package_cli.main()
     await m4Page.getByTestId("visitor-session").filter({ hasText: /Đã kết thúc · 0 sự kiện chờ/ }).waitFor();
     await m4Page.close();
 
-    await adminPage.getByRole("button", { name: "Phiên & Báo cáo" }).click();
+    await adminPage.getByRole("button", { name: "Phiên M4" }).click();
     await adminPage.getByTestId("visitor-totals").filter({ hasText: /1 phiên/ }).waitFor();
     await adminPage.getByRole("button", { name: "Xem" }).first().click();
     const detailText = await adminPage.getByTestId("admin-session-detail").innerText();

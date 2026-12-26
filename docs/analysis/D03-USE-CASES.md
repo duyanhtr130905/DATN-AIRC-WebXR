@@ -33,6 +33,8 @@ Nhóm khách và quản trị mô tả tính năng thấy được trên bản t
 | UC-19 | Kích hoạt gói phòng | Người bảo trì |
 | UC-20 | Kết thúc hoặc xóa phiên kiểm thử | Khách trong bài kiểm thử |
 | UC-21 | Công bố quan sát mẫu | Người bảo trì được phép |
+| UC-22 | Hỏi đối tượng thử nghiệm | Khách |
+| UC-23 | Quản lý agent thử nghiệm | Admin |
 
 ## Tham quan không gian
 
@@ -635,3 +637,31 @@ Quản trị viên xác thực trước khi thực hiện các tác vụ cần q
 [Đặc tả yêu cầu](../requirements/D02-SRS.md) · [Kiểm thử và ma trận truy vết](../testing/D08-TEST-RTM.md) · [Thiết kế giao diện](../ui-ux/D07-INTERACTION.md).
 
 <!-- publication:diagram DIA-20 -->
+
+## Nghiệp vụ bổ sung trong thử nghiệm P507
+
+### UC-22 · Hỏi đối tượng (FR-21)
+
+**Tác nhân và điều kiện.** FR-21 và NFR-07. Khách trong Shared Viewer P507, bản local bật hai cờ theo D04, package active có mapping ready và hồ sơ public đang bật. Khách có thể hỏi bằng chữ khi chưa bắt đầu Product Visitor. Guest Preview không có chức năng này.
+
+**Luồng chính.** Từ nút Hỏi, lựa chọn vật hoặc nhân vật, khách chọn hồ sơ, nhập rồi gửi. Có thể chủ động cấp quyền mic để lấy bản chép và sửa trước khi gửi. Máy chủ chọn nguồn theo phòng/revision và định danh, trả lời kèm nguồn, phiên bản, đích hướng nhìn nếu có. Khách quyết định bấm hướng nhìn. Sau lượt hỏi, lịch sử hiển thị trong bộ nhớ của panel, chỉ số được ghi khi đồng ý và phiên/lượt ghé Product còn hợp lệ theo D06.
+
+**Luồng thay thế và ngoại lệ.** Không đồng ý mic hoặc đo vẫn hỏi bằng chữ. Thiếu giọng cục bộ dùng phụ đề. Danh mục rỗng hoặc hồ sơ bị tắt không cho hỏi hồ sơ đó. Mơ hồ thì yêu cầu chỉ rõ, ngoài tri thức thì từ chối, 404/409/503 hiển thị lỗi chung và có thể thử lại. Khi thu gọn, đổi agent, rời panel, ẩn trang hoặc offline, trình duyệt hủy công việc đang chờ và bỏ kết quả muộn. Tải lại mất lịch sử panel. Khi ID hoặc trạng thái phiên Product đổi, key của AgentPanel đổi, React remount panel và cleanup hủy yêu cầu, micro và giọng phát đang chờ ở trình duyệt. Server kiểm scope và điều kiện ghi khi xử lý lượt. Khách vẫn có thể mở phiên hỏi độc lập. Ca phản hồi muộn qua ranh giới hai phiên và hủy backend còn cần kiểm riêng theo D08.
+
+Khi khách hỏi hướng dẫn viên “Điều hòa 01 có đang hoạt động không?”, người tiếp nhận là hướng dẫn viên, còn bản ghi cần đọc thuộc điều hòa 01. Tách hai vai trò này giúp tránh trả vị trí thay cho tình trạng. Nếu chỉ hỏi “điều hòa” và có nhiều máy, khách cần chọn máy trước. **Ngoại lệ đích hỏi · tiêu chí chấp nhận.** Nếu lời hỏi thực sự nhắm vào người đang hội thoại, dùng hồ sơ đã chọn. Nếu lời hỏi nêu nhóm có nhiều đối tượng công khai, yêu cầu chọn một mã mà không hướng camera. Nếu không nhận diện được đối tượng đã nhắc, yêu cầu mô tả hoặc chọn mã. Nếu mã rõ ràng nhưng không tồn tại, bị ẩn hoặc nằm ngoài scope, trả thiếu dữ liệu công khai và không để lộ hồ sơ nội bộ. Vật UNPLACED không có hành động focus. Với một đích công khai xác minh được, chỉ trả thành công khi nội dung, nguồn và đích thuộc đúng vật. Baseline F02 có thể tự chuyển sang Guide khi `references` trả danh sách rỗng. [Đối chiếu D08](../testing/D08-TEST-RTM.md#hiệu-chỉnh-sau-review-độc-lập).
+
+**Diễn giải trạng thái.** Tình trạng sẵn sàng phục vụ không cho biết thiết bị có đang bật điện.
+
+### UC-23 · Quản lý tri thức và đối chiếu lượt hỏi (FR-22)
+
+FR-22 và NFR-07. Admin có phiên và quyền operator, mở tab Agent rồi lọc hồ sơ. Khi lưu, gửi CSRF và version đang xem. Giao dịch giữ bản cũ trong lịch sử và tăng version. Xung đột trả 409, cần đọc bản mới trước khi sửa tiếp. 401 yêu cầu đăng nhập lại, 503 loại dữ liệu cũ khỏi giao diện Admin. Kiểm lại bằng UC-22 và đối chiếu chỉ số phiên bản hiện tại. Chưa có mẫu thì tỷ lệ chưa xác định. Khi Admin chuyển mô phỏng AC-01 sang bảo trì, kiểm AC-02 vẫn giữ nguyên và quan sát có version riêng. Tri thức nội bộ, hồ sơ tắt và thống kê ngoài phiên bản hiện tại bị loại khỏi các đường tương ứng. [Contract D06](../design/D06-INTERFACES.md#api-agent-cục-bộ--hiện-trạng-draft-52).
+
+**Mở rộng chờ duyệt.** Dùng lại UC-22 cho mục tiêu nhiều bước, chuyển vai theo đề nghị, điều chỉnh sau thay đổi trạng thái, xác nhận liên phiên tự nguyện và từ chối truy cập ký ức khi mất quyền. Invalidating revision hoặc một mục tiêu mới phải chặn kết quả đang chờ trước tác động UI. Dùng UC-23 cho kiểm tra phân quyền registry và đối chiếu vai thực thi. [Điều kiện và kịch bản D08](../testing/D08-TEST-RTM.md#thiết-kế-thực-nghiệm-agent-chờ-duyệt).
+
+## Mở rộng UC-22 và UC-23 trong profile Gói 2
+
+Với UC-22, khách chọn Guide và gửi mục tiêu khi room/revision đã xác minh. Hệ thống phân biệt câu hỏi ngắn, mục tiêu hành trình và tham chiếu không có căn cứ. Guide hỏi rõ nếu cần, chọn đích theo dữ liệu công khai, giao thao tác đọc cho vai phù hợp và tổng hợp nguồn. Khách chọn hướng nhìn hoặc mở hội thoại với đích được đề xuất. Khi trạng thái thay đổi trong lúc tính hành trình, chọn lại theo quan sát mới và số lần lập lại còn lại. Khi khách đổi mục tiêu, hủy lượt đang chờ ở trình duyệt và gửi lượt mới. Nếu mất kết nối, hết hạn, đích bị thu hồi hoặc không có placement, chỉ cung cấp phần có căn cứ và không đưa đích focus sai. Với UC-23, Admin dùng bản ghi và version hiện hành để kiểm nguồn, cập nhật thủ công và đối chiếu chỉ số của hồ sơ tiếp nhận. Chi tiết vai thực thi thuộc bằng chứng thử nghiệm nội bộ.
+
+### Luồng thay thế UC-22 sau review Gói 2
+
+Với câu hỏi đủ quyền, Guide giải quyết các ý định trên một chủ thể, hoặc tìm ứng viên theo mục tiêu có điều kiện. Nhóm nhiều chủ thể mơ hồ → yêu cầu chọn; mã ngoài danh mục, không công khai hay UNPLACED → không focus. Khách có thể loại trừ đối tượng khi tìm thiết bị; yêu cầu loại trừ không rõ, hết ngân sách, thiếu trạng thái hay trạng thái đổi liên tục → kết thúc có lý do và không focus. Với câu nhiều ý thiếu một phần, nêu phần có căn cứ và phần thiếu, không báo thành công cả lượt. Câu hỏi “có đang bảo trì không?” vẫn là truy vấn trạng thái.

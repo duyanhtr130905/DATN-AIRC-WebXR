@@ -38,6 +38,8 @@ Các yêu cầu mô tả thao tác và phản hồi cần quan sát được. C�
 | FR-18 | Quản trị viên xem báo cáo mẫu theo ngày UTC và phòng. Số tổng hợp phải đối chiếu được với chi tiết. Quyền xuất CSV hoặc JSON được kiểm tra riêng. | M4 và phạm vi sản phẩm local | Admin · cao | UC-18 · TC-14 |
 | FR-19 | Khi khách kết thúc phiên kiểm thử, hệ thống giữ lịch sử và đồng bộ sự kiện kết thúc một lần. Khi khách xóa, các bản ghi phụ thuộc bị xóa và bằng chứng quyền cũ mất hiệu lực. | M4 scope, phạm vi đồng bộ ngoại tuyến | Khách kiểm thử · cao | UC-20 · TC-12 |
 | FR-20 | Người bảo trì được phép công bố quan sát mẫu bằng dòng lệnh trong phạm vi kiểm soát. Hệ thống kiểm tra cơ sở dữ liệu, phiên bản, nguồn và đối tượng trước khi ghi. Thử lại cùng quan sát không tạo bản ghi trùng. | Quyết định dữ liệu mẫu | Bảo trì · cao | UC-21 · TC-05 / TC-10 |
+| FR-21 | Chọn và hỏi agent bằng chữ hoặc giọng nói. | Seminar | Khách · thử nghiệm | UC-22 · TC-18 |
+| FR-22 | Quản lý tri thức, trạng thái mô phỏng và chỉ số. | Seminar | Admin · thử nghiệm | UC-23 · TC-19 |
 
 ## Yêu cầu dữ liệu
 
@@ -71,6 +73,7 @@ Các yêu cầu chất lượng quy định điều kiện sử dụng, bảo v�
 | NFR-04 | Đánh giá theo các ngưỡng, khối lượng tác vụ và phương pháp của MT1–MT3. Phương pháp thực địa cần được xác nhận trước khi kết luận. | KPI | Giảng viên · cao | UC-19 · TC-17 |
 | NFR-05 | Trang kiểm tra khả năng Web3D, AR và VR khi mở, có đường tiếp tục phù hợp. Điều kiện trên thiết bị mục tiêu được kiểm theo MT2-01 và MT2-02. | M5, KPI | Khách · cao | UC-02 / UC-06 · TC-06 / TC-17 |
 | NFR-06 | Trước khi kích hoạt, người bảo trì có thể xác minh mã băm, lược đồ tệp mô tả và định danh gói. Hợp đồng dữ liệu và kiểm thử phải có thể tái lập khi nâng phiên bản. | R5 baseline, quy tắc repo | Bảo trì · cao | UC-19 · TC-15 |
+| NFR-07 | Tách dữ liệu, quyền và sự đồng ý đo agent. | Seminar | Thử nghiệm | UC-22 / UC-23 · TC-20 |
 
 ## Tình trạng phê duyệt và kiểm chứng
 
@@ -142,3 +145,19 @@ Thêm hoặc lưu trữ bản ghi chỉ thay đổi danh mục riêng. Đối t�
 ## Quản lý thay đổi
 
 Khi đề xuất thay đổi, ghi mã yêu cầu, lý do, vai trò chịu tác động và điều kiện chấp nhận. Sau khi được duyệt, cập nhật đặc tả, chức năng liên quan, phép thử và ma trận truy vết cùng lúc. Việc mở thu thập dữ liệu thực hoặc mở rộng sang phòng khác cần xác nhận riêng về nguồn và quyền sử dụng. [Quy trình](../README.md#quy-trình-thay-đổi).
+
+## Phần mở rộng thử nghiệm sau seminar
+
+FR-21 cho phép khách chọn agent theo phòng và vật, hỏi bằng văn bản hoặc tiếng Việt, dừng và đổi đối tượng. FR-22 cho phép Admin sửa tri thức và kiểm tra hiệu năng từng mã. NFR-07 yêu cầu từ chối khi thiếu nguồn, không gửi dữ liệu riêng, không lưu tiếng thô, không gộp M4 với Product. Các yêu cầu này thuộc nhánh thử nghiệm P507, tắt mặc định cho đến khi luồng AR/VR và lưu phiên ổn định. Giữ nguyên 13 KPI và phạm vi ba phòng.
+
+FR-21 · UC-22. Khách có thể hỏi hướng dẫn viên về trạng thái của thiết bị theo mã hoặc số thứ tự. Kết quả nghiệp vụ phải gắn đúng đối tượng và nguồn công khai. Phân biệt câu hỏi mặc định về hồ sơ đang chọn với câu đã nêu đối tượng mà hệ thống chưa xác định được. Nếu có nhiều ứng viên công khai, yêu cầu làm rõ. Nếu mã không tồn tại hoặc không công khai, từ chối và giữ kín dữ liệu ngoài quyền. Chỉ cung cấp hướng nhìn cho đích có placement xác minh, không cung cấp cho UNPLACED. Không suy diễn nguồn điện từ tình trạng sử dụng. F02 là sai lệch đã tái hiện trong pilot. TC-18 ghi ca chấp nhận trước khi thay runtime. [Đối chiếu D08](../testing/D08-TEST-RTM.md#hiệu-chỉnh-sau-review-độc-lập).
+
+**Phương án C · đề xuất chờ duyệt trong phạm vi FR-21/FR-22/NFR-07.** Khách có thể nêu mục tiêu nhiều bước, xem đề xuất hành trình có căn cứ, xác nhận hướng nhìn, đổi mục tiêu hoặc hủy. Cần kiểm tra định danh, quyền và trạng thái mới trước mỗi hành động. Khi trạng thái đổi, dùng lại phần hành trình còn hợp lệ hoặc yêu cầu khách chọn. Người vận hành đối chiếu nguồn, phiên bản, vai tiếp nhận, đối tượng và vai thực thi. Thử nhớ sở thích qua phiên chỉ trên chủ thể synthetic tự nguyện, với quyền riêng và khả năng rút lại. Mọi luồng hiện hành vẫn cần hồi quy khi tắt agent. Chưa bổ sung FR/KPI chính thức. [UC-22/23](../analysis/D03-USE-CASES.md#nghiệp-vụ-bổ-sung-trong-thử-nghiệm-p507) · [Thiết kế chờ duyệt](../design/D04-SDD.md#phương-án-c--thiết-kế-chờ-duyệt) · [Đo kiểm](../testing/D08-TEST-RTM.md#thiết-kế-thực-nghiệm-agent-chờ-duyệt).
+
+### Gói 2 · đặc tả được giao cho P507 synthetic
+
+FR-21 chấp nhận hỏi tiếng Việt theo alias, mã logic hoặc hồ sơ hiện tại. Tham chiếu rõ nhưng không tồn tại, ẩn, không xác định hoặc mơ hồ phải không trả `ok` cho sai vật. Phép thử xác nhận cả status, đối tượng, nguồn và đích. Guide có thể đọc một nhóm thiết bị theo trạng thái, giải thích chức năng và đề xuất hành trình. Hướng nhìn và mở hội thoại với vai khác cần thao tác khách. FR-22 giữ phiên bản, source và visibility trong Admin; phân biệt lỗi và timeout bằng trường hiện có. NFR-07 áp dụng vòng đời hủy, cách ly room/revision, quyền ghi chỉ số và không lưu transcript/audio. Schema bền vững, contract task/resume/handoff và consent liên phiên thật chờ duyệt. [D04](../design/D04-SDD.md#phạm-vi-triển-khai-gói-2) · [D08](../testing/D08-TEST-RTM.md#kiểm-thử-gói-2).
+
+### Tiêu chí hồi quy UC-22 sau review Gói 2
+
+G2-01–04 mở rộng tiêu chí của UC-22: giữ yêu cầu loại trừ khi chọn và lập lại kế hoạch; đánh giá trạng thái trước khi xếp hạng; phân biệt chưa đủ căn cứ và đã kiểm đủ; phân giải tiếng Việt có dấu, không dấu, mã và hàng/dãy; không trả thành công trọn câu nếu thiếu căn cứ cho một trong các ý. Không suy ra bật/tắt điện từ trạng thái sẵn sàng. Các tiêu chí dev tại [D08](../testing/D08-TEST-RTM.md#hồi-quy-g2-01g2-06) bổ trợ nghiên cứu, không thay MT1–MT3 hay KPI nghiệm thu.

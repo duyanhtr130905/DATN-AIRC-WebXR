@@ -1,13 +1,41 @@
-# Trạng thái dự án · 16/12/2026
+# Trạng thái dự án
 
-## Hiện trạng
+## Baseline và nhánh đang rà soát
+
+| Phạm vi | SHA kỹ thuật đã đối chiếu | GitHub và CI trên chính SHA |
+| --- | --- | --- |
+| Baseline tích hợp `main` | `557f4171d6b0ba3586d7656c47266cb0737b8888` | [Merge #50](https://github.com/duyanhtr130905/DATN-AIRC-WebXR/pull/50), [5/5 checks](https://github.com/duyanhtr130905/DATN-AIRC-WebXR/commit/557f4171d6b0ba3586d7656c47266cb0737b8888/checks) |
+| Base của #52 | `e1a82dc3076651bc6a471e9e987086561cb2d46f` | [Draft #51](https://github.com/duyanhtr130905/DATN-AIRC-WebXR/pull/51) → `main`, [4/4 checks](https://github.com/duyanhtr130905/DATN-AIRC-WebXR/commit/e1a82dc3076651bc6a471e9e987086561cb2d46f/checks) |
+| Phạm vi thử nghiệm Gói 1 | `a47a60ce216319e45cfb32ca2cafc122654e06ba` | [Draft #52](https://github.com/duyanhtr130905/DATN-AIRC-WebXR/pull/52), `feat/p507-agentic-twins`, [5/5 checks](https://github.com/duyanhtr130905/DATN-AIRC-WebXR/commit/a47a60ce216319e45cfb32ca2cafc122654e06ba/checks) |
+
+#51 bổ sung tìm không dấu, hướng góc nhìn theo yêu cầu và bằng chứng khóa luận. #52 thêm hội thoại theo quy tắc, đăng ký hồ sơ, báo cáo Product riêng M4, và phục hồi đường đọc Guest qua cookie cùng nguồn. R5 Compact là baseline asset. Phương án C đã được chọn về hướng nghiên cứu. [D04](design/D04-SDD.md#phương-án-c--thiết-kế-chờ-duyệt) và [D08](testing/D08-TEST-RTM.md#thiết-kế-thực-nghiệm-agent-chờ-duyệt) giữ phần chờ duyệt. Dữ liệu thật (#1–#3), thiết bị (#4/#5), chẩn đoán Chrome (#45), quyền vault (#22), bố trí #20/#33 và các điều kiện còn mở của #27/#29/#30 theo dõi riêng.
+
+**Gói 1 · PARTIAL sau review độc lập.** Hồ sơ rà soát ban đầu là `c5bd97116c05843aefcaf4eef21b77fe12188af8`, con của runtime `a47a60c`. Lượt hiệu chỉnh tái hiện F02 (P1): Guide có thể trả thành công về sai đối tượng khi câu hỏi nêu vật ngoài tập tham chiếu nhận diện. F01 được hiệu chỉnh theo React remount và cleanup. Giữ điều kiện kiểm Product khi bật/tắt agent, kiểm bộ câu độc lập và xác minh hình học thực địa. Gói 1 còn chờ nghiệm thu của chủ dự án. [Findings và hồi quy](testing/D08-TEST-RTM.md#hiệu-chỉnh-sau-review-độc-lập).
+
+**Gói 2 · PARTIAL, đã triển khai pilot trên Draft #52.** Baseline thiết kế `39655b8`, đặc tả `6c9b9a3` có trước implementation `4bcff8a`. F02 qua hồi quy resolver trên sidecar 150 mã; hành trình Guide đọc registry synthetic và kiểm lại trạng thái qua PostgreSQL. Planner theo luật, opt-in, trong một request. Adapter sở thích chỉ dùng trong test. Chưa mở API task/memory, chưa chạy Product E2E với R5 riêng, model thật, voice vật lý hoặc đánh giá độc lập. Giữ cổng kích hoạt AI trong sản phẩm, 13 KPI và trạng thái nghiệm thu thực địa. [Bằng chứng Gói 2](testing/D08-TEST-RTM.md#bằng-chứng-gói-2-trên-cloud).
+
+**Hiệu chỉnh sau review Gói 2.** Baseline reviewer `a52f577`, thiết kế `63d109d`, implementation `1884aa7`. G2-01–06 có hồi quy phát triển và kiểm lại đường đọc PostgreSQL. Agent vẫn opt-in và bộ nhớ chỉ nằm trong adapter synthetic. Trạng thái Gói 2 giữ PARTIAL chờ review trên R5 và tập độc lập. [Kết quả theo cấu hình](testing/D08-TEST-RTM.md#bằng-chứng-hiệu-chỉnh-gói-2).
+
+
+| Mốc | Đánh giá Gói 1 | Căn cứ và việc còn mở |
+| --- | --- | --- |
+| M0 | PASS | Đã tích hợp foundation #6–#8. #45 theo dõi chẩn đoán startup, kiểm tra browser trên a47a60c đạt. |
+| M1 | PASS | #9–#11 tích hợp prototype Catalog → state/outbox → Viewer synthetic. |
+| M2 | PASS | DoD prototype chức năng #24. Fidelity, lưu thông thực địa và tải phần cứng theo dõi riêng. |
+| M3 | PARTIAL | Manual-first, Shared Viewer, identity R5 và ba loại trạng thái mẫu có bằng chứng. Nguồn, quyền và t0–t4 thật còn mở. |
+| M4 | PARTIAL | M4 fixture và Product v2 có đường báo cáo riêng. Oracle synthetic đối chiếu từng ID; policy khách thật chờ duyệt. |
+| M5 | PARTIAL | WebXR lifecycle trên IWER, Guest Preview và same-origin read có bằng chứng phần mềm. Galaxy A17 5G, HMD và quyền phát hành còn mở. |
+| M6 | BLOCKED | Có Room Package và phép chuẩn bị synthetic. Cần ba phòng, quyền, nguồn, thiết bị và protocol/người tham gia theo KPI. |
+| M7 | PARTIAL | Đã đối chiếu ba tài liệu mẫu và bổ sung truy vết từ mục tiêu đến giao diện, phép kiểm và kết luận. Còn quy chuẩn HUS, quyền dùng ảnh, kết quả M6 và nghiệm thu học thuật. |
+
+## AS-OF · Hiện trạng ngày 16/12/2026
 
 **[PR #49 đã hợp nhất](https://github.com/duyanhtr130905/DATN-AIRC-WebXR/pull/49).** Main tại e6b267f9b0b14186c0651cd9141d2bf127b458ee. Smoke checkout gốc trên P507 R5 và Admin đạt 8/8 ở lượt kiểm lại. CI sau merge đạt 4/5 check. [Job browser M0](https://github.com/duyanhtr130905/DATN-AIRC-WebXR/actions/runs/49508226217) dừng ở khởi động Chrome trước kịch bản, cả lần đầu và lần kiểm lại. Sau phản biện 8109bc6, bản 05cf80d sửa hai lỗi lịch sử và tracking. [D08](testing/D08-TEST-RTM.md) ghi 5/5 ca lịch sử và 8/8 ca E2E trên PostgreSQL tạm với R5. Ở mốc 05cf80d, một phiên Product có 8 tương tác đã đối chiếu qua E2E. Trên HEAD `a01ac8c`, oracle PostgreSQL riêng của Product đã đối chiếu 50 phiên, 100 lượt ghé tại hai phòng mô phỏng và 1.000 client event ID (950 info_open, 50 session_end) với PostgreSQL, JSON và CSV. 200 bản ghi lifecycle không vào mẫu số client ID. Đây là bằng chứng synthetic của sản phẩm, độc lập với oracle legacy và với nghiệm thu M6/thực địa. [CI Product oracle](https://github.com/duyanhtr130905/DATN-AIRC-WebXR/actions/runs/49123006975/job/151108449912). [Bản thảo M7](m7/THESIS-DRAFT.md) bổ sung nghiên cứu liên quan, kiến trúc, dữ liệu, thực nghiệm và 13 KPI. Chưa nghiệm thu M3 hoặc KPI thực địa.
 
 - **Kiểm chứng local trên runtime a01ac8c.** C4-BR-01 (P507-THESIS-C4-20261215-01) đạt 7/7 bước liên tục trong một lượt synthetic trên P507. Ca giữ nguyên phiên, RoomVisit và vật sau reload, gửi câu hỏi gắn vật và đối chiếu hai màn Admin. Câu hỏi chỉ gắn phòng, vật và revision trong ca này. Đồng ý gửi riêng, không có khóa phiên/RoomVisit trong bản ghi câu hỏi theo [Visitor Policy](closure/VISITOR-POLICY.md). P507-MOVE-v1 gồm sáu lượt 120 giây trên RTX 3050, nhịp rAF 123,87–126,03 FPS và khoảng dài nhất 1.090,90 ms. Đây là pilot một phòng. Xem [diễn giải và nguồn](testing/D08-TEST-RTM.md#kiểm-chứng-local-p507-ngày-15122026).
 - **Oracle trình duyệt P507.** MT3-P507-BROWSER-ORACLE-20261215-v1/run-01 trên main e6b267f. 30 phiên tự động Chrome desktop trên P507 R5 đều chọn cùng camera từ danh sách. Mạng bình thường, reload URL bỏ obj và ngắt/nối lại trong context lần lượt khớp 360/360. Tổng 1.080/1.080 giữa PostgreSQL, Product JSON và CSV. Có 80 sự kiện phát sinh trong cửa sổ ngắt mạng thuộc mẫu 1.080. Ba lần gửi lặp cùng ID (2 reload, 1 ngắt mạng) tạo 0 dòng trùng. Không có sự kiện thiếu, sai hoặc đến muộn theo hạn thử 12 giây. 60 dòng vòng đời do server sinh nằm ngoài mẫu số. Xem [đối chiếu D08](testing/D08-TEST-RTM.md#oracle-trình-duyệt-p507--15122026).
 - **Giới hạn nghiệm thu.** MT1 có 1/3 phòng; 20 ứng viên kiểm kê còn chờ đối chiếu vật thật, chưa đủ nguồn được duyệt và số đo t0–t4. MT2 còn thiếu tải đại diện, AR/VR vật lý và đánh giá với ít nhất 15 người đồng thuận. MT3 chưa chứng minh ≥99% thao tác trình duyệt ở workload quy định. [Phiếu và protocol](closure/FIELD-AND-KPI-PROTOCOL.md).
-- **Baseline.** `main` là baseline phát triển duy nhất. Mốc main xác minh ngày 08/12/2026 là merge PR #44. SHA và đối chiếu nhánh ở [bằng chứng baseline](evidence/P507-R5-OBJECT-AUDIT.md). [P507 R5 Compact](decisions/P507-R5-ACTIVE-BASELINE.md) là baseline asset hiện hành. Viewer local dùng Room Package và Room Context chung, với adapter R5 cho hình học, ghế và WebXR. TESTROOM là fixture kỹ thuật ngoài phạm vi phòng AIRC và KPI.
+- **Baseline tại checkpoint.** `main` là baseline tích hợp. Mốc xác minh ngày 08/12/2026 là merge PR #44. SHA và đối chiếu nhánh ở [bằng chứng baseline](evidence/P507-R5-OBJECT-AUDIT.md). [P507 R5 Compact](decisions/P507-R5-ACTIVE-BASELINE.md) là baseline asset hiện hành. Viewer local dùng Room Package và Room Context chung, với adapter R5 cho hình học, ghế và WebXR. TESTROOM là fixture kỹ thuật ngoài phạm vi phòng AIRC và KPI.
 - **M3 · IN_PROGRESS.** [PR #46](https://github.com/duyanhtr130905/DATN-AIRC-WebXR/pull/46) (`3402d0b`) đã hợp nhất thiết kế 1.8 và [PR #47](https://github.com/duyanhtr130905/DATN-AIRC-WebXR/pull/47) (`44f428a`) đã hợp nhất kiểm thử hồi quy backend vào `main`. Đã tích hợp Shared Viewer theo UUID vào phạm vi Admin (`AdminPage` → `Không gian 3D P507`, `adminP507Sync`, `adminViewerAdapter`, `AdminInspectorPanel`) từ 513c8bf. Kết quả tại mốc cũ không thay thế phép thử trên bản sửa. Giữ nguyên R5 Compact và tách bundle Guest (`build:guest`). Việc đối chiếu nguồn thật, quyền sử dụng dữ liệu #2/#3 và đo KPI thực địa vẫn còn mở trước khi chuyển M3 sang DONE. [D08](testing/D08-TEST-RTM.md) · [Quyết định và phạm vi hoãn](decisions/P507-MANAGED-DIGITAL-TWIN.md).
 - **Milestone.** M0 và M1 hoàn tất. M2 hoàn tất trong phạm vi prototype chức năng. M3–M5 còn điều kiện nghiệm thu. M6–M7 đang chuẩn bị theo [Roadmap 2.0](ROADMAP.md).
 - **Còn thiếu.** Khảo sát và quyền nguồn AIRC (#1–#3), policy Visitor/Feedback thật, Galaxy A17 5G và HMD (#4/#5), quyền xuất bản HTTPS cho Guest, quyền trusted-main vault (#22), nghiệm thu MT1–MT3. G18/G23/G26 còn PARTIAL. [Backlog](backlog/README.md) · [Thực địa và KPI](closure/FIELD-AND-KPI-PROTOCOL.md) · [Visitor Policy](closure/VISITOR-POLICY.md) · [Chuẩn bị M7](m7/THESIS-AND-DEMO.md).
@@ -72,3 +100,17 @@ Giữ các ref trong lượt chốt này. Chủ dự án quyết định việc 
 - **Smoke hậu merge tại `1f8f67d` · PASS.** Chrome Windows xác nhận Home → Spaces → P507, tải và di chuyển trong R5, mở thông tin đối tượng, bắt đầu/khôi phục cùng ID/kết thúc phiên, gửi Questions và Feedback, đăng nhập Admin và đọc Analytics. Launcher chạy trên bản trích xuất của main với ba cổng loopback riêng và PostgreSQL synthetic mới. Sau stop/start, readiness đạt và fingerprint của 12 bảng khớp. Demo đang chạy ở cổng mặc định được kiểm HTTP ở chế độ chỉ đọc.
 
 Các mốc và DoD nằm trong [Roadmap](ROADMAP.md). Hồ sơ [D01–D09](README.md) là nguồn chính thức. Bằng chứng #35 và hồ sơ xuất bản trước đó nằm tại [checkpoint `f5528c7`](https://github.com/duyanhtr130905/DATN-AIRC-WebXR/blob/f5528c7add67d9360a60d865486b28ddc2adc371/docs/evidence/RESTRUCTURE.md). [Snapshot trạng thái trước hội tụ R5](https://github.com/duyanhtr130905/DATN-AIRC-WebXR/blob/11d83a71fa2fca5e1bbd2ca252fb0d45bec879ec/docs/PROJECT_STATUS.md) lưu lại lịch sử trước đó. Xem [thứ tự thực hiện](ROADMAP.md#thứ-tự-thực-hiện) để tiếp tục.
+
+## Bổ sung sau PR #51 · PARTIAL
+
+Điểm xuất phát e1a82dc trên Draft #51. Phạm vi thử nghiệm gồm đối chiếu báo cáo Product/M4 và UC-22/23. Chưa nghiệm thu giọng nói, thiết bị hay KPI thực địa.
+
+### Kết quả kiểm thử cục bộ · PARTIAL
+
+[Draft #52](https://github.com/duyanhtr130905/DATN-AIRC-WebXR/pull/52) nối tiếp #51. Bản thử nghiệm trên loopback dùng P507 R5, 153 hồ sơ mô phỏng gồm 150 mã vật, một phòng và hai nhân vật. Bốn tình huống agent đã chạy trên Chrome. Phiên Product khớp mã tại Admin và hai bản xuất trong phép thử tập trung. Xem [kết quả và giới hạn](testing/D08-TEST-RTM.md#kết-quả-kiểm-tra-trên-nhánh-thử-nghiệm). Kiểm tra thiết bị thật, tiếng nói hai chiều, provider có trọng số và KPI thực địa vẫn mở. Chưa thay đổi kết luận nghiệm thu M3–M6.
+
+23/12/2026 · PARTIAL. Rà soát UC-22/23 theo TC-18–20. Phân biệt người nhận câu hỏi với đối tượng được hỏi. Chờ kiểm chứng toàn tuyến khi bật agent.
+
+### Đối chiếu bản lưu ngày 26/12/2026
+
+Giữ P507 R5 và nhánh phát triển của PR #52. Phần phục hồi gồm kiểm tra Guest Preview với cookie cùng nguồn, chẩn đoán Chrome và công cụ đo thử M6. Các số đo cũ gắn với phiên bản đã chạy. Việc đưa công cụ trở lại không xác nhận kết quả mới hay thay đổi 13 KPI. Xem [quy trình M6](m6/README.md).

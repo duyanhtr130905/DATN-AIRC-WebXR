@@ -25,7 +25,8 @@ ROOT = Path(__file__).resolve().parents[1]
 API = ROOT / "apps/api"
 WEB = ROOT / "apps/web"
 LOCAL = ROOT / ".local"
-DEMO = LOCAL / "airc-demo"
+AGENT_DEMO = os.getenv("AIRC_AGENT_DEMO") == "1"
+DEMO = Path(os.environ["LOCALAPPDATA"]) / "AIRC/P507-agents" if AGENT_DEMO else LOCAL / "airc-demo"
 DATA = DEMO / "postgres"
 CONFIG = DEMO / "database.json"
 STATUS = DEMO / "status.json"
@@ -33,9 +34,11 @@ STOP = DEMO / "stop"
 BUNDLE = LOCAL / "p507-r5/served"
 PACKAGE = ROOT / "docs/m6/p507-r5-room-package.json"
 API_PYTHON = LOCAL / "api-venv/Scripts/python.exe"
+if AGENT_DEMO and os.getenv("AIRC_API_PYTHON"):
+    API_PYTHON = Path(os.environ["AIRC_API_PYTHON"])
 VITE = WEB / "node_modules/vite/bin/vite.js"
 HOST = "127.0.0.1"
-DB_PORT, API_PORT, WEB_PORT = 55497, 8000, 4173
+DB_PORT, API_PORT, WEB_PORT = (55498, 8001, 4174) if AGENT_DEMO else (55497, 8000, 4173)
 URL = f"http://{HOST}:{WEB_PORT}"
 API_URL = f"http://{HOST}:{API_PORT}"
 DB_ROLE = "airc_demo"
@@ -292,6 +295,7 @@ def product_environment(database, password):
     env.pop("AIRC_ALLOW_TEST_DATABASES", None)
     env.update(
         DATABASE_URL=f"postgresql+psycopg://{DB_ROLE}:{password}@{HOST}:{DB_PORT}/{database}",
+        AGENTS_ENABLED="true" if AGENT_DEMO else "false",
         ADMIN_ORIGIN=URL, CORS_ORIGINS=URL, API_PROXY_TARGET=API_URL,
         ADMIN_ENABLED="true", VISITOR_SYNTHETIC_ENABLED="true", ROOM_PACKAGES_LOCAL_ENABLED="true",
         REALTIME_DISPATCHER_ENABLED="true", PRODUCT_VISITOR_ENABLED="true",
@@ -315,6 +319,10 @@ def prepare_product(database, password, env):
             "--authorize-synthetic", "p507-r5-synthetic-v1", "--onboard-bundle", BUNDLE,
             "--package-action", "activate",
         ], API, env=env)
+    if AGENT_DEMO:
+        run_step("Register synthetic agents", [
+            sys.executable, "-m", "app.modules.agents", "p507",
+        ], API, env=env)
 
 
 def request_json(url):
@@ -325,6 +333,10 @@ def request_json(url):
 def product_ready():
     if any(request_json(base + "/api/ready").get("schema") != "ready" for base in (API_URL, URL)):
         return False
+    if AGENT_DEMO:
+        agents = request_json(URL + "/api/agents?room=P507")["agents"]
+        if not isinstance(agents, list):
+            raise DemoError("Invalid P507 agent registry response.")
     context = request_json(URL + "/api/v1/room-contexts/p507")
     if context.get("mapping") != "ready" or context.get("asset_revision") != "R5":
         raise DemoError("P507 R5 mapping is unavailable. The demo data was preserved. See D09.")
@@ -403,6 +415,7 @@ def supervise():
             contain_processes()
             node, npm, pg = preflight()
             frontend_env = {**os.environ, "API_PROXY_TARGET": API_URL, "VITE_TEST_DIAGNOSTICS": "0"}
+            frontend_env["VITE_AIRC_AGENTS"] = "1" if AGENT_DEMO else "0"
             frontend_env.pop("DATABASE_URL", None)
             run_step("Build the P507 preview", [npm, "run", "build:p507-local", "--prefix", "apps/web"], env=frontend_env)
             if STOP.exists():
@@ -544,7 +557,7 @@ def main():
         parser.error("This launcher is for Windows.")
     try:
         if DEMO.resolve() != DEMO or DATA.resolve() != DATA:
-            raise DemoError("Demo storage must be inside this checkout and cannot be redirected.")
+            raise DemoError("Demo storage must be at its original location and cannot be redirected.")
         DEMO.mkdir(parents=True, exist_ok=True)
         if worker == "_serve":
             supervise()
