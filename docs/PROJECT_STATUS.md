@@ -14,6 +14,9 @@
 
 **Gói 2 · PARTIAL, đã triển khai pilot trên Draft #52.** Baseline thiết kế `39655b8`, đặc tả `6c9b9a3` có trước implementation `4bcff8a`. F02 qua hồi quy resolver trên sidecar 150 mã; hành trình Guide đọc registry synthetic và kiểm lại trạng thái qua PostgreSQL. Planner theo luật, opt-in, trong một request. Adapter sở thích chỉ dùng trong test. Chưa mở API task/memory, chưa chạy Product E2E với R5 riêng, model thật, voice vật lý hoặc đánh giá độc lập. Giữ cổng kích hoạt AI trong sản phẩm, 13 KPI và trạng thái nghiệm thu thực địa. [Bằng chứng Gói 2](testing/D08-TEST-RTM.md#bằng-chứng-gói-2-trên-cloud).
 
+**Hiệu chỉnh sau review Gói 2.** Baseline reviewer `a52f577`, thiết kế `63d109d`, implementation `1884aa7`. G2-01–06 có hồi quy phát triển và kiểm lại đường đọc PostgreSQL. Agent vẫn opt-in và bộ nhớ chỉ nằm trong adapter synthetic. Trạng thái Gói 2 giữ PARTIAL chờ review trên R5 và tập độc lập. [Kết quả theo cấu hình](testing/D08-TEST-RTM.md#bằng-chứng-hiệu-chỉnh-gói-2).
+
+
 | Mốc | Đánh giá Gói 1 | Căn cứ và việc còn mở |
 | --- | --- | --- |
 | M0 | PASS | Đã tích hợp foundation #6–#8. #45 theo dõi chẩn đoán startup, kiểm tra browser trên a47a60c đạt. |

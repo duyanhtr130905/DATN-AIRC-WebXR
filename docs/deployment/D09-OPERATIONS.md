@@ -285,3 +285,6 @@ Dùng http://127.0.0.1:4174/admin sau khi tự thiết lập tài khoản. Tại
 ### Chạy thử Gói 2
 
 Dùng cấu hình agent synthetic đã có, backend/DB disposable và Viewer local. `register` đi qua guard và thêm quan sát còn thiếu cho P507 R5. Trước demo kiểm version công khai, trạng thái của hai AC và khả năng focus. Phục hồi trạng thái trong tab Agent bằng cập nhật có version; nếu cần workload lặp từ đầu, chuẩn bị DB disposable mới với Room Package đã xác minh. Dùng các gợi ý Guide cho A/B/C, đổi AC-01 sang bảo trì và hỏi lại, rồi thử dừng hoặc đổi mục tiêu. Kiểm cờ tắt sau kiểm thử. Để trống provider local nếu môi trường chưa có model được cấp.
+
+
+Để tái lập benchmark dev v2, vào `apps/api` và chạy `python -m pytest -q -s tests/test_agent_journey.py tests/test_agent_benchmark.py`. Các kết quả JSON phân biệt số ca với số lần lặp latency; lưu output ngoài Git. Để kiểm đọc lại trạng thái trong cùng request, chạy `python -m pytest -q tests/test_agents.py -k journey` sau khi cấp PostgreSQL disposable theo D08. Agent Panel fixture chạy từ `apps/web` bằng `node tests/agent-panel-browser.mjs` với `CHROME_BIN` trỏ đến Chromium/Chrome có sẵn.

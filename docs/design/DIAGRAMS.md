@@ -525,13 +525,18 @@ V-->>U: Hiện thông tin, giữ góc nhìn
 opt Bật hội thoại
   U->>V: Nhập hoặc xác nhận lời nhận dạng
   V->>F: Hỏi theo phòng và agent
-  F->>P: Đọc tri thức công khai và trạng thái
-  P-->>F: Dữ liệu theo mã và phiên bản
-  opt Guide nhận mục tiêu hành trình
-    F->>F: Chọn vai và công cụ đọc trong scope
-    F->>P: Đọc lại phiên bản quan sát ứng viên
-    P-->>F: Kết quả hiện hành
+  F->>P: Đọc hồ sơ công khai và ánh xạ revision
+  P-->>F: Hồ sơ và UUID trong scope
+  alt plan_journey nhận mục tiêu hành trình
+    F->>F: Giới hạn tập đích và áp loại trừ
+    F->>P: Đọc tập trạng thái bằng UUID
+    F->>F: Lọc và xếp ứng viên đủ căn cứ
+    F->>P: Đọc lại quan sát của đích
+    P-->>F: Phiên bản và trạng thái hiện hành
     F->>F: Giữ, lập lại trong giới hạn hoặc từ chối
+  else Truy vấn theo đối tượng
+    F->>P: Đọc CurrentState của chủ thể nếu có
+    F->>F: resolve_subject ghép các ý có căn cứ
   end
   opt Lượt Product có cookie hợp lệ, còn mở, đúng phòng và revision, đồng ý đo
     F->>P: Ghi chỉ số cho agent tiếp nhận

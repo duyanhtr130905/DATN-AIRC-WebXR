@@ -62,3 +62,6 @@ Dùng kịch bản chính khi cờ agent tắt. Với profile P507 synthetic opt
 ## Demo pilot Gói 2
 
 Theo D09, chuẩn bị profile P507-local và đăng ký hồ sơ trong DB disposable. Dùng Guide hỏi ba gợi ý hành trình. Mở nội dung có nguồn/version, chọn nút hướng nhìn theo ý khách và thử Hỏi tiếp rồi quay về Guide. Trong Admin đổi AC-01 thành bảo trì, hỏi lại và đối chiếu không đề xuất AC-01. Khi AC-02 đang offline, kết quả nêu thiếu thiết bị. Đổi AC-02 sang available nếu được phép trong demo, thử lại và kiểm đích thay thế. Dừng hoặc thay mục tiêu khi đang chờ. Bằng chứng Cloud tách browser fixture, registry HTTP và R5 thật. [D08](../testing/D08-TEST-RTM.md#bằng-chứng-gói-2-trên-cloud)
+
+
+Kịch bản review Gói 2: mở Guide và hỏi “Hãy giới thiệu phòng, sau đó đưa tôi đến gặp giảng viên nghiên cứu WebXR”. Mở hỏi tiếp ở Lecturer, sau đó chủ động chọn lại Guide. Hỏi “Điều hòa 01 ở đâu và có đang bảo trì không?” để kiểm hai ý và nguồn. Đặt hai điều hòa sẵn sàng, rồi hỏi “Tìm điều hòa đang sẵn sàng, không chọn điều hòa 01”; đích chỉ có thể là AC-02. Admin chuyển AC-02 sang bảo trì và khách hỏi lại để kiểm điều kiện loại trừ. Demo này là hai request; ca PostgreSQL ở D08 mới kiểm lập lại kế hoạch ngay trong một request.

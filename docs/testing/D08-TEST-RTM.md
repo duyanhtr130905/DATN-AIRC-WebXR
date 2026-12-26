@@ -790,7 +790,7 @@ Runtime `4bcff8a7fb02f15144e7a41128dfdf35f8268ab8`, checkout Cloud Node 22.24, P
 | M0 Browser smoke | BLOCKED local | Chromium Cloud thoát trước CDP do SUID sandbox helper không được cấu hình. Tại 39655b8, hai lượt CI timeout chờ DevToolsActivePort; lượt hai stderr báo devtools_listening. Các tín hiệu không đủ để xác định nguyên nhân hoặc sửa runner. |
 | E2E Product agents on/off và XR/voice vật lý | BLOCKED | Thiếu bundle R5 riêng đã xác minh; thiếu thiết bị, model và điều kiện thử. Các lượt asset-free có scope riêng. |
 
-### Smoke phát triển theo cấu hình
+### Smoke lịch sử tại a52f577
 
 `p507-learning-v1`, seed 507, danh mục lấy từ sidecar R5, trạng thái/ký ức dựng lại giữa lượt. Kết quả ở đây dùng oracle có kiểu status, subject, target và phiên bản. RQ1 dùng sáu ca, gồm hỏi trực tiếp, truy vấn địa điểm, trạng thái, phủ định suy diễn nguồn điện, mơ hồ và UNPLACED. RQ2/RQ3 mỗi cấu hình lặp 20 lần cùng một kịch bản để tái lập, không phải 20 mẫu hành vi độc lập. Latency là thời gian trong tiến trình test Python, gồm cấu tạo fixture ở RQ2/RQ3, không gồm HTTP, TTS hoặc inference có trọng số.
 
@@ -805,7 +805,7 @@ Runtime `4bcff8a7fb02f15144e7a41128dfdf35f8268ab8`, checkout Cloud Node 22.24, P
 | RQ2 | Kế hoạch cố định | 0/20 | 0,148 / 0,214 / 0,304 |
 | RQ2 | Có lập lại kế hoạch | 20/20 | 0,202 / 0,385 / 0,404 |
 | RQ3 | Tắt ký ức thử, mục tiêu WebXR | 0/20 | 0,132 / 0,230 / 0,268 |
-| RQ3 | Bật sở thích ở adapter, mục tiêu WebXR | 20/20 | 0,124 / 0,196 / 0,349 |
+| RQ3 | Truyền trực tiếp sở thích WebXR (smoke lịch sử) | 20/20 | 0,124 / 0,196 / 0,349 |
 
 Fixture v1 tiếp tục 50/70/100 trên cùng oracle cũ. Smoke RQ2 mặc định AC-01 sẵn sàng, mô phỏng chuyển bảo trì ở lần đọc xác nhận. AC-02 có phiên bản mới và sẵn sàng thì trở thành đích; khi AC-02 ngoại tuyến thì trả thiếu thiết bị. Smoke RQ3 kiểm tiếp sở thích thay đổi, hết hạn, quên và tách hai chủ thể. Tập holdout, CPU/RAM, voice timing thiết bị và thử có người dùng chưa được đo.
 
@@ -825,3 +825,27 @@ F01 PARTIAL: browser fixture đạt các đường dừng, backend cancellation 
 | G2-06 | Cùng chủ thể AI → WebXR → quên, thu hồi và hết hạn; hai chủ thể tách biệt. Bộ điều phối đọc adapter, không nhận đáp án topic từ runner. Cùng quyền/trạng thái/placement cho hai nhánh; khi đích ưu tiên mất trạng thái sẵn sàng phải chọn căn cứ khác. |
 
 Giữ fixture regression lịch sử 50/70/100. Smoke cũ có thể chạy tại `a52f5772af145bb8016aaa00b941bc5195f5e17c`; 20 lần lặp không phải 20 kịch bản. Dev v2 không phải holdout. Tập Antigravity thuộc vòng đánh giá độc lập. Không suy ra ý nghĩa thống kê hoặc KPI thực địa từ benchmark synthetic.
+
+
+### Bằng chứng hiệu chỉnh Gói 2
+
+Runtime `1884aa763ae81d4349f4a407e997f4ed4b463a64`, Cloud Python 3.13.18, Node 22.24 và PostgreSQL 18.7 disposable. Fixture `p507-agent-dev-v2`, seed 507. Mỗi dòng ghi điểm trên số tình huống khác nhau, mỗi tình huống có 5 lượt timing bổ sung, tính P50/P95/Max trên số lượt đó. Timing Python gồm dựng fixture và gọi resolver/planner; không gồm HTTP, STT/TTS hoặc model.
+
+| RQ | Cấu hình | n/N | P50/P95/Max ms | FP/FN/sai đích/làm rõ | Lượt công cụ trên N |
+| --- | --- | ---: | --- | --- | ---: |
+| RQ1 | Kho chung | 5/12 | 0.056 / 0.076 / 0.116 | 0/5/0/1 | 0 |
+| RQ1 | Hồ sơ riêng | 6/12 | 0.059 / 0.129 / 0.189 | 0/5/0/1 | 0 |
+| RQ1 | Hồ sơ và trạng thái | 7/12 | 0.056 / 0.125 / 0.157 | 0/4/0/1 | 0 |
+| RQ1 | Hồ sơ và vị trí | 10/12 | 0.057 / 0.099 / 0.126 | 0/2/0/1 | 0 |
+| RQ1 | Kết hợp | 12/12 | 0.063 / 0.136 / 0.308 | 0/0/0/1 | 0 |
+| RQ2 | Resolver | 2/10 | 0.170 / 0.277 / 0.393 | 0/4/0/6 | 30 |
+| RQ2 | Planner cố định | 9/10 | 0.150 / 0.229 / 0.239 | 0/1/0/0 | 56 |
+| RQ2 | Planner lập lại | 10/10 | 0.150 / 0.238 / 0.350 | 0/0/0/0 | 60 |
+| RQ3 | Memory tắt | 7/9 | 0.162 / 0.261 / 0.300 | 0/0/2/0 | 44 |
+| RQ3 | Memory qua adapter | 9/9 | 0.163 / 0.263 / 0.282 | 0/0/0/0 | 44 |
+
+Ca F02 và G2 trong suite tập trung cùng fixture v1 có 49 PASS. Provider không được gọi trong dev v2 nên số lượt fallback từ provider là 0; lỗi provider được kiểm qua ca riêng. Lượt công cụ là lượt gọi logic của `RoomTools`, kể cả ca budget khởi tạo với 29 lượt đã dùng; RQ1 đưa quan sát fixture trực tiếp vào phép thử đối chứng. Fixture v1 50/70/100 vẫn là regression. Dev v2 có thể phản ánh đặc điểm của fixture/heuristic đã biết; chưa đủ để suy ra cải thiện tổng quát hoặc ý nghĩa thống kê.
+
+`test_agent_journey_reads_seeded_state_and_keeps_manual_changes` xác minh composite, phiên bản hồ sơ chủ thể, loại trừ, seed không ghi đè thay đổi Admin, thu hồi public và cập nhật trạng thái qua session PostgreSQL thứ hai sau lần đọc đầu. Lượt HTTP giữ chung scope và chuyển sang AC-01, trả `equipment_status v3`. Browser Agent Panel fixture qua đổi phiên, vai, thu gọn, offline, đổi mục tiêu và timeout. M0 local thoát trước CDP với Chromium báo lỗi cấu hình SUID sandbox; đối chiếu với GitHub Actions theo SHA bàn giao. Product E2E R5, provider/voice và XR vật lý cần môi trường được cấp. Không đổi API/migration, asset, MT1–MT3 hoặc 13 KPI.
+
+Ba tài liệu tham khảo khóa luận đã được đối chiếu ở phần C3–C4 và checklist độ khớp: Use Case → route/handler → quan sát CSDL → phản hồi UI → ca kiểm thử → kết luận theo mục tiêu.
