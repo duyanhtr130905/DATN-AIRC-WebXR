@@ -10,6 +10,8 @@
 
 #51 bổ sung tìm không dấu, hướng góc nhìn theo yêu cầu và bằng chứng khóa luận. #52 thêm hội thoại theo quy tắc, đăng ký hồ sơ, báo cáo Product riêng M4, và phục hồi đường đọc Guest qua cookie cùng nguồn. R5 Compact là baseline asset. Phương án C đã được chọn về hướng nghiên cứu. [D04](design/D04-SDD.md#phương-án-c--thiết-kế-chờ-duyệt) và [D08](testing/D08-TEST-RTM.md#thiết-kế-thực-nghiệm-agent-chờ-duyệt) giữ phần chờ duyệt. Dữ liệu thật (#1–#3), thiết bị (#4/#5), chẩn đoán Chrome (#45), quyền vault (#22), bố trí #20/#33 và các điều kiện còn mở của #27/#29/#30 theo dõi riêng.
 
+**Gói 1 · PARTIAL sau review độc lập.** Hồ sơ rà soát ban đầu là `c5bd97116c05843aefcaf4eef21b77fe12188af8`, con của runtime `a47a60c`. Lượt hiệu chỉnh tái hiện F02 (P1): Guide có thể trả thành công về sai đối tượng khi câu hỏi nêu vật ngoài tập tham chiếu nhận diện. F01 được hiệu chỉnh theo React remount và cleanup. Giữ điều kiện kiểm Product khi bật/tắt agent, kiểm bộ câu độc lập và xác minh hình học thực địa. Gói 1 còn chờ nghiệm thu của chủ dự án. [Findings và hồi quy](testing/D08-TEST-RTM.md#hiệu-chỉnh-sau-review-độc-lập).
+
 | Mốc | Đánh giá Gói 1 | Căn cứ và việc còn mở |
 | --- | --- | --- |
 | M0 | PASS | Đã tích hợp foundation #6–#8. #45 theo dõi chẩn đoán startup, kiểm tra browser trên a47a60c đạt. |

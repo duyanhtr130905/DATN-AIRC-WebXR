@@ -6,7 +6,7 @@
 
 Dùng [JSON intake](../m6/field-intake.template.json) để lưu một bản cho mỗi phòng. Ghi room reference và mục đích sử dụng, kích thước và độ không chắc chắn, ngày giờ có múi giờ, người khảo sát, gốc và trục tọa độ. Ghi vị trí nội thất, từng cửa/cửa sổ, tường và trần. Với mỗi ảnh ghi góc, mã tham chiếu và quyền. Liệt kê các điểm chưa xác nhận và ghi `PENDING`.
 
-P507 R5 Compact là bản mô phỏng đang dùng. Kích thước ảo là 7,26 × 10,76 × 3,50 m, gồm 150 logical ID đã đặt và hai UNPLACED. Đo đường đi, vị trí và hành trình ghế theo hệ tọa độ khảo sát trước khi so sánh với collision hoặc camera. Nghiệm thu hình thức mô phỏng qua ảnh là đánh giá chủ quan. [Baseline R5](../decisions/P507-R5-ACTIVE-BASELINE.md)
+P507 R5 Compact là bản mô phỏng đang dùng. Kích thước ảo là 7,26 × 10,76 × 3,50 m, gồm 150 logical ID đã đặt và hai UNPLACED. Đo lại các cạnh và mốc cố định tại phòng, ghi dụng cụ, đơn vị, sai số và provenance. Căn chỉnh trục, gốc và vị trí vật trong cùng hệ tọa độ. Đối chiếu đường đi, độ thông thủy, chiều mở cửa và hành trình ghế với collision hoặc camera. Công bố sai lệch theo từng trục và hạng mục. Chênh lệch diện tích 60,74% tính theo hai bộ kích thước sơ bộ và mô phỏng chỉ dùng để định hướng phép đo. Nghiệm thu hình thức mô phỏng qua ảnh là đánh giá chủ quan. [Baseline R5](../decisions/P507-R5-ACTIVE-BASELINE.md)
 
 ## Mẫu phiếu dùng tại hiện trường
 

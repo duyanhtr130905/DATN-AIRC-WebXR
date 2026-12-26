@@ -266,7 +266,7 @@ Song song với kiểm tra M4–M5, thử hội thoại trên P507 synthetic the
 
 Phương án C đã được chọn làm hướng phát triển P507. Đề xuất tiếp tục trong profile synthetic opt-in sau khi duyệt thiết kế Gói 2, với cờ mặc định tắt, DB disposable riêng, không phục vụ Guest hoặc dữ liệu thật. Đây là phạm vi thử nghiệm cô lập đã có tiền lệ trên Draft #52. Điều kiện kích hoạt AI ở sản phẩm sau khi ổn định AR/VR và lưu phiên vẫn áp dụng, kể cả khi thử nghiệm đạt.
 
-Thứ tự theo đầu ra: chốt phạm vi công cụ và oracle → hồi quy luồng Product bật/tắt → planner và thích nghi theo phiên bản quan sát → benchmark độc lập → thử memory nhiều phiên và voice theo quyền riêng → đánh giá khả năng thêm phòng. Quyền triển khai, schema/contract, policy và dependency có quyết định riêng. Các ca thực địa M6 tiếp tục theo DoD gốc. [Hiện trạng theo SHA](PROJECT_STATUS.md) · [Thiết kế D04](design/D04-SDD.md#phương-án-c--thiết-kế-chờ-duyệt) · [Đối chứng D08](testing/D08-TEST-RTM.md#thiết-kế-thực-nghiệm-agent-chờ-duyệt).
+Thứ tự theo đầu ra: chốt phạm vi công cụ và oracle → xử lý định tuyến sai chủ thể F02 và kiểm Product bật/tắt agent → thực nghiệm truy xuất RQ1 → planner/replanning RQ2 → memory RQ3 sau duyệt → thử voice và đánh giá khả năng thêm phòng. Phạm vi Gói 1 là tài liệu và bằng chứng review, trạng thái PARTIAL. Quyền triển khai, schema/contract, policy và dependency có quyết định riêng. Các ca thực địa M6 tiếp tục theo DoD gốc. [Hiện trạng theo SHA](PROJECT_STATUS.md) · [Thiết kế D04](design/D04-SDD.md#phương-án-c--thiết-kế-chờ-duyệt) · [Đối chứng D08](testing/D08-TEST-RTM.md#thiết-kế-thực-nghiệm-agent-chờ-duyệt).
 
 ### Phạm vi phục hồi M6
 
