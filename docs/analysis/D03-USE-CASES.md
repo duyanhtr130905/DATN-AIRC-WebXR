@@ -642,10 +642,16 @@ Quản trị viên xác thực trước khi thực hiện các tác vụ cần q
 
 ### UC-22 · Hỏi đối tượng (FR-21)
 
-FR-21 và NFR-07. Khách mở phòng đã đăng ký, chọn người hướng dẫn, giảng viên hoặc vật rồi nhập câu hỏi. Nếu đồng ý dùng mic, khách có thể đọc và sửa lời nhận dạng trước khi gửi. Hệ thống kiểm tra phòng, tìm nguồn công khai theo ID, đọc trạng thái hiện hành khi cần và trả lời kèm nguồn. Khi trùng tên, khách chọn lại. Thiếu dữ liệu thì báo rõ. Khi đổi vật, hủy hoặc mất mạng, dừng phát và bỏ phản hồi cũ. Không cấp mic vẫn nhập chữ được.
+**Tác nhân và điều kiện.** FR-21 và NFR-07. Khách trong Shared Viewer P507, bản local bật hai cờ theo D04, package active có mapping ready và hồ sơ public đang bật. Khách có thể hỏi bằng chữ khi chưa bắt đầu Product Visitor. Guest Preview không có chức năng này.
+
+**Luồng chính.** Từ nút Hỏi, lựa chọn vật hoặc nhân vật, khách chọn hồ sơ, nhập rồi gửi. Có thể chủ động cấp quyền mic để lấy bản chép và sửa trước khi gửi. Máy chủ chọn nguồn theo phòng/revision và định danh, trả lời kèm nguồn, phiên bản, đích hướng nhìn nếu có. Khách quyết định bấm hướng nhìn. Sau lượt hỏi, lịch sử hiển thị trong bộ nhớ của panel, chỉ số được ghi khi đồng ý và phiên/lượt ghé Product còn hợp lệ theo D06.
+
+**Luồng thay thế và ngoại lệ.** Không đồng ý mic hoặc đo vẫn hỏi bằng chữ. Thiếu giọng cục bộ dùng phụ đề. Danh mục rỗng hoặc hồ sơ bị tắt không cho hỏi hồ sơ đó. Mơ hồ thì yêu cầu chỉ rõ, ngoài tri thức thì từ chối, 404/409/503 hiển thị lỗi chung và có thể thử lại. Khi thu gọn, đổi agent, rời panel, ẩn trang hoặc offline, trình duyệt hủy công việc đang chờ và bỏ kết quả muộn. Tải lại mất lịch sử panel. Kết thúc Product khóa quyền ghi tiếp theo phía máy chủ, còn luồng hỏi độc lập tiếp tục. Việc chủ động dừng tác vụ khi phiên Product đổi là đề xuất ở D07.
 
 Khi khách hỏi hướng dẫn viên “Điều hòa 01 có đang hoạt động không?”, người tiếp nhận là hướng dẫn viên, còn bản ghi cần đọc thuộc điều hòa 01. Tách hai vai trò này giúp tránh trả vị trí thay cho tình trạng. Nếu chỉ hỏi “điều hòa” và có nhiều máy, khách cần chọn máy trước. Mã không có trong danh mục công khai không được thay bằng mã gần nhất. Tình trạng sẵn sàng phục vụ không cho biết thiết bị có đang bật điện.
 
 ### UC-23 · Quản lý tri thức và đối chiếu lượt hỏi (FR-22)
 
-FR-22 và NFR-07. Admin đăng nhập, tìm mã trong phòng, kiểm tra nguồn, sửa tri thức và thử lại UC-22. Kiểm tra phiên bản mới và đối chiếu thống kê của đúng mã với các lượt được phép ghi. Thiếu quyền thì từ chối thao tác. Khi chưa có mẫu, không suy diễn độ chính xác. Thử cập nhật bảo trì AC-01 trong dữ liệu mô phỏng và xác nhận AC-02 giữ nguyên.
+FR-22 và NFR-07. Admin có phiên và quyền operator, mở tab Agent rồi lọc hồ sơ. Khi lưu, gửi CSRF và version đang xem. Giao dịch giữ bản cũ trong lịch sử và tăng version. Xung đột trả 409, cần đọc bản mới trước khi sửa tiếp. 401 yêu cầu đăng nhập lại, 503 loại dữ liệu cũ khỏi giao diện Admin. Kiểm lại bằng UC-22 và đối chiếu chỉ số phiên bản hiện tại. Chưa có mẫu thì tỷ lệ chưa xác định. Khi Admin chuyển mô phỏng AC-01 sang bảo trì, kiểm AC-02 vẫn giữ nguyên và quan sát có version riêng. Tri thức nội bộ, hồ sơ tắt và thống kê ngoài phiên bản hiện tại bị loại khỏi các đường tương ứng. [Contract D06](../design/D06-INTERFACES.md#api-agent-cục-bộ--hiện-trạng-draft-52).
+
+**Mở rộng chờ duyệt.** Dùng lại UC-22 cho mục tiêu nhiều bước, chuyển vai theo đề nghị, điều chỉnh sau thay đổi trạng thái, xác nhận liên phiên tự nguyện và từ chối truy cập ký ức khi mất quyền. Invalidating revision hoặc một mục tiêu mới phải chặn kết quả đang chờ trước tác động UI. Dùng UC-23 cho kiểm tra phân quyền registry và đối chiếu vai thực thi. [Điều kiện và kịch bản D08](../testing/D08-TEST-RTM.md#thiết-kế-thực-nghiệm-agent-chờ-duyệt).

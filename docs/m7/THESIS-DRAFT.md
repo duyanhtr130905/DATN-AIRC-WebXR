@@ -105,9 +105,13 @@ Bảng dưới đây đối chiếu chức năng đã đọc được trong mã 
 
 Trong các ví dụ đã khảo sát, ontology giải quyết ngữ nghĩa không gian, hệ thống cảm biến giải quyết thu nhận và dự án tham quan tập trung vào cách khám phá cảnh. Phần đề tài cần làm rõ là kết nối định danh của vật trong gói phòng với quan sát nhập tay và các tương tác đã được đồng thuận. So sánh này giới hạn ở các phiên bản mã và bài báo được kiểm tra.
 
-Trong bảo tàng ảo, người xem có thể hỏi một hướng dẫn viên hoặc trao đổi trực tiếp với vật trưng bày. Nghiên cứu tại ISMAR 2024 so sánh hai cách thể hiện này [13]. Khi áp dụng vào P507, điểm khác biệt nằm ở cách xác định chủ thể. Người hướng dẫn cần biết khách muốn tìm ai, trong khi mã vật đã chọn đủ để xác định chủ thể của câu hỏi “Còn bạn thì sao?”. Việc trả lời đúng vì thế phụ thuộc cả vào dữ liệu và thao tác ngay trước câu hỏi.
+Trong bảo tàng ảo, người xem có thể hỏi một hướng dẫn viên hoặc trao đổi trực tiếp với vật trưng bày. Hồ sơ nguồn trước đây dẫn [13] cho hướng thể hiện này. Kết quả và thông tin ấn phẩm còn cần đối chiếu trực tiếp. Khi áp dụng vào P507, điểm khác biệt nằm ở cách xác định chủ thể. Người hướng dẫn cần biết khách muốn tìm ai, trong khi mã vật đã chọn đủ để xác định chủ thể của câu hỏi “Còn bạn thì sao?”. Việc trả lời đúng vì thế phụ thuộc cả vào dữ liệu và thao tác ngay trước câu hỏi.
 
-### 2.5. Tiêu chí rút ra cho đề tài
+### 2.5. Điều phối tác tử dựa trên bản sao số
+
+Trong phạm vi đề tài, một thiết kế agentic cần phân giải mục tiêu, sử dụng công cụ có quyền, kiểm phiên bản dữ liệu và đổi bước khi trạng thái thay đổi. Danh tính Room Package, đối tượng và current state là căn cứ cho các bước này. Vai nhận câu hỏi có thể đọc dữ liệu của một đối tượng khác trong scope, còn handoff là bàn giao mục tiêu có giới hạn cho vai thực thi khác. SceneQueryPlanner [14] gợi ý đưa truy vấn không gian vào vòng lập kế hoạch. Với P507, dữ liệu có cấu trúc trong PostgreSQL và gói phòng đủ cho phép thử đầu tiên. LongMemEval [15] gợi ý kiểm truy xuất, cập nhật, từ chối và sai lệch thời gian của ký ức. Đề tài cần bổ sung kiểm tra việc thích nghi khi mất quyền và trạng thái thật của fixture đổi. Cập nhật ký ức và lập kế hoạch lại có thể đổi hành vi mà không huấn luyện lại trọng số. [Đánh giá tài liệu và công cụ](../research/sources.md#đối-chiếu-nguồn-agentic-digital-twins).
+
+### 2.6. Tiêu chí rút ra cho đề tài
 
 Đơn vị đối chiếu phù hợp với MT1 là bộ gồm phòng, vật, loại trạng thái, phiên bản và nguồn. Với MT2, đơn vị là lượt tác vụ trên một cấu hình thiết bị. Với MT3, đơn vị là sự kiện kỳ vọng gắn đúng lượt ghé. Ba mẫu số khác nhau giải thích vì sao một lần chạy trình duyệt có thể xác nhận thao tác mở bảng, nhưng chưa chứng minh người dùng đọc đúng thông tin hoặc thiết bị ngoài thực địa có trạng thái như hiển thị.
 
@@ -274,13 +278,17 @@ Báo cáo Product lọc lượt ghé theo phòng và khoảng thời gian UTC. B
 
 #### 3.3.10. Hội thoại theo đối tượng trong P507
 
-Trong bản thử nghiệm, 150 mã của gói R5 được liên kết với 150 định danh đối tượng. Phòng, hướng dẫn viên và giảng viên ảo có ba hồ sơ bổ sung. Một hồ sơ gắn với phòng, phiên bản gói và mã agent. Hai mã chưa đặt trong cảnh vẫn có thể xuất hiện trong danh mục. Số hồ sơ không phản ánh số thiết bị thật đã kiểm kê.
+Trong bản thử nghiệm, 150 mã của gói R5 được liên kết với 150 định danh đối tượng. Phòng, hướng dẫn viên và giảng viên ảo có ba hồ sơ bổ sung. Một hồ sơ gắn với phòng, phiên bản gói và mã agent. Hai mã ghế UNPLACED thuộc inventory lịch sử và nằm ngoài 150 ánh xạ của Sidecar R5. Tổng 153 hồ sơ gồm 150 hồ sơ vật, một phòng và hai nhân vật. Phép đếm này xác nhận định danh trong fixture, chưa xác nhận số thiết bị thật hay tác tử tự chủ.
 
 Khi khách chọn vật, trình duyệt giữ lịch sử riêng theo mã và hủy yêu cầu cũ lúc chuyển vật. Khách có thể nhập chữ hoặc cho phép nhận dạng giọng nói, sửa câu rồi gửi. Máy chủ lọc hồ sơ đang bật và được công khai. Với câu hỏi về tình trạng, hệ thống đọc quan sát công khai của đúng vật. Với câu hỏi về hồ sơ, hệ thống truy xuất nội dung đã biên tập. Nếu nhiều máy cùng khớp tên, khách cần chỉ rõ mã.
 
 Khi khách hỏi hướng dẫn viên “Điều hòa 01 có đang hoạt động không?”, người tiếp nhận là hướng dẫn viên, còn bản ghi cần đọc thuộc điều hòa 01. Tách hai vai trò này giúp tránh trả vị trí thay cho tình trạng. Nếu chỉ hỏi “điều hòa” và có nhiều máy, khách cần chọn máy trước. Mã không có trong danh mục công khai không được thay bằng mã gần nhất. Tình trạng sẵn sàng phục vụ không cho biết thiết bị có đang bật điện.
 
 Trong luồng này, trình duyệt gửi mã tác tử và câu hỏi qua hàm `ask`. Máy chủ giới hạn danh mục ở các hồ sơ công khai của phiên bản phòng đang mở. Hàm `references` xác định đối tượng, sau đó `resolve` phân biệt yêu cầu tìm vị trí với yêu cầu tra cứu trạng thái. Ví dụ, khi người quản trị thay đổi trạng thái của máy thứ nhất, câu trả lời về máy thứ hai phải giữ nguyên. Có thể kiểm tra điều kiện này bằng cách đối chiếu tên thiết bị và phiên bản quan sát trước và sau khi cập nhật.
+
+#### 3.3.11. Phương án C sau seminar · thiết kế chờ duyệt
+
+Guide điều phối hành trình, Lecturer giải thích chủ đề, Room tra lịch, Equipment đọc trạng thái và Exhibit trả nội dung có quyền. Mỗi vai có scope và nguồn riêng, có thể dùng chung engine. Trong thiết kế, Planner sắp xếp mục tiêu thành các bước truy vấn, kiểm quyền và version trước khi thực thi, xử lý khi khách đổi ý hoặc khi AC-01 đổi trạng thái. Chỉ có xử lý xác định và chọn đoạn cục bộ tùy chọn đã có trên nhánh thử. Ký ức liên phiên đề xuất giới hạn ở sở thích có đồng ý riêng và có quyền xóa. Các hợp đồng, điều kiện ghép phiên và dependency chờ duyệt. [D04](../design/D04-SDD.md#phương-án-c--thiết-kế-chờ-duyệt) · [D05](../design/D05-DATABASE.md#dữ-liệu-phương-án-c-chờ-duyệt) · [Policy](../closure/VISITOR-POLICY.md#ghi-nhớ-qua-phiên--đề-xuất-chờ-duyệt).
 
 ## Chương 4. Thực nghiệm, đánh giá và thảo luận
 
@@ -346,15 +354,19 @@ Oracle Product đã đi qua đường ghi và báo cáo Product với dữ liệ
 
 Trên máy Intel Core i5-12450HX, em dùng 25 cặp mã và câu hỏi cho mỗi vai gồm hướng dẫn viên, giảng viên và hai điều hòa. Năm nhóm bao gồm thông tin cơ bản, nội dung chuyên biệt, vị trí, yêu cầu ngoài phạm vi và tên gây nhầm lẫn. Mỗi nhóm có năm câu. Các vai dùng lại một số lời hỏi để kiểm tra ảnh hưởng của mã đã chọn.
 
-Ví dụ ở Hình 5, câu hỏi về giảng viên được chuyển thành đích nhìn trong phòng. Vị trí làm việc và lĩnh vực nghiên cứu thuộc kịch bản mô phỏng. Khi khách đồng ý lưu chỉ số trong phiên, hệ thống ghi mã agent, phiên bản, kết quả và thời gian xử lý. Bản ghi đo không chứa âm thanh hay lời hỏi.
+Trong [luồng DIA-19](../design/DIAGRAMS.md#dia-19--chọn-đối-tượng-và-hiển-thị-thông-tin), câu hỏi về giảng viên có thể trả về một đích nhìn trong phòng. Vị trí làm việc và lĩnh vực nghiên cứu thuộc kịch bản mô phỏng. Khi khách đồng ý lưu chỉ số trong phiên, hệ thống ghi mã agent, phiên bản, kết quả và thời gian xử lý. Bản ghi đo không chứa âm thanh hay lời hỏi.
 
-Hình 5. Hướng dẫn viên chỉ vị trí giảng viên trong phòng P507 mô phỏng.
-
-Với cùng dữ liệu mô phỏng phiên bản 1, bộ xử lý dùng kho chung đạt 50/100, hồ sơ riêng đạt 70/100 và hồ sơ kết hợp công cụ vị trí, trạng thái đạt 100/100 trong một lượt đối chiếu. Hai mươi câu về vị trí và mười câu về tình trạng điều hòa giải thích chênh lệch giữa hai cấu hình sau. Các câu hỏi được thiết kế theo quy tắc hiện có và được chấm bằng mã đích, trạng thái trả lời và cụm từ mong đợi. Kết quả chỉ phản ánh độ bao phủ của bộ quy tắc trên tập này.
+Với cùng dữ liệu mô phỏng phiên bản 1, bộ xử lý dùng kho chung đạt 50/100, hồ sơ riêng đạt 70/100 và hồ sơ được cấp trạng thái fixture và bật nhánh trả đích vị trí đạt 100/100 trong một lượt đối chiếu. Hai mươi câu về vị trí và mười câu về tình trạng điều hòa giải thích chênh lệch giữa hai cấu hình sau. Các câu hỏi được thiết kế theo quy tắc hiện có và được chấm bằng mã đích, trạng thái trả lời và cụm từ mong đợi. Kết quả chỉ phản ánh độ bao phủ của bộ quy tắc trên tập này. Đối chứng kho chung còn thay mã và vai trả lời. Hai mươi câu vị trí bị tắt nhánh trả đích ở A/B, nên chênh điểm không cô lập riêng hiệu quả của truy xuất dữ liệu không gian.
 
 Khi gọi API qua máy chủ cục bộ, mỗi câu trong năm tình huống được gửi mười lần. Trung vị thời gian xử lý phía máy chủ lần lượt là 12,89 ms khi giới thiệu phòng, 11,64 ms khi tìm giảng viên, 10,74 ms khi hỏi lĩnh vực nghiên cứu, 13,57 ms với điều hòa 01 và 13,08 ms với điều hòa 02. Hai máy có trạng thái mô phỏng lần lượt là sẵn sàng và ngoại tuyến. Phép đo không bao gồm đường truyền, nhận dạng giọng nói, phát âm thanh hoặc suy luận mô hình ngôn ngữ.
 
 Trong phép kiểm tra báo cáo độc lập, một phiên Product có một lượt ghé và ba sự kiện. Mã phiên khớp giữa trình duyệt, màn hình quản trị và hai bản xuất JSON, CSV. Cùng thời điểm, báo cáo M4 có số phiên bằng không vì sử dụng tập dữ liệu khác. Do đó, nhãn phạm vi và việc đối chiếu mã phiên cần đi cùng số tổng hợp.
+
+Ở runtime `a47a60ce216319e45cfb32ca2cafc122654e06ba`, các ca tập trung Cloud trên PostgreSQL disposable đạt 15 ca, bỏ qua một ca thiếu R5 đã kiểm. Bộ kiểm bao gồm fixture resolver/provider, guard của agent và oracle Product. 85 ca web unit đạt. Đây là bằng chứng kỹ thuật đối chiếu thiết kế và dữ liệu tổng hợp. Chưa chạy lại hành trình R5 bật agent toàn tuyến, model có trọng số hoặc đo tiếng nói vật lý. Khi Guide trả trạng thái của vật, chỉ số gán cho Guide. Mã vật được tra trong cùng request, chưa có chỉ số cho vai thực thi riêng. [D08](../testing/D08-TEST-RTM.md#phạm-vi-đã-đối-chiếu-trên-runtime-a47a60c).
+
+#### 4.2.4. Phương pháp thử tiếp theo cho tác tử
+
+RQ1 so kho chung và kho riêng với cùng identity và dữ liệu, RQ2 đo đóng góp của trạng thái và vị trí, RQ3 kiểm khả năng duy trì mục tiêu khi phiên bản môi trường đổi, RQ4 xem ký ức đã được đồng ý có ích cho khách quay lại. Có thể gộp RQ1/RQ2 thành một thực nghiệm truy xuất, ưu tiên RQ3 và chỉ thực hiện RQ4 sau quyết định chính sách. Dùng bộ câu độc lập, ground truth xác định trước khi chạy, ablation cùng rule/model, cùng scope và ngân sách. Đo theo receiver/subject/executor, ghi riêng độ chính xác, nhất quán nguồn, thành công tác vụ, hủy, từ chối, cách ly và thời gian từng tầng. Voice so mốc browser với đo vật lý nếu có thiết bị và quyền. [Phương pháp và kịch bản D08](../testing/D08-TEST-RTM.md#thiết-kế-thực-nghiệm-agent-chờ-duyệt).
 
 ### 4.3. Đối chiếu KPI
 
@@ -402,7 +414,11 @@ Kết quả cho thấy có thể kiểm tra độc lập ánh xạ và xử lý 
 11. W. Kritzinger, M. Karner, G. Traar, J. Henjes và W. Sihn (2018). [Digital Twin in manufacturing: A categorical literature review and classification](https://doi.org/10.1016/j.ifacol.2018.08.474). IFAC-PapersOnLine, 51(11), 1016–1022.
 12. X. Zhang và cộng sự (2025). [A review of building digital twins: Framework and enabling technologies](https://doi.org/10.1016/j.jobe.2025.113117). Journal of Building Engineering, 111, 113117.
 
-13. Speaking with Objects: Conversational Agents’ Embodiment in Virtual Museums. IEEE ISMAR, 2024. DOI 10.1109/ISMAR62088.2024.00042.
+13. Speaking with Objects: Conversational Agents’ Embodiment in Virtual Museums. Đầu mối IEEE ISMAR 2024 từ hồ sơ trước, UNVERIFIED trong lượt rà soát Cloud. [IEEE record](https://ieeexplore.ieee.org/abstract/document/10765460).
+
+14. Choi, J.-W., Oh, S. và Kim, U.-H. (2026). Memory–Environment Dual-Grounding for Embodied Agents. Citation của tác giả trong repository, ghi Findings of EMNLP và DOI 10.18653/2026.findings-emnlp.16. Bản nhà xuất bản chờ xác minh. [SceneQueryPlanner](https://github.com/Choi-JaeWoo/SceneQueryPlanner).
+
+15. Wu, D., Wang, H., Yu, W., Zhang, Y., Chang, K.-W. và Yu, D. (2024). LongMemEval: Benchmarking Chat Assistants on Long-Term Interactive Memory. Preprint arXiv:2410.10813, repo ghi nhận ICLR 2025. [LongMemEval](https://github.com/xiaowu0162/LongMemEval).
 
 ## Phụ lục A. Tái lập
 

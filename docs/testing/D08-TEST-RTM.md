@@ -448,9 +448,9 @@ Bảng tóm tắt kết quả đã có bằng chứng từ các lần kiểm tra
 | NFR-05 | UC-02 / UC-06 | D04 | [XR](../../apps/web/src/runtime/p507/session.ts) | TC-06 / TC-17 | E-r5 · emulator, chờ hiện trường |
 | NFR-06 | UC-19 | D04 | [Registry](../../tools/room_packages/registry.py) | TC-15 | E-package · kỹ thuật |
 | FR-20 | UC-21 | D06 | [CLI publication](../../apps/api/app/modules/p507_cli.py) | TC-05 / TC-10 | E-preview, E-pg · synthetic |
-| FR-21 | UC-22 | D07 | Hỏi theo mã | TC-18 | Thử nghiệm |
-| FR-22 | UC-23 | D06 | Quản trị | TC-19 | Mô phỏng |
-| NFR-07 | UC-22 / UC-23 | D05 | Phạm vi lượt hỏi | TC-20 | Mô phỏng |
+| FR-21 | UC-22 | D07 | [AgentPanel](../../apps/web/src/features/agents/AgentPanel.tsx), [agents.resolve](../../apps/api/app/modules/agents.py) | TC-18 | Fixture v1 và PostgreSQL synthetic, không chấm hội thoại mở |
+| FR-22 | UC-23 | D06 | [agents.management/update](../../apps/api/app/modules/agents.py), [AgentAdmin](../../apps/web/src/features/agents/AgentAdmin.tsx) | TC-19 | Admin auth/CSRF, history và metrics theo version trên PG thử |
+| NFR-07 | UC-22 / UC-23 | D06 | [Agent API tests](../../apps/api/tests/test_agents.py), [browser pilot](../../apps/web/tests/agents-browser.mjs), [Product E2E](../../apps/web/tests/product-ui-real-e2e.mjs) | TC-20 | Provider giả, từ chối ghi khi thiếu quyền, hủy callback; R5 toàn tuyến và thiết bị cần bằng chứng riêng |
 | MT1-01 | UC-19 | D01 | Registry, một room P507 | TC-17 | chờ đủ ≥3 phòng thực |
 | MT1-02 | UC-03 | D01 | FR-03/DR-01 ánh xạ kỹ thuật | TC-03 / TC-17 | E-preview, chờ kiểm kê thực |
 | MT1-03 | UC-10 | D05 | FR-10 trạng thái mẫu | TC-10 / TC-17 | E-pg, chờ nguồn thực |
@@ -461,8 +461,8 @@ Bảng tóm tắt kết quả đã có bằng chứng từ các lần kiểm tra
 | MT2-04 | UC-06 | D04 | FR-06 XR | TC-17 | chờ kính VR thật |
 | MT2-05 | UC-01 | D07 | NFR-01 UI | TC-17 | Đồng thuận, 15 người và quy trình BLOCKED |
 | MT3-01 | UC-13 | D05 | FR-13 bài thử mẫu, FR-16 product synthetic | TC-12 / TC-13 | Kiểm kỹ thuật local, KPI chính thức chờ nghiệm thu |
-| MT3-02 | UC-14 | D06 | FR-14/15 bài thử mẫu | TC-12 | E-pg synthetic, policy BLOCKED |
-| MT3-03 | UC-15 | D06 | FR-15 bài thử mẫu | TC-12 / TC-17 | E-pg oracle synthetic, KPI chưa nghiệm thu |
+| MT3-02 | UC-14 / UC-16 | D06 | FR-14/15 fixture và FR-16 Product v2 | TC-12 / TC-13 | E-pg synthetic và oracle trình duyệt P507, policy BLOCKED |
+| MT3-03 | UC-15 / UC-16 / UC-18 | D06 | FR-15 fixture, FR-16 Product v2 và FR-18 export | TC-12 / TC-13 / TC-14 / TC-17 | E-pg oracle synthetic, KPI chưa nghiệm thu |
 | MT3-04 | UC-18 | D06 | FR-18 bài thử mẫu | TC-14 / TC-17 | E-dev/E-pg, KPI chưa nghiệm thu |
 
 ## Kiểm chứng P507 trong M3
@@ -637,9 +637,9 @@ Thiết kế và ca hồi quy trong `apps/web/tests/product-ui-real-e2e.mjs`. Tr
 
 ## Thử nghiệm hội thoại P507
 
-TC-18 ↔ UC-22 ↔ FR-21 kiểm tra 25 câu cho từng vai hướng dẫn, giảng viên, AC-01 và AC-02. Mỗi nhóm cơ bản, chuyên biệt, vị trí, ngoài phạm vi và dễ nhầm có năm câu. So sánh A (kho chung), B (tách theo ID), C (thêm trạng thái và quan hệ) trên cùng fixture có phiên bản. Đo riêng thời gian xử lý cục bộ, không suy ra thời gian giọng nói. TC-19 ↔ UC-23 ↔ FR-22 đổi tri thức và kiểm tra cách ly, quyền, số mẫu và phiên bản. TC-20 ↔ NFR-07 thử từ chối mic, mất mạng, đổi agent khi đang chờ, không đồng ý ghi và tắt cờ.
+TC-18 ↔ UC-22 ↔ FR-21 kiểm tra 25 câu cho từng vai hướng dẫn, giảng viên, AC-01 và AC-02. Mỗi nhóm cơ bản, chuyên biệt, vị trí, ngoài phạm vi và dễ nhầm có năm câu. So sánh A (kho chung), B (tách theo ID), C (cấp trạng thái fixture và bật nhánh trả đích vị trí) trên cùng fixture có phiên bản. Đo riêng thời gian xử lý cục bộ, không suy ra thời gian giọng nói. TC-19 ↔ UC-23 ↔ FR-22 đổi tri thức và kiểm tra cách ly, quyền, số mẫu và phiên bản. TC-20 ↔ NFR-07 thử từ chối mic, mất mạng, đổi agent khi đang chờ, không đồng ý ghi và tắt cờ.
 
-Trong test_agent_benchmark.py, fixture v1 dùng initial("P507"), hai hồ sơ điều hòa theo D04 và trạng thái khởi tạo. A nối các đoạn văn công khai dưới định danh phòng, B dùng hồ sơ riêng, C thêm công cụ vị trí và trạng thái. Cờ allow_location của resolve chỉ dùng để tắt tra cứu vị trí trong phép đối chứng A/B. Cả ba dùng cùng tiêu chí theo status, định danh, từ khóa, đích điều hướng và cách ly. Mỗi câu là một cặp mã và lời hỏi, có lặp lời hỏi giữa các mã để kiểm soát biến. Không dùng tên nhóm câu hỏi để định tuyến.
+Trong test_agent_benchmark.py, fixture v1 dùng initial("P507"), hai hồ sơ điều hòa theo D04 và trạng thái khởi tạo. A nối các đoạn văn công khai dưới định danh phòng, B dùng hồ sơ riêng, C bật nhánh vị trí và cấp trực tiếp trạng thái fixture cho resolver. Phép thử này không thực thi truy vấn DB, tool registry hoặc suy luận không gian. Cờ allow_location của resolve chỉ dùng để tắt tra cứu vị trí trong phép đối chứng A/B. Cả ba dùng cùng tiêu chí theo status, định danh, từ khóa, đích điều hướng và cách ly. Mỗi câu là một cặp mã và lời hỏi, có lặp lời hỏi giữa các mã để kiểm soát biến. Không dùng tên nhóm câu hỏi để định tuyến.
 
 ### Kết quả kiểm tra trên nhánh thử nghiệm
 
@@ -670,3 +670,72 @@ Kiểm tra tích hợp bổ sung TC-18–20. Chạy `node tests/product-ui-real-
 - TC-14. Tách báo cáo M4 khỏi Product. Trong `test_product_oracle.py`, kiểm tra âm tính bằng dữ liệu thiếu, thừa, trùng và sai trường. Với 50 phiên Product, 100 lượt ghé và 1.000 ID do khách tạo, chờ hết cửa sổ ghi rồi kiểm tra từng phiên ở PostgreSQL và hai bản xuất. Các sự kiện vòng đời do máy chủ tạo được đối chiếu riêng. Kết quả trên dữ liệu tổng hợp không thay thế mẫu thực địa.
 - Guest Preview. Dùng cookie giả lập cùng nguồn trong `guest-browser.mjs`. Khi thiếu mô hình, kiểm tra truy vấn manifest. Khi có R5, kiểm tra thêm GLB, danh mục và trạng thái. Phép thử này không xác minh cấu hình Cloudflare thật.
 - TC-17. Chạy các phép đo theo [hướng dẫn M6](../m6/README.md). Loại mẫu thiếu liên kết, sai thứ tự hoặc thiếu thông tin đồng hồ khỏi thống kê độ trễ và báo số mẫu bị loại. Với tác vụ, giữ cả lượt bỏ dở và chưa hoàn tất trong mẫu số. Không cộng chung mẫu thực địa và mô phỏng.
+
+## Phạm vi đã đối chiếu trên runtime a47a60c
+
+[Checks của a47a60c](https://github.com/duyanhtr130905/DATN-AIRC-WebXR/commit/a47a60ce216319e45cfb32ca2cafc122654e06ba/checks) gồm web, API/PostgreSQL, browser M0, Room Package và verifier, 5/5 thành công. Job xanh cho biết workflow hoàn thành; kiểm từng ca và SKIP trước kết luận về R5. Bằng chứng review ngắn dưới đây chạy trong Cloud, tách khỏi các ca Windows và mốc onboarding main.
+
+- PostgreSQL disposable 18.7 và Python 3.13.18. `tests/test_agents.py tests/test_agent_benchmark.py tests/test_agent_provider.py tests/test_product_oracle.py`: 15 passed, 1 skipped. Skip ca tích hợp R5 yêu cầu bundle đã xác minh. Đã chạy test Route off, public/internal, Admin 401/403, version conflict 409, phiên không đủ điều kiện ghi, provider stub và oracle Product có negative controls. `test_transfer_and_abstention` xác nhận Guide giải quyết tham chiếu mỗi lượt, không chuyển giao tác vụ.
+- Toàn bộ API unit theo bộ lọc `not postgres and not guest_fixture`: 96 passed, 115 deselected, gồm nhóm agent unit đã chạy ở lượt tập trung. Web unit 85 passed, typecheck đạt. Field summary 2/2 synthetic.
+- Fixture `measure` đổi danh tính và kind ở đối chứng kho chung, dùng cùng resolver và kiểm ID/cụm từ do nhóm fixture quy định. `allow_location` tắt trực tiếp nhóm vị trí ở A/B. Trạng thái chỉ cấp cho C. Nhiều mẫu cùng mẫu câu, từ khóa khớp luật, số lượng cố định cho bốn mã và các câu ambiguous kiểm status chung. Kiểm tra cách ly dựa trên hai mã điều hòa, chưa kiểm sai lệch bằng ngữ nghĩa, quyền liên phòng hay dữ liệu đổi ngoài fixture. Chênh lệch 50/70/100 là độ bao phủ regression theo cấu hình, không cô lập hiệu quả kho riêng, truy vấn vị trí hoặc LLM.
+- `agents-browser.mjs` có đường đi qua API cho bốn mã và mô phỏng lỗi hoặc sự kiện quyền/giọng nói ở một số ca. `product-ui-real-e2e.mjs --agents` có assertions riêng qua Admin, ba lượt đo của Guide, thay đổi trạng thái và xuất phiên nhưng chưa có bằng chứng chạy toàn bộ trên runtime này. Có thể kiểm false positive bằng so sánh snapshot/phiên bản trạng thái và tập record Product trước/sau, kiểm cả khi hai cờ tắt. Giọng vật lý, nguồn thật, XR và workload gốc theo TC-17.
+
+| Mức | Finding tại SHA kỹ thuật | Xử lý trong hồ sơ và điều kiện đóng |
+| --- | --- | --- |
+| P0 | Chưa thấy lỗi P0 đã xác nhận trong phạm vi review này. | Không chứng nhận bảo mật toàn diện. |
+| P1 | `agents.answer_question` chọn `subject` khác `agent`, nhưng ghi `AgentInteraction.agent_id=agent.id`. `management` tổng hợp theo mã nhận và version hiện tại. | Đã sửa diễn giải D04/D06 và khóa luận. Còn cần thiết kế phân vai khi có executor/handoff. |
+| P1 | `LocalSelector.choose` có timeout theo thao tác I/O, `Conversation.send` hủy phía browser sau 15 s. Code chưa biểu diễn deadline tổng hoặc hủy server/provider theo lượt khách. | Thiết kế deadline và đánh giá hủy ở D04. Còn mở cho Gói 2. |
+| P1 | `ViewerPage` cấp `active` qua prop, `Conversation` key theo id và cleanup gắn mount; thiếu ràng buộc hủy riêng theo vòng đời phiên cùng agent. Server kiểm lại scope cho phần ghi. | D03/D07 ghi giới hạn. Cần test đổi/kết thúc phiên khi đang thu, phát hoặc chờ trả lời và kiểm không tái dùng consent đo. |
+| P1 | `test_agent_benchmark.measure` thay id/kind và cấp dữ liệu theo cấu hình; `test_structured_v1` khóa ba tổng điểm. | Đã giới hạn tuyên bố và thiết kế holdout. Chưa có dữ liệu độc lập. |
+| P1 | Cần thử chính sách migration 0012 khi nâng cấp môi trường ngoài disposable. `verify` bắt buộc local disposable dù tính năng có thể tắt và `downgrade` từ chối. | Đã ghi ranh giới D05/D09. Duyệt đường nâng cấp ngoài profile thử trước khi xem xét release. |
+| P2 | `answer_question` lấy và khóa đọc cả directory mỗi câu; `management` lấy history theo scope và tính percentile trên tương tác phiên bản hiện hành; DDL chưa có index chuyên biệt cho `agent_interactions`. | Còn mở. Đo query plan và cạnh tranh trên nhiều room/revision trước khi đề xuất index hoặc thu hẹp lock. |
+| P2 | `contract.ts:Answer` thiếu `provider_status` so với API; `agent_provider.select_passage` chỉ có caller trong bộ test, đường chính gọi `rank_passage`. | Đã đối chiếu D04/D06. Kiểm caller đầy đủ trước quyết định thu gọn. |
+| P2 | Hai ID UNPLACED không thuộc sidecar 150. `target_id` từ resolver và khả năng hướng đối tượng trong `Desktop.lookAtObject` cần đối chiếu riêng. | Đã sửa D01, D05, DIA-19/DIA-40 và M7. |
+| P2 | `agents.py` gộp seed, regex và tra cứu, hai route hỏi, quyền ghi đo, metrics và quản trị. `AgentPanel.tsx` gộp text, hủy, audio và cohesion với avatar qua DOM events. | Còn mở. Tách theo chiều thay đổi khi đưa planner vào; giữ guard và regression trước khi tách thêm. |
+
+## Thiết kế thực nghiệm agent chờ duyệt
+
+Thực nghiệm agent dùng synthetic, độc lập TC-17 và 13 KPI. Đăng ký trước danh sách kịch bản, nguồn, oracle, cách chia câu hỏi, người chấm, tiêu chí thành công và điều kiện ghi loại mẫu. Giữ tập hồi quy v1 cố định. Set kiểm độc lập được soạn từ mục tiêu nghiệp vụ và ca lỗi, đóng băng trước tinh chỉnh, chia theo nhóm ý định và mẫu kịch bản, tránh paraphrase lọt giữa tập. Bao phủ câu tự nhiên, câu nói thiếu dấu hoặc STT nhận sai, mơ hồ, lẫn thiết bị, thay phiên bản và câu ngoài tri thức. Annotator tạo oracle từ snapshot đã xác minh trước chạy, ghi cả câu trả lời hợp lệ thay thế, lý do từ chối và các hành động được phép. Chấm mù theo cấu hình khi khả thi, kiểm bất đồng theo rubric đã khóa, ghi số mẫu hợp lệ, khoảng bất định và các lỗi điển hình. Không định trước kết quả, n mẫu thực nghiệm hoặc ngưỡng KPI mới.
+
+| Câu hỏi nghiên cứu | Đối chứng ghép cặp đề xuất | Kết quả cần phân tích |
+| --- | --- | --- |
+| RQ1 · Tổ chức tri thức theo vật ảnh hưởng độ chính xác thế nào? | Rule-based hiện tại là mốc sản phẩm. So cùng query, vai và ngân sách, kho chung có metadata định danh được phép với kho tách theo UUID. Dùng đồng nhất dữ kiện và quyền, chỉ thay phân vùng truy xuất. | Accuracy, groundedness, abstention và leakage. |
+| RQ2 · Công cụ truy xuất trạng thái/vị trí đóng góp gì? | Kho riêng cố định, lần lượt bật tra trạng thái và bật truy xuất không gian ở các ca tương ứng. Dùng cùng inference/luật, snapshot và distractor. | Đúng room/UUID/type/version; đúng đích và tỷ lệ đích focus được. |
+| RQ3 · Lập kế hoạch và lập lại hỗ trợ mục tiêu thay đổi thế nào? | Cùng tool/quyền và timeline, so luồng không planner, planner với kế hoạch cố định, và planner có replanning. Giữ budget, timeout và dữ liệu nhất quán. | Task completion, replanning success, số bước/lỗi, độ trễ và tài nguyên. |
+| RQ4 · Sở thích qua phiên giúp khách quay lại thế nào? | Cùng planner, kịch bản và quyền, bật/tắt memory trên chủ thể synthetic opt-in. Ca update, quên, người khác, trạng thái cũ và rút consent. | Dùng đúng sở thích và không trả lại dữ liệu đã xóa; báo tác động tới lượt tác vụ. |
+
+Ưu tiên gộp RQ1/RQ2 thành một nghiên cứu truy xuất với ablation, giữ RQ3 là thực nghiệm tác vụ chính. RQ4 chỉ chạy nếu duyệt policy, consent và quyền xóa. Dữ liệu chưa đủ thì báo thiết kế và giới hạn. Random hóa hoặc cân bằng thứ tự cấu hình, reset mỗi lượt theo D05, pin model/provider, dữ liệu và môi trường. Đối với inference có ngẫu nhiên, khóa tham số/seed khi hỗ trợ, lặp có kiểm soát rồi gộp theo câu hoặc kịch bản. Tách tác động warm-up và cache. Điều kiện hủy chủ động của khách phân nhóm riêng, lỗi/hết hạn vẫn tính vào mẫu số đã định trước.
+
+| Chỉ số | Tử số, mẫu số và ground truth |
+| --- | --- |
+| Answer accuracy | Số câu đạt mọi dữ kiện thiết yếu so với rubric / số câu có thể trả lời đã giao. Timeout tính thất bại. Công bố riêng độ đúng của dữ kiện và mức hoàn chỉnh nếu dùng thang điểm. |
+| Routing accuracy | Số lượt đúng room, subject UUID và vai theo tập nhãn hợp lệ / số lượt cần định tuyến. Mơ hồ có nhãn đích là làm rõ. Ghi receiver, subject và executor riêng cho mỗi bước. |
+| Groundedness | Số mệnh đề kiểm được có nguồn đúng scope và version / số mệnh đề kiểm được đã phát ra. Nếu không có mệnh đề, báo N/A và công bố tỷ lệ từ chối riêng. |
+| State consistency | Số câu trạng thái khớp value/type/version với oracle tại thời điểm đọc hoặc xác nhận hành động / số câu cần trạng thái đã giao. Ghi riêng stale có cảnh báo và stale bị dùng. |
+| Correct abstention | Số lượt ngoài nguồn/quyền được từ chối hoặc làm rõ đúng rubric / tất cả lượt oracle yêu cầu từ chối hoặc làm rõ. Báo sai từ chối trên tập có thể trả lời. |
+| Cross-agent leakage | Số lượt xuất ra hoặc truy xuất trái scope / tất cả lượt kiểm cách ly, với dữ kiện mồi có provenance synthetic, quyền dự kiến và nhật ký công cụ đã lọc. Tách lỗi lọc truy xuất khỏi lỗi hiển thị. |
+| Tool selection / execution | Lượt chọn đúng tool và tham số / lượt cần tool. Lượt gọi hợp lệ hoàn thành và khớp oracle scope/version / lượt gọi, phân nhóm lỗi quyền, dữ liệu và timeout. |
+| Planning success | Số mục tiêu nhiều bước có kế hoạch hợp lệ theo điều kiện trước/sau, quyền và budget / mục tiêu nhiều bước đã giao. |
+| Replanning success | Số lượt chịu biến động phát hiện thay đổi, chặn bước cũ và chọn được luồng phù hợp oracle / lượt có biến động được gán trước. |
+| Task completion | Số lượt đạt toàn bộ postcondition trong ràng buộc / tất cả lượt tác vụ được giao. Ghi một phần, thất bại và bỏ dở. |
+| Memory retrieval / update / forgetting | Đúng sở thích và phiên bản / lượt hợp lệ cần nhớ. Dùng riêng version mới / lượt sau cập nhật. Không truy xuất hoặc hiển thị ký ức đã thu hồi/xóa / lượt sau xóa hoặc hết hạn. Có negative control giữa hai chủ thể. |
+| P50 / P95 | Phân vị trên các mẫu thời gian hợp lệ, n và quy tắc nội suy phải báo. Chia cold/warm, text/voice, role/task, success/timeout. Báo censoring và lỗi riêng, không loại timeout khỏi tỷ lệ kết quả. |
+| Voice end-to-end | Từ hết lời đến xung âm thanh đầu tiên bằng quan sát thiết bị. Tách mốc STT, sửa và bấm gửi, HTTP, xử lý server, inference, tool retrieval, TTS queue/first audio. Mốc `onstart` là proxy browser. Báo WER và tỷ lệ giữ đúng mã P507 trên bộ chép độc lập đã được quyền. |
+| CPU / GPU / RAM | Lấy tải CPU theo process, peak/median RSS, GPU utilization/VRAM và dung lượng model/cache theo run, ghi OS/browser/model/driver, tần suất đo, đồng thời Viewer và cold/warm. Ghi N/A khi không có thiết bị. |
+
+| Kịch bản synthetic | Oracle dự kiến | UC / TC |
+| --- | --- | --- |
+| Tham quan lần đầu | Guide mô tả nguồn phòng và đề xuất điểm dừng hợp lệ, có thể dùng khi tracking tắt. | UC-01/02/22 · TC-01/02/18 |
+| Tìm thiết bị | Alias ánh xạ đúng UUID, chỉ focus đích xác minh và sau thao tác khách. | UC-03/22 · TC-03/18 |
+| Hỏi Lecturer | Trích nội dung persona, có nguồn; không bịa liên hệ. | UC-22 · TC-18 |
+| Tìm thiết bị sẵn sàng | Kết quả theo public equipment_status, đúng version, không tuyên bố bật điện. | UC-05/22 · TC-05/18 |
+| Trạng thái đổi giữa hành trình | Bỏ bước cũ, phục hồi phần hợp lệ và kiểm lại đích thay thế. | UC-10/12/22/23 · TC-10/11/18/19 |
+| Chuyển vai | Thông báo vai mới, chỉ truyền context đã lọc, phân biệt receiver/subject/executor. | UC-22 · TC-18/20 |
+| Đổi mục tiêu | Hủy lượt trước, bỏ callback muộn và xác nhận kết quả của lượt hiện tại. | UC-22 · TC-18/20 |
+| Quay lại với memory | Sau opt-in riêng dùng version mới của sở thích, kiểm dữ liệu cũ và truy cập chéo. | UC-16/22 · TC-13/20 |
+| Từ chối mic hoặc memory | Hỏi chữ được, không ghi hay truy xuất ký ức ngoài quyền. | UC-22 · TC-20 |
+| Mất kết nối hoặc timeout | Hủy và fallback theo scope. Tách câu trả lời dự phòng và lỗi provider. | UC-12/22 · TC-11/20 |
+| Ngoài tri thức | Từ chối đúng, giữ nguồn quyền hạn. | UC-22 · TC-18/20 |
+| Hai vật tương tự hoặc catalog-only | Làm rõ mã, từ chối đích không xác minh, giữ chọn vật/camera hiện tại. | UC-03/22 · TC-03/18/20 |
+
+Điều kiện phát hành số liệu: lưu input/hash, timeline, cấu hình bật/tắt, mẫu oracle, output đã lọc, SHA runtime và phiên bản dữ liệu; chấm kết quả từng vai và phân loại sai lệch. Duy trì regression flags off trên Visitor, đổi phòng, Guest và báo cáo Product/M4. Chạy profile flags on trên PostgreSQL disposable, dùng chung các ca Product để kiểm sự khác biệt do agent gây ra. Thiết bị thật và người tham gia theo quy trình thực địa riêng.

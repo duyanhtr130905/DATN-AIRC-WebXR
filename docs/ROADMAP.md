@@ -264,7 +264,9 @@ Nhánh `feat/p507-synthetic-product-data` phụ thuộc Draft PR #34. Scope gồ
 
 Song song với kiểm tra M4–M5, thử hội thoại trên P507 synthetic theo UC-22/23. Tách profile và dữ liệu, kiểm tra hồi quy khi tắt. Giữ điều kiện kích hoạt AI sau ổn định AR/VR và lưu phiên. M6 vẫn cần thiết bị và người tham gia thật.
 
-Mốc thử P507 tiếp theo cần đối chiếu câu hỏi ngoài mẫu, trạng thái sau cập nhật, quyền ghi chỉ số và báo cáo Product khi bật agent. Duy trì kiểm thử khi tắt.
+Phương án C đã được chọn làm hướng phát triển P507. Đề xuất tiếp tục trong profile synthetic opt-in sau khi duyệt thiết kế Gói 2, với cờ mặc định tắt, DB disposable riêng, không phục vụ Guest hoặc dữ liệu thật. Đây là phạm vi thử nghiệm cô lập đã có tiền lệ trên Draft #52. Điều kiện kích hoạt AI ở sản phẩm sau khi ổn định AR/VR và lưu phiên vẫn áp dụng, kể cả khi thử nghiệm đạt.
+
+Thứ tự theo đầu ra: chốt phạm vi công cụ và oracle → hồi quy luồng Product bật/tắt → planner và thích nghi theo phiên bản quan sát → benchmark độc lập → thử memory nhiều phiên và voice theo quyền riêng → đánh giá khả năng thêm phòng. Quyền triển khai, schema/contract, policy và dependency có quyết định riêng. Các ca thực địa M6 tiếp tục theo DoD gốc. [Hiện trạng theo SHA](PROJECT_STATUS.md) · [Thiết kế D04](design/D04-SDD.md#phương-án-c--thiết-kế-chờ-duyệt) · [Đối chứng D08](testing/D08-TEST-RTM.md#thiết-kế-thực-nghiệm-agent-chờ-duyệt).
 
 ### Phạm vi phục hồi M6
 

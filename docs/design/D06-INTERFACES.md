@@ -538,14 +538,14 @@ POST /api/v1/admin/product-reports/export?start=2026-12-01&until=2026-12-02&form
 
 Viewer dùng chung đã có Visitor v2, Questions, Feedback và Analytics trong profile local/synthetic. Với dữ liệu thực địa, chủ dự án còn phải duyệt phạm vi thu thập, consent, bằng chứng quyền xóa, văn bản tự do, thời hạn lưu giữ, quyền truy cập và xuất dữ liệu trước khi áp dụng API cho phạm vi này. [Visitor Policy](../closure/VISITOR-POLICY.md)
 
-## API agent cục bộ · dự thảo
+## API agent cục bộ · hiện trạng Draft #52
 
 Chỉ phục vụ cùng origin loopback, database dùng thử và Room Package active có mapping ready. Tắt cờ trả 404. Dùng JSON, không cache. Origin bắt buộc khi ghi. Admin dùng cookie airc_admin, ghi kèm X-Admin-CSRF. Phạm vi room là slug không phân biệt hoa thường, mặc định P507.
 
 | Phương thức và đường dẫn | Đầu vào | Đầu ra thành công |
 |---|---|---|
 | GET /api/agents | query room | agents là mảng {id, name, kind, object_id UUID hoặc null, version}, chỉ public đang bật |
-| POST /api/agents/ask | {room, agent_id, question (1–500 ký tự), consent boolean mặc định false} | {agent_id, answer, status (ok, unknown hoặc clarify), target_id (mã điều hướng hoặc null), source, version, elapsed_ms} |
+| POST /api/agents/ask và POST /api/v1/visitor/product/agents/ask | `Question`: {room (1–96 ký tự, mặc định P507), agent_id (1–128), question (1–500), consent (boolean mặc định false)} | {agent_id, answer, status (ok/unknown/clarify), target_id (mã đích hoặc null), source, version, elapsed_ms, metrics_recorded, provider_status} |
 | GET /api/admin/agents | query room | agents gồm cả bản nội bộ và tắt, thêm knowledge, source, visibility, enabled, history [{version, knowledge, source}], metrics {count, errors, avg_ms, p50_ms, p95_ms, retrieval_ms}. Thời gian tính theo ms, null nếu không có mẫu. errors đếm lỗi xử lý, tách khỏi unknown và clarify. |
 | PUT /api/admin/agents/{id} | {room, knowledge (tối đa 4000 ký tự), source (1–256), visibility, enabled, version} | {version} sau khi tăng một đơn vị |
 
@@ -554,7 +554,7 @@ Trong demo phòng P507, GET Admin bổ sung simulation {status, version} hoặc 
 
 ### Cấu hình lựa chọn đoạn
 
-Schema HTTP của tác vụ hỏi giữ nguyên. Để bật bộ chọn cục bộ phải cùng đặt AGENT_LOCAL_MODEL (tên mô hình đã cài) và AGENT_LOCAL_PORT (1024–65535). Mặc định cả hai để trống. Chỉ POST tới http://127.0.0.1:{port}/v1/chat/completions với model, messages, temperature 0, max_tokens 4. Tắt proxy môi trường, không theo chuyển hướng. Timeout mỗi thao tác I/O 1 giây, phản hồi tối đa 16 KiB. Chỉ đọc choices[0].message.content là một chữ số đánh từ 0 trong phạm vi ứng viên. Khi lỗi, không trả thông tin dịch vụ cho khách. Không dùng cho trạng thái, chỉ đường hoặc câu hỏi bị từ chối.
+Hai tuyến POST hỏi dùng cùng schema. Để bật bộ chọn cục bộ phải cùng đặt AGENT_LOCAL_MODEL (tên mô hình đã cài) và AGENT_LOCAL_PORT (1024–65535). Mặc định cả hai để trống. Chỉ POST tới http://127.0.0.1:{port}/v1/chat/completions với model, messages, temperature 0, max_tokens 4. Tắt proxy môi trường, không theo chuyển hướng. Timeout mỗi thao tác I/O 1 giây, phản hồi tối đa 16 KiB. Chỉ đọc choices[0].message.content là một chữ số đánh từ 0 trong phạm vi ứng viên. Khi lỗi, không trả thông tin dịch vụ cho khách. Không dùng cho trạng thái, chỉ đường hoặc câu hỏi bị từ chối.
 
 ### Diễn giải chỉ số trong Admin
 
@@ -564,7 +564,9 @@ Trong metrics, thêm successes, unknown, clarify, timeouts, min_ms, max_ms và r
 
 POST /api/agents/ask luôn trả lời không ghi đo. Khi chủ động bật đo, client dùng POST /api/v1/visitor/product/agents/ask với cùng schema để trình duyệt gửi đúng cookie Product. Chỉ ghi nếu consent=true, Product đang bật, cookie hợp lệ, phiên chưa kết thúc và lượt ghé đúng phòng, đúng revision còn mở. Cả hai đường trả metrics_recorded kiểu boolean. Không nới đường dẫn cookie hoặc lưu định danh phiên vào chỉ số. Admin chỉ tổng hợp đúng version đang hiển thị. Không dùng trạng thái trưng bày để trả lời tình trạng thiết bị.
 
-UC-22. Với truy vấn qua hướng dẫn viên, `agent_id` và `version` nhận diện hồ sơ đang hội thoại. `target_id` chỉ dùng cho thao tác hướng nhìn. Khi trả tình trạng máy khác qua hướng dẫn viên, `source` mang loại, phiên bản và thời điểm của quan sát, `answer` nêu tên máy, `target_id` là null. Không thêm trường vào payload.
+UC-22. Với truy vấn qua hướng dẫn viên, `agent_id` và `version` nhận diện hồ sơ đang hội thoại. `target_id` chỉ dùng cho thao tác hướng nhìn. Khi trả tình trạng máy khác qua hướng dẫn viên, `source` mang loại, phiên bản và thời điểm của quan sát, `answer` nêu tên máy, `target_id` là null. `answer_question` khi đó đọc trực tiếp trạng thái của subject trong cùng một lượt Guide. Không có handoff. `target_id` xác định đích logic, UI vẫn cần xác minh có thể focus. [Handler](../../apps/api/app/modules/agents.py) · [Kiểu frontend](../../apps/web/src/features/agents/contract.ts).
+
+**Điểm mở.** Kiểu `Answer` phía web hiện không khai báo `provider_status`. API trả fallback có chữ ngay cả khi provider timeout, còn Admin tính timeout là lỗi provider. D04 mô tả đề xuất công cụ và kiểm quyền. Việc chọn schema output có kiểu, công bố version tương thích, deadline toàn lượt, idempotency/cancel và contract cho vai thực thi chờ chốt sau review. Không có endpoint hay WebSocket tác vụ mới được duyệt.
 
 ### Đọc dữ liệu Guest Preview sau cổng xác thực
 

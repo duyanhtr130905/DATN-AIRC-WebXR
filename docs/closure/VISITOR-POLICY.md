@@ -55,3 +55,17 @@ Bản đọc cho người tham gia nêu mục đích đánh giá khả năng s�
 Đề xuất tác vụ gồm tìm phòng, đọc lịch, tìm đối tượng, xem tình trạng, mở nội dung trưng bày và quay lại phiên. Duyệt trước điều kiện bắt đầu, giới hạn thời gian, mức trợ giúp và tiêu chí từng tác vụ. Mỗi hàng phiếu kết quả dùng mã nghiên cứu, mã tác vụ, thiết bị, giờ bắt đầu/kết thúc, thành công/thất bại/bỏ cuộc, mức trợ giúp, nguyên nhân và tham chiếu bằng chứng. Giữ riêng hồ sơ đồng thuận theo quyết định được duyệt.
 
 MT2-05 cần tối thiểu 15 người đồng thuận và ≥90% lượt tác vụ thành công trên toàn bộ lượt được giao, gồm cả thất bại và bỏ cuộc. Xem [nguồn KPI](../02-requirements-kpi.md) và [phiếu thực nghiệm](FIELD-AND-KPI-PROTOCOL.md).
+
+## Ghi nhớ qua phiên · đề xuất chờ duyệt
+
+Tracking Visitor, gửi Questions/Feedback, đo agent và cung cấp micro có mục đích riêng. Ghi nhớ qua phiên cần một quyết định và consent riêng. Mặc định khách mới ẩn danh và mỗi phiên độc lập. Không dùng session/proof của Product để nối khách giữa phiên, fingerprinting, IP, UA, mã đối tượng đã xem hoặc lịch sử trang. Trong nghiên cứu chỉ xem xét chủ thể synthetic ghép hai lượt bằng đồng ý rõ, mã thử do điều phối cấp và có thể thu hồi. Một cơ chế định danh tự nguyện dùng thực tế cần duyệt riêng theo mục đích, quyền, dự phòng mất proof, TTL và bảo vệ dữ liệu.
+
+| Kiểu ký ức | Dữ liệu, mục đích và scope | Vòng đời đề xuất |
+| --- | --- | --- |
+| Working | Mục tiêu đang thực thi và tham chiếu tool/result tối thiểu, giới hạn theo lượt/room/revision. | Xóa khi hoàn thành, hủy, thay mục tiêu hoặc hết deadline, vô hiệu callback muộn. |
+| Session / short-term | Lựa chọn hiện tại, danh sách các điểm dừng và tham chiếu nguồn đã đọc, theo context một khách. | Mặc định bộ nhớ UI và đóng/rời/reload thì xóa. Phục hồi sau reload của agent cần duyệt riêng. |
+| Long-term | Sở thích khai báo rõ như ưu tiên điểm dừng, phiên bản consent, thời điểm xác nhận, liên kết riêng. | TTL cấu hình chờ duyệt. Xem, sửa, quên, rút lại theo từng chủ thể. Từ chối ghi hoặc truy xuất khi thiếu proof/consent. |
+| Semantic | Tri thức phòng/vật công bố có provenance và version do Admin duyệt. | Quản trị, version và thu hồi theo D05. Sở thích khách chỉ tác động chọn hành trình. |
+| Episodic | Tóm tắt có cấu trúc của tác vụ đã đồng ý lưu, ví dụ điểm dừng đã hoàn thành, không giữ câu thoại. | Mặc định tắt. TTL chờ duyệt riêng. Hết quyền thì chặn cả bản sao cache và replay. |
+
+Mỗi lần đọc kiểm lại chủ thể, mục đích, quyền hiện hành, room/revision và độ mới. Bản cập nhật sở thích có xác nhận và version, xung đột phải hỏi lại, không ghi đè từ lời suy diễn. Một sở thích cũ không thắng trạng thái hiện hành hoặc lịch đã hết hạn. Xóa hết dữ liệu của chủ thể theo phạm vi đã duyệt, vô hiệu cache, bản sao, hàng đợi và xử lý lượt chưa hoàn tất. Quy định xóa export/backup và bằng chứng quên cần quyết định trước lưu lâu dài. Không mặc định lưu audio/transcript hay tái sử dụng chúng để huấn luyện.

@@ -268,6 +268,10 @@ Trên cụm PostgreSQL dành riêng cho demo, xác minh lại database nguồn b
 
 Production hosting, quyền truy cập ngoài loopback, retention/backup của dữ liệu thật và release khách thật cần quyết định owner/AIRC. Bộ cấu hình hiện hành phục vụ local. [Visitor policy](../closure/VISITOR-POLICY.md)
 
+## Phạm vi phép kiểm trên Cloud
+
+Dùng onboarding local của môi trường, kích hoạt toolchain đã chuẩn bị. Chạy kiểm thử PostgreSQL trên đúng DB ephemeral được guard của repo chấp nhận. Kết quả onboarding trên `557f417` thuộc baseline main. Kết quả tập trung trên runtime `a47a60c` xem D08. Để chạy đủ journey `--agents` cần R5 hợp lệ và profile loopback, cùng lượt đối chứng tắt agent theo D08. Khi thiếu bundle, ghi SKIP lý do, giữ nguyên guard. Không lấy thông số Cloud làm cấu hình máy cá nhân hoặc nghiệm thu trải nghiệm thiết bị. Quy trình Windows bên dưới mô tả lần vận hành đã thiết kế trước.
+
 ## Demo agent độc lập trên Windows
 
 Trong PowerShell đặt `$env:AIRC_AGENT_DEMO='1'` trước khi gọi `python tools/airc_demo.py start --no-browser`. Dùng cùng biến cho `admin` (chủ máy tự nhập mật khẩu trong terminal riêng) và `stop`. Profile dùng 127.0.0.1, web 4174, API 8001, PostgreSQL 55498, thư mục riêng dưới LOCALAPPDATA/AIRC/P507-agents để tránh lỗi mã hóa đường dẫn PostgreSQL. Chỉ dùng bộ R5 synthetic, không trỏ tới DB thật. Có thể chỉ định AIRC_API_PYTHON và PG_BIN_DIR cho môi trường đã cài. Launcher bật AGENTS_ENABLED và VITE_AIRC_AGENTS cho profile này, đăng ký sau khi kích hoạt gói. Không chia sẻ cổng Admin. Đóng terminal hoặc bỏ biến để về cấu hình thường.

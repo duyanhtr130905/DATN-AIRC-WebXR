@@ -52,3 +52,9 @@ Mất mạng thì dùng loopback đã chuẩn bị. Khi preview hoặc API chưa
 | Một nghìn sự kiện đến từ đâu? | Oracle Product gửi 1.000 ID client qua API trong 50 phiên tổng hợp, 100 lượt ghé, rồi đối chiếu PostgreSQL/JSON/CSV. Hai trăm dòng vòng đời ở ngoài mẫu số. Độ phủ trình duyệt cần ca riêng. |
 | Ai được đọc dữ liệu và câu hỏi liên kết với gì? | Viewer có phạm vi công khai theo profile. Báo cáo và xử lý câu hỏi cần Admin đúng quyền. Trong ca thử, câu hỏi gắn vật/phòng/revision, không có khóa session/RoomVisit. Thao tác ghi và gửi có consent riêng. |
 | Vì sao không trình diễn bằng kính? | Kịch bản này là Web3D Desktop. AR/VR thật cần điện thoại hoặc kính phù hợp và môi trường có quyền, còn ngưỡng VR cần timing từ thiết bị. Kết quả IWER chỉ minh họa vòng đời trong môi trường mô phỏng. |
+
+## Kiểm tra và trình diễn phần hội thoại
+
+Dùng kịch bản chính khi cờ agent tắt. Với profile P507 synthetic opt-in, mở Guide hỏi trạng thái AC-01, chuyển đến Lecturer từ đích đã xác minh và minh họa text fallback. Cho thấy thay đổi trạng thái do Admin có quyền, giữ nguồn/version, theo dõi chỉ số gán cho Guide và đối chiếu phiên/CSV/JSON Product riêng M4. Nếu thiếu R5 hoặc chưa có evidence toàn tuyến trên bản demo, trình bày từ D08 cùng điều kiện đo. Planner, handoff, ghi nhớ và phép thử voice vật lý đưa vào phần thiết kế tiếp theo. [D08](../testing/D08-TEST-RTM.md#phạm-vi-đã-đối-chiếu-trên-runtime-a47a60c).
+
+Bản thảo giữ bốn chương. Ba tệp tham khảo khóa luận chưa thấy trong các thư mục tài liệu phiên Cloud, nên đối chiếu cẩm nang và quy chuẩn trình bày còn BLOCKED. Các yêu cầu định dạng chính thức cần xác nhận trước khi xuất bản.

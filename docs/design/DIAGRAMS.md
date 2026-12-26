@@ -2,7 +2,7 @@
 
 **Ấn bản 1.8 · 13/12/2026 · APPROVED**
 
-Biểu đồ đọc cùng [D03](../analysis/D03-USE-CASES.md), [D04](D04-SDD.md), [D05](D05-DATABASE.md), [D06](D06-INTERFACES.md) và [D07](../ui-ux/D07-INTERACTION.md). Use Case và Activity dùng PlantUML. Các dạng khác dùng Mermaid theo mục đích trong danh mục. Bảng dữ liệu D05 xác định field và constraint đầy đủ. Các node chỉ nêu trách nhiệm chính trong từng góc nhìn.
+Biểu đồ đọc cùng [D03](../analysis/D03-USE-CASES.md), [D04](D04-SDD.md), [D05](D05-DATABASE.md), [D06](D06-INTERFACES.md) và [D07](../ui-ux/D07-INTERACTION.md). Use Case và Activity dùng PlantUML. Các dạng khác dùng Mermaid theo mục đích trong danh mục. D05 là từ điển dữ liệu, đối chiếu constraint theo ORM/Alembic. Các phần agent, Product và Guest được cập nhật theo Draft #52. Các node chỉ nêu trách nhiệm chính trong từng góc nhìn.
 
 ## Bảng biểu đồ
 
@@ -11,9 +11,9 @@ Biểu đồ đọc cùng [D03](../analysis/D03-USE-CASES.md), [D04](D04-SDD.md)
 | DIA-01 | Context hệ thống | AS-IS | D01/D04 · phạm vi actor và môi trường local |
 | DIA-02 | Các thành phần triển khai và đường trao đổi | AS-IS | D04 · web, API, PostgreSQL, tài nguyên |
 | DIA-03 | Vai trò và chức năng chính | AS-IS | D03 · mục tiêu AS-IS tổng thể |
-| DIA-04 | Use case khách tham quan | AS-IS | D03 · UC-01–07, UC-13–15, UC-20 |
+| DIA-04 | Use case khách tham quan | AS-IS | D03 · UC-01–07, UC-13–17, UC-20, UC-22 |
 | DIA-05 | Use case Digital Twin | AS-IS | D03 · UC-05, UC-10–12, UC-21 |
-| DIA-06 | Use case Admin | AS-IS | D03 · UC-08 đến UC-11, UC-18 |
+| DIA-06 | Use case Admin | AS-IS | D03 · UC-08–12, UC-18, UC-23 |
 | DIA-07 | Hoạt động mở phòng và asset fallback | AS-IS | D03 · UC-01, UC-03, UC-07 |
 | DIA-08 | Hoạt động tương tác ghế | AS-IS | D03 · UC-04 |
 | DIA-09 | Thành phần frontend | AS-IS | D04 · router, feature và runtime |
@@ -21,12 +21,12 @@ Biểu đồ đọc cùng [D03](../analysis/D03-USE-CASES.md), [D04](D04-SDD.md)
 | DIA-11 | Domain model | AS-IS | D03/D05 · identity, observation và phiên |
 | DIA-12 | Class diagram tương tác phòng | AS-IS | D04 · runtime/p507/navigation.ts và chairs.ts |
 | DIA-13 | Triển khai local và preview | AS-IS | D04/D09 · địa chỉ loopback |
-| DIA-14 | Lược đồ quan hệ chính | AS-IS | D05 · PostgreSQL 18, head 0011 |
+| DIA-14 | Lược đồ quan hệ chính | AS-IS | D05 · lược đồ sản phẩm không gồm agent, xem DIA-40 cho 0012 |
 | DIA-15 | Startup và readiness | AS-IS | D04/D06 · factory và status router |
 | DIA-16 | Room Package onboarding | AS-IS | D06 · registry và p507_cli |
 | DIA-17 | Vòng đời tải và xác minh GLB | AS-IS | D04 · load.ts và roomAsset.ts |
 | DIA-18 | Ánh xạ giữa cảnh và danh mục | AS-IS | D04 · adapter và Digital Twin hook |
-| DIA-19 | Chọn đối tượng và hiển thị thông tin | AS-IS | D03 · UC-03 |
+| DIA-19 | Chọn đối tượng và hiển thị thông tin | AS-IS | D03 · UC-03 và UC-22 trong profile thử nghiệm |
 | DIA-20 | Admin authentication | AS-IS | D06 · admin_auth |
 | DIA-21 | Lưu quan sát theo phiên bản | AS-IS | D05/D06 · State service và Admin |
 | DIA-22 | Công bố quan sát và chuyển thông báo | AS-IS | D04/D06 · CLI, transaction và outbox |
@@ -34,13 +34,13 @@ Biểu đồ đọc cùng [D03](../analysis/D03-USE-CASES.md), [D04](D04-SDD.md)
 | DIA-24 | Bắt đầu phiên mẫu có đồng thuận | AS-IS | D03/D06 · synthetic Visitor |
 | DIA-25 | Gửi lại các sự kiện chưa được xác nhận | AS-IS | D03/D06 · visitor session client |
 | DIA-26 | Đọc và khôi phục phiên sau khi tải lại | AS-IS | D03 · UC-14 |
-| DIA-27 | Báo cáo và export | AS-IS | D06 · visitor_reports |
+| DIA-27 | Báo cáo và export | AS-IS | D06 · product_reports và visitor_reports |
 | DIA-28 | Vòng đời XR | AS-IS | D04 · runtime session |
 | DIA-29 | Vòng đời Visitor sản phẩm | AS-IS | D03 · UC-16 |
 | DIA-30 | Vòng đời đồng bộ | AS-IS | D04 · Digital Twin hook |
 | DIA-31 | Từ khảo sát đến mô hình trình duyệt | AS-IS | D01/D04 · survey, Blender, registry và Viewer |
 | DIA-32 | Cấu trúc trang và khu vực tham quan | AS-IS | D07 · AppShell, Viewer và Admin |
-| DIA-33 | Đồng thuận khi dùng chức năng dành cho khách | AS-IS local | D02/D03 · FR-16 và FR-17 |
+| DIA-33 | Đồng thuận khi dùng chức năng dành cho khách | AS-IS local | D02/D03 · FR-16, FR-17 và FR-21 |
 | DIA-34 | Gói phòng và định danh đối tượng | AS-IS local | D05 · FK ghép, lượt ghé và event |
 | DIA-35 | Lượt gửi câu hỏi và đánh giá | AS-IS local | D05 · intent, nội dung và câu trả lời |
 | DIA-36 | Quản lý danh mục và gói phòng | Hiện hành · Use Case | D03 · UC-09, UC-19 |
@@ -52,7 +52,7 @@ Biểu đồ đọc cùng [D03](../analysis/D03-USE-CASES.md), [D04](D04-SDD.md)
 | DIA-42 | Phiên, lượt ghé và sự kiện tham quan | AS-IS | D05 · Khóa ghép gắn sự kiện với lượt ghé, phiên, phòng và phiên bản đúng. Khóa lượt ghé trước theo cùng phiên. |
 | DIA-43 | Phạm vi phòng và quyền xử lý lượt gửi | AS-IS | D05 · Câu hỏi có thể gắn với đối tượng của một phiên bản gói. Quản trị viên phụ trách được gắn trên bản ghi câu hỏi. |
 | DIA-44 | Ranh giới triển khai Guest Preview | AS-IS | D04/D09 · đường truy cập của khách và cấu hình quản trị cục bộ |
-| DIA-45 | Đồng bộ dữ liệu P507 | TO-BE | D04 · Xem lại quan sát trong Admin |
+| DIA-45 | Đồng bộ dữ liệu P507 | AS-IS local | D04 · Xem lại quan sát trong Admin Shared Viewer |
 
 ## DIA-01 · Context hệ thống
 
@@ -527,17 +527,22 @@ opt Bật hội thoại
   V->>F: Hỏi theo phòng và agent
   F->>P: Đọc tri thức công khai và trạng thái
   P-->>F: Dữ liệu theo mã và phiên bản
-  opt Đồng ý đo
-    F->>P: Ghi chỉ số xử lý
+  opt Lượt Product có cookie hợp lệ, còn mở, đúng phòng và revision, đồng ý đo
+    F->>P: Ghi chỉ số cho agent tiếp nhận
   end
-  alt Mất mạng hoặc đổi vật
+  F-->>V: Phản hồi hoặc lỗi theo D06
+  alt Mất mạng, hủy hoặc đổi agent
     V-->>U: Dừng tiếng và bỏ kết quả cũ
-  else Còn chọn vật
-    F-->>V: Trả lời, hỏi rõ hoặc báo thiếu
-    V-->>U: Hiện chữ và tùy chọn phát
+  else Còn đúng lượt và đích
+    V-->>U: Hiện chữ, nguồn và tùy chọn phát
+    opt Có đích xác minh và khách bấm hướng nhìn
+      V->>S: Hướng camera Web3D, giữ vị trí
+    end
   end
 end
 ```
+
+Agent hiện dùng REST. Planner, handoff và long-term memory thuộc [thiết kế chờ duyệt](D04-SDD.md#phương-án-c--thiết-kế-chờ-duyệt).
 
 ## DIA-20 · Admin authentication
 
@@ -683,14 +688,21 @@ Báo cáo có bộ lọc thời gian. Yêu cầu xuất kiểm quyền và giớ
 ```mermaid
 sequenceDiagram
 participant O as Admin
-participant A as Reports API
+participant P as Product Reports
+participant M as M4 Visitor Reports
 participant D as PostgreSQL
-O->>A: GET start/until UTC + page
-A->>D: Query synthetic summaries
-A-->>O: Counts và chi tiết
-O->>A: POST export với CSRF
-A->>D: Đọc trong giới hạn
-A-->>O: CSV hoặc JSON synthetic_local
+alt Chọn Phiên và Báo cáo hoặc Phân tích sản phẩm
+  O->>P: GET với khoảng UTC và phạm vi
+  P->>D: Kiểm quyền và đọc nguồn Product
+  P-->>O: product_synthetic
+  O->>P: POST export với CSRF
+  P->>D: Đọc cùng scope và kiểm giới hạn
+  P-->>O: CSV hoặc JSON Product, hoặc lỗi quyền/phạm vi
+else Chọn Phiên M4
+  O->>M: GET hoặc POST export với CSRF khi ghi
+  M->>D: Kiểm quyền và đọc nguồn M4
+  M-->>O: synthetic_local hoặc lỗi quyền/phạm vi
+end
 ```
 
 ## DIA-28 · Vòng đời XR
@@ -784,7 +796,7 @@ Admin --> Login[Login hoặc tabs có quyền]
 
 ## DIA-33 · Đồng thuận khi dùng chức năng dành cho khách
 
-Khách có thể tham quan tự do. Đồng thuận được hỏi riêng khi ghi phiên, gửi câu hỏi hoặc đánh giá.
+Khách có thể tham quan tự do. Đồng thuận được hỏi riêng khi ghi phiên, gửi câu hỏi, đánh giá, đo agent hoặc dùng micro.
 
 ```mermaid
 flowchart TD
@@ -794,9 +806,9 @@ B -->|Bật| D{Khách chọn đồng thuận riêng}
 D -->|Ghi phiên| E[Intent và Room Visit]
 D -->|Câu hỏi| F[Intent và câu hỏi]
 D -->|Đánh giá| G[Xác nhận đồng thuận và mở biểu mẫu đánh giá]
-D -->|Agent thử nghiệm| H[Nhập chữ hoặc cho phép mic]
-H --> I{Cho phép đo?}
-I -->|Có| J[Ghi chỉ số]
+A -->|Thử nghiệm agent opt-in đã bật| H[Nhập chữ hoặc đồng ý riêng để dùng mic]
+H --> I{Đồng ý đo và còn lượt Product đúng scope?}
+I -->|Có| J[Trả lời và ghi chỉ số]
 I -->|Không| K[Chỉ trả lời]
 ```
 
@@ -919,10 +931,10 @@ rooms |o--o{ current_states : target_room_id
 objects |o--o{ current_states : "object_id + room_id"
 current_states ||--o{ state_history : state_id
 rooms ||--o{ outbox : room_id
-objects |o--o{ agents : object_id
-room_package_revisions ||--o{ agents : revision
-agents ||--o{ agent_history : version
-agents ||--o{ agent_interactions : agent_id
+objects |o--o{ agents : "object_id + room_id"
+room_package_revisions ||--o{ agents : "room_id + revision"
+agents ||--o{ agent_history : "room_id + revision + agent_id"
+agents ||--o{ agent_interactions : "room_id + revision + agent_id"
 ```
 
 ## DIA-41 · Tài khoản, danh mục riêng và phiên bắt đầu
