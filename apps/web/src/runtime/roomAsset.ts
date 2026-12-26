@@ -1,4 +1,5 @@
 import type { Object3D, Texture } from "three"
+import { readCredentials } from "../shared/readCredentials.ts";
 import type { GLTF } from "three/examples/jsm/loaders/GLTFLoader.js"
 
 const maxRoomAssetBytes = 50_000_000
@@ -23,7 +24,7 @@ export async function fetchVerifiedRoomAsset(
   }
   if (identity.bytes > maxRoomAssetBytes) throw new Error('Room asset exceeds size budget')
   signal?.throwIfAborted()
-  const response = await fetch(new URL(identity.file, bundle), { signal, redirect: 'error', credentials: 'omit' })
+  const response = await fetch(new URL(identity.file, bundle), { signal, redirect: 'error', credentials: readCredentials })
   if (!response.ok || !response.body) throw new Error('Room asset unavailable (HTTP ' + response.status + ')')
   const reader = response.body.getReader()
   const cancel = () => { void reader.cancel(signal?.reason).catch(() => {}) }

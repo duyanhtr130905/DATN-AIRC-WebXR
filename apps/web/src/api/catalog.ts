@@ -1,4 +1,5 @@
 import { id, integer, object, record, room, state } from "../features/live/contracts.ts";
+import { readCredentials } from "../shared/readCredentials.ts";
 import type { CatalogObject, Room, TwinState } from "../features/live/contracts.ts";
 export type FailureKind = "cancelled" | "timeout" | "unavailable" | "not_found" | "contract" | "network";
 export class CatalogError extends Error {
@@ -24,7 +25,7 @@ export async function getJson(path: string, signal?: AbortSignal, fetcher: typeo
     if (signal?.aborted)
         abort();
     const work = async () => {
-        const response = await fetcher(path, { signal: controller.signal, credentials: "omit", cache: "no-store" });
+        const response = await fetcher(path, { signal: controller.signal, credentials: readCredentials, cache: "no-store" });
         if (!response.ok)
             throw new CatalogError(response.status === 503 ? "unavailable" : response.status >= 500 ? "network" : response.status === 404 ? "not_found" : "contract");
         reader = response.body?.getReader();
