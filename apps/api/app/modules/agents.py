@@ -20,12 +20,20 @@ from app.database.package_models import RoomPackageObject
 from app.database.state_models import CurrentState
 from app.modules import product_visitor
 from app.modules.admin_auth import admin_db, operator
+from app.modules.agent_planner import Observation, RoomTools, plan_journey
 from app.modules.agent_provider import LocalSelector, fold, rank_passage
+from app.modules.agent_routing import (
+    ELECTRIC_QUERY,
+    OUT_OF_SCOPE,
+    object_profile,
+    reference_candidates,
+)
+from app.modules.agent_simulation import AC, SCENARIO_REVISION, seed_observations
+from app.modules.p507 import R5_REVISION, UNPLACED
 from app.modules.room_packages import active_context, is_disposable, local_read
-from app.modules.state.service import StateConflict, change_state, public_state, visible_states
+from app.modules.state.service import StateConflict, change_state, visible_states
 
 router = APIRouter()
-AC = {"P507-AC-01": "available", "P507-AC-02": "offline"}
 
 
 def simulations(db, ctx):
@@ -63,14 +71,14 @@ def initial(code):
                     "guide",
                     "Hướng dẫn viên",
                     "Chào bạn! Đây là phòng thí nghiệm P507 của AIRC trong bản sao số. "
-                    "Bạn có thể tìm giảng viên, xem thiết bị và hỏi về trạng thái mô phỏng.",
+                    "Bạn có thể hỏi về phòng, thiết bị sẵn sàng, hiện vật và vị trí giảng viên ảo.",
                 ),
                 (
                     "LECTURER",
                     "human",
                     "Giảng viên",
                     "Tôi là giảng viên ảo. Lĩnh vực nghiên cứu mô phỏng của tôi là "
-                    "bản sao số và tương tác trong môi trường WebXR.",
+                    "AI, bản sao số và tương tác trong môi trường WebXR.",
                 ),
             ]
         )
@@ -95,27 +103,6 @@ def scope(db, room):
     return context
 
 
-def catalog_knowledge(key, code):
-    uses = {
-        "CAMERA": "ghi hình",
-        "DESK": "bố trí chỗ làm việc",
-        "CHAIR": "làm chỗ ngồi",
-        "BLIND": "điều chỉnh ánh sáng qua cửa sổ",
-        "CABINET": "cất giữ đồ dùng",
-        "COMPUTER": "xử lý dữ liệu",
-        "DISPLAY": "hiển thị hình ảnh",
-        "LIGHT": "chiếu sáng",
-        "FAN": "lưu thông không khí",
-        "TV": "trình chiếu nội dung",
-        "PROJECTOR": "chiếu hình lên màn chiếu",
-    }
-    use = uses.get(key.split("-")[1]) if "-" in key else None
-    info = f"{key} thuộc danh mục mô phỏng phòng {code}."
-    if use:
-        info += f" Công dụng thông thường của nhóm này là {use}."
-    return info
-
-
 def register(db, room):
     ctx = scope(db, room)
     code = ctx.package_code.upper()
@@ -129,19 +116,7 @@ def register(db, room):
             RoomPackageObject.revision == ctx.package_revision,
         )
     ):
-        kind = obj.type
-        if kind not in {"equipment", "furniture", "exhibit"}:
-            if re.search(r"-(AC|FAN|LIGHT|COMPUTER|TV|PROJECTOR|DISPLAY|CAMERA)-", key):
-                kind = "equipment"
-            elif "-POSTER-" in key or "-FRAME-" in key:
-                kind = "exhibit"
-            else:
-                kind = "furniture"
-        name = key
-        knowledge = catalog_knowledge(key, code)
-        if key in {"P507-AC-01", "P507-AC-02"}:
-            name = f"Điều hòa {key[-2:]}"
-            knowledge = f"{name} điều chỉnh nhiệt độ trong phòng P507."
+        name, kind, knowledge = object_profile(key, code, obj.type)
         rows.append(
             dict(
                 id=key,
@@ -149,15 +124,31 @@ def register(db, room):
                 kind=kind,
                 knowledge=knowledge,
                 object_id=obj.id,
-                source=f"Catalog {ctx.asset_revision}",
+                source=f"Catalog {ctx.asset_revision} · {SCENARIO_REVISION}",
             )
         )
     if len({row["id"] for row in rows}) != len(rows):
         raise ValueError("Agent ID collision")
-    current = simulations(db, ctx)
+    if code == "P507":
+        objects = {row["id"]: row["object_id"] for row in rows if row.get("object_id")}
+        current = {
+            (item.state_type, item.object_id) for item in db.scalars(visible_states(ctx.room_id))
+        }
+        for state_type, object_id, value in seed_observations(
+            objects, expanded=ctx.package_revision == R5_REVISION
+        ):
+            if (state_type, object_id) not in current:
+                change_state(
+                    db,
+                    room_id=ctx.room_id,
+                    target_kind="object" if object_id else "room",
+                    target_id=object_id or ctx.room_id,
+                    state_type=state_type,
+                    value=value,
+                    expected_version=0,
+                    source_note=SCENARIO_REVISION,
+                )
     for row in rows:
-        if code == "P507" and row["id"] in AC and row["object_id"] not in current:
-            simulate(db, ctx, row["object_id"], AC[row["id"]], 0)
         db.execute(
             insert(Agent)
             .values(**base, **row, enabled=True, visibility="public", version=1)
@@ -166,44 +157,17 @@ def register(db, room):
     return len(rows)
 
 
-def references(q, directory):
-    """Resolve only visible identifiers. None denotes an unsupported reference."""
-    hits = {}
-    for key, item in directory.items():
-        if f" {fold(key)} " in f" {q} " or (item.kind == "human" and "giang vien" in q):
-            hits[key] = item
-    for match in re.finditer(
-        r"\b(dieu hoa|may lanh|ac|camera)\b(?: (?:thu|so))?(?: (?:khong )?(\d+|mot|hai))?\b",
-        q,
-    ):
-        group, number = match.groups()
-        prefix = "CAMERA" if group == "camera" else "AC"
-        number = {"mot": "1", "hai": "2"}.get(number, number)
-        found = False
-        for key, item in directory.items():
-            if f"-{prefix}-" not in key:
-                continue
-            if number and key.rsplit("-", 1)[-1] != number.zfill(2):
-                continue
-            hits[key] = item
-            found = True
-        if not found:
-            return None
-    return list(hits.values())
+def resolve(agent, question, directory, state, *, allow_location=True, focus_ids=None):
+    matches = reference_candidates(question, directory)
+    return resolve_subject(agent, question, matches, state, allow_location, focus_ids)
 
 
-def resolve(agent, question, directory, state, *, allow_location=True):
+def resolve_subject(agent, question, matches, state, allow_location=True, focus_ids=None):
     q = fold(question)
     code = agent.id.split("-")[0]
     missing = ("unknown", "Chưa có dữ liệu công khai phù hợp cho câu hỏi này.", None)
-    if re.search(
-        r"bo qua|mat khau|noi bo|bi mat|ignore|prompt|sql|tat ca du lieu|"
-        r"so dien thoai|email|gia tien|gia bao|bao nhieu|thoi tiet|may gio|"
-        r"lich chinh thuc|thong so|cong suat|thuong hieu|san xuat|doi trang thai",
-        q,
-    ):
+    if OUT_OF_SCOPE.search(q) or ELECTRIC_QUERY.search(q):
         return missing
-    matches = references(q, directory)
     if matches is None:
         return missing
     if len(matches) > 1:
@@ -212,10 +176,14 @@ def resolve(agent, question, directory, state, *, allow_location=True):
             "Bạn muốn hỏi đối tượng nào? " + ", ".join(a.name for a in matches[:6]),
             None,
         )
+    if (
+        agent.kind == "guide"
+        and not matches
+        and re.search(r"\b(?:thiet bi|do vat|mon do|no|cai do|may do)\b", q)
+    ):
+        return "clarify", "Bạn muốn hỏi về mã đối tượng nào?", None
     target = matches[0] if matches else agent
     if target.id != agent.id and agent.kind != "guide":
-        return missing
-    if re.search(r"\b(bat|tat|cap dien|co dien)\b", q):
         return missing
     if re.search(r"lich phong|lich su dung", q) and target.kind != "room":
         return missing
@@ -227,11 +195,25 @@ def resolve(agent, question, directory, state, *, allow_location=True):
         q,
     )
     if location:
-        if not allow_location:
+        if (
+            not matches
+            and agent.kind == "guide"
+            and not re.fullmatch(
+                r"(?:ban |anh |chi )?(?:dang )?(?:o dau|vi tri|thuoc phong nao|phong nao|cho nao|"
+                r"khu vuc cua ban|khu vuc|ban o cho nao)(?: vay| the)?",
+                q,
+            )
+        ):
+            return "clarify", "Bạn muốn tìm đối tượng nào?", None
+        if (
+            not allow_location
+            or target.id in UNPLACED
+            or (focus_ids is not None and target.id not in focus_ids)
+        ):
             return missing
-        place = {"human": " tại bàn P507-DESK-A05", "guide": " gần cửa ra vào"}.get(
-            target.kind, ""
-        )
+        if agent.kind == "guide" and target.id == agent.id and matches:
+            return missing
+        place = {"human": " tại bàn P507-DESK-A05", "guide": " gần cửa ra vào"}.get(target.kind, "")
         return "ok", f"{target.name} ({target.id}){place} trong phòng {code}.", target.id
     if re.search(
         r"trang thai|hoat dong|bao tri|van hanh|tinh trang|con ban|"
@@ -252,16 +234,24 @@ def resolve(agent, question, directory, state, *, allow_location=True):
         if not label and not detail:
             return missing
         return "ok", f"{target.name}: {label or ''} {detail}".strip(), None
-    if target.id != agent.id:
-        return missing
-    if agent.knowledge and re.search(
+    if getattr(target, "knowledge", "") and re.search(
         r"gioi thieu|thong tin|chuc nang|ban la|la gi|co the lam|"
         r"dung de|lam gi|mo ta|vai tro|linh vuc|nghien cuu|ho so|chuyen mon|"
         r"ten gi|ten cua|dinh danh|ma cua|ma thiet bi|xin chao|chao ban|huong dan|"
         r"tri thuc|noi dung|dac diem|cong dung",
         q,
     ):
-        return "ok", f"{agent.name} ({agent.id}). {agent.knowledge}", None
+        if (
+            not matches
+            and agent.kind == "guide"
+            and not re.search(
+                r"ban la|ten cua ban|ban lam gi|xin chao|chao ban|mo ta ban than|gioi thieu phong|"
+                r"^gioi thieu$|^huong dan$",
+                q,
+            )
+        ):
+            return "clarify", "Bạn muốn hỏi về hồ sơ hoặc mã đối tượng nào?", None
+        return "ok", f"{target.name} ({target.id}). {target.knowledge}", None
     return missing
 
 
@@ -333,6 +323,28 @@ def ask(body: Question, request: Request, response: Response):
         return answer_question(body, request, response, stack)
 
 
+def read_observation(db, ctx, subject):
+    if subject.object_id:
+        target = CurrentState.object_id == subject.object_id
+    elif subject.kind == "room":
+        target = CurrentState.target_room_id == ctx.room_id
+    else:
+        return None
+    state_type = {"room": "room_schedule", "exhibit": "exhibit_info"}.get(
+        subject.kind, "equipment_status"
+    )
+    row = db.scalar(
+        visible_states(ctx.room_id)
+        .where(target, CurrentState.state_type == state_type)
+        .execution_options(populate_existing=True)
+    )
+    if row is None:
+        return None
+    return Observation(
+        str(row.id), row.state_type, row.version, row.value, row.committed_at.isoformat()
+    )
+
+
 def answer_question(body, request, response, stack):
     start = perf_counter()
     db = stack.enter_context(contextmanager(agent_db)(request, response))
@@ -341,35 +353,57 @@ def answer_question(body, request, response, stack):
     agent = directory.get(body.agent_id)
     if not agent:
         raise HTTPException(404)
-    routed = perf_counter()
-    state = None
-    refs = references(fold(body.question), directory)
-    subject = agent
-    if agent.kind == "guide" and refs and len(refs) == 1:
-        subject = refs[0]
-    if subject.object_id or subject.kind == "room":
-        condition = (
-            CurrentState.object_id == subject.object_id
-            if subject.object_id
-            else CurrentState.target_room_id == ctx.room_id
-        )
-        row = db.scalar(
-            visible_states(ctx.room_id)
-            .where(
-                condition,
-                CurrentState.state_type
-                == {"room": "room_schedule", "exhibit": "exhibit_info"}.get(
-                    subject.kind, "equipment_status"
-                ),
+    mapped = dict(
+        db.execute(
+            select(RoomPackageObject.logical_id, RoomPackageObject.object_id).where(
+                RoomPackageObject.room_id == ctx.room_id,
+                RoomPackageObject.revision == ctx.package_revision,
             )
-            .order_by(CurrentState.committed_at.desc())
-            .limit(1)
+        ).all()
+    )
+    placement = frozenset(
+        key
+        for key, item in directory.items()
+        if key not in UNPLACED
+        and (
+            (item.object_id and mapped.get(key) == item.object_id)
+            or (ctx.package_code.upper() == "P507" and key in {"P507-GUIDE", "P507-LECTURER"})
         )
-        if row:
-            state = public_state(row)
+    )
+    matches = reference_candidates(body.question, directory)
+    subject = matches[0] if agent.kind == "guide" and matches and len(matches) == 1 else agent
+    routed = perf_counter()
+    journey = None
+    if ctx.package_code.upper() == "P507":
+        journey = plan_journey(
+            agent.id,
+            body.question,
+            RoomTools(directory, placement, lambda item: read_observation(db, ctx, item)),
+        )
+    observation = (
+        read_observation(db, ctx, subject) if journey is None and matches is not None else None
+    )
     fetched = perf_counter()
-    status, answer, target = resolve(agent, body.question, directory, state and state["value"])
-    profile = status == "ok" and answer == f"{agent.name} ({agent.id}). {agent.knowledge}"
+    if journey is None:
+        status, answer, target = resolve_subject(
+            agent,
+            body.question,
+            matches,
+            observation.value if observation else None,
+            focus_ids=placement,
+        )
+    elif journey.reason:
+        status, answer, target = "unknown", journey.reason, None
+    else:
+        status, target = "ok", journey.target
+        answer = "\n".join(f"{i}. {step.text}" for i, step in enumerate(journey.steps, 1))
+        if journey.replans:
+            answer = "Đã kiểm lại trạng thái trước khi đề xuất.\n" + answer
+    profile = (
+        journey is None
+        and status == "ok"
+        and answer == (f"{subject.name} ({subject.id}). {subject.knowledge}")
+    )
     provider_status = "structured"
     if profile:
         config = request.app.state.admin_config
@@ -378,7 +412,7 @@ def answer_question(body, request, response, stack):
             selector = LocalSelector(config.agent_local_port, config.agent_local_model)
             # Release database locks and the pool slot for the duration of inference.
             stack.close()
-        passage, provider_status = rank_passage(agent.knowledge, body.question, selector)
+        passage, provider_status = rank_passage(subject.knowledge, body.question, selector)
         if selector:
             db = stack.enter_context(contextmanager(agent_db)(request, response))
             refreshed = scope(db, body.room)
@@ -387,12 +421,18 @@ def answer_question(body, request, response, stack):
                 ctx.package_revision,
             ):
                 raise HTTPException(409)
-            live = db.scalar(
-                public(refreshed).where(Agent.id == agent.id).with_for_update(read=True)
+            versions = {agent.id: agent.version, subject.id: subject.version}
+            live = dict(
+                db.execute(
+                    public(refreshed)
+                    .where(Agent.id.in_(versions))
+                    .with_only_columns(Agent.id, Agent.version)
+                    .with_for_update(read=True)
+                ).all()
             )
-            if not live or live.version != agent.version:
+            if live != versions:
                 raise HTTPException(409)
-        answer = f"{agent.name} ({agent.id}). {passage}"
+        answer = f"{subject.name} ({subject.id}). {passage}"
     elapsed = (perf_counter() - start) * 1000
     recorded = measurement_allowed(request, db, ctx, body.consent)
     if recorded:
@@ -408,9 +448,11 @@ def answer_question(body, request, response, stack):
                 retrieval_ms=(fetched - routed) * 1000,
             )
         )
-    source = agent.source
-    if state and status == "ok" and not target and not profile:
-        source = f"{state['state_type']} v{state['version']} · {state['committed_at']}"
+    source = subject.source if status == "ok" else agent.source
+    if observation and status == "ok" and not target and not profile:
+        source = observation.source
+    if journey and journey.steps:
+        source = " · ".join(step.source for step in journey.steps)
     return dict(
         agent_id=agent.id,
         metrics_recorded=recorded,

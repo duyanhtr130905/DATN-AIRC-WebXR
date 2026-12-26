@@ -4,6 +4,7 @@ import json
 import re
 import unicodedata
 from dataclasses import dataclass
+from time import monotonic
 from typing import Protocol
 
 import httpx
@@ -41,6 +42,7 @@ class LocalSelector:
         ]
         payload = dict(model=self.model, messages=messages, temperature=0, max_tokens=4)
         url = f"http://127.0.0.1:{self.port}/v1/chat/completions"
+        deadline = monotonic() + 2.0
         with httpx.Client(trust_env=False, follow_redirects=False, timeout=1.0) as client:
             with client.stream(
                 "POST", url, json=payload, headers={"Accept-Encoding": "identity"}
@@ -48,9 +50,13 @@ class LocalSelector:
                 r.raise_for_status()
                 data = bytearray()
                 for chunk in r.iter_raw():
+                    if monotonic() >= deadline:
+                        raise httpx.TimeoutException("Local selector deadline exceeded")
                     if len(data) + len(chunk) > 16384:
                         raise ValueError("Response too large")
                     data.extend(chunk)
+        if monotonic() >= deadline:
+            raise httpx.TimeoutException("Local selector deadline exceeded")
         index = json.loads(data)["choices"][0]["message"]["content"]
         if not isinstance(index, str) or not re.fullmatch("[0-3]", index.strip()):
             raise ValueError("Invalid selection")

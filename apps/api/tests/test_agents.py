@@ -224,3 +224,127 @@ def test_agent_r5_isolation(monkeypatch):
             assert after["agent_id"] == guide and after["target_id"] is None
             assert "bảo trì" in ask(first)["answer"]
             assert "ngoại tuyến" in ask(second)["answer"]
+
+
+@pytest.mark.postgres
+def test_agent_journey_reads_seeded_state_and_keeps_manual_changes():
+    import json
+    from pathlib import Path
+
+    from app.database.agent_models import Agent
+    from app.database.models import Room
+    from app.database.package_models import RoomPackageObject, RoomPackageRevision
+    from app.modules.p507 import R5_REVISION
+    from app.modules.room_packages import mapping_digest
+
+    # Registry-only fixture: it supplies no scene geometry and does not test R5 rendering.
+    path = Path(__file__).resolve().parents[3] / "docs/m6/p507-r5-room-package.json"
+    catalog = json.loads(path.read_text())["catalog"]
+    keys = ("P507-AC-01", "P507-AC-02", "P507-COMPUTER-01", "P507-POSTER-01")
+    ids = {key: uuid4() for key in keys if key in catalog}
+    room = uuid4()
+    origin = "http://127.0.0.1:5173"
+    with isolated_catalog_database() as (database, url):
+        login = seed_operator(database)
+        with Session(database.engine) as db, db.begin():
+            db.add(Room(id=room, code="P507", name="Fixture P507", source_kind="synthetic"))
+            db.flush()
+            db.add(
+                RoomPackageRevision(
+                    room_id=room,
+                    profile="local-synthetic",
+                    route_slug="p507",
+                    package_code="p507",
+                    revision=R5_REVISION,
+                    asset_revision="fixture",
+                    manifest_digest="f" * 64,
+                    descriptor_digest="e" * 64,
+                    mapping_digest=mapping_digest(ids),
+                    active=True,
+                )
+            )
+            db.add_all(
+                [
+                    Object(
+                        id=id_,
+                        room_id=room,
+                        type="equipment",
+                        name=key,
+                        external_reference=key,
+                        source_kind="synthetic",
+                    )
+                    for key, id_ in ids.items()
+                ]
+            )
+            db.flush()
+            db.add_all(
+                [
+                    RoomPackageObject(
+                        room_id=room, revision=R5_REVISION, object_id=id_, logical_id=key
+                    )
+                    for key, id_ in ids.items()
+                ]
+            )
+            db.flush()
+            assert register(db, "p507") == 7
+        config = Settings(
+            _env_file=None,
+            database_url=url,
+            agents_enabled=True,
+            room_packages_local_enabled=True,
+            admin_enabled=True,
+            realtime_dispatcher_enabled=False,
+        )
+        with TestClient(
+            create_app(config),
+            base_url=origin,
+            client=("127.0.0.1", 50001),
+            headers={"Origin": origin},
+        ) as client:
+
+            def ask(question):
+                resp = client.post(
+                    "/api/agents/ask",
+                    json={
+                        "agent_id": "P507-GUIDE",
+                        "question": question,
+                    },
+                )
+                assert resp.status_code == 200, resp.text
+                return resp.json()
+
+            intent = "Tìm điều hòa đang sẵn sàng và giải thích chức năng"
+            before = ask(intent)
+            assert before["status"] == "ok" and before["target_id"] == "P507-AC-01"
+            assert before["source"].startswith("equipment_status v1")
+            schedule = ask("Lịch phòng hôm nay?")
+            assert schedule["status"] == "ok" and schedule["source"].startswith("room_schedule v1")
+            exhibit = ask("Thông tin trưng bày P507-POSTER-01?")
+            assert exhibit["status"] == "ok" and exhibit["source"].startswith("exhibit_info v1")
+            assert ask("Máy tính ở đâu?")["target_id"] == "P507-COMPUTER-01"
+
+            csrf = client.post("/api/v1/admin/login", json=login).json()["csrf"]
+            for key, status in (("P507-AC-01", "maintenance"), ("P507-AC-02", "available")):
+                response = client.put(
+                    f"/api/admin/agents/{key}/simulation",
+                    json={"status": status, "version": 1},
+                    headers={"X-Admin-CSRF": csrf},
+                )
+                assert response.status_code == 200, response.text
+            with Session(database.engine) as db, db.begin():
+                ac = db.get(Agent, (room, R5_REVISION, "P507-AC-02"))
+                ac.knowledge = "Tri thức do Admin biên tập trong fixture."
+                ac.version = 2
+                db.flush()
+                assert register(db, "p507") == 7
+                assert ac.version == 2
+            after = ask(intent)
+            assert after["status"] == "ok" and after["target_id"] == "P507-AC-02"
+            assert after["source"].startswith("equipment_status v2")
+            assert after["answer"].endswith("Tri thức do Admin biên tập trong fixture.")
+            with Session(database.engine) as db, db.begin():
+                ac = db.get(Agent, (room, R5_REVISION, "P507-AC-02"))
+                ac.visibility = "internal"
+            after_revoke = ask(intent)
+            assert after_revoke["status"] == "unknown" and after_revoke["target_id"] is None
+            assert "Admin biên tập" not in after_revoke["answer"]

@@ -1,3 +1,4 @@
+import { agentConversationKey, guide, lecturer } from "../features/agents/contract.ts";
 import { lazy, Suspense } from "react";
 import { agentsEnabled } from "../features/agents/flag.ts";
 const AgentPanel = lazy(() => import("../features/agents/AgentPanel.tsx"));
@@ -555,6 +556,9 @@ export function ViewerPage<T extends ViewerRuntime>({
   }
 
   const showWebglFallback = !webglAvailable || webglParam === "off" || runtime.xr.contextLost;
+  const canFocusAgent = (id: string) =>
+    !showWebglFallback && !xrDisabled && renderCalls > 0 &&
+    (runtime.ids.has(id) || id === guide || id === lecturer);
 
   return (
     <main
@@ -890,10 +894,13 @@ export function ViewerPage<T extends ViewerRuntime>({
         >
           {agentsEnabled && roomSlug === "p507" && !isAdminViewer &&
             <Suspense fallback={null}><AgentPanel
-              key={productVisitor.session?.id + "-" + productVisitor.session?.status}
+              key={agentConversationKey(room.packageRevision, productVisitor.session)}
               active={productVisitor.session?.status === "active"}
               selected={selectedLogical}
-              look={id => runtime.controlsRef.current?.({ lookAtObject: id })}
+              canLook={canFocusAgent}
+              look={id => {
+                if (canFocusAgent(id)) runtime.controlsRef.current?.({ lookAtObject: id });
+              }}
             /></Suspense>}
           <div className="stage-hud-top">
             {runtime.asset ? (

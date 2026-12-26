@@ -1,4 +1,7 @@
 export const guide = "P507-GUIDE", lecturer = "P507-LECTURER";
+export function agentConversationKey(revision: string, session?: {id: string; status: string} | null) {
+  return JSON.stringify([revision, session?.id, session?.status]);
+}
 export const reserved = "P507-CHAIR-A-09";
 export const obstacle = {
   id: guide, bottom_z: 0, top_z: 1.75,
@@ -14,6 +17,7 @@ export interface Knowledge extends Agent {
   metrics: Record<string,number|null>;
 }
 export interface Answer {
+  provider_status: "structured" | "selected" | "timeout" | "error";
   agent_id:string; answer:string; status:string; target_id:string|null; source:string; version:number; elapsed_ms:number; metrics_recorded:boolean;
 }
 export class AgentUnauthorized extends Error {}

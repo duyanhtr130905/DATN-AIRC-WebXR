@@ -19,3 +19,5 @@
   .agent-dock .agent-box{max-height:min(30dvh,240px);padding:8px;gap:6px}
   .agent-dock .agent-line input:not([type=range]){width:65%}
 }
+
+.agent-answer > p { white-space: pre-wrap; overflow-wrap: anywhere; }

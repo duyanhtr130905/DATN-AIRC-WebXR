@@ -1,4 +1,5 @@
 import "./agents.css";
+import { normalizeObjectSearch } from "../rooms/objectSearch.ts";
 import { useEffect, useState, useRef } from "react";
 import { AgentUnauthorized, api, ask, csvCell, type Knowledge } from "./contract.ts";
 
@@ -33,7 +34,8 @@ export default function AgentAdmin({csrf,onSignedOut}:{csrf:string;onSignedOut:(
       });
     return ()=>c.abort();
   },[refresh]);
-  const filtered=rows.filter(a=>(!type||a.kind===type)&&(a.id+" "+a.name).toLowerCase().includes(query.toLowerCase()));
+  const needle=normalizeObjectSearch(query);
+  const filtered=rows.filter(a=>(!type||a.kind===type)&&normalizeObjectSearch(a.id+" "+a.name).includes(needle));
   const agent=filtered.find(a=>a.id===id)??filtered[0];
   const max=Math.max(1,...filtered.map(a=>a.metrics.count??0));
   return <section className="agent-box">
@@ -49,11 +51,11 @@ export default function AgentAdmin({csrf,onSignedOut}:{csrf:string;onSignedOut:(
     </div>
     {error ? <p role="alert">Không tải được dữ liệu.</p> : agent && <>
       <div className="table-wrap" style={{maxHeight:230,overflow:"auto"}}>
-        <table className="data-table"><thead><tr><th>Agent</th><th>Lượt</th><th>Đã trả lời</th><th>Thiếu dữ liệu</th><th>Hỏi rõ</th><th>Lỗi</th><th>TB (ms)</th><th>P50</th><th>P95</th><th>Tra cứu (ms)</th></tr></thead>
+        <table className="data-table"><thead><tr><th>Agent</th><th>Lượt</th><th>Đã trả lời</th><th>Thiếu dữ liệu</th><th>Hỏi rõ</th><th>Lỗi</th><th>Hết hạn</th><th>TB (ms)</th><th>P50</th><th>P95</th><th>Max</th><th>Tra cứu (ms)</th></tr></thead>
         <tbody>{filtered.map(a=><tr key={a.id}><td><button onClick={()=>setId(a.id)}>{a.id}</button></td>
           <td><meter value={a.metrics.count??0} max={max}/> {a.metrics.count}</td>
           {["successes","unknown","clarify"].map(k=><td key={k}>{a.metrics[k]??"—"}</td>)}
-          {["errors","avg_ms","p50_ms","p95_ms","retrieval_ms"].map(k=><td key={k}>{a.metrics[k]?.toFixed(k==="errors"?0:1)??"—"}</td>)}</tr>)}</tbody></table>
+          {["errors","timeouts","avg_ms","p50_ms","p95_ms","max_ms","retrieval_ms"].map(k=><td key={k}>{a.metrics[k]?.toFixed(k==="errors"||k==="timeouts"?0:1)??"—"}</td>)}</tr>)}</tbody></table>
       </div>
       <Editor key={agent.id+":"+agent.version} item={agent} csrf={csrf} onSignedOut={onSignedOut} reload={()=>setRefresh(r=>r+1)}/>
     </>}

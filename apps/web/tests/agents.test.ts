@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { api, AgentUnauthorized, ask, normalizeVoice, csvCell, reserved, obstacle } from "../src/features/agents/contract.ts";
+import { agentConversationKey, api, AgentUnauthorized, ask, normalizeVoice, csvCell, reserved, obstacle } from "../src/features/agents/contract.ts";
 import { ChairRoom, type Layout } from "../src/runtime/p507/chairs.ts";
 
 test("voice transcript normalizes P507 identifiers without switching AC",()=>{
@@ -40,4 +40,15 @@ test("lecturer chair remains reserved after reset only with pilot active",()=>{
   assert.deepEqual(pilot.actions(reserved,"web"),[]);
   assert.equal(pilot.blocked([1.25,-8.86],[1.05,-9.85]),obstacle.id);
   assert.deepEqual(new ChairRoom(layout,[1.25,8.86,0]).actions(reserved,"web"),["pull"]);
+});
+
+
+test("agent conversation state is scoped to revision, Product session ID and status", () => {
+    const active = { id: "visit-a", status: "active" };
+    const key = agentConversationKey("r5", active);
+    assert.equal(key, agentConversationKey("r5", { ...active }));
+    assert.notEqual(key, agentConversationKey("r5", { ...active, id: "visit-b" }));
+    assert.notEqual(key, agentConversationKey("r5", { ...active, status: "completed" }));
+    assert.notEqual(key, agentConversationKey("r6", active));
+    assert.notEqual(key, agentConversationKey("r5"));
 });
