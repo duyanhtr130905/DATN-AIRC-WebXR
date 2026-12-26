@@ -227,13 +227,14 @@ def test_agent_r5_isolation(monkeypatch):
 
 
 @pytest.mark.postgres
-def test_agent_journey_reads_seeded_state_and_keeps_manual_changes():
+def test_agent_journey_reads_seeded_state_and_keeps_manual_changes(monkeypatch):
     import json
     from pathlib import Path
 
     from app.database.agent_models import Agent
     from app.database.models import Room
     from app.database.package_models import RoomPackageObject, RoomPackageRevision
+    from app.modules import agents
     from app.modules.p507 import R5_REVISION
     from app.modules.room_packages import mapping_digest
 
@@ -342,9 +343,41 @@ def test_agent_journey_reads_seeded_state_and_keeps_manual_changes():
             assert after["status"] == "ok" and after["target_id"] == "P507-AC-02"
             assert after["source"].startswith("equipment_status v2")
             assert after["answer"].endswith("Tri thức do Admin biên tập trong fixture.")
+            composite = ask("Điều hòa 01 ở đâu và có đang bảo trì không?")
+            assert composite["status"] == "ok" and composite["target_id"] == "P507-AC-01"
+            assert "Trạng thái: Điều hòa 01: bảo trì" in composite["answer"]
+            assert composite["source"].startswith("equipment_status v2")
+            knowledge = ask("Điều hòa 02 dùng để làm gì?")
+            assert knowledge["version"] == 1
+            assert knowledge["source"].endswith(" · v2")
+            excluded = ask("Tìm điều hòa đang sẵn sàng, ngoại trừ P507-AC-02")
+            assert excluded["status"] == "unknown" and excluded["target_id"] is None
+
             with Session(database.engine) as db, db.begin():
                 ac = db.get(Agent, (room, R5_REVISION, "P507-AC-02"))
                 ac.visibility = "internal"
             after_revoke = ask(intent)
             assert after_revoke["status"] == "unknown" and after_revoke["target_id"] is None
             assert "Admin biên tập" not in after_revoke["answer"]
+
+            # Commit a concurrent state change after the first SELECT in the request.
+            with Session(database.engine) as db, db.begin():
+                db.get(Agent, (room, R5_REVISION, "P507-AC-02")).visibility = "public"
+            original_read = agents.read_equipment_observations
+            first_read = True
+
+            def change_after_read(db, ctx, profiles):
+                nonlocal first_read
+                observed = original_read(db, ctx, profiles)
+                if first_read:
+                    first_read = False
+                    with Session(database.engine) as writer, writer.begin():
+                        agents.simulate(writer, ctx, ids["P507-AC-02"], "maintenance", 2)
+                        agents.simulate(writer, ctx, ids["P507-AC-01"], "available", 2)
+                return observed
+
+            monkeypatch.setattr(agents, "read_equipment_observations", change_after_read)
+            replanned = ask(intent)
+            assert replanned["status"] == "ok" and replanned["target_id"] == "P507-AC-01"
+            assert replanned["source"].startswith("equipment_status v3")
+            assert "Đã kiểm lại trạng thái" in replanned["answer"]

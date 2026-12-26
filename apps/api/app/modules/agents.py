@@ -24,6 +24,8 @@ from app.modules.agent_planner import Observation, RoomTools, plan_journey
 from app.modules.agent_provider import LocalSelector, fold, rank_passage
 from app.modules.agent_routing import (
     ELECTRIC_QUERY,
+    EXCLUSION,
+    NEGATED_GOAL,
     OUT_OF_SCOPE,
     object_profile,
     reference_candidates,
@@ -162,11 +164,18 @@ def resolve(agent, question, directory, state, *, allow_location=True, focus_ids
     return resolve_subject(agent, question, matches, state, allow_location, focus_ids)
 
 
-def resolve_subject(agent, question, matches, state, allow_location=True, focus_ids=None):
+def resolve_subject(
+    agent, question, matches, state, allow_location=True, focus_ids=None, *, used=None
+):
     q = fold(question)
     code = agent.id.split("-")[0]
     missing = ("unknown", "Chưa có dữ liệu công khai phù hợp cho câu hỏi này.", None)
-    if OUT_OF_SCOPE.search(q) or ELECTRIC_QUERY.search(q):
+    if (
+        OUT_OF_SCOPE.search(q)
+        or ELECTRIC_QUERY.search(q)
+        or NEGATED_GOAL.search(q)
+        or EXCLUSION.search(question)
+    ):
         return missing
     if matches is None:
         return missing
@@ -194,6 +203,19 @@ def resolve_subject(agent, question, matches, state, allow_location=True, focus_
         r"\btim\b|chi cho|huong toi|dan toi",
         q,
     )
+    state_intent = re.search(
+        r"trang thai|hoat dong|bao tri|van hanh|tinh trang|con ban|"
+        r"dung duoc|su dung duoc|co chay|dang chay|san sang|lich phong|lich su dung|trung bay",
+        q,
+    )
+    knowledge_intent = re.search(
+        r"gioi thieu|thong tin|chuc nang|ban la|la gi|co the lam|"
+        r"dung de|lam gi|mo ta|vai tro|linh vuc|nghien cuu|ho so|chuyen mon|"
+        r"ten gi|ten cua|dinh danh|ma cua|ma thiet bi|xin chao|chao ban|huong dan|"
+        r"tri thuc|noi dung|dac diem|cong dung",
+        re.sub(r"\b(?:noi dung|thong tin) trung bay\b", "trung bay", q),
+    )
+    results = []
     if location:
         if (
             not matches
@@ -205,23 +227,17 @@ def resolve_subject(agent, question, matches, state, allow_location=True, focus_
             )
         ):
             return "clarify", "Bạn muốn tìm đối tượng nào?", None
-        if (
-            not allow_location
-            or target.id in UNPLACED
-            or (focus_ids is not None and target.id not in focus_ids)
-        ):
-            return missing
-        if agent.kind == "guide" and target.id == agent.id and matches:
-            return missing
         place = {"human": " tại bàn P507-DESK-A05", "guide": " gần cửa ra vào"}.get(target.kind, "")
-        return "ok", f"{target.name} ({target.id}){place} trong phòng {code}.", target.id
-    if re.search(
-        r"trang thai|hoat dong|bao tri|van hanh|tinh trang|con ban|"
-        r"dung duoc|su dung duoc|co chay|dang chay|san sang|lich phong|lich su dung|trung bay",
-        q,
-    ):
-        if not state:
-            return missing
+        placed = (
+            allow_location
+            and target.id not in UNPLACED
+            and (focus_ids is None or target.id in focus_ids)
+            and not (agent.kind == "guide" and target.id == agent.id and matches)
+        )
+        text = f"{target.name} ({target.id}){place} trong phòng {code}." if placed else None
+        results.append(("vị trí", text, target.id if placed else None))
+    if state_intent:
+        state = state or {}
         label = {
             "available": "sẵn sàng",
             "maintenance": "bảo trì",
@@ -231,16 +247,9 @@ def resolve_subject(agent, question, matches, state, allow_location=True, focus_
             "closed": "đóng cửa",
         }.get(state.get("status"))
         detail = " ".join(str(state.get(k, "")) for k in ("activity", "title", "text")).strip()
-        if not label and not detail:
-            return missing
-        return "ok", f"{target.name}: {label or ''} {detail}".strip(), None
-    if getattr(target, "knowledge", "") and re.search(
-        r"gioi thieu|thong tin|chuc nang|ban la|la gi|co the lam|"
-        r"dung de|lam gi|mo ta|vai tro|linh vuc|nghien cuu|ho so|chuyen mon|"
-        r"ten gi|ten cua|dinh danh|ma cua|ma thiet bi|xin chao|chao ban|huong dan|"
-        r"tri thuc|noi dung|dac diem|cong dung",
-        q,
-    ):
+        text = f"{target.name}: {label or ''} {detail}".strip() if label or detail else None
+        results.append(("trạng thái", text, None))
+    if knowledge_intent:
         if (
             not matches
             and agent.kind == "guide"
@@ -251,8 +260,21 @@ def resolve_subject(agent, question, matches, state, allow_location=True, focus_
             )
         ):
             return "clarify", "Bạn muốn hỏi về hồ sơ hoặc mã đối tượng nào?", None
-        return "ok", f"{target.name} ({target.id}). {target.knowledge}", None
-    return missing
+        text = f"{target.name} ({target.id}). {target.knowledge}" if target.knowledge else None
+        results.append(("tri thức", text, None))
+    if not results or (len(results) == 1 and results[0][1] is None):
+        return missing
+    if used is not None:
+        used.update(label for label, text, _ in results if text)
+    if len(results) == 1:
+        _, text, focus = results[0]
+        return "ok", text, focus
+    absent = [label for label, text, _ in results if text is None]
+    answer = "\n".join(f"{label.capitalize()}: {text}" for label, text, _ in results if text)
+    if absent:
+        notice = "Chưa đủ căn cứ cho: " + ", ".join(absent) + "."
+        return "unknown", "\n".join(filter(None, (answer, notice))), None
+    return "ok", answer, next((focus for _, _, focus in results if focus), None)
 
 
 def agent_db(request: Request, response: Response):
@@ -345,6 +367,26 @@ def read_observation(db, ctx, subject):
     )
 
 
+def read_equipment_observations(db, ctx, profiles):
+    keys = {profile.object_id: profile.id for profile in profiles if profile.object_id}
+    if not keys:
+        return {}
+    rows = db.scalars(
+        visible_states(ctx.room_id)
+        .where(
+            CurrentState.object_id.in_(keys),
+            CurrentState.state_type == "equipment_status",
+        )
+        .execution_options(populate_existing=True)
+    )
+    return {
+        keys[row.object_id]: Observation(
+            str(row.id), row.state_type, row.version, row.value, row.committed_at.isoformat()
+        )
+        for row in rows
+    }
+
+
 def answer_question(body, request, response, stack):
     start = perf_counter()
     db = stack.enter_context(contextmanager(agent_db)(request, response))
@@ -378,12 +420,18 @@ def answer_question(body, request, response, stack):
         journey = plan_journey(
             agent.id,
             body.question,
-            RoomTools(directory, placement, lambda item: read_observation(db, ctx, item)),
+            RoomTools(
+                directory,
+                placement,
+                lambda item: read_observation(db, ctx, item),
+                read_many_current=lambda items: read_equipment_observations(db, ctx, items),
+            ),
         )
     observation = (
         read_observation(db, ctx, subject) if journey is None and matches is not None else None
     )
     fetched = perf_counter()
+    used = set()
     if journey is None:
         status, answer, target = resolve_subject(
             agent,
@@ -391,6 +439,7 @@ def answer_question(body, request, response, stack):
             matches,
             observation.value if observation else None,
             focus_ids=placement,
+            used=used,
         )
     elif journey.reason:
         status, answer, target = "unknown", journey.reason, None
@@ -448,9 +497,9 @@ def answer_question(body, request, response, stack):
                 retrieval_ms=(fetched - routed) * 1000,
             )
         )
-    source = subject.source if status == "ok" else agent.source
-    if observation and status == "ok" and not target and not profile:
-        source = observation.source
+    source = f"{subject.source} · v{subject.version}" if used else agent.source
+    if observation and "trạng thái" in used:
+        source = observation.source if len(used) == 1 else f"{observation.source} · {source}"
     if journey and journey.steps:
         source = " · ".join(step.source for step in journey.steps)
     return dict(

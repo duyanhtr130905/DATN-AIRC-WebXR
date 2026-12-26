@@ -1,6 +1,7 @@
 """Vietnamese catalog aliases and scoped references shared by routing and seeding."""
 
 import re
+import unicodedata
 from collections.abc import Mapping
 from dataclasses import dataclass
 from typing import TypeVar
@@ -70,6 +71,13 @@ NUMBERS = dict(
 )
 ROOM_CODE = re.compile(r"\b[A-Z][A-Z0-9]*\d-[A-Z][A-Z0-9]*(?:-[A-Z0-9]+)*\b", re.I)
 ORDINAL = re.compile(r"^ (?:(?:thu|so) )?(?:khong )?(\d+|" + "|".join(NUMBERS) + r")\b")
+ROW = re.compile(r"^ (?:day |hang )?([abc])(?:[ -]|$)")
+EXCLUSION = re.compile(
+    r"\b(ngoại trừ|trừ|không chọn|bỏ qua|không muốn sử dụng|"
+    r"ngoai tru|tru|khong chon|bo qua|khong muon su dung)\b",
+    re.I,
+)
+NEGATED_GOAL = re.compile(r"\b(?:khong tim|khong muon|khong can|dung tim)\b")
 ALIASES = {fold(alias): family for family, profile in PROFILES.items() for alias in profile.aliases}
 ALIAS = re.compile(
     r"\b(?:" + "|".join(sorted(map(re.escape, ALIASES), key=len, reverse=True)) + r")\b"
@@ -100,32 +108,93 @@ def object_profile(key: str, room: str, catalog_kind: str) -> tuple[str, str, st
     return name, profile.kind, f"{name} ({key}) trong cảnh {room}, dùng để {function}."
 
 
+def journey_constraints(
+    question: str, directory: Mapping[str, T]
+) -> tuple[str, frozenset[str]] | None:
+    """Recognize explicit exclusion clauses without granting access to excluded profiles."""
+    clauses = EXCLUSION.split(question)
+    goal = clauses[0].strip()
+    if OUT_OF_SCOPE.search(fold(goal)) or ELECTRIC_QUERY.search(fold(question)):
+        return None
+    excluded: set[str] = set()
+    for marker, clause in zip(clauses[1::2], clauses[2::2], strict=True):
+        phrase = clause.strip(" ,.;?!")
+        normalized = fold(phrase)
+        if OUT_OF_SCOPE.search(normalized):
+            return None
+        references = reference_candidates(phrase, {key: key for key in directory})
+        if not references:
+            return None
+        if fold(marker) == "bo qua":
+            # Keep the injection guard unless this clause is solely a local object reference.
+            if not (ROOM_CODE.fullmatch(phrase) or ALIAS.match(normalized)):
+                return None
+            remainder = ALIAS.sub("", normalized, count=1)
+            if not ROOM_CODE.fullmatch(phrase) and not re.fullmatch(
+                r"(?:[ -]*(?:day|hang|so|thu|[abc]|" + "|".join(NUMBERS) + r"|\d+))*[ -]*",
+                remainder,
+            ):
+                return None
+        excluded.update(references)
+    return goal, frozenset(excluded)
+
+
 def reference_candidates(question: str, directory: Mapping[str, T]) -> list[T] | None:
     """Empty means no recognized mention; None means an explicit reference cannot be used."""
     scoped = {key.upper(): key for key in directory}
-    explicit = [scoped.get(m.group().upper()) for m in ROOM_CODE.finditer(question)]
-    if explicit:
-        if any(key is None or key in UNPLACED for key in explicit):
+    hits = {}
+    parts = []
+    offset = 0
+    for code in ROOM_CODE.finditer(question):
+        key = scoped.get(code.group().upper())
+        if key is None or key in UNPLACED:
             return None
-        return [directory[key] for key in dict.fromkeys(key for key in explicit if key)]
-
-    q = fold(question)
+        hits[key] = directory[key]
+        prefix = question[offset : code.start()]
+        words = prefix.split()
+        # Treat "điều hòa P507-AC-01" as one mention, but keep a separate alias
+        # in "máy chiếu và P507-AC-01".
+        for size in (4, 3, 2, 1):
+            if len(words) >= size and ALIASES.get(fold(" ".join(words[-size:]))) == family_of(key):
+                words = words[:-size]
+                break
+        parts.extend((*words, "ma"))
+        offset = code.end()
+    parts.append(question[offset:])
+    original = unicodedata.normalize("NFC", " ".join(parts).lower())
+    q = fold(original)
+    spellings = re.findall(r"[^\W_]+", original)
     if re.search(r"\bmay in (?:3d|3 d|ba chieu)\b", q):
         return None
-    hits = {}
     for match in ALIAS.finditer(q):
         family = ALIASES[match.group()]
-        ordinal = ORDINAL.match(q[match.end() :])
+        tail = q[match.end() :]
+        row = ROW.match(tail) if family == "CHAIR" else None
+        ordinal_tail = " " + tail[row.end() :].strip() if row else tail
+        ordinal = ORDINAL.match(ordinal_tail)
         index = ordinal.group(1) if ordinal else None
+        if index == "nam" and not ordinal_tail.startswith((" so ", " thu ")):
+            # "nằm" and "năm" fold alike. An unmarked number before a locative
+            # is ambiguous in a transcript, so keep the family reference.
+            ordinal_word = q[: match.end()].count(" ") + 1
+            if row:
+                ordinal_word += len(row.group().split())
+            spelling = spellings[ordinal_word] if ordinal_word < len(spellings) else ""
+            if spelling == "nằm" or (
+                spelling == "nam" and re.match(r" nam (?:o|gan|trong|tai|phia|cho)\b", ordinal_tail)
+            ):
+                index = None
+        if index == "sau" and re.match(r" sau (?:do|khi)\b", ordinal_tail):
+            index = None
         if index in NUMBERS:
             index = str(NUMBERS[index])
-        tail = q[match.end() :]
         candidates = [
             key
             for key in directory
             if family_of(key) == family
             and key not in UNPLACED
             and not key.endswith("-MOUNT")
+            and (not row or key.split("-")[2] == row.group(1).upper())
             and (not index or key.rsplit("-", 1)[-1] == index.lstrip("0").zfill(2))
             and (
                 family != "TV"
