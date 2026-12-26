@@ -767,3 +767,9 @@ Cân bằng thứ tự chạy, reset theo D05, pin model/provider, snapshot và 
 | Hai vật tương tự hoặc catalog-only | Làm rõ mã, từ chối đích không xác minh, giữ chọn vật/camera hiện tại. | UC-03/22 · TC-03/18/20 |
 
 Điều kiện phát hành số liệu: lưu input/hash, timeline, cấu hình bật/tắt, mẫu oracle, output đã lọc, SHA runtime và phiên bản dữ liệu; chấm kết quả từng vai và phân loại sai lệch. Duy trì regression flags off trên Visitor, đổi phòng, Guest và báo cáo Product/M4. Chạy profile flags on trên PostgreSQL disposable, dùng chung các ca Product để kiểm sự khác biệt do agent gây ra. Thiết bị thật và người tham gia theo quy trình thực địa riêng.
+
+## Kiểm thử Gói 2
+
+Dùng lại TC-18/19/20. TC-18 kiểm F02 với mã ẩn/vắng, mơ hồ, alias/số Việt, phủ định về trạng thái điện, nhãn sẵn sàng, ngữ cảnh hồ sơ và đích grounded. Giữ oracle fixture v1 nếu yêu cầu benchmark vẫn đúng. Fixtures phát triển mới chỉ đo smoke theo expected status, target, executor, evidence/version và không dựa vào substring. TC-19 kiểm không ghi đè profile và phiên bản quan sát khi seed lại, lựa chọn thay thế khi dữ liệu đổi, chặn khi không có ứng viên. TC-20 kiểm quyền/cờ tắt, lỗi provider, vòng giới hạn planner, hủy ở client, cảnh thay revision và cách ly hai chủ thể thử. Chạy pytest `tests/test_agent_journey.py`, fixture v1, provider, integration PostgreSQL đã qua guard và web unit/browser hiện có. Report smoke xuất stdout vào vùng ngoài Git khi cần. Evaluation độc lập, R5 trọn tuyến, XR và voice/model vật lý cần điều kiện riêng.
+
+M0 tại 39655b8: hai lượt Browser smoke timeout 15 giây khi chờ DevToolsActivePort, lượt hai có tín hiệu devtools_listening. Chưa đủ bằng chứng sửa runner; log này không xác nhận port file hay CDP đã sẵn sàng. Giữ ngưỡng và job.

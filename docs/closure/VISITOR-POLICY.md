@@ -69,3 +69,7 @@ Tracking Visitor, gửi Questions/Feedback, đo agent và cung cấp micro có m
 | Episodic | Tóm tắt có cấu trúc của tác vụ đã đồng ý lưu, ví dụ điểm dừng đã hoàn thành, không giữ câu thoại. | Mặc định tắt. TTL chờ duyệt riêng. Hết quyền thì chặn cả bản sao cache và replay. |
 
 Mỗi lần đọc kiểm lại chủ thể, mục đích, quyền hiện hành, room/revision và độ mới. Bản cập nhật sở thích có xác nhận và version, xung đột phải hỏi lại, không ghi đè từ lời suy diễn. Một sở thích cũ không thắng trạng thái hiện hành hoặc lịch đã hết hạn. Xóa hết dữ liệu của chủ thể theo phạm vi đã duyệt, vô hiệu cache, bản sao, hàng đợi và xử lý lượt chưa hoàn tất. Quy định xóa export/backup và bằng chứng quên cần quyết định trước lưu lâu dài. Không mặc định lưu audio/transcript hay tái sử dụng chúng để huấn luyện.
+
+### Giới hạn adapter Gói 2
+
+`PreferenceMemory` chỉ nhận mã chủ thể giả trong test/process nghiên cứu, với đồng ý, sở thích theo enum và mốc hết hạn. Tách ID chủ thể khỏi phiên/sự kiện Product. Thu hồi xóa bản ghi ở adapter. Adapter không tiếp nhận âm thanh, prompt, transcript hoặc identity thật. Bản lưu liên phiên qua tiến trình khác, UI consent liên phiên và API đọc/xóa cần duyệt riêng.

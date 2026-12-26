@@ -542,7 +542,7 @@ opt Bật hội thoại
 end
 ```
 
-Agent hiện dùng REST. UC-22 quy định chỉ focus đích đã xác minh. Resolver ở baseline có thể trả sai đích Guide khi không phân giải được vật đã nhắc (F02). Khi ID hoặc trạng thái phiên Product đổi, React remount panel và hủy tác vụ đang chờ ở trình duyệt. Planner, handoff và long-term memory thuộc [thiết kế chờ duyệt](D04-SDD.md#phương-án-c--thiết-kế-chờ-duyệt).
+Agent dùng REST. Thiết kế Gói 2 bổ sung vòng Guide → chọn công cụ đọc cùng scope → kiểm version quan sát → lập lại nếu đổi → trả lời và đề xuất đích. Điều khiển hướng nhìn tiếp tục do khách xác nhận. UC-22 quy định chỉ focus đích đã xác minh. Resolver ở baseline có thể trả sai đích Guide khi không phân giải được vật đã nhắc (F02). Khi ID hoặc trạng thái phiên Product đổi, React remount panel và hủy tác vụ đang chờ ở trình duyệt. Planner, handoff và long-term memory thuộc [thiết kế chờ duyệt](D04-SDD.md#phương-án-c--thiết-kế-chờ-duyệt).
 
 ## DIA-20 · Admin authentication
 

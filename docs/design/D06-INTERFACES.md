@@ -571,3 +571,7 @@ UC-22. Với truy vấn qua hướng dẫn viên, `agent_id` và `version` nhậ
 ### Đọc dữ liệu Guest Preview sau cổng xác thực
 
 Trong bản dựng `guest-preview`, `readCredentials` nhận giá trị `same-origin` để trình duyệt chuyển cookie cùng nguồn khi đọc danh mục, trạng thái, manifest và GLB. Các bản dựng khác giữ `omit` ở bốn lượt đọc này. Không đọc giá trị cookie từ JavaScript trong ứng dụng. Máy chủ vẫn kiểm tra quyền riêng cho từng tuyến. Không mở thêm tuyến quản trị.
+
+### Tương thích API Gói 2
+
+Giữ nguyên các phương thức, payload, status code và cửa kiểm hiện có. Hai route hỏi dùng `Question`. `agent_id` và `version` vẫn là hồ sơ tiếp nhận, `target_id` là một đích hướng nhìn hợp lệ hoặc null. `answer` có thể gồm nhiều dòng hành trình có căn cứ. `source` nêu provenance khả dụng, kèm version quan sát khi dùng trạng thái. Frontend khai báo `provider_status` theo giá trị đã có. Không thêm mã lỗi hoặc route task/memory. Contract trả step có kiểu, resume, confirm handoff và đọc trace theo từng executor vẫn PENDING.

@@ -312,7 +312,8 @@ Bộ nạp cấu hình mặc định của Vite không đọc được thư mụ
 | Viewer P507 · UC-01/03/06 | Mở phòng, chọn vật từ cảnh hoặc danh sách và đọc bảng thông tin. Nếu ánh xạ hoặc tài nguyên lỗi, Viewer báo trạng thái. Khi XR thiếu quyền hoặc không được hỗ trợ, tiếp tục Web3D. | Một bảng dùng chung cho hai cách chọn để khách có thể tìm vật theo tên hoặc theo hình. D08 ghi ca chọn vật, fixture lỗi tài nguyên và vòng đời XR giả lập. |
 | Quan sát trong Shared Viewer Admin · UC-08/10/11 | Người vận hành đăng nhập, chọn vật, sửa quan sát và đối chiếu lịch sử. Khi phiên bản xung đột, đọc lại bản hiện hành trước khi quyết định ghi. | Giữ camera và lựa chọn khi cập nhật dữ liệu để quản trị viên so sánh đúng cùng vật. Xem phép kiểm hai tab ở 4.2.1. |
 | Phiên tham quan và báo cáo · UC-16/17/18 | Khách đồng ý ghi, chọn vật, tải lại hoặc kết thúc. Câu hỏi dùng đồng thuận riêng. Admin tra phiên và xuất theo phạm vi Product trên trang báo cáo. | Tách quyền ghi với quyền xem cảnh và tách Product khỏi M4. C4-BR-01 có hành trình qua trình duyệt, phần 4.2.2 đối chiếu dữ liệu và bản xuất. |
-| Hội thoại local · UC-22/23 | Khách chọn hồ sơ, nhập chữ hoặc sửa bản chép trước khi gửi, đọc phụ đề và nguồn. Thiếu quyền mic vẫn dùng chữ. Khi đích mơ hồ cần chọn lại. | Giữ điều hướng do khách xác nhận. D08 ghi fixture, giới hạn F02 và tình trạng còn thiếu E2E bật agent. |
+| Hội thoại local · UC-22 | Khách chọn hồ sơ, nhập chữ hoặc sửa bản chép trước khi gửi, đọc phụ đề và nguồn. Thiếu quyền mic vẫn dùng chữ. Khi đích mơ hồ cần chọn lại. | Giữ điều hướng do khách xác nhận. D08 ghi fixture, giới hạn F02 và tình trạng còn thiếu E2E bật agent. |
+| Quản lý tri thức · UC-23 | Quản trị viên mở tab Agent, tìm theo tên/mã, sửa tri thức và kiểm nguồn, quyền hiển thị cùng version. Khi gặp xung đột, tải lại bản hiện hành trước khi ghi. | Giữ lịch sử version để so sánh cùng hồ sơ. Chỉ số đếm lượt thử, tách báo cáo Product/M4. |
 
 Ảnh đưa vào bản xuất cần lấy từ đúng build đã kiểm và được phép sử dụng, có caption gắn ca sử dụng và ghi rõ trạng thái minh họa. Ưu tiên ảnh của các hành trình trên cùng trạng thái lỗi có bằng chứng, chẳng hạn thiếu gói hoặc hết quyền. Bản này dùng sơ đồ và minh chứng D08 để tham chiếu trước khi chọn bộ ảnh.
 
@@ -330,7 +331,7 @@ Trong luồng legacy, test_oracle_reconciles_50_sessions_1000_ids_database_repor
 
 Trong lần kiểm tra bản dựng P507 cục bộ ngày 21/12/2026, Chrome làm việc với FastAPI và một cụm PostgreSQL thử nghiệm riêng. Mười một ca đạt, gồm ba loại dữ liệu trạng thái, xung đột khi ghi, tải lại phiên, câu hỏi, phản hồi và xuất CSV/JSON theo quyền. Hành trình P507 → TESTROOM → P507 giữ cùng một phiên với ba lượt ghé. Trình duyệt xác nhận cảnh và kết nối của phòng cũ được tháo khi đổi phòng. TESTROOM là gói tổng hợp để kiểm khả năng thay đổi ngữ cảnh.
 
-### 4.2.1. Xử lý cạnh tranh, khôi phục và phân quyền
+#### 4.2.1. Xử lý cạnh tranh, khôi phục và phân quyền
 
 **Đối chứng trước sửa.** Trên mã ứng dụng 8109bc6, khi yêu cầu trang tiếp A hoàn tất sau trang đầu B, trình duyệt hiển thị 101 dòng dưới B dù chỉ có 100 dòng của B. Ở luồng Public với phiên hợp lệ, chuỗi chọn A, ẩn, chọn B, ẩn, chọn lại B rồi ẩn chỉ gửi sáu sự kiện thay vì tám. Hai lần đóng cuối không có lần mở B tương ứng. Như vậy chỉ dựa vào tỷ lệ chấp nhận các sự kiện đã gửi sẽ bỏ sót lỗi phát sinh tại giao diện.
 
@@ -347,7 +348,7 @@ Trong lần kiểm tra bản dựng P507 cục bộ ngày 21/12/2026, Chrome là
 
 Kịch bản tích hợp đạt 8/8 ca trên dữ liệu synthetic. Snapshot cũ đã bị hủy ở lớp mạng, nên bằng chứng cho tình huống phản hồi vẫn được giao sau hủy đến từ phép thử điều khiển Promise và test đồng bộ. Không dùng ảnh hoặc kết quả axe trên một trạng thái màn hình để kết luận toàn bộ sản phẩm đáp ứng WCAG.
 
-### 4.2.2. Phân biệt dữ liệu legacy và Product
+#### 4.2.2. Phân biệt dữ liệu legacy và Product
 
 | Luồng | Endpoint và scope | Bằng chứng | Diễn giải |
 |---|---|---|---|
@@ -380,7 +381,7 @@ Khi gọi API qua máy chủ cục bộ, mỗi câu trong năm tình huống đ�
 
 Trong phép kiểm tra báo cáo độc lập, một phiên Product có một lượt ghé và ba sự kiện. Mã phiên khớp giữa trình duyệt, màn hình quản trị và hai bản xuất JSON, CSV. Cùng thời điểm, báo cáo M4 có số phiên bằng không vì sử dụng tập dữ liệu khác. Do đó, nhãn phạm vi và việc đối chiếu mã phiên cần đi cùng số tổng hợp.
 
-Lượt 10 lặp mỗi câu và lượt 25 cặp mỗi mã tại `9d01f79` có cách gộp khác nhau. Lượt sau báo P50 20,84–25,15 ms và P95 25,44–35,49 ms trong hàm xử lý. Xem môi trường, giá trị từng vai và hạn chế về SHA/dữ liệu thô ở D08. Ca Product 10/10 ở biên bản cùng SHA thực hiện khi agent tắt. Chưa dùng số liệu để kết luận về thay đổi hiệu năng hoặc mức ổn định khi bật agent.
+Lượt 10 lặp mỗi câu và lượt 25 cặp mỗi mã tại `9d01f79` có cách gộp khác nhau. Lượt 10 lặp/câu báo P50 10,74–13,57 ms. Riêng câu giới thiệu phòng có P95 59,78 ms và Max 97,08 ms. Lượt theo vai báo P50 20,84–25,15 ms và P95 25,44–35,49 ms trong hàm xử lý, chưa có Max trong biên bản. Xem môi trường, giá trị từng vai và hạn chế về SHA/dữ liệu thô ở D08. Ca Product 10/10 ở biên bản cùng SHA thực hiện khi agent tắt. Chưa dùng số liệu để kết luận về thay đổi hiệu năng hoặc mức ổn định khi bật agent.
 
 Trong review runtime `a47a60c`, sáu truy vấn vị trí về vật có thể trả đích Guide; câu chức năng máy chiếu có thể trả tự giới thiệu Guide. Đã tái hiện trực tiếp trên danh mục tổng hợp 150 mã và ba hồ sơ phi vật thể. Kết quả cho thấy điểm fixture v1 chưa bao phủ việc nhận diện đối tượng đã nêu bằng ngôn ngữ tự nhiên. F02 còn mở. [Ca tái lập và giới hạn](../testing/D08-TEST-RTM.md#hiệu-chỉnh-sau-review-độc-lập).
 
@@ -454,9 +455,11 @@ Phần hội thoại bổ trợ đã triển khai pilot theo luật và hồ sơ
 
 13. Speaking with Objects: Conversational Agents’ Embodiment in Virtual Museums. Đầu mối IEEE ISMAR 2024 từ hồ sơ trước, UNVERIFIED trong lượt rà soát Cloud. [IEEE record](https://ieeexplore.ieee.org/abstract/document/10765460).
 
-14. Choi, J.-W., Oh, S. và Kim, U.-H. (2026). Memory–Environment Dual-Grounding for Embodied Agents. Citation của tác giả trong repository, ghi Findings of EMNLP và DOI 10.18653/2026.findings-emnlp.16. Bản nhà xuất bản chờ xác minh. [SceneQueryPlanner](https://github.com/Choi-JaeWoo/SceneQueryPlanner).
+14. Choi, J.-W., Oh, S. và Kim, U.-H. (2026). Memory–Environment Dual-Grounding for Embodied Agents: Active Information Seeking Beyond Passive Observation. Findings of EMNLP 2026, DOI 10.18653/2026.findings-emnlp.16. Đối chiếu từ reviewer độc lập và BibTeX của tác giả. [SceneQueryPlanner](https://github.com/Choi-JaeWoo/SceneQueryPlanner).
 
-15. Wu, D., Wang, H., Yu, W., Zhang, Y., Chang, K.-W. và Yu, D. (2024). LongMemEval: Benchmarking Chat Assistants on Long-Term Interactive Memory. Preprint arXiv:2410.10813, repo ghi nhận ICLR 2025. [LongMemEval](https://github.com/xiaowu0162/LongMemEval).
+15. Wu, D., Wang, H., Yu, W., Zhang, Y., Chang, K.-W. và Yu, D. (2024). LongMemEval: Benchmarking Chat Assistants on Long-Term Interactive Memory. arXiv:2410.10813 và ICLR 2025 theo reviewer độc lập và thông tin tác giả. [LongMemEval](https://github.com/xiaowu0162/LongMemEval).
+
+16. Burr, C., Enzer, M., Shepherd, J. và Wagg, D. Agentic Digital Twins: A Taxonomy of Capabilities for Understanding Possible Futures. Thông tin tác giả theo reviewer độc lập của Gói 1. [arXiv:2601.18799](https://arxiv.org/abs/2601.18799).
 
 ## Phụ lục A. Tái lập
 
@@ -498,3 +501,7 @@ assert (len(visits), len(ids)) == (50, 1000)
 ## Phụ lục B. Hồ sơ cần thu
 
 Dùng [phiếu thực địa hiện hành](../closure/FIELD-AND-KPI-PROTOCOL.md) cho từng phòng và tài sản. Gắn mã phiếu với phiên bản gói, nguồn, quyền và phép đo tương ứng. Dùng [kịch bản M7](THESIS-AND-DEMO.md) để diễn tập. Hình thức trình bày chờ hướng dẫn HUS. Đã đối chiếu ba tài liệu Tinhting do chủ dự án cung cấp. Cẩm nang bản 13/12/2026, các mục C3, 3.3, CODE, C4 và KL hướng dẫn nối đặc tả, biểu đồ, mã, giao diện, phép kiểm và kết luận. Báo cáo mẫu, mục 3.2 và 4.1, minh họa cách viết ca sử dụng và trình bày màn hình theo hành trình. Thư mục mẫu, mục kiểm độ khớp, bổ sung đối chiếu ngược từ màn hình, bảng hoặc ca sử dụng về mục tiêu. Đã vận dụng các tiêu chí có liên quan vào Chương 3, Chương 4 và Kết luận. Đây là tài liệu tham khảo cách trình bày. Điều kiện đưa ảnh vào bản xuất và quy chuẩn HUS vẫn cần xác nhận. Nguồn chính hiện dùng cho tái lập là đặc tả, mã, phép thử và evidence gắn SHA của dự án.
+
+### Đối chiếu thiết kế Gói 2
+
+Phạm vi được giao là P507 synthetic opt-in. Thiết kế giữ Room Package, PostgreSQL và luồng Visitor hiện có. Bổ sung phân giải đích tiếng Việt, truy xuất có căn cứ và điều phối giới hạn theo quan sát công khai. Planner không giữ nhiệm vụ giữa các request. Đề xuất schema hoặc giao diện lưu bền ký ức cần quyết định riêng. Kết quả triển khai và phép thử cập nhật sau khi kiểm trên SHA bàn giao. [D04](../design/D04-SDD.md#phạm-vi-triển-khai-gói-2).

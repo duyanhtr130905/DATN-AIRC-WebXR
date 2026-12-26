@@ -125,3 +125,7 @@ Hồ sơ trước Gói 1 dẫn [ISMAR 2024](https://doi.org/10.1109/ISMAR62088.2
 - Speaking with Objects: [DOI 10.1109/ISMAR62088.2024.00042](https://doi.org/10.1109/ISMAR62088.2024.00042) và trang IEEE vẫn bị chặn. Giữ đầu mối UNVERIFIED; không dùng kết quả chưa kiểm để suy ra tác động lên P507.
 
 Không có số đo CPU/GPU/RAM, dung lượng, p95 hoặc điểm tiếng Việt của các ứng viên trên P507 trong Gói 1. Trước khi chọn runtime, pin release/schema và license model/dataset, định cỡ tệp và RSS/VRAM thực, đo cold/warm và tranh chấp CPU/GPU với Viewer. Dùng cùng oracle tiếng Việt và budget, so với luật local, và đánh giá tự vận hành khi thiếu mạng. [Thiết kế D04](../design/D04-SDD.md#phương-án-c--thiết-kế-chờ-duyệt) · [Phương pháp D08](../testing/D08-TEST-RTM.md#thiết-kế-thực-nghiệm-agent-chờ-duyệt).
+
+### Đối chiếu do reviewer độc lập cung cấp cho Gói 2
+
+Reviewer độc lập xác minh nguồn định nghĩa của [Digital Twin Consortium](https://www.digitaltwinconsortium.org/initiatives/the-definition-of-a-digital-twin/) và danh tính tác giả [Agentic Digital Twins](https://arxiv.org/abs/2601.18799) gồm Christopher Burr, Mark Enzer, Jason Shepherd và David Wagg. Cùng lượt đó xác minh Choi, Oh, Kim và DOI [10.18653/2026.findings-emnlp.16](https://aclanthology.org/2026.findings-emnlp.16/), cùng Di Wu, Hongwei Wang, Wenhao Yu, Yuwei Zhang, Kai-Wei Chang, Dong Yu của [LongMemEval](https://arxiv.org/abs/2410.10813), ICLR 2025. Đây là provenance reviewer do chủ dự án cung cấp. Trạng thái truy cập trực tiếp trong Cloud và kết quả đối chiếu GitHub ở các bảng trên giữ nguyên.

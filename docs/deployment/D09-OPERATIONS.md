@@ -281,3 +281,7 @@ Trong PowerShell đặt `$env:AIRC_AGENT_DEMO='1'` trước khi gọi `python to
 Mở http://127.0.0.1:4174/visit/p507 và chọn Hỏi. Hỏi hướng dẫn viên về phòng rồi tìm giảng viên. Dùng nút Nhìn tới và chọn giảng viên để hỏi lĩnh vực nghiên cứu. So sánh AC-01 và AC-02 qua câu hỏi trạng thái. Muốn dùng micro, đọc thông báo và đồng ý riêng về dịch vụ nhận dạng, dừng thu, sửa câu và gửi. Chọn Nghe lại hoặc Dừng / Hủy. Nếu cần số liệu, bắt đầu phiên có đồng thuận và đánh dấu đồng ý lưu chỉ số trước khi hỏi.
 
 Dùng http://127.0.0.1:4174/admin sau khi tự thiết lập tài khoản. Tại mục Agent tìm AC-01, chọn bảo trì trong điều khiển mô phỏng, hỏi lại cả hai máy. Ghi nhận phiên bản, sửa nội dung công khai và nguồn đã được duyệt, lưu rồi hỏi giới thiệu. Chọn mục Agent lần nữa để tải số liệu mới. Để kiểm tra phiên đã kết thúc, chọn Phiên & Báo cáo và đối chiếu mã với bản xuất trong khoảng UTC tương ứng. Phiên M4 là tập khác. Chỉ sửa dữ liệu thử, ghi lại trạng thái ban đầu để khôi phục sau khi trình bày.
+
+### Chạy thử Gói 2
+
+Dùng cấu hình agent synthetic đã có, backend/DB disposable và Viewer local. `register` đi qua guard và thêm quan sát còn thiếu cho P507 R5. Trước demo kiểm version công khai, trạng thái của hai AC và khả năng focus. Phục hồi trạng thái trong tab Agent bằng cập nhật có version; nếu cần workload lặp từ đầu, chuẩn bị DB disposable mới với Room Package đã xác minh. Dùng các gợi ý Guide cho A/B/C, đổi AC-01 sang bảo trì và hỏi lại, rồi thử dừng hoặc đổi mục tiêu. Kiểm cờ tắt sau kiểm thử. Để trống provider local nếu môi trường chưa có model được cấp.
