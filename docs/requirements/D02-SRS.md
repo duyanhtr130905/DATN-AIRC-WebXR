@@ -157,3 +157,7 @@ FR-21 · UC-22. Khách có thể hỏi hướng dẫn viên về trạng thái c
 ### Gói 2 · đặc tả được giao cho P507 synthetic
 
 FR-21 chấp nhận hỏi tiếng Việt theo alias, mã logic hoặc hồ sơ hiện tại. Tham chiếu rõ nhưng không tồn tại, ẩn, không xác định hoặc mơ hồ phải không trả `ok` cho sai vật. Phép thử xác nhận cả status, đối tượng, nguồn và đích. Guide có thể đọc một nhóm thiết bị theo trạng thái, giải thích chức năng và đề xuất hành trình. Hướng nhìn và mở hội thoại với vai khác cần thao tác khách. FR-22 giữ phiên bản, source và visibility trong Admin; phân biệt lỗi và timeout bằng trường hiện có. NFR-07 áp dụng vòng đời hủy, cách ly room/revision, quyền ghi chỉ số và không lưu transcript/audio. Schema bền vững, contract task/resume/handoff và consent liên phiên thật chờ duyệt. [D04](../design/D04-SDD.md#phạm-vi-triển-khai-gói-2) · [D08](../testing/D08-TEST-RTM.md#kiểm-thử-gói-2).
+
+### Tiêu chí hồi quy UC-22 sau review Gói 2
+
+G2-01–04 mở rộng tiêu chí của UC-22: giữ yêu cầu loại trừ khi chọn và lập lại kế hoạch; đánh giá trạng thái trước khi xếp hạng; phân biệt chưa đủ căn cứ và đã kiểm đủ; phân giải tiếng Việt có dấu, không dấu, mã và hàng/dãy; không trả thành công trọn câu nếu thiếu căn cứ cho một trong các ý. Không suy ra bật/tắt điện từ trạng thái sẵn sàng. Các tiêu chí dev tại [D08](../testing/D08-TEST-RTM.md#hồi-quy-g2-01g2-06) bổ trợ nghiên cứu, không thay MT1–MT3 hay KPI nghiệm thu.

@@ -661,3 +661,7 @@ FR-22 và NFR-07. Admin có phiên và quyền operator, mở tab Agent rồi l�
 ## Mở rộng UC-22 và UC-23 trong profile Gói 2
 
 Với UC-22, khách chọn Guide và gửi mục tiêu khi room/revision đã xác minh. Hệ thống phân biệt câu hỏi ngắn, mục tiêu hành trình và tham chiếu không có căn cứ. Guide hỏi rõ nếu cần, chọn đích theo dữ liệu công khai, giao thao tác đọc cho vai phù hợp và tổng hợp nguồn. Khách chọn hướng nhìn hoặc mở hội thoại với đích được đề xuất. Khi trạng thái thay đổi trong lúc tính hành trình, chọn lại theo quan sát mới và số lần lập lại còn lại. Khi khách đổi mục tiêu, hủy lượt đang chờ ở trình duyệt và gửi lượt mới. Nếu mất kết nối, hết hạn, đích bị thu hồi hoặc không có placement, chỉ cung cấp phần có căn cứ và không đưa đích focus sai. Với UC-23, Admin dùng bản ghi và version hiện hành để kiểm nguồn, cập nhật thủ công và đối chiếu chỉ số của hồ sơ tiếp nhận. Chi tiết vai thực thi thuộc bằng chứng thử nghiệm nội bộ.
+
+### Luồng thay thế UC-22 sau review Gói 2
+
+Với câu hỏi đủ quyền, Guide giải quyết các ý định trên một chủ thể, hoặc tìm ứng viên theo mục tiêu có điều kiện. Nhóm nhiều chủ thể mơ hồ → yêu cầu chọn; mã ngoài danh mục, không công khai hay UNPLACED → không focus. Khách có thể loại trừ đối tượng khi tìm thiết bị; yêu cầu loại trừ không rõ, hết ngân sách, thiếu trạng thái hay trạng thái đổi liên tục → kết thúc có lý do và không focus. Với câu nhiều ý thiếu một phần, nêu phần có căn cứ và phần thiếu, không báo thành công cả lượt. Câu hỏi “có đang bảo trì không?” vẫn là truy vấn trạng thái.

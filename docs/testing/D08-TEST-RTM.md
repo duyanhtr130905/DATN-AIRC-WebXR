@@ -812,3 +812,16 @@ Fixture v1 tiếp tục 50/70/100 trên cùng oracle cũ. Smoke RQ2 mặc địn
 ### Đối chiếu finding trên pilot
 
 F01 PARTIAL: browser fixture đạt các đường dừng, backend cancellation và đăng nhập/R5 qua phiên đầy đủ còn mở. F02 PASS phạm vi các ca TC-18, chưa đo holdout. F03 PASS registry, ngoài thực địa chờ xác minh. F04 PASS xác minh FOR SHARE, chưa có query plan contention. F05 PARTIAL: có type/UI provider_status và test giả lập, model thật và đo phân rã theo vai còn mở. F06 PASS phân biệt provenance hai lượt latency. F07 BLOCKED E2E R5 flags on/off. F08 PARTIAL, mô phỏng và thực địa được ghi riêng. F09–F12 chưa có định nghĩa finding trong hồ sơ review được giao.
+
+### Hồi quy G2-01–G2-06
+
+| Review | Oracle trước triển khai |
+| --- | --- |
+| G2-01 | Khi AC-01 và AC-02 cùng available nhưng AC-01 bị loại, chỉ AC-02 hợp lệ. Khi AC-02 đổi trạng thái, không quay về AC-01. Từ chối phủ định toàn mục tiêu, loại trừ không rõ và yêu cầu bỏ qua luật. |
+| G2-02 | TV lớn vẫn được tìm khi các ứng viên trước đó không khả dụng. Kiểm riêng thiếu dữ liệu, hết ngân sách, đã đánh giá đủ và dữ liệu đổi liên tục. |
+| G2-03 | “Máy chiếu nằm ở đâu?” và “may chieu nam o dau” trỏ máy chiếu. “Điều hòa nằm ở đâu?” cần làm rõ. “Ghế hàng B thứ hai” giữ đúng hàng và số; ghế C-09 không focus. |
+| G2-04 | AC-01 maintenance có câu trả lời vị trí và trạng thái. Thiếu trạng thái thì có phần vị trí, trạng thái nghiệp vụ unknown, không focus. Nhiều mã cần làm rõ. |
+| G2-05 | Dev v2 dùng tập tham số có ID và kỳ vọng tường minh. RQ1 chấm trạng thái nghiệp vụ, đích, nội dung cần/cấm; RQ2 so resolver, fixed và replanning trên cùng timeline/đích; RQ3 dùng chung mục tiêu, subject và oracle cho hai nhánh memory. Mỗi kịch bản tính đúng sai một lần; timing chạy riêng với cùng số lượt theo cấu hình. Báo n/N, sai đích, FP/FN, làm rõ, fallback và thống kê thời gian/chi phí công cụ. |
+| G2-06 | Cùng chủ thể AI → WebXR → quên, thu hồi và hết hạn; hai chủ thể tách biệt. Bộ điều phối đọc adapter, không nhận đáp án topic từ runner. Cùng quyền/trạng thái/placement cho hai nhánh; khi đích ưu tiên mất trạng thái sẵn sàng phải chọn căn cứ khác. |
+
+Giữ fixture regression lịch sử 50/70/100. Smoke cũ có thể chạy tại `a52f5772af145bb8016aaa00b941bc5195f5e17c`; 20 lần lặp không phải 20 kịch bản. Dev v2 không phải holdout. Tập Antigravity thuộc vòng đánh giá độc lập. Không suy ra ý nghĩa thống kê hoặc KPI thực địa từ benchmark synthetic.
