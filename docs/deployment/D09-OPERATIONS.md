@@ -292,3 +292,11 @@ Dùng cấu hình agent synthetic đã có, backend/DB disposable và Viewer loc
 ### Đồng bộ Windows sau hoàn thiện Gói 2
 
 Dừng đúng profile đã chạy trước khi cập nhật Git. Giữ thư mục PostgreSQL local và bundle R5 đã kiểm. Hồ sơ đã seed được làm giàu ở đường đọc Visitor chỉ khi khớp mặc định cũ, đồng thời giữ nguyên nội dung lưu, source, version và history trong cơ sở dữ liệu. Ở Admin vẫn thấy bản lưu gốc của hồ sơ. Khi Admin lưu sửa, lần hỏi sau dùng nội dung đã biên tập. Dùng lại cùng launcher, file cấu hình và chính sách DB disposable. [Kịch bản R5 bật/tắt và đối chiếu](../m7/THESIS-AND-DEMO.md#chạy-đối-chứng-product-r5-trên-windows)
+
+### Kiểm lại nền tảng phân tích · Draft #52
+
+Sau khi dừng profile, kiểm `git status -sb`, `git worktree list`, `git stash list` và remote AIRC. Với cây sạch và nhánh chưa được mở ở worktree khác, dùng `git fetch origin`, `git switch feat/p507-agentic-twins`, `git merge --ff-only origin/feat/p507-agentic-twins`. Đối chiếu `git rev-parse HEAD` với SHA bàn giao. Nếu phân kỳ, giữ nguyên nhánh local và đối chiếu diff. Chạy lại lệnh start ở trên với cùng thư mục dữ liệu. Không reset seed.
+
+Trong Admin đối chiếu nguồn, phiên bản, lịch sử, trạng thái bật và quyền của AC-02, tủ hồ sơ và giá treo trước và sau khi đọc từ Viewer. Tên hiển thị của bản seed cũ có thể đổi trong phản hồi mà không ghi lại hàng. Phiên bản khác 1, nguồn khác mẫu, nội dung đã biên tập hoặc UUID không khớp không được chiếu lại. Nếu không có đủ 150 vật, xác minh revision và quyền từng hồ sơ trước khi thử lại. Không bật hàng bị vô hiệu hóa để đủ số.
+
+API có cờ `AGENT_SEMANTIC_ENABLED` mặc định false. Chỉ thử với dữ liệu synthetic khi đã duyệt model và cấu hình cả `AGENT_LOCAL_MODEL` lẫn `AGENT_LOCAL_PORT`. Khi bật, câu hỏi đi tới máy chủ trên 127.0.0.1, không qua proxy. Để chỉ chạy luật, bỏ cả ba biến. Chưa lựa chọn máy chủ hay model thật. Từ apps/api với Node 22 trong PATH, chạy `python -m pytest -qs tests/test_agent_catalog.py tests/test_agent_journey.py tests/test_agent_hybrid.py tests/test_agent_provider.py`.

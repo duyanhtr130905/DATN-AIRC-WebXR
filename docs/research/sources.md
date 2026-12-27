@@ -134,3 +134,7 @@ Reviewer độc lập xác minh nguồn định nghĩa của [Digital Twin Conso
 
 - Tài liệu Qwen3 công bố biến thể 4B Instruct-2507 dùng hướng instruction, phù hợp làm ứng viên gợi ý cấu trúc ý định. Lượt này chỉ kiểm tài liệu kỹ thuật và đường dẫn model card từ kho tác giả. [README Qwen3](https://github.com/QwenLM/Qwen3/blob/7a2f61ffc7a20d47efcd2bf97f6f2bf52729042e/README.md)
 - llama.cpp có server tương thích OpenAI và grammar GBNF cho output có cấu trúc. Dự kiến benchmark đầu vào tiếng Việt, định dạng schema, tốc độ, RSS/VRAM và ảnh hưởng khi Viewer dùng GPU. Grammar giúp kiểm định dạng; backend vẫn kiểm quyền, đích và tính đúng. [README llama.cpp](https://github.com/ggml-org/llama.cpp/blob/3aac6b7107c80316abaf2920ec48f579485fca27/README.md)
+
+### Bổ sung cho thiết kế bộ phân tích cục bộ · Draft #52
+
+[JSON Schema, Object](https://json-schema.org/understanding-json-schema/reference/object) giải thích thuộc tính bắt buộc và việc cấm khóa thừa. [Pydantic, Strict Mode](https://docs.pydantic.dev/latest/concepts/strict_mode/) mô tả kiểm kiểu nghiêm ngặt. Đây là tài liệu kỹ thuật cho bước kiểm cấu trúc. Máy chủ vẫn cần kiểm chứng câu hỏi với dữ liệu có quyền. Khả năng nhận `response_format` của máy chủ suy luận cụ thể còn phải đo khi chọn model.

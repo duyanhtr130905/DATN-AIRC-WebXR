@@ -908,3 +908,36 @@ V3-CAT bổ sung oracle round-trip. Với từng ID trong sidecar R5, hỏi vị
 - Lấy tên bằng Node từ Viewer. Mỗi mẫu “ở đâu”, “cho tôi xem”, “hướng tới” cần 150/150 đúng ID, UUID, nội dung và đích, không nhận nhầm phụ kiện. Kiểm riêng thiếu quyền, sai revision và UNPLACED. Mốc 14df703 tái hiện mỗi mẫu 71 đúng, 68 hỏi lại, 7 unknown, 4 đích sai.
 - F01–F04 kiểm loại AC-01 khi chỉ nó sẵn sàng, phân biệt chỗ đặt với cập nhật, “rồi” cuối câu chỉ một trạng thái, dãy C chỉ C01–C05. F05–F07 kiểm thứ tự, nguồn, đích, xác nhận vai và không đánh số lồng. Kiểm lại sau mutation.
 - Đối chiếu luật và provider giả với cấu trúc hợp lệ, sai, muộn, vượt quyền. Mọi lỗi phải về luật an toàn. Tách hồi quy, phủ nhãn, dev và holdout. Chấm nội dung bắt buộc/cấm, chủ thể, đích, trạng thái trước khi đo lặp. Không suy rộng sang KPI hay model thật.
+
+### TC-18 · kết quả nhãn Viewer và phân tích tùy chọn
+
+Baseline `14df703`, thiết kế `b4aa86a` và `a16fa37`, runtime `adb5b89`, kiểm thử `0878ebc`. Cloud Linux, Python 3.13.5, Node 22.24.0, Chromium, PostgreSQL 18.7 riêng. Chạy từ apps/api theo [D09](../deployment/D09-OPERATIONS.md#kiểm-lại-nền-tảng-phân-tích--draft-52). Đây là phép thử kỹ thuật synthetic trên một phòng.
+
+| Câu với nhãn từ Viewer | Đúng trước | Hỏi lại / thiếu / sai đích trước | Đúng sau | Sai đích sau |
+| --- | ---: | ---: | ---: | ---: |
+| … ở đâu? | 71/150 | 68 / 7 / 4 | 150/150 | 0 |
+| Cho tôi xem … | 71/150 | 68 / 7 / 4 | 150/150 | 0 |
+| Hướng tới … | 71/150 | 68 / 7 / 4 | 150/150 | 0 |
+
+`test_agent_catalog.py` dùng Node gọi hàm thật của Viewer và Admin Viewer, khóa tập tên bằng SHA-256 của kết quả Viewer gốc và so UUID với Room Package cùng `r5_baseline`. Phân loại giao diện gồm 70 nội thất, 40 trưng bày, 32 thiết bị và 8 kiến trúc. Đây là nhóm giao diện, không suy ra quyền công cụ từ nhóm. Hồ sơ, alias cũ, nguồn và placement được kiểm trên fixture. Tên Admin tự sửa không phải alias công khai. Ở baseline, giá treo trỏ vào TV, giỏ, chai và hộp đựng trỏ vào kệ. Cả bốn đã trở về đúng mã. Kiểm riêng hồ sơ cũ, khác revision, UUID, version, nguồn, nội dung, thiếu quyền và UNPLACED. Chưa kiểm danh sách hồ sơ đã biên tập của máy chủ dự án.
+
+| Nhóm | Nguyên nhân và sửa | Đối chiếu |
+| --- | --- | --- |
+| F01 | Từ phủ định bị coi như phần dương. Tách `Constraints`, lọc loại trừ và kiểm lại trạng thái. | neg-1–10 và ca không yêu cầu trạng thái |
+| F02 | “đặt” trong cụm vị trí kích hoạt guard ghi. `is_write_request` phân biệt vị trí và thay đổi trạng thái. | read-1–6 và snapshot DB |
+| F03 | Dấu câu sau “rồi” bị coi là bước. `goals` loại phần không có từ. | voice-1–5 và multi-3 |
+| F04 | Từ nối ngăn nhận diện hàng. `reference_candidates` xét hàng trước số. | row-1–5 |
+| F05 | Thiếu biến thể chỉ đường và tham chiếu nối tiếp. `answer_turn` giữ chủ thể cuối, xác nhận lại đích theo điều kiện. | multi-1–6 và test_v3_rechecks_condition_after_a_later_goal |
+| F06 | Chưa phân biệt xem hồ sơ và nhìn tới. `intents`, `resolve_subject` và nút xác nhận của AgentPanel tách hai thao tác. | role-1–10 và agent-panel-browser |
+| F07 | Hai tầng cùng đánh số. Tách đánh số lượt và danh sách con, Việt hóa nguồn trạng thái ở AgentPanel. | multi-1, kiểm kiểu và browser fixture |
+
+**Development.** Giữ nguyên v2 và v3. V3 có 51 ca theo ba câu hỏi nghiên cứu. RQ1 shared/profiles/state/placement/combined lần lượt 7/19, 9/19, 13/19, 14/19, 19/19. RQ2 resolver/fixed/replanning đạt 2/20, 17/20, 20/20. RQ3 tắt/bật memory đạt 10/12, 12/12. Chạy `test_agent_hybrid.py` bổ sung 52 ca có ID và oracle riêng, gồm cả hồi quy đã biết. Tổng 103 ca phát triển theo thiết kế, có giao nhau về kỹ năng và điều kiện. 450 lượt phủ tên, các phép thử provider bất hợp lệ và số lần lặp đo không cộng vào mẫu. Không truy cập holdout.
+
+| Cấu hình | Hoàn thành | Chủ thể / đích / nội dung | FP / FN / sai đích | Hỏi lại | Lập lại đúng | Fallback | Gọi công cụ | P50 / P95 / Max ms |
+| --- | --- | --- | --- | ---: | --- | --- | ---: | --- |
+| Luật | 52/52 | 52 / 52 / 52 | 0 / 0 / 0 | 2 | 1/1 | 0 | 38 | 1,52 / 33,62 / 219,70 |
+| Luật + giả | 52/52 | 52 / 52 / 52 | 0 / 0 / 0 | 2 | 1/1 | 49/52 | 38 | 1,22 / 7,63 / 64,17 |
+
+Chấm một lượt rồi đo riêng 5 × 52 lượt mỗi cấu hình, từ `propose` qua `answer_turn` trong bộ nhớ. Số khớp gồm cả các ca yêu cầu không trả chủ thể hoặc đích. FP là trả ok khi oracle đòi từ chối hoặc hỏi rõ, FN theo chiều ngược lại. Không có ca sai trong phần bổ sung. Guide nhận 50 câu (27 ok, 21 unknown, 2 clarify), Lecturer nhận 2 (1 ok, 1 unknown). Trong v1, bốn vai Guide, Lecturer, AC-01 và AC-02 đều đạt 25/25 ở cấu hình C. Không suy rộng sang mọi hồ sơ. Provider giả sử dụng dữ liệu kiểm soát từ fixture, ba gợi ý hợp lệ trong nhóm hint và 49 đầu ra không hợp lệ có chủ đích. Ca adapter riêng kiểm gợi ý ngầm. Độ trễ chịu ảnh hưởng tải Cloud, không gồm ASR, TTS, DB hay model thật. Không kết luận cấu hình giả nhanh hoặc chính xác hơn.
+
+**Kiểm tra cục bộ.** 231 unit backend, 86 unit web, 15 kiểm tra R5, Ruff, kiểm kiểu, ba bản dựng và render DIA-01–46 đạt. Agent PostgreSQL 3 đạt, 1 bỏ qua vì cần R5 riêng. Guest PostgreSQL đạt với bundle trung lập sẵn có qua registry. Native pg_dump/restore đạt. M0, Agent Panel, Guest asset-free, XR lifecycle và M5 đạt. Recovery phải chạy từ root, một lượt timeout khi chờ tab phiên ở ca read denied, lượt chạy lại nguyên điều kiện đạt 9/9. Không có bằng chứng xác định nguyên nhân timeout. CI và rà soát độc lập cần đối chiếu lại đúng SHA bàn giao.

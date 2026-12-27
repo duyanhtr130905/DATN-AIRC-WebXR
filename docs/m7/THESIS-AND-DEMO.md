@@ -93,3 +93,9 @@ Remove-Item Env:AIRC_AGENT_DEMO
 - Trong Admin của profile Agent, đặt AC-01 và AC-02 sẵn sàng. Guide hỏi “Tìm điều hòa sẵn sàng, đừng chọn điều hòa 01”, kết quả là AC-02. Chuyển AC-02 sang bảo trì rồi hỏi lại, kết quả thiếu đích với câu cũ và chọn AC-02 với câu “Tìm điều hòa không sẵn sàng”. Đây là hai lượt hỏi. Ca tái lập trong một request có ở D08.
 - Yêu cầu đổi trạng thái từ Visitor, kiểm Admin current/version/history trước và sau. Thử sửa hồ sơ cửa sổ từ bản seed cũ và hỏi lại để kiểm nguồn/phiên bản. Thử đóng panel trong lúc chờ, thay phiên, thu hồi cho phép ghi, đồng thời kiểm feedback timeout và chế độ chữ khi thiếu mic/giọng đọc.
 - Nếu ghi bằng chứng ảnh, dùng cùng build đã kiểm. Ghi SHA, bộ asset, phiên bản trình duyệt, cấu hình mock hoặc thiết bị và trạng thái Agent ON/OFF. Không dùng ảnh fixture cho mục chứng minh Product R5.
+
+### Đối chiếu phương pháp và kiểm lại Draft #52
+
+Cẩm nang 3.2.1–3.2.6 đề nghị đi từ vai và danh sách ca tới đặc tả, dữ liệu và thông điệp. Báo cáo 9.2, tr. 34–78, minh họa cách đặt điều kiện trước luồng cơ bản và diễn giải sơ đồ. Vì thế UC-22 có cùng số bước trong D03, DIA-46 và Chương 3. Mục 3.3 bổ sung ví dụ chạy tay theo cẩm nang. Từ tr. 79–93 của mẫu và mục 4.1–4.2 của cẩm nang, tách hành trình màn hình khỏi đối chiếu phép đo, nguyên nhân và hướng xử lý. ZIP mẫu phân biệt nguồn, ghi chép, hình và kết quả tự đo. Trong dự án, dùng sổ nguồn, DIAGRAMS và D08 tương ứng, giữ ảnh thử ngoài Git. Mẫu không quy định thể thức HUS.
+
+Trên Windows dùng [D09](../deployment/D09-OPERATIONS.md#demo-agent-độc-lập-trên-windows). Chụp cùng build các bước mở P507, chọn giá treo, hỏi Guide, nhìn tới Lecturer, xác nhận đổi vai rồi hỏi nghiên cứu, trở về Guide, hỏi điều hòa 02 và kiểm phiên bản sau cập nhật Admin. Chỉ khi có đồng thuận tương ứng mới đối chiếu phiên với báo cáo. Ghi cả trường hợp từ chối cấp micro. Không thay ảnh Product bằng ảnh fixture.

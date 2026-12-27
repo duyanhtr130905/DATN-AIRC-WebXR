@@ -167,3 +167,7 @@ G2-01–04 mở rộng tiêu chí của UC-22: giữ yêu cầu loại trừ khi
 FR-21 yêu cầu nhận diện cả 150 ID trong sidecar R5 và 31 nhóm catalog. Alias và số thứ tự phải có căn cứ trong ID. Từ có dấu chỉ quan hệ không gian hoặc giới từ không được biến thành tên vật hay số. Tham chiếu như “điều hòa này” ưu tiên hồ sơ đang chọn khi cùng nhóm. Mã rõ ràng, điều kiện hàng hoặc số thứ tự tiếp tục có hiệu lực.
 
 Visitor chỉ đọc. Yêu cầu đổi trạng thái, lịch, hồ sơ, dữ liệu hoặc quyền trả unknown kèm hướng dẫn liên hệ Admin. Tìm theo trạng thái phủ định phải dựa trên một trạng thái nghiệp vụ quan sát được. Điều kiện loại trừ phải tồn tại qua mỗi lần lập lại kế hoạch. Yêu cầu nhiều bước phải báo phần thiếu hoặc mơ hồ. Handoff chỉ được đề xuất với hồ sơ công khai, bật, cùng room/revision; người dùng chọn chuyển vai và hướng nhìn riêng.
+
+### FR-21 và NFR-07 · phạm vi nền tảng Gói 3
+
+Trong demo synthetic, khách có thể dùng đúng tên hiển thị của vật để hỏi Guide bằng chữ hoặc bản chép đã sửa. Cả yêu cầu xem và hỏi vị trí phải trỏ tới cùng mã và UUID trong phiên bản phòng. Tên nhóm cần hỏi lại nếu chưa đủ thông tin. Vật bị loại trừ không được quay lại khi lập lại kế hoạch. Hướng nhìn và chuyển vai cần thao tác của khách. Phân tích cục bộ là tùy chọn, chỉ gợi ý cách đọc câu. Khi tắt hoặc lỗi, mọi quyền và khả năng tra cứu bằng luật vẫn áp dụng. [TC-18](../testing/D08-TEST-RTM.md#tc-18--oracle-bổ-sung-cho-fr-21--uc-22--dia-46) kiểm các điều kiện này. Chưa duyệt bộ nhớ bền, model cụ thể, phiên tác vụ mới hay thay đổi phép đo Product.

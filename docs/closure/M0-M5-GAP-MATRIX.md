@@ -46,3 +46,7 @@ Roadmap Deviation Guard: sửa lỗi trong DoD đã duyệt và chuẩn bị phi
 ### Gói 2 · bằng chứng bổ trợ P507
 
 Hồi quy catalog và trả lời theo đối tượng bổ sung bằng chứng kỹ thuật MT1–MT2. Vòng đời Agent Panel và kiểm đồng thuận trong phiên bổ sung bằng chứng luồng MT3. D08 giữ benchmark Agent riêng với 13 KPI. E2E Product R5 bật/tắt, phần cứng, tiếng nói thật và đánh giá độc lập cần phiên kiểm có điều kiện tương ứng. [Kết quả UC-22](../testing/D08-TEST-RTM.md#oracle-phát-triển-uc-22--hoàn-thiện-gói-2)
+
+### Bổ sung trên Draft #52 · PARTIAL
+
+MT1 và MT2 có kiểm tra chéo nhãn Viewer, Admin mặc định, Agent và UUID của P507. MT3 vẫn giới hạn đo theo consent hiện hành. Fixture hội thoại và bộ phân tích giả chưa kiểm nghiệm độ chính xác ASR, suy luận model, tương tác thiết bị, quyền nguồn hay nhiều phòng. [D08](../testing/D08-TEST-RTM.md) giữ riêng kết quả và giới hạn.

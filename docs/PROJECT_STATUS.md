@@ -1,5 +1,9 @@
 # Trạng thái dự án
 
+## Draft #52 · Gói 2 và nền tảng Gói 3 · PARTIAL
+
+Từ baseline `14df703`, runtime `adb5b89` và test `0878ebc` đã đối chiếu trực tiếp 150 nhãn Viewer với Admin mặc định và UUID cho ba cách hỏi. Trước sửa đúng 71/150 mỗi mẫu, sau sửa 150/150. Bổ sung bộ phân tích loopback mặc định tắt, giữ luật và bộ nhớ synthetic. [Kết quả và giới hạn](testing/D08-TEST-RTM.md#tc-18--kết-quả-nhãn-viewer-và-phân-tích-tùy-chọn). Còn chờ review độc lập, Product R5 trên Windows, voice và model thật. Chưa đóng gói hoặc nghiệm thu KPI.
+
 ## Baseline và nhánh đang rà soát
 
 | Phạm vi | SHA kỹ thuật đã đối chiếu | GitHub và CI trên chính SHA |
