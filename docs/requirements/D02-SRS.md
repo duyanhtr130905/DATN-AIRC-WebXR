@@ -161,3 +161,9 @@ FR-21 chấp nhận hỏi tiếng Việt theo alias, mã logic hoặc hồ sơ h
 ### Tiêu chí hồi quy UC-22 sau review Gói 2
 
 G2-01–04 mở rộng tiêu chí của UC-22: giữ yêu cầu loại trừ khi chọn và lập lại kế hoạch; đánh giá trạng thái trước khi xếp hạng; phân biệt chưa đủ căn cứ và đã kiểm đủ; phân giải tiếng Việt có dấu, không dấu, mã và hàng/dãy; không trả thành công trọn câu nếu thiếu căn cứ cho một trong các ý. Không suy ra bật/tắt điện từ trạng thái sẵn sàng. Các tiêu chí dev tại [D08](../testing/D08-TEST-RTM.md#hồi-quy-g2-01g2-06) bổ trợ nghiên cứu, không thay MT1–MT3 hay KPI nghiệm thu.
+
+### UC-22 · hoàn thiện Gói 2 trên P507
+
+FR-21 yêu cầu nhận diện cả 150 ID trong sidecar R5 và 31 nhóm catalog. Alias và số thứ tự phải có căn cứ trong ID. Từ có dấu chỉ quan hệ không gian hoặc giới từ không được biến thành tên vật hay số. Tham chiếu như “điều hòa này” ưu tiên hồ sơ đang chọn khi cùng nhóm. Mã rõ ràng, điều kiện hàng hoặc số thứ tự tiếp tục có hiệu lực.
+
+Visitor chỉ đọc. Yêu cầu đổi trạng thái, lịch, hồ sơ, dữ liệu hoặc quyền trả unknown kèm hướng dẫn liên hệ Admin. Tìm theo trạng thái phủ định phải dựa trên một trạng thái nghiệp vụ quan sát được. Điều kiện loại trừ phải tồn tại qua mỗi lần lập lại kế hoạch. Yêu cầu nhiều bước phải báo phần thiếu hoặc mơ hồ. Handoff chỉ được đề xuất với hồ sơ công khai, bật, cùng room/revision; người dùng chọn chuyển vai và hướng nhìn riêng.

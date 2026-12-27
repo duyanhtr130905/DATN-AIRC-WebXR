@@ -53,6 +53,7 @@ Biểu đồ đọc cùng [D03](../analysis/D03-USE-CASES.md), [D04](D04-SDD.md)
 | DIA-43 | Phạm vi phòng và quyền xử lý lượt gửi | AS-IS | D05 · Câu hỏi có thể gắn với đối tượng của một phiên bản gói. Quản trị viên phụ trách được gắn trên bản ghi câu hỏi. |
 | DIA-44 | Ranh giới triển khai Guest Preview | AS-IS | D04/D09 · đường truy cập của khách và cấu hình quản trị cục bộ |
 | DIA-45 | Đồng bộ dữ liệu P507 | AS-IS local | D04 · Xem lại quan sát trong Admin Shared Viewer |
+| DIA-46 | Lượt hỏi P507 | Pilot | D03/D04 · UC-22, đọc nguồn và xác nhận đích |
 
 ## DIA-01 · Context hệ thống
 
@@ -1035,4 +1036,28 @@ sequenceDiagram
     F-->>A: objects và states
     A->>V: Cập nhật thông tin theo UUID (giữ camera/selection)
   end
+```
+
+## DIA-46 · lượt hỏi P507
+
+```mermaid
+sequenceDiagram
+    participant V as Viewer
+    participant A as Agent API
+    participant R as Routing và planner
+    participant P as PostgreSQL
+    V->>A: Hỏi với agent đang chọn
+    A->>P: Room Context và directory công khai
+    A->>R: Tham chiếu, ý định và điều kiện
+    alt Yêu cầu ghi
+        R-->>A: Từ chối, chỉ dẫn Admin
+    else Mục tiêu đọc
+        R->>P: Đọc tri thức hoặc trạng thái theo scope
+        opt Đề xuất theo trạng thái
+            R->>P: Xác nhận đích, kiểm lại có giới hạn
+        end
+        R-->>A: Nội dung, nguồn, đích hợp lệ nếu có
+    end
+    A-->>V: Phản hồi theo contract hiện tại
+    Note over V: Khách xác nhận trước khi chuyển vai hoặc hướng nhìn
 ```

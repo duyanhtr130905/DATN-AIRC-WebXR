@@ -580,3 +580,5 @@ OpenAPI route, phương thức và payload giữ tương thích tại pilot. Ô 
 
 
 Sau hiệu chỉnh G2-01–04, `status=unknown` có thể đi kèm nội dung từng phần và lý do thiếu căn cứ, với `target_id=null`. Một câu ghép đủ dữ liệu trả vị trí và trạng thái cùng đích. `source` có thể ghép provenance quan sát với phiên bản hồ sơ của subject. `version` vẫn là phiên bản receiver. Nội dung từng dòng dùng cho hiển thị; client chỉ dựa vào trường có kiểu của hợp đồng để quyết định thao tác.
+
+`target_id` trong UC-22 đại diện đích hiện hành có thể đề xuất, bao gồm hồ sơ chuyển vai. Client kiểm tra trong catalog và gọi `canLook` riêng trước khi hiển thị hướng nhìn. Request nhiều bước không trả đích khi có phần thiếu hoặc có nhiều đích hành động không thể biểu diễn bằng field hiện tại. Lệnh ghi Visitor và xung đột ràng buộc trả unknown. API task/resume/cancel, handoff nhiều đích và telemetry các vai thuộc đề xuất Gói 3, chờ duyệt.

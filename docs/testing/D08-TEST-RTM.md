@@ -849,3 +849,19 @@ Ca F02 và G2 trong suite tập trung cùng fixture v1 có 49 PASS. Provider kh�
 `test_agent_journey_reads_seeded_state_and_keeps_manual_changes` xác minh composite, phiên bản hồ sơ chủ thể, loại trừ, seed không ghi đè thay đổi Admin, thu hồi public và cập nhật trạng thái qua session PostgreSQL thứ hai sau lần đọc đầu. Lượt HTTP giữ chung scope và chuyển sang AC-01, trả `equipment_status v3`. Browser Agent Panel fixture qua đổi phiên, vai, thu gọn, offline, đổi mục tiêu và timeout. M0 local thoát trước CDP với Chromium báo lỗi cấu hình SUID sandbox; đối chiếu với GitHub Actions theo SHA bàn giao. Product E2E R5, provider/voice và XR vật lý cần môi trường được cấp. Không đổi API/migration, asset, MT1–MT3 hoặc 13 KPI.
 
 Ba tài liệu tham khảo khóa luận đã được đối chiếu ở phần C3–C4 và checklist độ khớp: Use Case → route/handler → quan sát CSDL → phản hồi UI → ca kiểm thử → kết luận theo mục tiêu.
+
+### Oracle phát triển UC-22 · hoàn thiện Gói 2
+
+| ID | Receiver và fixture | Đầu vào hoặc biến đổi | Kết quả bắt buộc |
+| --- | --- | --- | --- |
+| V3-CAT | Guide, package R5 | Kiểm toàn bộ sidecar và catalog; seed cũ chưa sửa / đã sửa / ẩn | 150 ID/UUID, 31 nhóm, tên/tri thức có căn cứ; 13 nhóm thiếu được phủ, trợ giúp ở CSDL cũ; mapping và dữ liệu Admin giữ nguyên. |
+| V3-REF | Guide, R5 | Tủ, từ phía; quạt nằm, quạt số năm; cửa sổ 02; dãy B theo ID; giá treo TV | Từ có dấu không đọc thành vật khác. Tham chiếu chỉ lấy đích phù hợp hoặc hỏi lại. Mã ngoài scope, UNPLACED và mã không có trả unknown. |
+| V3-CTX | AC-01 hoặc hồ sơ nội thất | Hỏi “điều hòa này” hoặc “ghế này”; chuyển vai; dùng mã thiết bị khác | Chủ thể đang chọn nếu cùng nhóm; mã khác ở vai thiết bị bị từ chối. |
+| V3-STATE | Guide, AC-01 available và AC-02 offline | “Tìm điều hòa không sẵn sàng”; trạng thái thiếu; yêu cầu sẵn sàng lẫn bảo trì | Chỉ AC-02 ở câu đầu, có nguồn offline; thiếu dữ liệu và mâu thuẫn trả unknown không đích. |
+| V3-EXC | Guide, cả hai AC available | “Tìm điều hòa đang sẵn sàng, đừng chọn điều hòa 01”; AC-02 đổi maintenance trước xác nhận | Chọn AC-02 trước đổi; sau đổi không chọn AC-01 và báo đã kiểm lại. |
+| V3-WRITE | Guide/AC, có state và lịch | Lệnh chuyển AC-01 sang bảo trì, sửa lịch, xóa hồ sơ, cấp quyền; câu hỏi đọc dùng cùng từ | Lệnh trả unknown và chỉ dẫn Admin. Current/version/history/outbox không đổi. Câu đọc giữ được kết quả nếu đủ căn cứ. |
+| V3-STEP | Guide, Room và các thiết bị R5 | Giới thiệu phòng rồi chức năng máy chiếu; bước sau mã vắng; nhiều đối tượng với ý riêng | Mỗi bước có nội dung hoặc lý do thiếu, không có focus nếu chưa đủ hoặc có nhiều đích thao tác. |
+| V3-HAND | Guide/thiết bị, hồ sơ hiện hành | Gặp giảng viên, nói chuyện với AC-02, quay lại Guide; hồ sơ bị ẩn | Đúng target công khai; khách chủ động chuyển; đích bị ẩn không được trả. |
+| V3-UI | Fixture browser với API chậm và trạng thái mô phỏng | Đổi vai, gửi câu khác, thu gọn, kết thúc hoặc đổi phiên trong lúc chờ | Phản hồi muộn không trộn vai; nút đích chỉ hiện cho kết quả hợp lệ của lượt hiện hành; giữ cách xem chữ. |
+
+Benchmark lịch sử giữ riêng. Đo correctness một lần mỗi tình huống với status, đích và nội dung bắt buộc/cấm. Đo latency riêng theo cấu hình với warm-up và cùng số vòng lặp; báo môi trường và phạm vi Python, HTTP hoặc browser. Khi thiếu asset, ghi rõ các phép đo chỉ dùng fixture.

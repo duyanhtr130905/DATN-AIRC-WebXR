@@ -665,3 +665,7 @@ Với UC-22, khách chọn Guide và gửi mục tiêu khi room/revision đã x�
 ### Luồng thay thế UC-22 sau review Gói 2
 
 Với câu hỏi đủ quyền, Guide giải quyết các ý định trên một chủ thể, hoặc tìm ứng viên theo mục tiêu có điều kiện. Nhóm nhiều chủ thể mơ hồ → yêu cầu chọn; mã ngoài danh mục, không công khai hay UNPLACED → không focus. Khách có thể loại trừ đối tượng khi tìm thiết bị; yêu cầu loại trừ không rõ, hết ngân sách, thiếu trạng thái hay trạng thái đổi liên tục → kết thúc có lý do và không focus. Với câu nhiều ý thiếu một phần, nêu phần có căn cứ và phần thiếu, không báo thành công cả lượt. Câu hỏi “có đang bảo trì không?” vẫn là truy vấn trạng thái.
+
+### Luồng UC-22 · điều kiện, hỏi tiếp và chuyển vai
+
+Tiền điều kiện là pilot bật và Room Context ready. Khách chọn vai rồi gửi câu. API phân giải tham chiếu từ catalog công khai của revision đó; chủ thể đang chọn dùng cho đại từ và cụm chỉ định phù hợp. Trong tìm kiếm, bộ lập kế hoạch lọc yêu cầu loại trừ, đọc tình trạng, chọn đích và xác nhận lại trước khi trả lời. Nếu câu gồm các bước đọc tường minh, mỗi bước được giải quyết trong cùng request; chỉ trả đích thao tác khi đủ căn cứ và đích duy nhất. Khi thiếu dữ liệu, kết quả nêu phần làm được và phần còn thiếu. Nếu có yêu cầu ghi, từ chối toàn lượt trước tra cứu. Khi tìm thấy đích handoff hợp lệ, khách có thể chọn hỏi tiếp. Camera chỉ đổi khi khách bấm hướng nhìn và Viewer xác minh đích.

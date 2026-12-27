@@ -196,3 +196,19 @@ Browser giữ lịch sử theo agent, reset khi phiên hoặc package revision �
 - G2-05/G2-06. `plan_for_synthetic_subject` chỉ dùng chủ thể thử nghiệm tường minh và đọc `PreferenceMemory` khi có adapter. Planner xếp ưu tiên trong các lựa chọn còn hợp lệ; dữ liệu trạng thái mới có quyền ưu tiên. Kiểm thử ghi/đọc, ghi đè, thu hồi, quên, TTL và cách ly qua nhiều lần gọi. Không thêm đường ghi, định danh hoặc lưu liên phiên vào Product.
 
 Luồng UC-22 đã đối chiếu: `answer_question` lấy directory công khai và placement theo revision → `plan_journey` cho mục tiêu đủ điều kiện → nếu không nhận mục tiêu thì `read_observation` và `resolve_subject` → nguồn và đích về `Conversation`. PostgreSQL đọc lại trạng thái trong request; không giữ lock qua inference. Vai thực thi bước đọc được theo dõi trong `Step`; chuyển người nói trên UI do khách xác nhận.
+
+### Phân giải và thực thi mục tiêu trong một lượt
+
+`agent_routing` giữ token gốc bên cạnh token gấp dấu để xác thực alias và số có thể đồng âm. `reference_candidates` dùng logical ID, alias theo catalog, qualified suffix và tham chiếu chỉ định tới hồ sơ hiện tại. Các vai Guide, Lecturer và Room là hồ sơ riêng. `journey_constraints` nhận dạng câu loại trừ theo cụm động từ, đối chiếu toàn tham chiếu loại trừ; `requested_statuses` ánh xạ từ mô tả sang tập trạng thái hợp lệ rồi giao phần phủ định cho phép lọc. `is_write_request` là guard trước planning và đọc quan sát.
+
+`plan_journey` giữ các trạng thái yêu cầu và danh sách loại trừ khi kiểm lại quan sát. Với mục tiêu nối tiếp tường minh, `answer_turn` chạy từng bước với cùng RoomTools và tổng hợp đầy đủ; bước thiếu căn cứ làm kết quả unknown. Handoff dùng đích trong directory đã xác minh. `target_id` chỉ được trả nếu một đích duy nhất có thể được xác định cho toàn lượt. Danh sách đề xuất của một bước vẫn giữ thứ tự chọn của planner.
+
+### Gói 3 · phương án đề xuất
+
+| Phương án | Điểm cần kiểm chứng |
+| --- | --- |
+| Luật hiện tại | Tái lập offline với corpus tiếng Việt cân bằng, kiểm nhầm alias, điều kiện và đích. |
+| Model nhỏ phân tích cấu trúc | Cân nhắc Qwen3-4B-Instruct-2507 lượng tử hóa với llama.cpp. Đo kích thước tệp, VRAM/RAM tối đa theo context, độ trễ cold/warm, JSON hợp lệ và sai tham chiếu trên Windows i5-12450HX, RTX 3050 Laptop 6 GB. |
+| Hybrid | Luật xác nhận scope, consent, UUID, công cụ, trạng thái và đích. Model chỉ được gợi ý enum ý định hoặc span có thật trong câu. Backend từ chối output ngoài schema, timeout hoặc mâu thuẫn và quay về luật. |
+
+Selector passage loopback và fallback deterministic là phần đã có. Parser model, provider thật, voice thật và thử tương thích phần cứng là đề xuất. Tác vụ server qua nhiều request cần mô hình tạo/đang chạy/chờ xác nhận/tiếp tục/hủy/hết hạn và khóa idempotency; khi resume xác minh room, revision, phiên, target và version mới. Handoff có trạng thái cần phân biệt receiver, subject, executor và bước xác nhận. Telemetry các vai cần phép đo và quyền riêng; memory liên phiên cần consent riêng, TTL, revoke, forget và quy trình xóa có kiểm chứng. Các phần này chờ duyệt contract, schema, policy và quyền.
