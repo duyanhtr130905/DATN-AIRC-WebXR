@@ -149,13 +149,13 @@ NEGATED_GOAL = re.compile(r"\b(khong|dung|cho) (?:" + READ_ACTION + r"|muon|can)
 ALIAS_ENTRIES = {
     alias: (family, None)
     for family, profile in PROFILES.items()
-    for alias in (*profile.aliases, family)
+    for alias in (*profile.aliases, profile.name, family)
 }
 ALIAS_ENTRIES.update(
     {
         alias: (family, variant)
         for (family, variant), profile in VARIANTS.items()
-        for alias in profile.aliases
+        for alias in (*profile.aliases, profile.name)
     }
 )
 ALIASES = {fold(alias): selector for alias, selector in ALIAS_ENTRIES.items()}
@@ -308,7 +308,7 @@ def journey_constraints(
             return None
         for item in re.split(r"\s+(?:và|va)\s+|,\s*", reference, flags=re.I):
             references = reference_candidates(item, {key: key for key in directory})
-            if not references or not plain_reference(item):
+            if not references or not plain_reference(item, references):
                 return None
             excluded.update(references)
     if OUT_OF_SCOPE.search(fold(goal)):
@@ -316,9 +316,33 @@ def journey_constraints(
     return goal, frozenset(excluded)
 
 
-def plain_reference(question: str) -> bool:
+def logical_suffix(key: str) -> str:
+    return key.partition(f"-{family_of(key)}-")[2]
+
+
+def exact_suffixes(tail: str, keys: Sequence[str]) -> list[str]:
+    forms = {key: fold(logical_suffix(key)) for key in keys}
+    scored = [
+        (len(form), key)
+        for key, form in forms.items()
+        if form and (tail == form or tail.startswith(form + " "))
+    ]
+    longest = max((score for score, _ in scored), default=0)
+    return [key for score, key in scored if score == longest]
+
+
+def plain_reference(question: str, matched_keys: Sequence[str]) -> bool:
     if ROOM_CODE.fullmatch(question.strip()):
         return True
+    normalized = fold(question)
+    alias = ALIAS.match(normalized)
+    if alias:
+        tail = normalized[alias.end() :].strip()
+        family, _ = ALIASES[alias.group()]
+        if tail in QUALIFIERS.get(family, {}) or any(
+            fold(logical_suffix(key)) == tail for key in matched_keys
+        ):
+            return True
     return (
         re.fullmatch(
             ALIAS.pattern
@@ -393,7 +417,10 @@ def reference_candidates(
     q = " ".join(folded for _, folded in tokens)
     if re.search(r"\bmay in (?:3d|3 d|ba chieu)\b", q):
         return None
+    consumed_until = 0
     for match in ALIAS.finditer(q):
+        if match.start() < consumed_until:
+            continue
         word = q[: match.start()].count(" ")
         tail = q[match.end() :]
         length = len(match.group().split())
@@ -424,14 +451,18 @@ def reference_candidates(
             ),
             None,
         )
+        family_keys = [key for key in directory if family_of(key) == family and key not in UNPLACED]
+        exact = exact_suffixes(tail.strip(), family_keys)
+        if exact and not variant:
+            consumed_until = match.end() + 1 + len(fold(logical_suffix(exact[0])))
+            hits.update((key, directory[key]) for key in exact)
+            continue
         candidates = []
-        for key in directory:
+        for key in family_keys:
             logical = key.upper()
-            ending = logical.partition(f"-{family}-")[2]
+            ending = logical_suffix(key)
             if (
-                family_of(key) == family
-                and key not in UNPLACED
-                and (
+                (
                     variant
                     and (ending == variant or ending.startswith(variant + "-"))
                     or not variant

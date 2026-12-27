@@ -767,6 +767,7 @@ def test_v3_catalog_profiles_cover_the_canonical_mapping(catalog):
         assert item.name != key and item.knowledge and item.source and item.version == 1
         assert item.object_id == ids[key]
         assert reference_candidates(key, directory) == [item]
+        assert reference_candidates(f"{item.name} ở đâu?", directory) == [item]
         assert resolve(directory[GUIDE], f"{key} ở đâu?", directory, None)[2] == key
         assert resolve(item, "Giới thiệu", directory, None)[0] == "ok"
 
@@ -897,6 +898,17 @@ def test_v3_keeps_each_goal(catalog, question, expected, target, required, forbi
     assert (turn.status, turn.target) == (expected, target)
     assert "1." in turn.answer and "2." in turn.answer
     assert required in turn.answer and forbidden not in turn.answer
+
+
+def test_v3_excludes_exact_display_name(catalog):
+    directory, _ = catalog
+    large, small = "P507-TV-LARGE", "P507-TV-SMALL"
+    tools = tools_for(catalog, observations({large: "available", small: "available"}))
+    result = answer_turn(
+        directory[GUIDE], "Tìm TV đang sẵn sàng, đừng chọn TV LARGE", tools, plan=True
+    )
+    assert (result.status, result.target) == ("ok", small)
+    assert large not in result.answer
 
 
 def test_v3_rechecks_condition_after_a_later_goal(catalog):
