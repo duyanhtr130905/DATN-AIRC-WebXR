@@ -902,3 +902,9 @@ Dev v3 gồm 19 tình huống RQ1, 20 RQ2 và 12 RQ3. Mỗi biến thể có m�
 Lệnh tái lập từ `apps/api` là `python -m pytest -q -s tests/test_agent_journey.py -k test_dev`. Output JSON liệt kê ID sai theo từng cấu hình, false positive, false negative, sai đích, số lượt làm rõ và số lần đo. [Benchmark và oracle](../../apps/api/tests/test_agent_journey.py)
 
 V3-CAT bổ sung oracle round-trip. Với từng ID trong sidecar R5, hỏi vị trí bằng chính tên do `object_profile` tạo ra phải định tuyến về ID đó. Tên có hậu tố được kiểm riêng với alias nhóm không có hậu tố và điều kiện loại trừ dùng tên hiển thị.
+
+### TC-18 · oracle bổ sung cho FR-21 / UC-22 / DIA-46
+
+- Lấy tên bằng Node từ Viewer. Mỗi mẫu “ở đâu”, “cho tôi xem”, “hướng tới” cần 150/150 đúng ID, UUID, nội dung và đích, không nhận nhầm phụ kiện. Kiểm riêng thiếu quyền, sai revision và UNPLACED. Mốc 14df703 tái hiện mỗi mẫu 71 đúng, 68 hỏi lại, 7 unknown, 4 đích sai.
+- F01–F04 kiểm loại AC-01 khi chỉ nó sẵn sàng, phân biệt chỗ đặt với cập nhật, “rồi” cuối câu chỉ một trạng thái, dãy C chỉ C01–C05. F05–F07 kiểm thứ tự, nguồn, đích, xác nhận vai và không đánh số lồng. Kiểm lại sau mutation.
+- Đối chiếu luật và provider giả với cấu trúc hợp lệ, sai, muộn, vượt quyền. Mọi lỗi phải về luật an toàn. Tách hồi quy, phủ nhãn, dev và holdout. Chấm nội dung bắt buộc/cấm, chủ thể, đích, trạng thái trước khi đo lặp. Không suy rộng sang KPI hay model thật.
