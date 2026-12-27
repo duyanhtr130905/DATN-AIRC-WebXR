@@ -48,8 +48,7 @@ class Profile:
     object_id: UUID | None = None
 
 
-@pytest.fixture
-def catalog():
+def build_catalog():
     sidecar = json.loads((ROOT / "docs/m6/p507-r5-room-package.json").read_text())
     ids = {key: UUID(value) for key, value in sidecar["catalog"].items()}
     assert len(ids) == len(set(ids.values())) == 150

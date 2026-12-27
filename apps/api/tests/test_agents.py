@@ -328,6 +328,22 @@ def test_agent_journey_reads_seeded_state_and_keeps_manual_changes(monkeypatch):
                 assert resp.status_code == 200, resp.text
                 return resp.json()
 
+            assert ask("Điều hòa không khí 02 ở đâu?")["target_id"] == "P507-AC-02"
+            assert ask("Tình trạng của điều hòa 02 ra sao rồi?")["status"] == "ok"
+            # No ORM transaction should survive while the local analyzer is waiting.
+            def analyze(self, text):
+                assert client.app.state.database.engine.pool.checkedout() == 0
+                return '{"intent":"state","mention":"AC 02"}'
+
+            with monkeypatch.context() as patch:
+                settings = client.app.state.admin_config
+                patch.setattr(settings, "agent_semantic_enabled", True)
+                patch.setattr(settings, "agent_local_model", "test")
+                patch.setattr(settings, "agent_local_port", 13459)
+                patch.setattr(agents.LocalAnalyzer, "analyze", analyze)
+                implicit = ask("AC 02 giờ ra sao?")
+                assert "ngoại tuyến" in implicit["answer"] and implicit["target_id"] is None
+
             old = ask("Giới thiệu cửa sổ 01")
             assert "Cửa sổ 01" in old["answer"] and "Catalog hồ sơ v2" in old["source"]
             assert ask("Cửa sổ 02 ở đâu?")["target_id"] == "P507-WINDOW-02"
@@ -423,6 +439,18 @@ def test_agent_journey_reads_seeded_state_and_keeps_manual_changes(monkeypatch):
             assert "Admin biên tập" not in after_revoke["answer"]
             handoff = ask("Nói chuyện với điều hòa 02")
             assert handoff["status"] == "unknown" and handoff["target_id"] is None
+
+            assert ask("Cho tôi xem Điều hòa không khí 02")["target_id"] is None
+            with Session(database.engine) as db, db.begin():
+                ac = db.get(Agent, (room, R5_REVISION, "P507-AC-02"))
+                ac.visibility = "public"
+                ac.enabled = False
+            unavailable = ask("Chuyển sang hỏi Điều hòa không khí 02")
+            assert unavailable["status"] == "unknown" and unavailable["target_id"] is None
+            with Session(database.engine) as db, db.begin():
+                ac = db.get(Agent, (room, R5_REVISION, "P507-AC-02"))
+                ac.enabled = True
+                ac.visibility = "internal"
 
             # Commit a concurrent state change after the first SELECT in the request.
             with Session(database.engine) as db, db.begin():
