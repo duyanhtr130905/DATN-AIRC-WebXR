@@ -1,4 +1,4 @@
-"""Local, opt-in synthetic room agents. No outbound inference."""
+"""Opt-in synthetic room agents. Optional inference stays on loopback."""
 
 import re
 import sys
@@ -23,17 +23,30 @@ from app.database.state_models import CurrentState
 from app.modules import product_visitor
 from app.modules.admin_auth import admin_db, operator
 from app.modules.agent_planner import Observation, RoomTools, ToolLimit, plan_journey
-from app.modules.agent_provider import LocalSelector, fold, rank_passage
+from app.modules.agent_provider import (
+    Hint,
+    LocalAnalyzer,
+    LocalSelector,
+    fold,
+    propose,
+    rank_passage,
+)
 from app.modules.agent_routing import (
     ELECTRIC_QUERY,
     EXCLUSION,
     HANDOFF,
     OUT_OF_SCOPE,
+    Goal,
     catalog_kind_of,
+    intent_text,
+    intents,
     is_negated_goal,
     is_write_request,
+    journey_constraints,
+    legacy_profile,
     object_profile,
     reference_candidates,
+    requested_statuses,
 )
 from app.modules.agent_simulation import AC, SCENARIO_REVISION, seed_observations
 from app.modules.p507 import R5_REVISION, UNPLACED
@@ -169,28 +182,13 @@ def resolve(agent, question, directory, state, *, allow_location=True, focus_ids
     return resolve_subject(agent, question, matches, state, allow_location, focus_ids)
 
 
-LOCATION = re.compile(
-    r"\b(?:o dau|vi tri|thuoc phong|phong nao|cho nao|khu vuc|nam o|gan dau|ngoi dau|"
-    r"tim|chi cho|huong toi|dan toi|nhin toi|xem|quan sat)\b"
-)
-STATE_INTENT = re.compile(
-    r"\b(?:trang thai|hoat dong|bao tri|van hanh|tinh trang|con ban|"
-    r"dung duoc|su dung duoc|co chay|dang chay|san sang|kha dung|ngoai tuyen|"
-    r"lich phong|lich su dung|trung bay)\b"
-)
-KNOWLEDGE_INTENT = re.compile(
-    r"\b(?:gioi thieu|thong tin|chuc nang|ban la|la gi|co the lam|"
-    r"dung de|lam gi|mo ta|vai tro|linh vuc|nghien cuu|ho so|chuyen mon|"
-    r"ten gi|ten cua|dinh danh|ma cua|ma thiet bi|xin chao|chao ban|huong dan|"
-    r"tri thuc|noi dung|dac diem|cong dung)\b"
-)
 READ_ONLY = "Khách chỉ có quyền xem. Hãy liên hệ quản trị viên để cập nhật dữ liệu."
 
 
 def resolve_subject(
     agent, question, matches, state, allow_location=True, focus_ids=None, *, used=None
 ):
-    q = fold(question)
+    q = intent_text(question)
     code = agent.id.split("-")[0]
     missing = ("unknown", "Chưa có dữ liệu công khai phù hợp cho câu hỏi này.", None)
     if is_write_request(q):
@@ -239,11 +237,10 @@ def resolve_subject(
         return missing
     if "trung bay" in q and target.kind != "exhibit":
         return missing
-    location = LOCATION.search(q)
-    state_intent = STATE_INTENT.search(q)
-    knowledge_intent = KNOWLEDGE_INTENT.search(
-        re.sub(r"\b(?:noi dung|thong tin) trung bay\b", "trung bay", q),
-    )
+    requested = intents(q)
+    location = "location" in requested
+    state_intent = "state" in requested
+    knowledge_intent = "knowledge" in requested
     results = []
     if location:
         if (
@@ -344,9 +341,15 @@ def effective_profile(agent, ctx, mapped_object, catalog_type):
         or not agent.object_id
         or agent.object_id != mapped_object
         or agent.source != f"Catalog {ctx.asset_revision} · {SCENARIO_REVISION}"
-        or agent.name != agent.id
-        or agent.kind != catalog_kind_of(catalog_type)
-        or agent.knowledge != f"{agent.id} thuộc danh mục mô phỏng phòng P507."
+        or (agent.name, agent.kind, agent.knowledge)
+        not in {
+            (
+                agent.id,
+                catalog_kind_of(catalog_type),
+                f"{agent.id} thuộc danh mục mô phỏng phòng P507.",
+            ),
+            legacy_profile(agent.id, "P507", catalog_type),
+        }
     ):
         return agent
     name, kind, knowledge = object_profile(agent.id, "P507", catalog_type)
@@ -490,13 +493,82 @@ class Turn:
     evidence: tuple[tuple[str, Observation], ...] = ()
     subject_id: str | None = None
     handoff: bool = False
+    actions: tuple[str, ...] = ()
+
+
+def parse_goal(agent, question, directory, inherited=None):
+    q = intent_text(question)
+    matches = reference_candidates(question, directory, current=agent.id)
+    if (
+        matches == []
+        and inherited
+        and (
+            re.search(r"\b(?:no|cai nay|thiet bi nay|vat nay|may nay)\b", q)
+            or re.match(r"^(?:(?:xem|hoi|giai thich) )?(?:vi tri|chuc nang|trang thai|o dau)\b", q)
+        )
+    ):
+        matches = [directory[inherited]]
+    return Goal(
+        question,
+        intents(q),
+        None if matches is None else tuple(m.id for m in matches),
+        inherited,
+        is_negated_goal(question),
+        requested_statuses(q),
+    )
+
+
+def ground_hint(agent, question, directory, hint: Hint | None):
+    """Only enrich an implicit request, preserving the entire original question."""
+    if actionable(question):
+        return question
+    goal = parse_goal(agent, question, directory)
+    if (
+        goal.intents
+        or goal.negative
+        or goal.states is not None
+        or not goal.subject
+        or EXCLUSION.search(question)
+        or OUT_OF_SCOPE.search(fold(question))
+    ):
+        return question
+    cues = {
+        "location": (r"chi duong den|o cho nao|khu nao|nam dau", "Vị trí"),
+        "knowledge": (r"ke ve|giai thich ve|dung vao viec gi", "Giới thiệu"),
+        "state": (r"hien gio ra sao|con on khong|the nao roi", "Tình trạng"),
+    }
+    q = fold(question)
+    supported = {k for k, (pattern, _) in cues.items() if re.search(rf"\b(?:{pattern})\b", q)}
+    if len(supported) == 1:
+        return f"{cues[supported.pop()][1]} {question}"
+    if hint and not supported:
+        # Implicit phrasing requires both a provider span and compatible local evidence.
+        mention = reference_candidates(hint.mention, directory, current=agent.id)
+        if not mention or [m.id for m in mention] != [goal.subject]:
+            return question
+        implicit = {
+            "location": {"phia", "gan", "huong"},
+            "knowledge": {"vai", "nghia", "dung"},
+            "state": {"hien", "con", "gio"},
+        }
+        context = set(fold(question.replace(hint.mention, " ")).split())
+        possible = {kind for kind, words in implicit.items() if words & context}
+        if possible == {hint.intent}:
+            return f"{cues[hint.intent][1]} {question}"
+    return question
 
 
 def single_turn(agent, question, tools, *, plan=False, inherited=None):
-    q = fold(question)
+    q = intent_text(question)
     if is_write_request(q):
         return Turn("unknown", READ_ONLY, None, agent.source)
-    if plan:
+    excluded = frozenset()
+    if plan and agent.kind == "guide" and EXCLUSION.search(question):
+        constraints = journey_constraints(question, tools.directory)
+        if constraints and requested_statuses(fold(constraints.positive)) is None:
+            question, excluded = constraints
+            q = intent_text(question)
+    if plan and not excluded:
         journey = plan_journey(agent.id, question, tools)
         if journey is not None:
             if journey.reason:
@@ -512,18 +584,13 @@ def single_turn(agent, question, tools, *, plan=False, inherited=None):
                 source,
                 evidence=journey.evidence,
                 subject_id=journey.target,
+                actions=tuple(step.tool for step in journey.steps),
             )
 
-    matches = reference_candidates(question, tools.directory, current=agent.id)
-    if (
-        matches == []
-        and inherited
-        and (
-            re.search(r"\b(?:no|cai nay|thiet bi nay|vat nay|may nay)\b", q)
-            or re.match(r"^(?:(?:xem|hoi|giai thich) )?(?:vi tri|chuc nang|trang thai|o dau)\b", q)
-        )
-    ):
-        matches = [tools.directory[inherited]]
+    goal = parse_goal(agent, question, tools.directory, inherited)
+    matches = None if goal.candidates is None else [tools.directory[k] for k in goal.candidates]
+    if excluded:
+        matches = [m for m in matches or () if m.id not in excluded] or None
     subject = matches[0] if matches and len(matches) == 1 else agent
     readable = subject.id == agent.id or agent.kind == "guide"
     try:
@@ -532,7 +599,9 @@ def single_turn(agent, question, tools, *, plan=False, inherited=None):
             if readable
             and matches is not None
             and len(matches) <= 1
-            and STATE_INTENT.search(q)
+            and not goal.negative
+            and "handoff" not in goal.intents
+            and "state" in goal.intents
             and not (OUT_OF_SCOPE.search(q) or ELECTRIC_QUERY.search(q))
             else None
         )
@@ -559,25 +628,24 @@ def single_turn(agent, question, tools, *, plan=False, inherited=None):
         passage_subject,
         subject_id=subject.id if status == "ok" else None,
         handoff=bool(target and HANDOFF.search(q)),
+        actions=("handoff",) if target and HANDOFF.search(q) else tuple(sorted(used)),
     )
 
 
-SEQUENTIAL = re.compile(r"\b(?:rồi|sau đó|tiếp theo|roi|sau do|tiep theo)\b|;|\n", re.I)
+SEQUENTIAL = re.compile(
+    r"(?<=[.!?])\s+|\b(?:rồi|sau đó|tiếp theo|roi|sau do|tiep theo)\b|;|\n", re.I
+)
 COORDINATED = re.compile(r"\s+(?:và|va)\s+", re.I)
 
 
 def actionable(q):
-    normalized = fold(q)
-    return any(
-        pattern.search(normalized)
-        for pattern in (LOCATION, STATE_INTENT, KNOWLEDGE_INTENT, HANDOFF)
-    )
+    return bool(intents(intent_text(q)))
 
 
 def goals(question, directory):
-    parts = [part.strip(" ,.;") for part in SEQUENTIAL.split(question)]
+    parts = [part.strip(" ,.;") for part in SEQUENTIAL.split(question) if fold(part)]
     if len(parts) > 1 and actionable(parts[0]) and all(parts):
-        return parts
+        return [step for part in parts for step in goals(part, directory)]
     for match in COORDINATED.finditer(question):
         first, second = question[: match.start()], question[match.end() :]
         if (
@@ -591,8 +659,8 @@ def goals(question, directory):
     return [question]
 
 
-def answer_turn(agent, question, tools, *, plan=False):
-    q = fold(question)
+def answer_turn(agent, question, tools, *, plan=False, hint=None):
+    q = intent_text(question)
     if is_write_request(q):
         return Turn("unknown", READ_ONLY, None, agent.source)
     if OUT_OF_SCOPE.search(q) and not EXCLUSION.search(question):
@@ -604,7 +672,8 @@ def answer_turn(agent, question, tools, *, plan=False):
         )
     steps = goals(question, tools.directory)
     if len(steps) == 1:
-        return single_turn(agent, question, tools, plan=plan)
+        enriched = ground_hint(agent, steps[0], tools.directory, hint)
+        return single_turn(agent, enriched, tools, plan=plan)
     if len(steps) > 6:
         return Turn(
             "unknown", "Vui lòng chia câu hỏi thành tối đa sáu bước mỗi lượt.", None, agent.source
@@ -640,22 +709,38 @@ def answer_turn(agent, question, tools, *, plan=False):
             Turn("unknown", reason, None, agent.source) for _ in turns[first_unverified:]
         ]
         break
-    answer = "\n".join(f"{i}. {turn.answer}" for i, turn in enumerate(turns, 1))
+    lines = [
+        re.sub(r"(?m)^\d+\. ", "• " if "\n2. " in turn.answer else "", turn.answer)
+        for turn in turns
+    ]
+    answer = "\n".join(f"{i}. {line}" for i, line in enumerate(lines, 1))
     source = " · ".join(dict.fromkeys(turn.source for turn in turns))
     targets = {turn.target for turn in turns if turn.target}
-    if turns[-1].handoff:
+    if turns[-1].handoff or (turns[-1].target and any(turn.evidence for turn in turns[:-1])):
         targets = {turns[-1].target}
+    if turns[-1].passage_subject and turns[-1].subject_id not in targets:
+        # A new profile view supersedes an earlier camera suggestion.
+        targets.clear()
     complete = all(turn.status == "ok" for turn in turns)
     return Turn(
         "ok" if complete else "unknown",
         answer,
         next(iter(targets)) if complete and len(targets) == 1 else None,
         source,
+        subject_id=turns[-1].subject_id if complete else None,
+        handoff=complete and turns[-1].handoff,
+        actions=tuple(action for turn in turns for action in turn.actions),
     )
 
 
 def answer_question(body, request, response, stack):
     start = perf_counter()
+    local_read(request, response)
+    config = request.app.state.admin_config
+    analyzer = None
+    if config.agent_semantic_enabled and config.agent_local_port and config.agent_local_model:
+        analyzer = LocalAnalyzer(config.agent_local_port, config.agent_local_model)
+    hint = propose(body.question, analyzer)
     db = stack.enter_context(contextmanager(agent_db)(request, response))
     ctx = scope(db, body.room)
     mapped = room_mapping(db, ctx)
@@ -681,15 +766,16 @@ def answer_question(body, request, response, stack):
         lambda item: read_observation(db, ctx, item),
         read_many_current=lambda items: read_equipment_observations(db, ctx, items),
     )
-    turn = answer_turn(agent, body.question, tools, plan=ctx.package_code.upper() == "P507")
+    turn = answer_turn(
+        agent, body.question, tools, hint=hint, plan=ctx.package_code.upper() == "P507"
+    )
     status, answer, target, source = turn.status, turn.answer, turn.target, turn.source
     subject = turn.passage_subject
     fetched = perf_counter()
     provider_status = "structured"
     if subject:
-        config = request.app.state.admin_config
         selector = None
-        if config.agent_local_port and config.agent_local_model:
+        if not analyzer and config.agent_local_port and config.agent_local_model:
             selector = LocalSelector(config.agent_local_port, config.agent_local_model)
             # Release database locks and the pool slot for the duration of inference.
             stack.close()

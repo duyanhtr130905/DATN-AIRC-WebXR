@@ -240,7 +240,7 @@ def plan_journey(
         else:
             return None
         candidates = tools.candidates(selected, families, excluded)
-        if preference:
+        if preference and not selected:
             preferred = "COMPUTER" if preference == "ai" else "PROJECTOR"
             candidates.sort(key=lambda key: family_of(key) != preferred)
         limit = 1 if families == {"AC"} else 3

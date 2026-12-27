@@ -55,7 +55,7 @@ class PreferenceMemory:
         self._preferences: dict[str, Preference] = {}
 
     def read(self, subject: str) -> Preference | None:
-        if self._consents.get(subject, 0.0) <= self._clock():
+        if subject not in self._consents or self._consents[subject] <= self._clock():
             self.revoke(subject)
             return None
         return self._preferences.get(subject)

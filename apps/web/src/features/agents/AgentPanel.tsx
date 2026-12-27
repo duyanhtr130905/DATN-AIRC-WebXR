@@ -189,7 +189,10 @@ function Conversation({agent,active,turns,add,look,canLook,openAgent,available}:
       {turns.length>1 && <details><summary>Lịch sử</summary>{turns.slice(0,-1).map((t,i)=><p key={i}><b>{t.question}</b> {t.answer}</p>)}</details>}
     </div>
     {last && <div className="agent-answer" aria-live="polite"><b>{last.question}</b><p>{last.answer}</p>
-      <small>{last.source} · vai tiếp nhận v{last.version} · {last.elapsed_ms.toFixed(1)} ms xử lý máy chủ</small>
+      <small>Nguồn · {last.source.replace(/\bequipment_status v/g, "Trạng thái thiết bị, phiên bản ")
+        .replace(/\broom_schedule v/g, "Lịch phòng, phiên bản ")
+        .replace(/\bexhibit_info v/g, "Thông tin trưng bày, phiên bản ")}
+        {" · "}Hồ sơ tiếp nhận, phiên bản {last.version} · {last.elapsed_ms.toFixed(1)} ms xử lý máy chủ</small>
       {timing && <p><small>HTTP {timing.http.toFixed(0)} ms
         {timing.recognition!=null && <> · Hết lời đến bản chép {timing.recognition.toFixed(0)} ms</>}
         {timing.first!=null && <> · Hết lời đến bắt đầu đọc {timing.first.toFixed(0)} ms (gồm chờ gửi)</>}

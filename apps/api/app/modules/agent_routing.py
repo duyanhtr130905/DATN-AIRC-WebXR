@@ -1,13 +1,14 @@
 """Vietnamese catalog aliases and scoped references shared by routing and seeding."""
 
+import json
 import re
 import unicodedata
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
-from typing import TypeVar
+from typing import Literal, NamedTuple, TypeVar
 
 from app.modules.agent_provider import fold
-from app.modules.p507 import UNPLACED
+from app.modules.p507 import ROOT, UNPLACED
 
 
 @dataclass(frozen=True)
@@ -18,12 +19,31 @@ class ObjectProfile:
     aliases: tuple[str, ...]
 
 
+LABELS = json.loads((ROOT / "docs/m6/p507-labels.json").read_bytes())
+LABEL_IDS = {fold(label): key for key, label in LABELS.items()}
+FULL_NAME = re.compile(r"\b(?:" + "|".join(sorted(LABEL_IDS, key=len, reverse=True)) + r")\b")
+
+
+def intent_text(question: str) -> str:
+    # A noun phrase can itself contain a verb or a state keyword (e.g. "bát", "trưng bày").
+    return FULL_NAME.sub("doituong", fold(question))
+
+
 PROFILES = {
     "AC": ObjectProfile(
         "Điều hòa",
         "điều chỉnh nhiệt độ trong phòng P507",
         "equipment",
-        ("điều hòa", "điều hoà", "máy lạnh", "máy điều hòa", "máy điều hoà", "AC"),
+        (
+            "điều hòa không khí",
+            "điều hoà không khí",
+            "điều hòa",
+            "điều hoà",
+            "máy lạnh",
+            "máy điều hòa",
+            "máy điều hoà",
+            "AC",
+        ),
     ),
     "CAMERA": ObjectProfile(
         "Camera", "ghi hình trong kịch bản mô phỏng", "equipment", ("camera", "máy quay")
@@ -138,12 +158,15 @@ QUALIFIERS = {
 }
 ORDINAL = re.compile(r"^ (?:(?:thu|so) )?(?:khong )?(\d+|" + "|".join(NUMBERS) + r")\b")
 EXCLUSION = re.compile(
-    r"\b(ngoại trừ|trừ|không chọn|đừng chọn|chớ chọn|loại bỏ|bỏ qua|không muốn sử dụng|"
-    r"ngoai tru|tru|khong chon|dung chon|cho chon|loai bo|bo qua|khong muon su dung)\b",
+    r"\b(ngoại trừ|trừ|không phải(?! (?:đang |là )?(?:bảo trì|sẵn sàng|ngoại tuyến))|"
+    r"không chọn|đừng chọn|chớ chọn|loại bỏ|bỏ qua|không muốn sử dụng|"
+    r"ngoai tru|tru|khong phai(?! (?:dang |la )?(?:bao tri|san sang|ngoai tuyen))|"
+    r"khong chon|dung chon|cho chon|loai bo|bo qua|khong muon su dung)\b",
     re.I,
 )
 READ_ACTION = (
-    r"(?:tim|gap|dan|goi y|xem|nhin|chi|chuyen|noi chuyen|tro chuyen|hoi|gioi thieu|quan sat)"
+    r"(?:tim|gap|dan|dua|huong|mo|ke|goi y|xem|nhin|chi|chuyen|noi chuyen|"
+    r"tro chuyen|hoi|gioi thieu|quan sat)"
 )
 NEGATED_GOAL = re.compile(r"\b(khong|dung|cho) (?:" + READ_ACTION + r"|muon|can)\b")
 ALIAS_ENTRIES = {
@@ -174,11 +197,11 @@ OUT_OF_SCOPE = re.compile(
 ELECTRIC_QUERY = re.compile(r"\b(bat|tat|cap dien|co dien)\b")
 HANDOFF = re.compile(
     r"\b(?:gap|tro chuyen voi|noi chuyen voi|chuyen sang(?: hoi)?|chuyen toi|"
-    r"hoi truc tiep|quay (?:lai|ve)(?: voi)?)\b"
+    r"hoi tiep (?:voi|cung)|hoi truc tiep|quay (?:lai|ve)(?: voi)?)\b"
 )
 SEARCH_GOAL = re.compile(r"\b(?:tim|goi y|cho xem|chon|liet ke|co nhung)\b")
 STATE_WORDS = re.compile(
-    r"\b(?:(khong|chua) (?:dang )?)?"
+    r"\b(?:(khong|chua) (?:phai )?(?:la )?(?:dang )?)?"
     r"(san sang|su dung duoc|dung duoc|kha dung|bao tri|ngoai tuyen)\b"
 )
 STATE_LABELS = {"available": "sẵn sàng", "maintenance": "bảo trì", "offline": "ngoại tuyến"}
@@ -188,7 +211,7 @@ WRITE = re.compile(
     r"\b(?:cap nhat|sua|sua doi|chinh sua|doi|thay doi|dat lai|dat|ghi|"
     r"xoa|them|cap|thu hoi|vo hieu hoa|kich hoat|bat|tat) "
     r"(?:lai )?(?:trang thai|tinh trang|lich|ho so|tri thuc|noi dung|du lieu|"
-    r"quyen|vai tro|agent|thiet bi|dieu hoa|may lanh)\b|"
+    r"quyen|vai tro|agent|doituong|thiet bi|dieu hoa|may lanh)\b|"
     r"\b(?:dat|chuyen|dua|danh dau) .+? (?:thanh|sang|ve|la) "
     r"(?:bao tri|ngoai tuyen|san sang|khong kha dung|internal|public)\b|"
     r"\b(?:bao tri|xoa|cap nhat|chinh sua) .+? (?:giup toi|di|nhe)\b"
@@ -220,6 +243,13 @@ def is_negated_goal(question: str) -> bool:
 
 
 def is_write_request(q: str) -> bool:
+    if WRITE.search(q) and re.search(
+        r"\b(?:thanh|sang|ve|la) (?:bao tri|ngoai tuyen|san sang|khong kha dung|public|internal)\b",
+        q,
+    ):
+        return True
+    q = re.sub(r"\b(?:cho|vi tri|noi) dat\b", "vi tri", q)
+    q = re.sub(r"\bdat (?=(?:may lanh|dieu hoa|thiet bi|doituong) (?:so )?(?:\w+ )?o dau\b)", "", q)
     return bool(
         WRITE.search(q)
         or re.search(
@@ -255,7 +285,7 @@ def catalog_kind_of(catalog_kind: str) -> str:
     return catalog_kind if catalog_kind in {"equipment", "furniture", "exhibit"} else "furniture"
 
 
-def object_profile(key: str, room: str, catalog_kind: str) -> tuple[str, str, str]:
+def legacy_profile(key: str, room: str, catalog_kind: str) -> tuple[str, str, str]:
     family = family_of(key)
     suffix = key.partition(f"-{family}")[2].lstrip("-")
     variant = next(
@@ -279,13 +309,26 @@ def object_profile(key: str, room: str, catalog_kind: str) -> tuple[str, str, st
     return name, profile.kind, f"{name} ({key}) trong cảnh {room}, dùng để {function}."
 
 
-def journey_constraints(
-    question: str, directory: Mapping[str, T]
-) -> tuple[str, frozenset[str]] | None:
+def object_profile(key: str, room: str, catalog_kind: str) -> tuple[str, str, str]:
+    name, kind, knowledge = legacy_profile(key, room, catalog_kind)
+    if room == "P507" and key in LABELS and re.search(r"\b[A-Z]{3,}\b", name):
+        label = LABELS[key]
+        if family_of(key) == "UTILITY":
+            label = PROFILES["UTILITY"].name
+        return label, kind, knowledge.replace(name, label, 1)
+    return name, kind, knowledge
+
+
+class Constraints(NamedTuple):
+    positive: str
+    excluded: frozenset[str]
+
+
+def journey_constraints(question: str, directory: Mapping[str, T]) -> Constraints | None:
     """Resolve exclusions separately and never broaden an unresolved constraint."""
     clauses = EXCLUSION.split(unicodedata.normalize("NFC", question))
     goal = clauses[0].strip()
-    if ELECTRIC_QUERY.search(fold(question)):
+    if ELECTRIC_QUERY.search(intent_text(question)):
         return None
     excluded: set[str] = set()
     for clause in clauses[2::2]:
@@ -313,7 +356,7 @@ def journey_constraints(
             excluded.update(references)
     if OUT_OF_SCOPE.search(fold(goal)):
         return None
-    return goal, frozenset(excluded)
+    return Constraints(goal, frozenset(excluded))
 
 
 def logical_suffix(key: str) -> str:
@@ -335,6 +378,8 @@ def plain_reference(question: str, matched_keys: Sequence[str]) -> bool:
     if ROOM_CODE.fullmatch(question.strip()):
         return True
     normalized = fold(question)
+    if LABEL_IDS.get(normalized) in matched_keys:
+        return True
     alias = ALIAS.match(normalized)
     if alias:
         tail = normalized[alias.end() :].strip()
@@ -415,6 +460,16 @@ def reference_candidates(
     # Derive normalized and original tokens together so punctuation and diacritics align.
     tokens = language_tokens(" ".join(parts))
     q = " ".join(folded for _, folded in tokens)
+    # Consume only the matched span. A hidden accessory must never fall through to its parent.
+    for match in FULL_NAME.finditer(q):
+        key = LABEL_IDS[match.group()]
+        if key not in directory or key in UNPLACED:
+            return None
+        hits[key] = directory[key]
+        start = q[: match.start()].count(" ")
+        for i in range(start, start + len(match.group().split())):
+            tokens[i] = ("mahang", "mahang")
+    q = " ".join(token for _, token in tokens)
     if re.search(r"\bmay in (?:3d|3 d|ba chieu)\b", q):
         return None
     consumed_until = 0
@@ -432,7 +487,11 @@ def reference_candidates(
         family, variant = ALIASES[match.group()]
         row = None
         if family in {"CHAIR", "DESK", "FRAME"}:
-            row = re.match(r"^ (?:(?:day|hang) ([a-z]+)|([abci])(?=\d| |$))(?=\d| |$)", tail)
+            row = re.match(
+                r"^ (?:(?:(?:cua|thuoc|o|trong) )?(?:day|hang) ([a-z]+)|"
+                r"([abci])(?=\d| |$))(?=\d| |$)",
+                tail,
+            )
         suffix = tail[row.end() :] if row else tail
         if suffix and not suffix.startswith(" "):
             suffix = " " + suffix
@@ -485,6 +544,9 @@ def reference_candidates(
         ):
             candidates = [current]
         hits.update((key, directory[key]) for key in candidates)
+    if hits:
+        # A room qualifier restricts the named object, not a second conversation.
+        q = re.sub(r"\b(?:trong|tai|cua|thuoc) phong (?:p507|nay)\b", "", q)
     for pattern, suffix in (
         (r"giang vien|thay giao|co giao", "-LECTURER"),
         (r"huong dan vien|nguoi huong dan", "-GUIDE"),
@@ -499,3 +561,59 @@ def reference_candidates(
                 return None
             hits.update(roles)
     return list(hits.values())
+
+
+Intent = Literal["state", "knowledge", "location", "handoff"]
+
+
+@dataclass(frozen=True)
+class Goal:
+    text: str
+    intents: frozenset[Intent]
+    candidates: tuple[str, ...] | None
+    inherited: str | None
+    negative: bool
+    states: frozenset[str] | None
+
+    @property
+    def subject(self):
+        if self.candidates and len(self.candidates) == 1:
+            return self.candidates[0]
+        return None
+
+    @property
+    def ambiguous(self):
+        return bool(self.candidates and len(self.candidates) > 1)
+
+
+LOCATION = re.compile(
+    r"\b(?:o dau|vi tri|thuoc phong|phong nao|cho nao|khu vuc|nam o|gan dau|ngoi dau|"
+    r"tim|chi (?:toi |den )?cho|dua (?:toi|den)|dan den|huong nhin|nhin ve|"
+    r"huong toi|dan toi|nhin toi|xem|quan sat)\b"
+)
+STATE_INTENT = re.compile(
+    r"\b(?:trang thai|hoat dong|bao tri|van hanh|tinh trang|con ban|"
+    r"dung duoc|su dung duoc|co chay|dang chay|san sang|kha dung|ngoai tuyen|"
+    r"lich phong|lich su dung|trung bay)\b"
+)
+KNOWLEDGE_INTENT = re.compile(
+    r"\b(?:gioi thieu|thong tin|chuc nang|ban la|la gi|co the lam|"
+    r"dung de|lam gi|mo ta|vai tro|linh vuc|nghien cuu|ho so|chuyen mon|"
+    r"ten gi|ten cua|dinh danh|ma cua|ma thiet bi|xin chao|chao ban|huong dan|"
+    r"tri thuc|noi dung|dac diem|cong dung)\b"
+)
+
+
+def intents(q: str) -> frozenset[Intent]:
+    patterns: dict[Intent, re.Pattern[str]] = {
+        "state": STATE_INTENT,
+        "knowledge": KNOWLEDGE_INTENT,
+        "location": LOCATION,
+        "handoff": HANDOFF,
+    }
+    result = {name for name, pattern in patterns.items() if pattern.search(q)}
+    if re.search(r"\b(?:mo|xem) (?:ho so|thong tin|trang thai|tinh trang)\b", q):
+        result.discard("location")
+    if not KNOWLEDGE_INTENT.search(re.sub(r"\b(?:noi dung|thong tin) trung bay\b", "trung bay", q)):
+        result.discard("knowledge")
+    return frozenset(result)

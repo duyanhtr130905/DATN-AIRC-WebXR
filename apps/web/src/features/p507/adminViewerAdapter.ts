@@ -209,7 +209,8 @@ export function buildAdminViewerProjection({
       logicalId,
       sceneLogicalId: logicalId,
       catalogUuid: linked && adminObj ? adminObj.id : null,
-      label: adminObj?.name?.trim() || describeLogicalId(logicalId),
+      label: adminObj?.name?.trim() && adminObj.name.trim() !== logicalId
+        ? adminObj.name.trim() : describeLogicalId(logicalId),
       category: categorizeLogicalId(logicalId),
       kind: adminObj?.kind ?? "p507_fixture",
       groupName: adminObj?.group_name ?? "P507",
