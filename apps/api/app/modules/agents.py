@@ -3,8 +3,10 @@
 import re
 import sys
 from contextlib import ExitStack, contextmanager
+from dataclasses import dataclass
 from time import perf_counter
 from typing import Annotated, Literal
+from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, Request, Response
 from pydantic import BaseModel, ConfigDict, Field
@@ -20,13 +22,16 @@ from app.database.package_models import RoomPackageObject
 from app.database.state_models import CurrentState
 from app.modules import product_visitor
 from app.modules.admin_auth import admin_db, operator
-from app.modules.agent_planner import Observation, RoomTools, plan_journey
+from app.modules.agent_planner import Observation, RoomTools, ToolLimit, plan_journey
 from app.modules.agent_provider import LocalSelector, fold, rank_passage
 from app.modules.agent_routing import (
     ELECTRIC_QUERY,
     EXCLUSION,
-    NEGATED_GOAL,
+    HANDOFF,
     OUT_OF_SCOPE,
+    catalog_kind_of,
+    is_negated_goal,
+    is_write_request,
     object_profile,
     reference_candidates,
 )
@@ -160,8 +165,26 @@ def register(db, room):
 
 
 def resolve(agent, question, directory, state, *, allow_location=True, focus_ids=None):
-    matches = reference_candidates(question, directory)
+    matches = reference_candidates(question, directory, current=agent.id)
     return resolve_subject(agent, question, matches, state, allow_location, focus_ids)
+
+
+LOCATION = re.compile(
+    r"\b(?:o dau|vi tri|thuoc phong|phong nao|cho nao|khu vuc|nam o|gan dau|ngoi dau|"
+    r"tim|chi cho|huong toi|dan toi|nhin toi|xem|quan sat)\b"
+)
+STATE_INTENT = re.compile(
+    r"\b(?:trang thai|hoat dong|bao tri|van hanh|tinh trang|con ban|"
+    r"dung duoc|su dung duoc|co chay|dang chay|san sang|kha dung|ngoai tuyen|"
+    r"lich phong|lich su dung|trung bay)\b"
+)
+KNOWLEDGE_INTENT = re.compile(
+    r"\b(?:gioi thieu|thong tin|chuc nang|ban la|la gi|co the lam|"
+    r"dung de|lam gi|mo ta|vai tro|linh vuc|nghien cuu|ho so|chuyen mon|"
+    r"ten gi|ten cua|dinh danh|ma cua|ma thiet bi|xin chao|chao ban|huong dan|"
+    r"tri thuc|noi dung|dac diem|cong dung)\b"
+)
+READ_ONLY = "Khách chỉ có quyền xem. Hãy liên hệ quản trị viên để cập nhật dữ liệu."
 
 
 def resolve_subject(
@@ -170,15 +193,20 @@ def resolve_subject(
     q = fold(question)
     code = agent.id.split("-")[0]
     missing = ("unknown", "Chưa có dữ liệu công khai phù hợp cho câu hỏi này.", None)
-    if (
-        OUT_OF_SCOPE.search(q)
-        or ELECTRIC_QUERY.search(q)
-        or NEGATED_GOAL.search(q)
-        or EXCLUSION.search(question)
-    ):
+    if is_write_request(q):
+        return "unknown", READ_ONLY, None
+    if ELECTRIC_QUERY.search(q):
+        return (
+            "unknown",
+            "Dữ liệu mô phỏng chỉ ghi tình trạng sử dụng, thiếu trạng thái nguồn điện.",
+            None,
+        )
+    if OUT_OF_SCOPE.search(q):
+        return "unknown", "Nội dung này nằm ngoài phạm vi dữ liệu công khai của pilot.", None
+    if is_negated_goal(question) or EXCLUSION.search(question):
         return missing
     if matches is None:
-        return missing
+        return "unknown", "Chưa có dữ liệu cho đối tượng được nêu trong danh mục công khai.", None
     if len(matches) > 1:
         return (
             "clarify",
@@ -188,31 +216,32 @@ def resolve_subject(
     if (
         agent.kind == "guide"
         and not matches
-        and re.search(r"\b(?:thiet bi|do vat|mon do|no|cai do|may do)\b", q)
+        and re.search(r"\b(?:thiet bi|do vat|mon do|no|cai do|may do|cai nay|may nay|vat nay)\b", q)
     ):
         return "clarify", "Bạn muốn hỏi về mã đối tượng nào?", None
     target = matches[0] if matches else agent
+    handoff = HANDOFF.search(q)
+    if handoff:
+        if not matches:
+            return "clarify", "Bạn muốn trò chuyện với tác nhân nào?", None
+        if (
+            target.kind == "room"
+            or target.id in UNPLACED
+            or (focus_ids is not None and target.id not in focus_ids)
+        ):
+            return missing
+        if target.id == agent.id:
+            return "ok", f"Bạn đang trò chuyện với {target.name} ({target.id}).", None
+        return "ok", f"Bạn có thể chọn hỏi tiếp với {target.name} ({target.id}).", target.id
     if target.id != agent.id and agent.kind != "guide":
         return missing
     if re.search(r"lich phong|lich su dung", q) and target.kind != "room":
         return missing
     if "trung bay" in q and target.kind != "exhibit":
         return missing
-    location = re.search(
-        r"o dau|vi tri|thuoc phong|phong nao|cho nao|khu vuc|nam o|gan dau|ngoi dau|"
-        r"\btim\b|chi cho|huong toi|dan toi",
-        q,
-    )
-    state_intent = re.search(
-        r"trang thai|hoat dong|bao tri|van hanh|tinh trang|con ban|"
-        r"dung duoc|su dung duoc|co chay|dang chay|san sang|lich phong|lich su dung|trung bay",
-        q,
-    )
-    knowledge_intent = re.search(
-        r"gioi thieu|thong tin|chuc nang|ban la|la gi|co the lam|"
-        r"dung de|lam gi|mo ta|vai tro|linh vuc|nghien cuu|ho so|chuyen mon|"
-        r"ten gi|ten cua|dinh danh|ma cua|ma thiet bi|xin chao|chao ban|huong dan|"
-        r"tri thuc|noi dung|dac diem|cong dung",
+    location = LOCATION.search(q)
+    state_intent = STATE_INTENT.search(q)
+    knowledge_intent = KNOWLEDGE_INTENT.search(
         re.sub(r"\b(?:noi dung|thong tin) trung bay\b", "trung bay", q),
     )
     results = []
@@ -262,8 +291,10 @@ def resolve_subject(
             return "clarify", "Bạn muốn hỏi về hồ sơ hoặc mã đối tượng nào?", None
         text = f"{target.name} ({target.id}). {target.knowledge}" if target.knowledge else None
         results.append(("tri thức", text, None))
-    if not results or (len(results) == 1 and results[0][1] is None):
+    if not results:
         return missing
+    if len(results) == 1 and results[0][1] is None:
+        return "unknown", f"Chưa có dữ liệu công khai về {results[0][0]} của {target.name}.", None
     if used is not None:
         used.update(label for label, text, _ in results if text)
     if len(results) == 1:
@@ -294,13 +325,75 @@ def public(ctx):
     return scoped(Agent, ctx).where(Agent.enabled.is_(True), Agent.visibility == "public")
 
 
+@dataclass(frozen=True)
+class ReadProfile:
+    id: str
+    name: str
+    kind: str
+    knowledge: str
+    source: str
+    version: int
+    object_id: UUID | None
+
+
+def effective_profile(agent, ctx, mapped_object, catalog_type):
+    if (
+        ctx.package_code.upper() != "P507"
+        or ctx.package_revision != R5_REVISION
+        or agent.version != 1
+        or not agent.object_id
+        or agent.object_id != mapped_object
+        or agent.source != f"Catalog {ctx.asset_revision} · {SCENARIO_REVISION}"
+        or agent.name != agent.id
+        or agent.kind != catalog_kind_of(catalog_type)
+        or agent.knowledge != f"{agent.id} thuộc danh mục mô phỏng phòng P507."
+    ):
+        return agent
+    name, kind, knowledge = object_profile(agent.id, "P507", catalog_type)
+    if name == agent.name:
+        return agent
+    return ReadProfile(
+        agent.id,
+        name,
+        kind,
+        knowledge,
+        f"{agent.source} · Catalog hồ sơ v2",
+        agent.version,
+        agent.object_id,
+    )
+
+
+def room_mapping(db, ctx):
+    return {
+        logical_id: (object_id, kind)
+        for logical_id, object_id, kind in db.execute(
+            select(RoomPackageObject.logical_id, RoomPackageObject.object_id, Object.type)
+            .join(Object, RoomPackageObject.object_id == Object.id)
+            .where(
+                RoomPackageObject.room_id == ctx.room_id,
+                RoomPackageObject.revision == ctx.package_revision,
+            )
+        )
+    }
+
+
+def read_profile(agent, ctx, mapped):
+    return effective_profile(agent, ctx, *mapped.get(agent.id, (None, None)))
+
+
 def view(a):
     return dict(id=a.id, name=a.name, object_id=a.object_id, kind=a.kind, version=a.version)
 
 
 @router.get("/api/agents")
 def catalog(db: DB, room: str = "P507"):
-    return {"agents": [view(a) for a in db.scalars(public(scope(db, room)).order_by(Agent.id))]}
+    ctx = scope(db, room)
+    mapped = room_mapping(db, ctx)
+    return {
+        "agents": [
+            view(read_profile(a, ctx, mapped)) for a in db.scalars(public(ctx).order_by(Agent.id))
+        ]
+    }
 
 
 class Payload(BaseModel):
@@ -387,74 +480,213 @@ def read_equipment_observations(db, ctx, profiles):
     }
 
 
+@dataclass(frozen=True)
+class Turn:
+    status: str
+    answer: str
+    target: str | None
+    source: str
+    passage_subject: ReadProfile | Agent | None = None
+    evidence: tuple[tuple[str, Observation], ...] = ()
+    subject_id: str | None = None
+    handoff: bool = False
+
+
+def single_turn(agent, question, tools, *, plan=False, inherited=None):
+    q = fold(question)
+    if is_write_request(q):
+        return Turn("unknown", READ_ONLY, None, agent.source)
+    if plan:
+        journey = plan_journey(agent.id, question, tools)
+        if journey is not None:
+            if journey.reason:
+                return Turn("unknown", journey.reason, None, agent.source)
+            answer = "\n".join(f"{i}. {step.text}" for i, step in enumerate(journey.steps, 1))
+            if journey.replans:
+                answer = "Đã kiểm lại trạng thái trước khi đề xuất.\n" + answer
+            source = " · ".join(dict.fromkeys(step.source for step in journey.steps))
+            return Turn(
+                "ok",
+                answer,
+                journey.target,
+                source,
+                evidence=journey.evidence,
+                subject_id=journey.target,
+            )
+
+    matches = reference_candidates(question, tools.directory, current=agent.id)
+    if (
+        matches == []
+        and inherited
+        and (
+            re.search(r"\b(?:no|cai nay|thiet bi nay|vat nay|may nay)\b", q)
+            or re.match(r"^(?:(?:xem|hoi|giai thich) )?(?:vi tri|chuc nang|trang thai|o dau)\b", q)
+        )
+    ):
+        matches = [tools.directory[inherited]]
+    subject = matches[0] if matches and len(matches) == 1 else agent
+    readable = subject.id == agent.id or agent.kind == "guide"
+    try:
+        observation = (
+            tools.observe(subject.id)
+            if readable
+            and matches is not None
+            and len(matches) <= 1
+            and STATE_INTENT.search(q)
+            and not (OUT_OF_SCOPE.search(q) or ELECTRIC_QUERY.search(q))
+            else None
+        )
+    except ToolLimit:
+        return Turn("unknown", "Đã hết ngân sách tra cứu trạng thái.", None, agent.source)
+    used = set()
+    status, answer, target = resolve_subject(
+        agent,
+        question,
+        matches,
+        observation.value if observation else None,
+        focus_ids=tools.placement,
+        used=used,
+    )
+    source = f"{subject.source} · v{subject.version}" if used or target else agent.source
+    if observation and "trạng thái" in used:
+        source = observation.source if len(used) == 1 else f"{observation.source} · {source}"
+    passage_subject = subject if status == "ok" and used == {"tri thức"} and not target else None
+    return Turn(
+        status,
+        answer,
+        target,
+        source,
+        passage_subject,
+        subject_id=subject.id if status == "ok" else None,
+        handoff=bool(target and HANDOFF.search(q)),
+    )
+
+
+SEQUENTIAL = re.compile(r"\b(?:rồi|sau đó|tiếp theo|roi|sau do|tiep theo)\b|;|\n", re.I)
+COORDINATED = re.compile(r"\s+(?:và|va)\s+", re.I)
+
+
+def actionable(q):
+    normalized = fold(q)
+    return any(
+        pattern.search(normalized)
+        for pattern in (LOCATION, STATE_INTENT, KNOWLEDGE_INTENT, HANDOFF)
+    )
+
+
+def goals(question, directory):
+    parts = [part.strip(" ,.;") for part in SEQUENTIAL.split(question)]
+    if len(parts) > 1 and actionable(parts[0]) and all(parts):
+        return parts
+    for match in COORDINATED.finditer(question):
+        first, second = question[: match.start()], question[match.end() :]
+        if (
+            not EXCLUSION.search(first)
+            and actionable(first)
+            and actionable(second)
+            and reference_candidates(first, directory)
+            and reference_candidates(second, directory) != []
+        ):
+            return [first, *goals(second, directory)]
+    return [question]
+
+
+def answer_turn(agent, question, tools, *, plan=False):
+    q = fold(question)
+    if is_write_request(q):
+        return Turn("unknown", READ_ONLY, None, agent.source)
+    if OUT_OF_SCOPE.search(q) and not EXCLUSION.search(question):
+        return Turn(
+            "unknown",
+            "Nội dung này nằm ngoài phạm vi dữ liệu công khai của pilot.",
+            None,
+            agent.source,
+        )
+    steps = goals(question, tools.directory)
+    if len(steps) == 1:
+        return single_turn(agent, question, tools, plan=plan)
+    if len(steps) > 6:
+        return Turn(
+            "unknown", "Vui lòng chia câu hỏi thành tối đa sáu bước mỗi lượt.", None, agent.source
+        )
+    while True:
+        turns = []
+        inherited = None
+        for part in steps:
+            turn = single_turn(agent, part, tools, plan=plan, inherited=inherited)
+            turns.append(turn)
+            inherited = (turn.target or turn.subject_id) if turn.status == "ok" else None
+        evidence = dict(pair for turn in turns for pair in turn.evidence)
+        if not evidence:
+            break
+        try:
+            current = tools.observations(list(evidence))
+        except ToolLimit:
+            current = {}
+            reason = "Đã hết ngân sách xác nhận trạng thái cuối lượt."
+        else:
+            if current == evidence:
+                break
+            if tools.replans < 2:
+                tools.replans += 1
+                continue
+            reason = "Trạng thái vừa đổi. Vui lòng hỏi lại về đích đề xuất."
+        first_unverified = next(
+            i
+            for i, turn in enumerate(turns)
+            if any(current.get(key) != value for key, value in turn.evidence)
+        )
+        turns[first_unverified:] = [
+            Turn("unknown", reason, None, agent.source) for _ in turns[first_unverified:]
+        ]
+        break
+    answer = "\n".join(f"{i}. {turn.answer}" for i, turn in enumerate(turns, 1))
+    source = " · ".join(dict.fromkeys(turn.source for turn in turns))
+    targets = {turn.target for turn in turns if turn.target}
+    if turns[-1].handoff:
+        targets = {turns[-1].target}
+    complete = all(turn.status == "ok" for turn in turns)
+    return Turn(
+        "ok" if complete else "unknown",
+        answer,
+        next(iter(targets)) if complete and len(targets) == 1 else None,
+        source,
+    )
+
+
 def answer_question(body, request, response, stack):
     start = perf_counter()
     db = stack.enter_context(contextmanager(agent_db)(request, response))
     ctx = scope(db, body.room)
-    directory = {a.id: a for a in db.scalars(public(ctx).with_for_update(read=True))}
+    mapped = room_mapping(db, ctx)
+    directory = {
+        a.id: read_profile(a, ctx, mapped)
+        for a in db.scalars(public(ctx).with_for_update(read=True))
+    }
     agent = directory.get(body.agent_id)
     if not agent:
         raise HTTPException(404)
-    mapped = dict(
-        db.execute(
-            select(RoomPackageObject.logical_id, RoomPackageObject.object_id).where(
-                RoomPackageObject.room_id == ctx.room_id,
-                RoomPackageObject.revision == ctx.package_revision,
-            )
-        ).all()
-    )
     placement = frozenset(
         key
         for key, item in directory.items()
         if key not in UNPLACED
         and (
-            (item.object_id and mapped.get(key) == item.object_id)
+            (item.object_id and mapped.get(key, (None,))[0] == item.object_id)
             or (ctx.package_code.upper() == "P507" and key in {"P507-GUIDE", "P507-LECTURER"})
         )
     )
-    matches = reference_candidates(body.question, directory)
-    subject = matches[0] if agent.kind == "guide" and matches and len(matches) == 1 else agent
-    routed = perf_counter()
-    journey = None
-    if ctx.package_code.upper() == "P507":
-        journey = plan_journey(
-            agent.id,
-            body.question,
-            RoomTools(
-                directory,
-                placement,
-                lambda item: read_observation(db, ctx, item),
-                read_many_current=lambda items: read_equipment_observations(db, ctx, items),
-            ),
-        )
-    observation = (
-        read_observation(db, ctx, subject) if journey is None and matches is not None else None
+    tools = RoomTools(
+        directory,
+        placement,
+        lambda item: read_observation(db, ctx, item),
+        read_many_current=lambda items: read_equipment_observations(db, ctx, items),
     )
+    turn = answer_turn(agent, body.question, tools, plan=ctx.package_code.upper() == "P507")
+    status, answer, target, source = turn.status, turn.answer, turn.target, turn.source
+    subject = turn.passage_subject
     fetched = perf_counter()
-    used = set()
-    if journey is None:
-        status, answer, target = resolve_subject(
-            agent,
-            body.question,
-            matches,
-            observation.value if observation else None,
-            focus_ids=placement,
-            used=used,
-        )
-    elif journey.reason:
-        status, answer, target = "unknown", journey.reason, None
-    else:
-        status, target = "ok", journey.target
-        answer = "\n".join(f"{i}. {step.text}" for i, step in enumerate(journey.steps, 1))
-        if journey.replans:
-            answer = "Đã kiểm lại trạng thái trước khi đề xuất.\n" + answer
-    profile = (
-        journey is None
-        and status == "ok"
-        and answer == (f"{subject.name} ({subject.id}). {subject.knowledge}")
-    )
     provider_status = "structured"
-    if profile:
+    if subject:
         config = request.app.state.admin_config
         selector = None
         if config.agent_local_port and config.agent_local_model:
@@ -493,15 +725,10 @@ def answer_question(body, request, response, stack):
                 version=agent.version,
                 status=provider_status if provider_status in {"timeout", "error"} else status,
                 elapsed_ms=elapsed,
-                routing_ms=(routed - start) * 1000,
-                retrieval_ms=(fetched - routed) * 1000,
+                routing_ms=(fetched - start - tools.read_seconds) * 1000,
+                retrieval_ms=tools.read_seconds * 1000,
             )
         )
-    source = f"{subject.source} · v{subject.version}" if used else agent.source
-    if observation and "trạng thái" in used:
-        source = observation.source if len(used) == 1 else f"{observation.source} · {source}"
-    if journey and journey.steps:
-        source = " · ".join(step.source for step in journey.steps)
     return dict(
         agent_id=agent.id,
         metrics_recorded=recorded,

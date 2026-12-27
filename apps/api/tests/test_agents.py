@@ -231,9 +231,12 @@ def test_agent_journey_reads_seeded_state_and_keeps_manual_changes(monkeypatch):
     import json
     from pathlib import Path
 
-    from app.database.agent_models import Agent
+    from sqlalchemy import func, select
+
+    from app.database.agent_models import Agent, AgentHistory
     from app.database.models import Room
     from app.database.package_models import RoomPackageObject, RoomPackageRevision
+    from app.database.state_models import CurrentState, Outbox, StateHistory
     from app.modules import agents
     from app.modules.p507 import R5_REVISION
     from app.modules.room_packages import mapping_digest
@@ -241,7 +244,14 @@ def test_agent_journey_reads_seeded_state_and_keeps_manual_changes(monkeypatch):
     # Registry-only fixture: it supplies no scene geometry and does not test R5 rendering.
     path = Path(__file__).resolve().parents[3] / "docs/m6/p507-r5-room-package.json"
     catalog = json.loads(path.read_text())["catalog"]
-    keys = ("P507-AC-01", "P507-AC-02", "P507-COMPUTER-01", "P507-POSTER-01")
+    keys = (
+        "P507-AC-01",
+        "P507-AC-02",
+        "P507-COMPUTER-01",
+        "P507-POSTER-01",
+        "P507-WINDOW-01",
+        "P507-WINDOW-02",
+    )
     ids = {key: uuid4() for key in keys if key in catalog}
     room = uuid4()
     origin = "http://127.0.0.1:5173"
@@ -287,7 +297,11 @@ def test_agent_journey_reads_seeded_state_and_keeps_manual_changes(monkeypatch):
                 ]
             )
             db.flush()
-            assert register(db, "p507") == 7
+            assert register(db, "p507") == 9
+            for key in ("P507-WINDOW-01", "P507-WINDOW-02"):
+                legacy = db.get(Agent, (room, R5_REVISION, key))
+                legacy.name, legacy.kind = key, "equipment"
+                legacy.knowledge = f"{key} thuộc danh mục mô phỏng phòng P507."
         config = Settings(
             _env_file=None,
             database_url=url,
@@ -314,6 +328,35 @@ def test_agent_journey_reads_seeded_state_and_keeps_manual_changes(monkeypatch):
                 assert resp.status_code == 200, resp.text
                 return resp.json()
 
+            old = ask("Giới thiệu cửa sổ 01")
+            assert "Cửa sổ 01" in old["answer"] and "Catalog hồ sơ v2" in old["source"]
+            assert ask("Cửa sổ 02 ở đâu?")["target_id"] == "P507-WINDOW-02"
+
+            def state_snapshot():
+                with Session(database.engine) as db:
+                    return (
+                        db.execute(
+                            select(
+                                CurrentState.id, CurrentState.version, CurrentState.value
+                            ).order_by(CurrentState.id)
+                        ).all(),
+                        db.scalar(select(func.count()).select_from(StateHistory)),
+                        db.scalar(select(func.count()).select_from(Outbox)),
+                        db.scalar(select(func.count()).select_from(AgentHistory)),
+                    )
+
+            original = state_snapshot()
+            for question in (
+                "Đưa điều hòa 01 sang bảo trì",
+                "Cập nhật lịch phòng",
+                "Xóa hồ sơ của giảng viên",
+                "Cấp quyền Admin",
+            ):
+                refused = ask(question)
+                assert refused["status"] == "unknown" and refused["target_id"] is None
+                assert "liên hệ quản trị viên" in refused["answer"]
+            assert state_snapshot() == original
+
             intent = "Tìm điều hòa đang sẵn sàng và giải thích chức năng"
             before = ask(intent)
             assert before["status"] == "ok" and before["target_id"] == "P507-AC-01"
@@ -325,6 +368,18 @@ def test_agent_journey_reads_seeded_state_and_keeps_manual_changes(monkeypatch):
             assert ask("Máy tính ở đâu?")["target_id"] == "P507-COMPUTER-01"
 
             csrf = client.post("/api/v1/admin/login", json=login).json()["csrf"]
+            own_window = client.put(
+                "/api/admin/agents/P507-WINDOW-02",
+                json={
+                    "knowledge": "Hồ sơ cửa sổ do Admin biên tập.",
+                    "source": "Fixture operator",
+                    "visibility": "public",
+                    "enabled": True,
+                    "version": 1,
+                },
+                headers={"X-Admin-CSRF": csrf},
+            )
+            assert own_window.json() == {"version": 2}
             for key, status in (("P507-AC-01", "maintenance"), ("P507-AC-02", "available")):
                 response = client.put(
                     f"/api/admin/agents/{key}/simulation",
@@ -337,8 +392,15 @@ def test_agent_journey_reads_seeded_state_and_keeps_manual_changes(monkeypatch):
                 ac.knowledge = "Tri thức do Admin biên tập trong fixture."
                 ac.version = 2
                 db.flush()
-                assert register(db, "p507") == 7
+                assert register(db, "p507") == 9
                 assert ac.version == 2
+                window = db.get(Agent, (room, R5_REVISION, "P507-WINDOW-01"))
+                assert window.version == 1 and window.name == "P507-WINDOW-01"
+                assert window.knowledge.endswith("danh mục mô phỏng phòng P507.")
+            assert "Catalog hồ sơ v2" in ask("Giới thiệu cửa sổ 01")["source"]
+            edited = ask("Giới thiệu cửa sổ 02")
+            assert "Hồ sơ cửa sổ do Admin biên tập." in edited["answer"]
+            assert edited["source"] == "Fixture operator · v2"
             after = ask(intent)
             assert after["status"] == "ok" and after["target_id"] == "P507-AC-02"
             assert after["source"].startswith("equipment_status v2")
@@ -359,6 +421,8 @@ def test_agent_journey_reads_seeded_state_and_keeps_manual_changes(monkeypatch):
             after_revoke = ask(intent)
             assert after_revoke["status"] == "unknown" and after_revoke["target_id"] is None
             assert "Admin biên tập" not in after_revoke["answer"]
+            handoff = ask("Nói chuyện với điều hòa 02")
+            assert handoff["status"] == "unknown" and handoff["target_id"] is None
 
             # Commit a concurrent state change after the first SELECT in the request.
             with Session(database.engine) as db, db.begin():

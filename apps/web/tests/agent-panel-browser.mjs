@@ -95,9 +95,18 @@ try {
     });
     await dock.getByText("Đoạn có nguồn", {exact:true}).waitFor();
     await dock.getByText(/Bộ chọn phản hồi chậm/).waitFor();
-    await dock.getByRole("button", {name:/Hỏi tiếp · Giảng viên/}).click();
+    const handoff = dock.getByRole("button", {name:/Hỏi tiếp · Giảng viên/});
+    assert.equal(await dock.getByRole("button", {name:/Nhìn tới.*LECTURER/}).count(), 0);
+    await handoff.click();
     assert.equal(await dock.getByLabel("Đối tượng hội thoại").inputValue(), lecturer);
-    console.log("PASS: session ID/status, agent switch, minimize, offline, goal replacement, timeout fallback, follow-up");
+    await dock.getByLabel("Đối tượng hội thoại").selectOption(guide);
+    assert.equal(await handoff.count(), 0);
+    await dock.getByLabel("Đối tượng hội thoại").selectOption(lecturer);
+    await dock.getByRole("button", {name:"Kết thúc"}).click();
+    await open();
+    assert.equal(await dock.getByLabel("Đối tượng hội thoại").inputValue(), guide);
+    assert.equal(await dock.getByText("Đoạn có nguồn", {exact:true}).count(), 0);
+    console.log("PASS: session ID/status, agent switch, minimize, offline, goal replacement, timeout fallback, follow-up without camera, reset on finish");
 } finally {
     await browser?.close();
     await server.close();

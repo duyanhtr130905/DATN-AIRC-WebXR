@@ -34,6 +34,11 @@ export default function AgentPanel({selected,active,look,canLook}:{selected:stri
     return ()=>window.removeEventListener("agent-select",select);
   },[]);
   useEffect(()=>{if(selected) setId(selected)},[selected]);
+  useEffect(()=>{
+    const refresh=()=>setRetry(value=>value+1);
+    window.addEventListener("online", refresh);
+    return ()=>window.removeEventListener("online", refresh);
+  },[]);
   const agent=agents.find(a=>a.id===id);
   const turns=history[id]??[];
   return <aside className="agent-dock" aria-label="Hỏi đáp P507">
@@ -41,7 +46,7 @@ export default function AgentPanel({selected,active,look,canLook}:{selected:stri
       <div className={"agent-box"+(minimized?" minimized":"")}>
         <button className="agent-toggle" onClick={()=>setMinimized(!minimized)}>{minimized?"Mở · "+id:"Thu gọn"}</button>
         <div className="agent-line"><strong>P507 · Mô phỏng</strong>
-          <button onClick={()=>{setHistory({});setMinimized(false);setOpen(false)}}>Kết thúc</button></div>
+          <button onClick={()=>{setHistory({});setId(guide);setMinimized(false);setOpen(false)}}>Kết thúc</button></div>
         {error ? <button onClick={()=>setRetry(v=>v+1)}>Lỗi kết nối · Thử lại</button> :
         <select aria-label="Đối tượng hội thoại" value={id} onChange={e=>setId(e.target.value)}>
           {!agent && <option value={id}>{id} · Chưa khả dụng</option>}
@@ -60,6 +65,7 @@ function Conversation({agent,active,turns,add,look,canLook,openAgent,available}:
 } & Focus) {
   const {id}=agent;
   const [query,setQuery]=useState("");
+  const [actionTurn,setActionTurn]=useState<Turn|null>(null);
   const [status,setStatus]=useState("Sẵn sàng");
   const [allow,setAllow]=useState(false);
   const speechEnd=useRef<number|null>(null);
@@ -76,7 +82,7 @@ function Conversation({agent,active,turns,add,look,canLook,openAgent,available}:
   const browser=window as Window & {SpeechRecognition?:Engine;webkitSpeechRecognition?:Engine};
   const Recognition=browser.SpeechRecognition??browser.webkitSpeechRecognition;
   const last=turns.at(-1);
-  const target = last?.target_id && last.status === "ok"
+  const target = last === actionTurn && last?.target_id && last.status === "ok"
     ? available.find(item => item.id === last.target_id) : undefined;
   function cancel(){
     speechEnd.current=null;
@@ -90,14 +96,15 @@ function Conversation({agent,active,turns,add,look,canLook,openAgent,available}:
     const update=()=>setVoices(synth?.getVoices().filter(v=>v.localService && /^vi\b/i.test(v.lang))??[]);
     update();
     synth?.addEventListener("voiceschanged",update);
-    window.addEventListener("offline",cancel);
+    const offline=()=>{setActionTurn(null);cancel();setStatus("Mất kết nối")};
+    window.addEventListener("offline",offline);
     const hidden=()=>{if(document.hidden)cancel()};
     document.addEventListener("visibilitychange",hidden);
     window.addEventListener("pagehide",cancel);
     return ()=>{
       document.removeEventListener("visibilitychange",hidden);
       window.removeEventListener("pagehide",cancel);
-      window.removeEventListener("offline",cancel);synth?.removeEventListener("voiceschanged",update);cancel()};
+      window.removeEventListener("offline",offline);synth?.removeEventListener("voiceschanged",update);cancel()};
   },[]);
   useEffect(()=>{
     const change=(phase:string)=>window.dispatchEvent(new CustomEvent("agent-motion",{detail:{id,phase}}));
@@ -148,7 +155,7 @@ function Conversation({agent,active,turns,add,look,canLook,openAgent,available}:
     if(!question)return;
     const end=speechEnd.current, received=transcript.current;
     const recognition=end!=null && received!=null && received>=end ? received-end : undefined;
-    cancel();setStatus("Đang tra cứu");setTiming(null);
+    cancel();setActionTurn(null);setStatus("Đang tra cứu");setTiming(null);
     const start=performance.now();
     const c=request.current=new AbortController();
     const timer=setTimeout(()=>{if(request.current===c){cancel();setStatus("Hết thời gian chờ")}},15000);
@@ -156,7 +163,12 @@ function Conversation({agent,active,turns,add,look,canLook,openAgent,available}:
       const result=await ask(id,question,active&&log,c.signal);
       if(c.signal.aborted)return;
       setTiming({http:performance.now()-start,recognition});
-      request.current=null;add({...result,question,requestedMetrics:active&&log});setQuery("");speak(result.answer,recognition==null?null:end);
+      const turn={...result,question,requestedMetrics:active&&log};
+      request.current=null;
+      setActionTurn(turn);
+      add(turn);
+      setQuery("");
+      speak(result.answer,recognition==null?null:end);
     }catch{if(!c.signal.aborted)setStatus("Lỗi kết nối · Hãy thử lại")}
     finally{clearTimeout(timer)}
   }
@@ -168,6 +180,7 @@ function Conversation({agent,active,turns,add,look,canLook,openAgent,available}:
     id===lecturer?["Lĩnh vực nghiên cứu của thầy là gì?"]:["Thiết bị này đang hoạt động thế nào?","Bạn ở đâu?"];
   return <>
     <div className="agent-line">
+      <strong>{agent.name}</strong>
       {canLook(id) && <button onClick={()=>look(id)}>Hướng nhìn</button>}
       {target && canLook(target.id) && <button onClick={()=>look(target.id)}>Nhìn tới {target.id}</button>}
       {target && target.id !== id && <button onClick={()=>openAgent(target.id)}>Hỏi tiếp · {target.name}</button>}
@@ -184,7 +197,8 @@ function Conversation({agent,active,turns,add,look,canLook,openAgent,available}:
       {last.provider_status === "timeout" && <p>Bộ chọn phản hồi chậm. Đang dùng câu trả lời dự phòng.</p>}
       {last.provider_status === "error" && <p>Bộ chọn hiện không khả dụng. Đang dùng câu trả lời dự phòng.</p>}
       {last.metrics_recorded && <p>Đã ghi chỉ số lượt hỏi.</p>}
-      {last.status==="clarify" && <p>Hãy nhập mã cụ thể, ví dụ P507-AC-02.</p>}
+      {last.status==="clarify" && <p>Hãy nhập mã của đối tượng bạn muốn hỏi.</p>}
+      {last.status==="unknown" && <p>Lượt hỏi chưa hoàn thành.</p>}
       {last.requestedMetrics && !last.metrics_recorded && <p>Chưa ghi chỉ số. Hãy kiểm tra phiên tham quan đang hoạt động.</p>}
     </div>}
     <div className="agent-line">{suggestions.map(s=><button key={s} onClick={()=>{cancel();setQuery(s)}}>{s}</button>)}</div>

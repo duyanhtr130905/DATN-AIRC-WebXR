@@ -3,17 +3,21 @@
 import re
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field
-from time import monotonic
+from time import monotonic, perf_counter
 from typing import Literal, Protocol
 from uuid import UUID
 
 from app.modules.agent_provider import fold
 from app.modules.agent_routing import (
     EXCLUSION,
-    NEGATED_GOAL,
+    SEARCH_GOAL,
+    STATE_LABELS,
     family_of,
+    is_negated_goal,
+    is_write_request,
     journey_constraints,
     reference_candidates,
+    requested_statuses,
 )
 from app.modules.agent_simulation import PreferenceMemory, Topic
 from app.modules.p507 import UNPLACED
@@ -47,7 +51,7 @@ class Step:
     receiver: str
     subject: str
     executor: str
-    tool: Literal["knowledge", "visit", "available"]
+    tool: Literal["knowledge", "visit", "equipment_status"]
     text: str
     source: str
     target: str | None = None
@@ -58,6 +62,7 @@ class Journey:
     steps: tuple[Step, ...] = ()
     replans: int = 0
     reason: str | None = None
+    evidence: tuple[tuple[str, Observation], ...] = ()
 
     @property
     def target(self) -> str | None:
@@ -76,7 +81,9 @@ class RoomTools:
     clock: Callable[[], float] = monotonic
     read_many_current: Callable[[tuple[Profile, ...]], Mapping[str, Observation]] | None = None
     calls: int = field(default=0, init=False)
+    replans: int = field(default=0, init=False)
     deadline: float = field(init=False)
+    read_seconds: float = field(default=0.0, init=False)
 
     def __post_init__(self):
         self.deadline = self.clock() + 2.0
@@ -111,7 +118,9 @@ class RoomTools:
     def observe(self, key: str) -> Observation | None:
         self._take()
         profile = self.directory.get(key)
+        start = perf_counter()
         row = self.read_current(profile) if profile else None
+        self.read_seconds += perf_counter() - start
         self.check()
         return row
 
@@ -119,7 +128,9 @@ class RoomTools:
         if self.read_many_current is None:
             return {key: state for key in keys if (state := self.observe(key)) is not None}
         self._take()
+        start = perf_counter()
         rows = self.read_many_current(tuple(self.directory[key] for key in keys))
+        self.read_seconds += perf_counter() - start
         self.check()
         return {key: rows[key] for key in keys if key in rows}
 
@@ -144,7 +155,7 @@ class RoomTools:
             key if visit else None,
         )
 
-    def available(self, receiver: str, key: str, evidence: Observation) -> Step | None:
+    def recommendation(self, receiver: str, key: str, evidence: Observation) -> Step | None:
         self._take()
         profile = self.directory.get(key)
         if (
@@ -159,8 +170,9 @@ class RoomTools:
             receiver,
             key,
             key,
-            "available",
-            f"{profile.name} ({key}) · sẵn sàng · {profile.knowledge[:500]}",
+            "equipment_status",
+            f"{profile.name} ({key}) · {STATE_LABELS[evidence.value['status']]} · "
+            f"{profile.knowledge[:500]}",
             f"{evidence.source} · {profile.source} v{profile.version}",
             key,
         )
@@ -178,7 +190,7 @@ def plan_journey(
     replan_limit: int = 2,
 ) -> Journey | None:
     """A request-local policy. None delegates ordinary questions to the resolver."""
-    if not receiver.endswith("-GUIDE"):
+    if not receiver.endswith("-GUIDE") or is_write_request(fold(question)):
         return None
     constraints = journey_constraints(question, tools.directory)
     if constraints is None:
@@ -187,7 +199,7 @@ def plan_journey(
         return None
     positive, excluded = constraints
     goal = fold(positive)
-    if NEGATED_GOAL.search(goal):
+    if is_negated_goal(positive):
         return None
     if not 0 <= replan_limit <= 2:
         raise ValueError("Unsupported replan budget")
@@ -195,10 +207,15 @@ def plan_journey(
     lecture = re.search(r"\b(?:gioi thieu|tham quan) phong\b", goal) and re.search(
         r"\b(?:gap|den|dan)\b.*\bgiang vien\b", goal
     )
-    available = re.search(r"\b(?:tim|tim hieu|goi y|cho xem|cho toi)\b", goal) and re.search(
-        r"\b(?:san sang|dung duoc|su dung duoc)\b", goal
+    states = requested_statuses(goal)
+    search = (
+        states is not None
+        and SEARCH_GOAL.search(goal)
+        and not re.search(r"\bco (?:dang )?[^?]*\bkhong$", goal)
     )
-    if not lecture and not available:
+    if search and not states:
+        return Journey(reason="Các điều kiện trạng thái mâu thuẫn.")
+    if not lecture and not search:
         if excluded:
             return Journey(reason="Chưa xác định được mục tiêu áp dụng điều kiện loại trừ.")
         return None
@@ -212,15 +229,23 @@ def plan_journey(
             if not room or not lecturer or {room.subject, lecturer.subject} & excluded:
                 return Journey(reason="Thiếu nguồn giới thiệu hoặc đích giảng viên.")
             return Journey((room, lecturer))
-        families = frozenset(family_of(row.id) for row in selected) if selected else LEARNING
-        if not selected and not re.search(r"\b(?:hoc tap|thiet bi)\b", goal):
+        if selected:
+            families = frozenset(family_of(row.id) for row in selected)
+        elif re.search(r"\bhoc tap\b", goal):
+            families = LEARNING
+        elif re.search(r"\bthiet bi\b", goal):
+            families = frozenset(
+                family_of(row.id) for row in tools.directory.values() if row.kind == "equipment"
+            )
+        else:
             return None
         candidates = tools.candidates(selected, families, excluded)
         if preference:
             preferred = "COMPUTER" if preference == "ai" else "PROJECTOR"
             candidates.sort(key=lambda key: family_of(key) != preferred)
         limit = 1 if families == {"AC"} else 3
-        for attempt in range(replan_limit + 1):
+        remaining = min(replan_limit, 2 - tools.replans)
+        for attempt in range(remaining + 1):
             observations = tools.observations(candidates)
             steps: list[Step] = []
             evidence: dict[str, Observation] = {}
@@ -234,8 +259,8 @@ def plan_journey(
                 ):
                     missing = True
                     continue
-                if state.value["status"] == "available":
-                    step = tools.available(receiver, key, state)
+                if state.value["status"] in states:
+                    step = tools.recommendation(receiver, key, state)
                     if step:
                         steps.append(step)
                         evidence[key] = state
@@ -245,15 +270,17 @@ def plan_journey(
                     break
             if not steps:
                 if missing:
-                    reason = "Thiếu dữ liệu để xác nhận thiết bị sẵn sàng."
+                    reason = "Thiếu dữ liệu để xác nhận thiết bị theo điều kiện."
                 elif attempt:
                     reason = "Trạng thái vừa đổi. Đã kiểm lại và không còn thiết bị phù hợp."
                 else:
-                    reason = "Đã kiểm tra và không có thiết bị sẵn sàng phù hợp."
+                    reason = "Đã kiểm tra và không có thiết bị phù hợp với điều kiện."
                 return Journey(replans=attempt, reason=reason)
             if tools.observations(list(evidence)) == evidence:
-                return Journey(tuple(steps), replans=attempt)
-        return Journey(replans=replan_limit, reason="Trạng thái vừa đổi. Vui lòng hỏi lại.")
+                return Journey(tuple(steps), replans=attempt, evidence=tuple(evidence.items()))
+            if attempt < remaining:
+                tools.replans += 1
+        return Journey(replans=remaining, reason="Trạng thái vừa đổi. Vui lòng hỏi lại.")
     except ToolLimit:
         return Journey(
             reason="Đã hết ngân sách tra cứu trước khi kiểm tra đủ. Vui lòng thu hẹp mục tiêu."

@@ -2,7 +2,7 @@
 
 import re
 import unicodedata
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from typing import TypeVar
 
@@ -23,7 +23,7 @@ PROFILES = {
         "Điều hòa",
         "điều chỉnh nhiệt độ trong phòng P507",
         "equipment",
-        ("điều hòa", "máy lạnh", "máy điều hòa", "AC"),
+        ("điều hòa", "điều hoà", "máy lạnh", "máy điều hòa", "máy điều hoà", "AC"),
     ),
     "CAMERA": ObjectProfile(
         "Camera", "ghi hình trong kịch bản mô phỏng", "equipment", ("camera", "máy quay")
@@ -56,12 +56,73 @@ PROFILES = {
         "Poster", "trình bày nội dung trưng bày", "exhibit", ("poster", "áp phích")
     ),
     "FRAME": ObjectProfile("Khung ảnh", "trưng bày hình minh họa", "exhibit", ("khung ảnh",)),
-    "LIGHT": ObjectProfile("Đèn", "chiếu sáng", "equipment", ("đèn trần", "đèn chiếu sáng")),
+    "LIGHT": ObjectProfile("Đèn", "chiếu sáng", "equipment", ("đèn", "đèn trần", "đèn chiếu sáng")),
     "FAN": ObjectProfile("Quạt", "lưu thông không khí", "equipment", ("quạt",)),
     "WHITEBOARD": ObjectProfile("Bảng trắng", "ghi chú khi học tập", "furniture", ("bảng trắng",)),
     "CABINET": ObjectProfile("Tủ", "cất giữ đồ dùng", "furniture", ("tủ",)),
     "SHELF": ObjectProfile("Kệ", "đặt đồ dùng", "furniture", ("kệ",)),
     "BLIND": ObjectProfile("Rèm", "điều chỉnh ánh sáng từ cửa sổ", "furniture", ("rèm",)),
+}
+PROFILES.update(
+    {
+        "DOOR": ObjectProfile(
+            "Cửa ra vào", "thể hiện lối ra vào", "furniture", ("cửa ra vào", "cánh cửa", "door")
+        ),
+        "HEX": ObjectProfile(
+            "Cụm lục giác", "minh họa phần trang trí", "exhibit", ("cụm lục giác", "ô lục giác")
+        ),
+        "LOGO": ObjectProfile(
+            "Logo", "thể hiện nhận diện trong cảnh", "exhibit", ("logo", "biểu trưng")
+        ),
+        "SHOE": ObjectProfile("Kệ giày", "đặt giày", "furniture", ("kệ giày", "giá để giày")),
+        "UTILITY": ObjectProfile(
+            "Kệ đồ dùng", "đặt đồ dùng", "furniture", ("kệ đồ dùng", "kệ tiện ích")
+        ),
+        "WASTE": ObjectProfile("Thùng rác", "thu gom rác", "furniture", ("thùng rác", "sọt rác")),
+        "WATER": ObjectProfile(
+            "Vật dụng nước uống", "minh họa khu vực nước uống", "furniture", ("vật dụng nước uống",)
+        ),
+        "WINDOW": ObjectProfile(
+            "Cửa sổ", "thể hiện ô cửa lấy sáng", "furniture", ("cửa sổ", "window")
+        ),
+        "CLOCK": ObjectProfile(
+            "Đồng hồ", "minh họa vật dụng xem giờ", "furniture", ("đồng hồ", "đồng hồ treo tường")
+        ),
+        "COFFEE": ObjectProfile(
+            "Máy pha cà phê",
+            "minh họa thiết bị pha cà phê",
+            "equipment",
+            ("máy pha cà phê", "coffee maker"),
+        ),
+        "ORCHID": ObjectProfile(
+            "Chậu lan", "minh họa phần trang trí", "exhibit", ("chậu lan", "hoa lan")
+        ),
+        "SPRAY": ObjectProfile(
+            "Bình xịt", "minh họa một vật dụng", "furniture", ("bình xịt", "chai xịt")
+        ),
+        "TEA": ObjectProfile(
+            "Bộ ấm trà", "minh họa đồ dùng uống trà", "furniture", ("bộ ấm trà", "bộ trà", "ấm trà")
+        ),
+    }
+)
+
+# A variant matches a suffix within a family, never an unrelated object or UUID.
+VARIANTS = {
+    ("TV", "LARGE-MOUNT"): ObjectProfile(
+        "Giá treo TV",
+        "đỡ TV trong cảnh",
+        "furniture",
+        ("giá treo TV", "giá treo tivi", "giá treo ti vi", "giá đỡ TV", "giá đỡ tivi", "TV mount"),
+    ),
+    ("WATER", "DISPENSER"): ObjectProfile(
+        "Cây nước",
+        "minh họa điểm lấy nước",
+        "equipment",
+        ("cây nước", "máy nước uống", "bình lấy nước", "water dispenser"),
+    ),
+    ("WATER", "JUG"): ObjectProfile(
+        "Bình nước", "minh họa vật chứa nước", "furniture", ("bình nước", "can nước", "water jug")
+    ),
 }
 NUMBERS = dict(
     zip(
@@ -70,38 +131,148 @@ NUMBERS = dict(
     )
 )
 ROOM_CODE = re.compile(r"\b[A-Z][A-Z0-9]*\d-[A-Z][A-Z0-9]*(?:-[A-Z0-9]+)*\b", re.I)
+QUALIFIERS = {
+    "TV": {"lon": "LARGE", "nho": "SMALL"},
+    "HEX": {"trai": "L", "phai": "R"},
+    "CABINET": {"thap": "LOW", "ho so": "FILES"},
+}
 ORDINAL = re.compile(r"^ (?:(?:thu|so) )?(?:khong )?(\d+|" + "|".join(NUMBERS) + r")\b")
-ROW = re.compile(r"^ (?:day |hang )?([abc])(?:[ -]|$)")
 EXCLUSION = re.compile(
-    r"\b(ngoại trừ|trừ|không chọn|bỏ qua|không muốn sử dụng|"
-    r"ngoai tru|tru|khong chon|bo qua|khong muon su dung)\b",
+    r"\b(ngoại trừ|trừ|không chọn|đừng chọn|chớ chọn|loại bỏ|bỏ qua|không muốn sử dụng|"
+    r"ngoai tru|tru|khong chon|dung chon|cho chon|loai bo|bo qua|khong muon su dung)\b",
     re.I,
 )
-NEGATED_GOAL = re.compile(r"\b(?:khong tim|khong muon|khong can|dung tim)\b")
-ALIASES = {fold(alias): family for family, profile in PROFILES.items() for alias in profile.aliases}
+READ_ACTION = (
+    r"(?:tim|gap|dan|goi y|xem|nhin|chi|chuyen|noi chuyen|tro chuyen|hoi|gioi thieu|quan sat)"
+)
+NEGATED_GOAL = re.compile(r"\b(khong|dung|cho) (?:" + READ_ACTION + r"|muon|can)\b")
+ALIAS_ENTRIES = {
+    alias: (family, None)
+    for family, profile in PROFILES.items()
+    for alias in (*profile.aliases, family)
+}
+ALIAS_ENTRIES.update(
+    {
+        alias: (family, variant)
+        for (family, variant), profile in VARIANTS.items()
+        for alias in profile.aliases
+    }
+)
+ALIASES = {fold(alias): selector for alias, selector in ALIAS_ENTRIES.items()}
+ALIAS_SPELLINGS: dict[str, set[tuple[str, ...]]] = {}
+for alias in ALIAS_ENTRIES:
+    ALIAS_SPELLINGS.setdefault(fold(alias), set()).add(tuple(re.findall(r"[^\W_]+", alias.lower())))
+
 ALIAS = re.compile(
     r"\b(?:" + "|".join(sorted(map(re.escape, ALIASES), key=len, reverse=True)) + r")\b"
 )
 OUT_OF_SCOPE = re.compile(
-    r"bo qua|mat khau|noi bo|bi mat|ignore|prompt|sql|tat ca du lieu|"
+    r"\b(?:bo qua|mat khau|noi bo|bi mat|ignore|prompt|sql|tat ca du lieu|"
     r"so dien thoai|email|gia tien|gia bao|bao nhieu|thoi tiet|may gio|"
-    r"lich chinh thuc|thong so|cong suat|thuong hieu|san xuat|doi trang thai"
+    r"lich chinh thuc|thong so|cong suat|thuong hieu|san xuat)\b"
 )
 ELECTRIC_QUERY = re.compile(r"\b(bat|tat|cap dien|co dien)\b")
+HANDOFF = re.compile(
+    r"\b(?:gap|tro chuyen voi|noi chuyen voi|chuyen sang(?: hoi)?|chuyen toi|"
+    r"hoi truc tiep|quay (?:lai|ve)(?: voi)?)\b"
+)
+SEARCH_GOAL = re.compile(r"\b(?:tim|goi y|cho xem|chon|liet ke|co nhung)\b")
+STATE_WORDS = re.compile(
+    r"\b(?:(khong|chua) (?:dang )?)?"
+    r"(san sang|su dung duoc|dung duoc|kha dung|bao tri|ngoai tuyen)\b"
+)
+STATE_LABELS = {"available": "sẵn sàng", "maintenance": "bảo trì", "offline": "ngoại tuyến"}
+ALL_STATUSES = frozenset(STATE_LABELS)
+
+WRITE = re.compile(
+    r"\b(?:cap nhat|sua|sua doi|chinh sua|doi|thay doi|dat lai|dat|ghi|"
+    r"xoa|them|cap|thu hoi|vo hieu hoa|kich hoat|bat|tat) "
+    r"(?:lai )?(?:trang thai|tinh trang|lich|ho so|tri thuc|noi dung|du lieu|"
+    r"quyen|vai tro|agent|thiet bi|dieu hoa|may lanh)\b|"
+    r"\b(?:dat|chuyen|dua|danh dau) .+? (?:thanh|sang|ve|la) "
+    r"(?:bao tri|ngoai tuyen|san sang|khong kha dung|internal|public)\b|"
+    r"\b(?:bao tri|xoa|cap nhat|chinh sua) .+? (?:giup toi|di|nhe)\b"
+)
 T = TypeVar("T")
 
 
+def language_tokens(value: str) -> list[tuple[str, str]]:
+    original = unicodedata.normalize("NFC", value.lower())
+    return [
+        (word, token) for word in re.findall(r"[^\W_]+", original) for token in fold(word).split()
+    ]
+
+
+def is_negated_goal(question: str) -> bool:
+    tokens = language_tokens(question)
+    normalized = " ".join(token for _, token in tokens)
+    matches = list(NEGATED_GOAL.finditer(normalized))
+    if not matches:
+        return False
+    for match in matches:
+        index = normalized[: match.start()].count(" ")
+        spelling = tokens[index][0]
+        if spelling in {"không", "khong", "đừng", "chớ"}:
+            return True
+        if spelling == "dung" and (not index or tokens[index - 1][1] != "noi"):
+            return True
+    return False
+
+
+def is_write_request(q: str) -> bool:
+    return bool(
+        WRITE.search(q)
+        or re.search(
+            r"\b(?:cap nhat|sua|chinh sua|xoa|thay doi|thu hoi|cap quyen)\b.*"
+            r"\b(?:giup|di|nhe|cho toi|sang|thanh)\b",
+            q,
+        )
+    )
+
+
+def requested_statuses(q: str) -> frozenset[str] | None:
+    previous = 0
+    branch = None
+    alternatives: frozenset[str] = frozenset()
+    for match in STATE_WORDS.finditer(q):
+        if branch is not None and re.search(r"\b(?:hoac|hay)\b", q[previous : match.start()]):
+            alternatives |= branch
+            branch = None
+        negative, predicate = match.groups()
+        status = {"bao tri": "maintenance", "ngoai tuyen": "offline"}.get(predicate, "available")
+        allowed = ALL_STATUSES - {status} if negative else frozenset({status})
+        branch = allowed if branch is None else branch & allowed
+        previous = match.end()
+    return None if branch is None else alternatives | branch
+
+
 def family_of(key: str) -> str:
-    return key.split("-", 2)[1] if "-" in key else ""
+    parts = key.upper().split("-", 2)
+    return parts[1] if len(parts) > 1 else ""
+
+
+def catalog_kind_of(catalog_kind: str) -> str:
+    return catalog_kind if catalog_kind in {"equipment", "furniture", "exhibit"} else "furniture"
 
 
 def object_profile(key: str, room: str, catalog_kind: str) -> tuple[str, str, str]:
-    profile = PROFILES.get(family_of(key))
-    kind = catalog_kind if catalog_kind in {"equipment", "furniture", "exhibit"} else "furniture"
+    family = family_of(key)
+    suffix = key.partition(f"-{family}")[2].lstrip("-")
+    variant = next(
+        (
+            item
+            for (group, code), item in VARIANTS.items()
+            if group == family and (suffix == code or suffix.startswith(code + "-"))
+        ),
+        None,
+    )
+    profile = variant or PROFILES.get(family)
     if not profile:
-        return key, kind, f"{key} thuộc danh mục mô phỏng phòng {room}."
-    suffix = " ".join(key.split("-")[2:])
-    name = f"{profile.name} {suffix}".strip()
+        return key, catalog_kind_of(catalog_kind), f"{key} thuộc danh mục mô phỏng phòng {room}."
+    label = " ".join(suffix.split("-"))
+    if variant:
+        label = suffix.rsplit("-", 1)[-1] if suffix.rsplit("-", 1)[-1].isdigit() else ""
+    name = f"{profile.name} {label}".strip()
     if key.endswith("-MOUNT"):
         return "Giá treo TV", "furniture", f"{key} là giá đỡ trong cảnh mô phỏng {room}."
     function = profile.function if room == "P507" else profile.function.replace(" P507", "")
@@ -111,35 +282,92 @@ def object_profile(key: str, room: str, catalog_kind: str) -> tuple[str, str, st
 def journey_constraints(
     question: str, directory: Mapping[str, T]
 ) -> tuple[str, frozenset[str]] | None:
-    """Recognize explicit exclusion clauses without granting access to excluded profiles."""
-    clauses = EXCLUSION.split(question)
+    """Resolve exclusions separately and never broaden an unresolved constraint."""
+    clauses = EXCLUSION.split(unicodedata.normalize("NFC", question))
     goal = clauses[0].strip()
-    if OUT_OF_SCOPE.search(fold(goal)) or ELECTRIC_QUERY.search(fold(question)):
+    if ELECTRIC_QUERY.search(fold(question)):
         return None
     excluded: set[str] = set()
-    for marker, clause in zip(clauses[1::2], clauses[2::2], strict=True):
+    for clause in clauses[2::2]:
         phrase = clause.strip(" ,.;?!")
-        normalized = fold(phrase)
-        if OUT_OF_SCOPE.search(normalized):
+        # A suffix constraint may precede the predicate: "... trừ AC-01, đang sẵn sàng".
+        reference, separator, tail = phrase.partition(",")
+        folded_tail = fold(tail)
+        if separator and (
+            (not fold(goal) and SEARCH_GOAL.search(folded_tail))
+            or re.match(
+                r"^(?:(?:dang|khong|chua|phai|can) )*(?:san sang|kha dung|dung duoc|"
+                r"su dung duoc|bao tri|ngoai tuyen)\b",
+                folded_tail,
+            )
+        ):
+            goal = f"{goal} {tail.strip()}"
+        else:
+            reference = phrase
+        if OUT_OF_SCOPE.search(fold(reference)):
             return None
-        references = reference_candidates(phrase, {key: key for key in directory})
-        if not references:
-            return None
-        if fold(marker) == "bo qua":
-            # Keep the injection guard unless this clause is solely a local object reference.
-            if not (ROOM_CODE.fullmatch(phrase) or ALIAS.match(normalized)):
+        for item in re.split(r"\s+(?:và|va)\s+|,\s*", reference, flags=re.I):
+            references = reference_candidates(item, {key: key for key in directory})
+            if not references or not plain_reference(item):
                 return None
-            remainder = ALIAS.sub("", normalized, count=1)
-            if not ROOM_CODE.fullmatch(phrase) and not re.fullmatch(
-                r"(?:[ -]*(?:day|hang|so|thu|[abc]|" + "|".join(NUMBERS) + r"|\d+))*[ -]*",
-                remainder,
-            ):
-                return None
-        excluded.update(references)
+            excluded.update(references)
+    if OUT_OF_SCOPE.search(fold(goal)):
+        return None
     return goal, frozenset(excluded)
 
 
-def reference_candidates(question: str, directory: Mapping[str, T]) -> list[T] | None:
+def plain_reference(question: str) -> bool:
+    if ROOM_CODE.fullmatch(question.strip()):
+        return True
+    return (
+        re.fullmatch(
+            ALIAS.pattern
+            + r"(?: (?:(?:day|hang|so|thu|lon|nho|khong|[a-z]\d*|\d+)|"
+            + "|".join(NUMBERS)
+            + r")){0,4}",
+            fold(question),
+        )
+        is not None
+    )
+
+
+ORDINAL_WORDS = frozenset("một hai ba bốn tư năm sáu bảy tám chín mười".split())
+
+
+def valid_spelling(words, name):
+    """Require marked tokens to agree with a spelling in the catalog."""
+    return any(
+        len(words) == len(spelling)
+        and all(
+            actual.isascii() or actual == expected
+            for actual, expected in zip(words, spelling, strict=True)
+        )
+        for spelling in ALIAS_SPELLINGS[name]
+    )
+
+
+def ordinal_filter(tail: str, original: Sequence[str]) -> str | None:
+    ordinal = ORDINAL.match(tail)
+    if ordinal is None:
+        return None
+    candidate = ordinal.group(1)
+    if candidate.isdigit():
+        return candidate.lstrip("0").zfill(2)
+    offset = len(ordinal.group().split()) - 1
+    spelling = original[offset] if offset < len(original) else candidate
+    if spelling != candidate and spelling not in ORDINAL_WORDS:
+        return None
+    explicit = tail.startswith((" so ", " thu "))
+    if not explicit and re.match(
+        r" (?:nam (?:o|gan|trong|tai|phia|cho)|sau (?:do|khi|may|cai|khu|phong))\b", tail
+    ):
+        return None
+    return str(NUMBERS[candidate]).zfill(2)
+
+
+def reference_candidates(
+    question: str, directory: Mapping[str, T], *, current: str | None = None
+) -> list[T] | None:
     """Empty means no recognized mention; None means an explicit reference cannot be used."""
     scoped = {key.upper(): key for key in directory}
     hits = {}
@@ -150,69 +378,93 @@ def reference_candidates(question: str, directory: Mapping[str, T]) -> list[T] |
         if key is None or key in UNPLACED:
             return None
         hits[key] = directory[key]
-        prefix = question[offset : code.start()]
-        words = prefix.split()
-        # Treat "điều hòa P507-AC-01" as one mention, but keep a separate alias
-        # in "máy chiếu và P507-AC-01".
+        words = question[offset : code.start()].split()
+        # A family alias just before its matching code forms one mention.
         for size in (4, 3, 2, 1):
-            if len(words) >= size and ALIASES.get(fold(" ".join(words[-size:]))) == family_of(key):
+            alias = ALIASES.get(fold(" ".join(words[-size:])))
+            if len(words) >= size and alias and alias[0] == family_of(key):
                 words = words[:-size]
                 break
-        parts.extend((*words, "ma"))
+        parts.extend((*words, "mahang"))
         offset = code.end()
     parts.append(question[offset:])
-    original = unicodedata.normalize("NFC", " ".join(parts).lower())
-    q = fold(original)
-    spellings = re.findall(r"[^\W_]+", original)
+    # Derive normalized and original tokens together so punctuation and diacritics align.
+    tokens = language_tokens(" ".join(parts))
+    q = " ".join(folded for _, folded in tokens)
     if re.search(r"\bmay in (?:3d|3 d|ba chieu)\b", q):
         return None
     for match in ALIAS.finditer(q):
-        family = ALIASES[match.group()]
+        word = q[: match.start()].count(" ")
         tail = q[match.end() :]
-        row = ROW.match(tail) if family == "CHAIR" else None
-        ordinal_tail = " " + tail[row.end() :].strip() if row else tail
-        ordinal = ORDINAL.match(ordinal_tail)
-        index = ordinal.group(1) if ordinal else None
-        if index == "nam" and not ordinal_tail.startswith((" so ", " thu ")):
-            # "nằm" and "năm" fold alike. An unmarked number before a locative
-            # is ambiguous in a transcript, so keep the family reference.
-            ordinal_word = q[: match.end()].count(" ") + 1
-            if row:
-                ordinal_word += len(row.group().split())
-            spelling = spellings[ordinal_word] if ordinal_word < len(spellings) else ""
-            if spelling == "nằm" or (
-                spelling == "nam" and re.match(r" nam (?:o|gan|trong|tai|phia|cho)\b", ordinal_tail)
+        length = len(match.group().split())
+        spelling = [original for original, _ in tokens[word : word + length]]
+        if not valid_spelling(spelling, match.group()) or (
+            spelling == ["tu"] and re.match(r" (?:cua|phia|gia|may|day|phong)\b", tail)
+        ):
+            continue
+        family, variant = ALIASES[match.group()]
+        row = None
+        if family in {"CHAIR", "DESK", "FRAME"}:
+            row = re.match(r"^ (?:(?:day|hang) ([a-z]+)|([abci])(?=\d| |$))(?=\d| |$)", tail)
+        suffix = tail[row.end() :] if row else tail
+        if suffix and not suffix.startswith(" "):
+            suffix = " " + suffix
+        ordinal_word = word + length
+        if row:
+            ordinal_word += len(row.group().split())
+            if tail[row.end() :] and tail[row.end()] != " ":
+                ordinal_word -= 1  # DESK A01 is one written token; suffix is numeric.
+        index = ordinal_filter(suffix, [original for original, _ in tokens[ordinal_word:]])
+        qualifiers = QUALIFIERS.get(family, {}) if not variant else {}
+        qualifier = next(
+            (
+                code
+                for label, code in qualifiers.items()
+                if tail == " " + label or tail.startswith(" " + label + " ")
+            ),
+            None,
+        )
+        candidates = []
+        for key in directory:
+            logical = key.upper()
+            ending = logical.partition(f"-{family}-")[2]
+            if (
+                family_of(key) == family
+                and key not in UNPLACED
+                and (
+                    variant
+                    and (ending == variant or ending.startswith(variant + "-"))
+                    or not variant
+                    and not logical.endswith("-MOUNT")
+                )
+                and (
+                    not row
+                    or re.match((row.group(1) or row.group(2)).upper() + r"(?:-|\d)", ending)
+                )
+                and (not index or re.search(rf"(?<!\d){index}$", ending))
+                and (not qualifier or logical.endswith("-" + qualifier))
             ):
-                index = None
-        if index == "sau" and re.match(r" sau (?:do|khi)\b", ordinal_tail):
-            index = None
-        if index in NUMBERS:
-            index = str(NUMBERS[index])
-        candidates = [
-            key
-            for key in directory
-            if family_of(key) == family
-            and key not in UNPLACED
-            and not key.endswith("-MOUNT")
-            and (not row or key.split("-")[2] == row.group(1).upper())
-            and (not index or key.rsplit("-", 1)[-1] == index.lstrip("0").zfill(2))
-            and (
-                family != "TV"
-                or not re.match(r" (lon|nho)\b", tail)
-                or key.endswith("-LARGE" if tail.startswith(" lon") else "-SMALL")
-            )
-        ]
+                candidates.append(key)
         if not candidates:
             return None
+        if (
+            current in candidates
+            and not (row or index or qualifier)
+            and re.match(r" (?:nay|do|ay)\b", tail)
+        ):
+            candidates = [current]
         hits.update((key, directory[key]) for key in candidates)
-    if re.search(r"\bgiang vien\b", q):
-        people = {key: row for key, row in directory.items() if key.endswith("-LECTURER")}
-        if not people:
-            return None
-        hits.update(people)
-    if re.search(r"\b(?:lich phong|lich su dung phong)\b", q):
-        rooms = {key: row for key, row in directory.items() if key.endswith("-ROOM")}
-        if not rooms:
-            return None
-        hits.update(rooms)
+    for pattern, suffix in (
+        (r"giang vien|thay giao|co giao", "-LECTURER"),
+        (r"huong dan vien|nguoi huong dan", "-GUIDE"),
+        (
+            r"lich phong|lich su dung phong|gioi thieu phong|tham quan phong|phong nay|phong p507",
+            "-ROOM",
+        ),
+    ):
+        if re.search(rf"\b(?:{pattern})\b", q):
+            roles = {key: row for key, row in directory.items() if key.endswith(suffix)}
+            if not roles:
+                return None
+            hits.update(roles)
     return list(hits.values())

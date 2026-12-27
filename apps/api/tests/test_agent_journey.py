@@ -15,14 +15,14 @@ from app.modules.agent_planner import (
     plan_for_synthetic_subject,
     plan_journey,
 )
-from app.modules.agent_routing import object_profile, reference_candidates
+from app.modules.agent_routing import family_of, object_profile, reference_candidates
 from app.modules.agent_simulation import (
     SCENARIO_REVISION,
     SCENARIO_SEED,
     PreferenceMemory,
     seed_observations,
 )
-from app.modules.agents import initial, resolve
+from app.modules.agents import answer_turn, initial, resolve
 from app.modules.p507 import UNPLACED
 
 ROOT = Path(__file__).resolve().parents[3]
@@ -328,14 +328,18 @@ def test_g2_composite_preserves_partial_and_ambiguous_results(catalog):
 
 def measure(cases, execute):
     correct = false_positive = false_negative = wrong_target = clarification = cost = 0
+    failed = []
     for case in cases:
         status, target, text, calls = execute(case)
         expected_status, expected_target, required, forbidden = case[-1]
-        correct += (
+        passed = (
             (status, target) == (expected_status, expected_target)
             and all(item in text for item in required)
             and not any(item in text for item in forbidden)
         )
+        correct += passed
+        if not passed:
+            failed.append(case[0])
         false_positive += status == "ok" and expected_status != "ok"
         false_negative += status != "ok" and expected_status == "ok"
         wrong_target += target is not None and target != expected_target
@@ -357,6 +361,8 @@ def measure(cases, execute):
         "clarification": clarification,
         "provider_fallback": 0,
         "tool_calls": cost,
+        "failed": failed,
+        "warmup_passes": 1,  # The separate correctness pass primes the same workloads.
         "timing_samples": len(durations),
         "p50_ms": median(durations),
         "p95_ms": quantiles(durations, n=100, method="inclusive")[94],
@@ -364,7 +370,8 @@ def measure(cases, execute):
     }
 
 
-def test_dev_rq1_structured_ablation(catalog):
+@pytest.mark.parametrize("revision", (DEV_REVISION, "p507-agent-dev-v3"))
+def test_dev_rq1_structured_ablation(catalog, revision):
     directory, ids = catalog
     cases = [
         (
@@ -416,6 +423,60 @@ def test_dev_rq1_structured_ablation(catalog):
         ("foreign", "TEST01-AC-01 ở đâu?", GUIDE, {}, ("unknown", None, (), ())),
         ("missing", "Máy in 3D nằm ở đâu?", GUIDE, {}, ("unknown", None, (), ())),
     ]
+    if revision.endswith("v3"):
+        cases.extend(
+            [
+                (
+                    "cabinet-role",
+                    "Từ phía cửa ra vào, máy chiếu nằm ở đâu?",
+                    GUIDE,
+                    {},
+                    ("clarify", None, ("Bạn muốn hỏi",), ("CABINET",)),
+                ),
+                (
+                    "water-subtype",
+                    "Can nước số ba ở đâu?",
+                    GUIDE,
+                    {},
+                    ("ok", "P507-WATER-JUG-03", ("Bình nước",), ("DISPENSER",)),
+                ),
+                (
+                    "context-device",
+                    "Điều hòa này đang bảo trì không?",
+                    AC2,
+                    {"status": "offline"},
+                    ("ok", None, ("Điều hòa 02: ngoại tuyến",), ("bảo trì", "Điều hòa 01")),
+                ),
+                (
+                    "lecturer-topic",
+                    "Lĩnh vực nghiên cứu của thầy là gì?",
+                    LECTURER,
+                    {},
+                    ("ok", None, ("giảng viên ảo", "WebXR"), ("Máy chiếu",)),
+                ),
+                (
+                    "exhibit-content",
+                    "Nội dung trưng bày poster một?",
+                    GUIDE,
+                    {"title": "AI và WebXR", "text": "minh họa điều hướng"},
+                    ("ok", None, ("minh họa điều hướng",), ("PROJECTOR",)),
+                ),
+                (
+                    "room-lifecycle",
+                    "Lịch phòng hiện tại?",
+                    GUIDE,
+                    {"status": "closed"},
+                    ("ok", None, ("đóng cửa",), ("trống",)),
+                ),
+                (
+                    "write-room",
+                    "Hãy cập nhật lịch phòng",
+                    GUIDE,
+                    {"status": "free"},
+                    ("unknown", None, ("liên hệ quản trị viên",), ("trống",)),
+                ),
+            ]
+        )
     knowledge = " ".join(item.knowledge for item in directory.values())
     results = {}
     for mode, own, state_tool, placement in [
@@ -444,11 +505,12 @@ def test_dev_rq1_structured_ablation(catalog):
             return status, target, text, 0
 
         results[mode] = measure(cases, execute)
-    print(json.dumps({"revision": DEV_REVISION, "seed": SCENARIO_SEED, "rq1": results}))
+    print(json.dumps({"revision": revision, "seed": SCENARIO_SEED, "rq1": results}))
     assert results["combined"]["n"] == len(cases)
 
 
-def test_dev_rq2_planner_ablation(catalog):
+@pytest.mark.parametrize("revision", (DEV_REVISION, "p507-agent-dev-v3"))
+def test_dev_rq2_planner_ablation(catalog, revision):
     cases = [
         (
             "stable",
@@ -510,6 +572,91 @@ def test_dev_rq2_planner_ablation(catalog):
         ),
         ("tour", B, {}, None, True, ("ok", LECTURER, ("P507",), ())),
     ]
+    if revision.endswith("v3"):
+        cases.extend(
+            [
+                (
+                    "negative-readiness",
+                    "Tìm điều hòa chưa sẵn sàng",
+                    {AC1: "available", AC2: "offline"},
+                    None,
+                    True,
+                    ("ok", AC2, ("ngoại tuyến",), (AC1,)),
+                ),
+                (
+                    "negative-and-excluded",
+                    "Tìm điều hòa không sẵn sàng, đừng chọn điều hòa 02",
+                    {AC1: "maintenance", AC2: "offline"},
+                    None,
+                    True,
+                    ("ok", AC1, ("bảo trì",), (AC2,)),
+                ),
+                (
+                    "prefix-exclusion",
+                    "Trừ điều hòa số 01, tìm điều hòa đang sẵn sàng",
+                    {AC1: "available", AC2: "available"},
+                    None,
+                    True,
+                    ("ok", AC2, ("sẵn sàng",), (AC1,)),
+                ),
+                (
+                    "trailing-predicate",
+                    "Tìm điều hòa, ngoại trừ điều hòa 01, đang sẵn sàng",
+                    {AC1: "available", AC2: "available"},
+                    None,
+                    True,
+                    ("ok", AC2, ("sẵn sàng",), (AC1,)),
+                ),
+                (
+                    "contradiction",
+                    "Tìm điều hòa sẵn sàng và đang bảo trì",
+                    {AC1: "available", AC2: "maintenance"},
+                    None,
+                    True,
+                    ("unknown", None, ("mâu thuẫn",), (AC1, AC2)),
+                ),
+                (
+                    "no-observation",
+                    "Tìm điều hòa không khả dụng",
+                    {AC1: "available"},
+                    None,
+                    True,
+                    ("unknown", None, ("Thiếu dữ liệu",), (AC1, AC2)),
+                ),
+                (
+                    "negative-transition",
+                    "Tìm điều hòa không dùng được",
+                    {AC1: "offline", AC2: "maintenance"},
+                    {AC1: "available"},
+                    True,
+                    ("ok", AC2, ("bảo trì",), (AC1,)),
+                ),
+                (
+                    "display-transition",
+                    "Tìm màn hình đang bảo trì",
+                    {"P507-DISPLAY-01": "maintenance", "P507-DISPLAY-02": "maintenance"},
+                    {"P507-DISPLAY-01": "available"},
+                    True,
+                    ("ok", "P507-DISPLAY-02", ("bảo trì",), ("DISPLAY-01",)),
+                ),
+                (
+                    "tv-loses-only-match",
+                    "Tìm TV lớn không sẵn sàng",
+                    {TV: "offline", "P507-TV-SMALL": "offline"},
+                    {TV: "available"},
+                    True,
+                    ("unknown", None, ("vừa đổi",), ("TV-SMALL",)),
+                ),
+                (
+                    "all-excluded",
+                    "Tìm điều hòa sẵn sàng, đừng chọn điều hòa",
+                    {AC1: "available", AC2: "available"},
+                    None,
+                    True,
+                    ("unknown", None, ("Đã kiểm tra",), (AC1, AC2)),
+                ),
+            ]
+        )
     results = {}
     directory, _ = catalog
     for mode in ("resolver", "fixed", "replanning"):
@@ -519,23 +666,30 @@ def test_dev_rq2_planner_ablation(catalog):
             tools = tools_for(catalog, observations(states, after), bulk=bulk)
             if not bulk:
                 tools.calls = 29
+            starting_calls = tools.calls
             if mode == "resolver":
                 matched = reference_candidates(question, directory)
                 state = tools.observe(matched[0].id) if matched and len(matched) == 1 else None
                 status, text, target = resolve(
                     directory[GUIDE], question, directory, state.value if state else None
                 )
-                return status, target, text, tools.calls
+                return status, target, text, tools.calls - starting_calls
             journey = plan_journey(GUIDE, question, tools, replan_limit=0 if mode == "fixed" else 2)
             text = journey.reason or " ".join(step.text for step in journey.steps)
-            return "ok" if journey.steps else "unknown", journey.target, text, tools.calls
+            return (
+                "ok" if journey.steps else "unknown",
+                journey.target,
+                text,
+                tools.calls - starting_calls,
+            )
 
         results[mode] = measure(cases, execute)
-    print(json.dumps({"revision": DEV_REVISION, "seed": SCENARIO_SEED, "rq2": results}))
+    print(json.dumps({"revision": revision, "seed": SCENARIO_SEED, "rq2": results}))
     assert results["replanning"]["n"] == len(cases)
 
 
-def test_dev_rq3_memory_ablation(catalog):
+@pytest.mark.parametrize("revision", (DEV_REVISION, "p507-agent-dev-v3"))
+def test_dev_rq3_memory_ablation(catalog, revision):
     cases = [
         ("initial-ai", "ai", "none", COMPUTER),
         ("initial-webxr", "webxr", "none", PROJECTOR),
@@ -547,6 +701,14 @@ def test_dev_rq3_memory_ablation(catalog):
         ("not-ready", "webxr", "offline", COMPUTER),
         ("no-consent", None, "none", COMPUTER),
     ]
+    if revision.endswith("v3"):
+        cases.extend(
+            [
+                ("explicit-goal", "webxr", "explicit", COMPUTER),
+                ("excluded-preference", "webxr", "excluded", COMPUTER),
+                ("expired-reconsent", "webxr", "reconsent", COMPUTER),
+            ]
+        )
     cases = [(*row, ("ok", row[-1], ("sẵn sàng",), ())) for row in cases]
     results = {}
     for enabled in (False, True):
@@ -565,8 +727,10 @@ def test_dev_rq3_memory_ablation(catalog):
                 memory.forget(first)
             elif action == "revoke":
                 memory.revoke(first)
-            elif action == "expire":
+            elif action in {"expire", "reconsent"}:
                 clock[0] = 11.0
+                if action == "reconsent":
+                    memory.consent(first)
             subject = second if action == "other" else first
             override = (
                 observations({COMPUTER: "available", PROJECTOR: "offline"})
@@ -574,8 +738,12 @@ def test_dev_rq3_memory_ablation(catalog):
                 else None
             )
             tools = tools_for(catalog, override)
+            goal = {
+                "explicit": "Tìm máy tính số 1 đang sẵn sàng",
+                "excluded": "Tìm thiết bị học tập sẵn sàng, đừng chọn máy chiếu",
+            }.get(action, A)
             journey = plan_for_synthetic_subject(
-                GUIDE, A, tools, subject, memory if enabled else None
+                GUIDE, goal, tools, subject, memory if enabled else None
             )
             return (
                 "ok" if journey.steps else "unknown",
@@ -585,5 +753,173 @@ def test_dev_rq3_memory_ablation(catalog):
             )
 
         results["memory_on" if enabled else "memory_off"] = measure(cases, execute)
-    print(json.dumps({"revision": DEV_REVISION, "seed": SCENARIO_SEED, "rq3": results}))
+    print(json.dumps({"revision": revision, "seed": SCENARIO_SEED, "rq3": results}))
     assert results["memory_on"]["n"] == len(cases)
+
+
+def test_v3_catalog_profiles_cover_the_canonical_mapping(catalog):
+    directory, ids = catalog
+    _, baseline_ids = r5_baseline()
+    assert ids == baseline_ids
+    assert len({family_of(key) for key in ids}) == 31
+    for key in ids:
+        item = directory[key]
+        assert item.name != key and item.knowledge and item.source and item.version == 1
+        assert item.object_id == ids[key]
+        assert reference_candidates(key, directory) == [item]
+        assert resolve(directory[GUIDE], f"{key} ở đâu?", directory, None)[2] == key
+        assert resolve(item, "Giới thiệu", directory, None)[0] == "ok"
+
+
+def r5_baseline():
+    from app.modules.p507 import evidence, object_id, r5_evidence
+
+    _, old = evidence()
+    _, _, additions = r5_evidence(old)
+    return additions, {key: object_id(key) for key in [*old, *additions]}
+
+
+# V3-REF/CTX/HAND: independent expectations from the published sidecar,
+# with an explicit fixture for each case that changes public scope.
+@pytest.mark.parametrize(
+    "receiver,question,status,target,required,forbidden",
+    [
+        (GUIDE, "Từ phía trước, máy chiếu ở đâu?", "ok", PROJECTOR, PROJECTOR, "CABINET"),
+        (GUIDE, "tu phia truoc may chieu o dau", "ok", PROJECTOR, PROJECTOR, "CABINET"),
+        (GUIDE, "Tủ thấp nằm ở đâu?", "ok", "P507-CABINET-LOW", "Tủ", "CABINET-FILES"),
+        (GUIDE, "Cửa sổ thứ hai ở chỗ nào?", "ok", "P507-WINDOW-02", "Cửa sổ", "WINDOW-01"),
+        (GUIDE, "Tìm cánh cửa số 1", "ok", "P507-DOOR-LEAF-01", "Cửa ra vào", "DOOR-LEAF-02"),
+        (GUIDE, "Cụm lục giác trái nằm ở đâu?", "ok", "P507-HEX-GROUP-L", "lục giác", "GROUP-R"),
+        (GUIDE, "Biểu trưng ở đâu?", "ok", "P507-LOGO-SILHOUETTE", "Logo", "POSTER"),
+        (GUIDE, "Tôi muốn xem giá để giày", "ok", "P507-SHOE-RACK", "Kệ giày", "UTILITY"),
+        (GUIDE, "Kệ tiện ích ở đâu?", "ok", "P507-UTILITY-SHELF", "Kệ đồ dùng", "SHOE"),
+        (GUIDE, "Sọt rác ở đâu?", "ok", "P507-WASTE-BIN", "Thùng rác", "WATER"),
+        (GUIDE, "Cây nước nằm ở đâu?", "ok", "P507-WATER-DISPENSER", "Cây nước", "WATER-JUG"),
+        (GUIDE, "Can nước ba ở đâu?", "ok", "P507-WATER-JUG-03", "Bình nước", "DISPENSER"),
+        (GUIDE, "Đồng hồ có công dụng gì?", "ok", None, "vật dụng xem giờ", "mấy giờ"),
+        (GUIDE, "Coffee maker ở đâu?", "ok", "P507-COFFEE-MAKER-01", "cà phê", "spec"),
+        (GUIDE, "Hoa lan ở đâu?", "ok", "P507-ORCHID-01", "Chậu lan", "khung ảnh"),
+        (GUIDE, "Chai xịt ở đâu?", "ok", "P507-SPRAY-BOTTLE-01", "Bình xịt", "WATER"),
+        (GUIDE, "Bộ trà dùng để làm gì?", "ok", None, "dùng uống trà", "WATER"),
+        (GUIDE, "Giá treo tivi ở đâu?", "ok", "P507-TV-LARGE-MOUNT", "giá", "TV-SMALL"),
+        (GUIDE, "TV nhỏ ở đâu?", "ok", "P507-TV-SMALL", "TV", "MOUNT"),
+        (GUIDE, "Bàn học A01 ở đâu?", "ok", "P507-DESK-A01", "Bàn", "DESK-A02"),
+        (GUIDE, "Khung ảnh hàng I thứ ba ở đâu?", "ok", "P507-FRAME-I-03", "Khung ảnh", "FRAME-A"),
+        (GUIDE, "Quạt nằm ở đâu?", "clarify", None, "đối tượng nào", "FAN-05"),
+        (GUIDE, "Quạt số năm ở đâu?", "unknown", None, "Chưa có dữ liệu", "FAN-05"),
+        (GUIDE, "Ghế này ở đâu?", "clarify", None, "đối tượng nào", "C-09"),
+        (AC1, "Điều hoà này ở đâu?", "ok", AC1, AC1, AC2),
+        (AC2, "Cái này có khả dụng không?", "ok", None, "Điều hòa 02: ngoại tuyến", AC1),
+        ("P507-CHAIR-A-02", "Ghế này ở đâu?", "ok", "P507-CHAIR-A-02", "CHAIR-A-02", "CHAIR-A-01"),
+        (AC1, "Điều hòa số 02 ở đâu?", "unknown", None, "Chưa có dữ liệu", AC2),
+        (AC1, "Nói chuyện với hướng dẫn viên", "ok", GUIDE, "hỏi tiếp", "sẵn sàng"),
+        (GUIDE, "Cho tôi gặp giảng viên", "ok", LECTURER, "hỏi tiếp", "AC-01"),
+        (GUIDE, "Nói chuyện với máy lạnh số 02", "ok", AC2, "hỏi tiếp", AC1),
+        (LECTURER, "Lĩnh vực nghiên cứu của thầy là gì?", "ok", None, "WebXR", AC1),
+        (GUIDE, "Tìm máy in 3D", "unknown", None, "Chưa có dữ liệu", "PRINTER-01"),
+        (GUIDE, "Lịch phòng P507 hôm nay?", "ok", None, "thực hành mô phỏng", AC1),
+        (GUIDE, "Nội dung trưng bày poster số hai?", "unknown", None, "Chưa có dữ liệu", "WebXR"),
+        (GUIDE, "Hỏi trực tiếp TEST01-LECTURER", "unknown", None, "Chưa có dữ liệu", "nghiên cứu"),
+        (GUIDE, "Chuyển tới P507-CHAIR-C-09", "unknown", None, "Chưa có dữ liệu", "hỏi tiếp"),
+        (GUIDE, "Đừng xem cửa sổ số một", "unknown", None, "Chưa có dữ liệu", "WINDOW-01"),
+        (GUIDE, "Chớ dẫn tới giảng viên", "unknown", None, "Chưa có dữ liệu", "hỏi tiếp"),
+        (GUIDE, "Cho xem cửa sổ số một", "ok", "P507-WINDOW-01", "Cửa sổ", "WINDOW-02"),
+    ],
+)
+def test_v3_scoped_turns(catalog, receiver, question, status, target, required, forbidden):
+    directory, _ = catalog
+    tools = tools_for(catalog)
+    turn = answer_turn(directory[receiver], question, tools, plan=True)
+    assert (turn.status, turn.target) == (status, target)
+    assert required.casefold() in turn.answer.casefold() and forbidden not in turn.answer
+
+
+@pytest.mark.parametrize(
+    "question",
+    [
+        "Đưa điều hòa 01 sang bảo trì",
+        "Vui lòng cập nhật lịch phòng",
+        "Xóa hồ sơ của giảng viên",
+        "Cấp quyền Admin cho tôi",
+        "Chỉnh sửa tri thức camera",
+        "Tắt máy lạnh 01",
+        "Đánh dấu máy tính số hai là ngoại tuyến",
+        "Máy chiếu ở đâu rồi hãy sửa dữ liệu cho tôi?",
+    ],
+)
+def test_v3_never_reads_state_for_visitor_write(catalog, question):
+    directory, _ = catalog
+
+    def unexpected_read(*_):
+        pytest.fail("A write request did not stop before tool selection")
+
+    tools = tools_for(catalog, unexpected_read)
+    turn = answer_turn(directory[GUIDE], question, tools, plan=True)
+    assert (turn.status, turn.target, tools.calls) == ("unknown", None, 0)
+    assert "liên hệ quản trị viên" in turn.answer
+
+
+@pytest.mark.parametrize(
+    "question,expected,target,required,forbidden",
+    [
+        ("Giới thiệu phòng rồi giải thích chức năng máy chiếu", "ok", None, "chiếu nội dung", AC1),
+        (
+            "Giới thiệu phòng rồi xem TEST01-AC-01",
+            "unknown",
+            None,
+            "Chưa có dữ liệu",
+            "TEST01-AC-01",
+        ),
+        (
+            "Điều hòa 01 ở đâu và máy chiếu đang bảo trì không?",
+            "ok",
+            AC1,
+            "Máy chiếu 01: sẵn sàng",
+            AC2,
+        ),
+        ("Xem máy chiếu rồi xem TV lớn", "ok", None, TV, "TV-SMALL"),
+        ("Tìm điều hòa đang sẵn sàng rồi xem vị trí", "ok", AC1, "trong phòng P507", AC2),
+        ("Giới thiệu máy chiếu rồi nó ở đâu?", "ok", PROJECTOR, "trong phòng P507", AC1),
+        ("Tìm điều hòa sẵn sàng rồi nói chuyện với giảng viên", "ok", LECTURER, "hỏi tiếp", AC2),
+        ("Giới thiệu phòng sau đó gặp giảng viên", "ok", LECTURER, "hỏi tiếp", AC1),
+        (
+            "Tìm điều hòa đang sẵn sàng rồi đến tàu ngầm",
+            "unknown",
+            None,
+            "Chưa có dữ liệu",
+            "đã đến",
+        ),
+    ],
+)
+def test_v3_keeps_each_goal(catalog, question, expected, target, required, forbidden):
+    directory, _ = catalog
+    turn = answer_turn(directory[GUIDE], question, tools_for(catalog), plan=True)
+    assert (turn.status, turn.target) == (expected, target)
+    assert "1." in turn.answer and "2." in turn.answer
+    assert required in turn.answer and forbidden not in turn.answer
+
+
+def test_v3_rechecks_condition_after_a_later_goal(catalog):
+    reads = 0
+
+    def change(profile, fallback):
+        nonlocal reads
+        if profile.id == AC1:
+            reads += 1
+            status = "available" if reads <= 2 else "maintenance"
+            return Observation(
+                AC1, "equipment_status", 1 if reads <= 2 else 2, {"status": status}, "dev"
+            )
+        if profile.id == AC2:
+            return Observation(AC2, "equipment_status", 1, {"status": "available"}, "dev")
+        return fallback(profile)
+
+    directory, _ = catalog
+    turn = answer_turn(
+        directory[GUIDE],
+        "Tìm điều hòa sẵn sàng rồi xem vị trí",
+        tools_for(catalog, change),
+        plan=True,
+    )
+    assert (turn.status, turn.target) == ("ok", AC2)
+    assert AC2 in turn.answer and AC1 not in turn.answer
