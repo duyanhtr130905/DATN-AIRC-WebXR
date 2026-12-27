@@ -669,3 +669,7 @@ Với câu hỏi đủ quyền, Guide giải quyết các ý định trên một
 ### Luồng UC-22 · điều kiện, hỏi tiếp và chuyển vai
 
 Tiền điều kiện là pilot bật và Room Context ready. Khách chọn vai rồi gửi câu. API phân giải tham chiếu từ catalog công khai của revision đó; chủ thể đang chọn dùng cho đại từ và cụm chỉ định phù hợp. Trong tìm kiếm, bộ lập kế hoạch lọc yêu cầu loại trừ, đọc tình trạng, chọn đích và xác nhận lại trước khi trả lời. Nếu câu gồm các bước đọc tường minh, mỗi bước được giải quyết trong cùng request; chỉ trả đích thao tác khi đủ căn cứ và đích duy nhất. Khi thiếu dữ liệu, kết quả nêu phần làm được và phần còn thiếu. Nếu có yêu cầu ghi, từ chối toàn lượt trước tra cứu. Khi tìm thấy đích handoff hợp lệ, khách có thể chọn hỏi tiếp. Camera chỉ đổi khi khách bấm hướng nhìn và Viewer xác minh đích.
+
+#### UC-22 · đối chiếu DIA-46
+
+Điều kiện trước là demo local đã bật và khách mở bảng hỏi. (1) Khách chọn vai, nhập hoặc sửa bản chép và gửi. (2) Nếu bật phân tích, hệ thống thử lấy gợi ý một lần. Lỗi hoặc quá hạn chuyển về luật. (3) Đọc phòng và danh sách công khai hiện hành. Không có vai thì kết thúc với 404. (4) Xác định các mục tiêu, từ chối ghi hoặc hỏi lại khi mơ hồ. (5) Tra hồ sơ, trạng thái và vị trí khi cần, kiểm lại đề xuất có điều kiện. Nếu không còn ứng viên thì dừng đề xuất. (6) Trả nội dung có nguồn hoặc lý do thiếu căn cứ. (7) Khách có thể chọn hướng nhìn, xác nhận chuyển vai hoặc giữ vai. Sau lượt hỏi, dữ liệu nghiệp vụ giữ nguyên. Chỉ ghi phép đo khi đủ điều kiện hiện hành.

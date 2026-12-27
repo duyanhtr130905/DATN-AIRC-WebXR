@@ -1046,18 +1046,29 @@ sequenceDiagram
     participant A as Agent API
     participant R as Routing và planner
     participant P as PostgreSQL
-    V->>A: Hỏi với agent đang chọn
-    A->>P: Room Context và directory công khai
-    A->>R: Tham chiếu, ý định và điều kiện
-    alt Yêu cầu ghi
-        R-->>A: Từ chối, chỉ dẫn Admin
-    else Mục tiêu đọc
-        R->>P: Đọc tri thức hoặc trạng thái theo scope
-        opt Đề xuất theo trạng thái
-            R->>P: Xác nhận đích, kiểm lại có giới hạn
-        end
-        R-->>A: Nội dung, nguồn, đích hợp lệ nếu có
+    participant L as Bộ phân tích cục bộ
+    V->>A: 1. Gửi chữ đã xác nhận và vai tiếp nhận
+    opt 2. Bật phân tích trên loopback
+        A->>L: Một câu hỏi, chưa mở kết nối CSDL
+        L-->>A: Gợi ý có cấu trúc hoặc lỗi, quá hạn
     end
-    A-->>V: Phản hồi theo contract hiện tại
-    Note over V: Khách xác nhận trước khi chuyển vai hoặc hướng nhìn
+    A->>P: 3. Room Context, revision và hồ sơ công khai
+    alt Thiếu vai tiếp nhận
+        A-->>V: 404
+    else Vai hợp lệ
+        A->>R: 4. Tách mục tiêu, kiểm gợi ý với câu và danh mục
+        alt Ghi hoặc không đủ căn cứ
+            R-->>A: Từ chối hoặc hỏi rõ, không trả đích
+        else Mục tiêu đọc
+            loop 5. Tối đa sáu bước mỗi lượt lập kế hoạch
+                R->>P: Đọc trạng thái nếu cần
+                opt Đề xuất có điều kiện
+                    R->>P: Xác nhận và lập lại tối đa hai lần
+                end
+            end
+            R-->>A: Nội dung, nguồn, đích hợp lệ nếu có
+        end
+        A-->>V: 6. Phản hồi theo hợp đồng hiện tại
+        Note over V: 7. Khách xác nhận đổi vai hoặc hướng nhìn
+    end
 ```
