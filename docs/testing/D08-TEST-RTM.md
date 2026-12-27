@@ -868,7 +868,7 @@ Benchmark lịch sử giữ riêng. Đo correctness một lần mỗi tình hu�
 
 ### Bằng chứng hoàn thiện Gói 2
 
-Baseline reviewer `894176659b9666c8a6c4675e14db6f1a99f0b8bd`. Đặc tả và oracle `102e9adaccb5ac44f27c61c6d63976646d9dee62` có trước implementation `d3bec4b89b7af0c7dfa26d7fac31b9aa90188f23`. R5 sidecar trùng tập 121 ID kế thừa và 29 ID bổ sung của registry, có 150 UUID duy nhất. Trước sửa có 18/31 nhóm có hồ sơ, 22 vật thuộc 13 nhóm rơi về mô tả mặc định. Sau sửa đủ 31/31 nhóm, cả 150 mã có tên và tri thức mặc định. Ba hồ sơ phi vật thể và hai mã UNPLACED được kiểm riêng. Fixture PostgreSQL tái seed và hỏi về hai cửa sổ có provenance cũ, đồng thời kiểm giữ tri thức, source và version của hồ sơ đã qua Admin.
+Baseline reviewer `894176659b9666c8a6c4675e14db6f1a99f0b8bd`. Đặc tả và oracle `102e9adaccb5ac44f27c61c6d63976646d9dee62` có trước implementation `d3bec4b89b7af0c7dfa26d7fac31b9aa90188f23`. R5 sidecar trùng tập 121 ID kế thừa và 29 ID bổ sung của registry, có 150 UUID duy nhất. Trước sửa có 18/31 nhóm có hồ sơ, 22 vật thuộc 13 nhóm rơi về mô tả mặc định. Sau sửa đủ 31/31 nhóm, cả 150 mã có tên và tri thức mặc định. Ba hồ sơ phi vật thể và hai mã UNPLACED được kiểm riêng. Kiểm bổ sung phát hiện 42 tên hiển thị có hậu tố chưa quay về đúng ID ở `089fb85`. Sau đặc tả `9382233` và sửa `e0dcfb0`, V3-CAT xác nhận 150/150 tên hiển thị phân giải đúng ID. Fixture PostgreSQL tái seed và hỏi về hai cửa sổ có provenance cũ, đồng thời kiểm giữ tri thức, source và version của hồ sơ đã qua Admin.
 
 | Oracle | Bằng chứng |
 | --- | --- |
@@ -878,7 +878,7 @@ Baseline reviewer `894176659b9666c8a6c4675e14db6f1a99f0b8bd`. Đặc tả và or
 | V3-STEP, V3-HAND | `test_v3_keeps_each_goal`, `test_v3_rechecks_condition_after_a_later_goal`, unit và PostgreSQL kiểm đích chuyển vai, đích internal, lệch revision, nguồn và bước thiếu. |
 | V3-UI | Firefox và thiết bị XR vật lý còn ngoài lượt kiểm. Chromium fixture kiểm đổi vai, phiên, mất mạng, request muộn, thu gọn, chọn mục tiêu mới, timeout dự phòng, hỏi tiếp khi không có focus và đặt lại khi kết thúc. |
 
-Cloud Linux, Python 3.13.18, Node 22.24.0, Chromium 156.0.8078.79, PostgreSQL disposable 18.7. API unit **205 đạt**; web **86 đạt**, typecheck và ba build default, Guest Preview và p507-local đạt. PostgreSQL Agent tập trung hai ca đạt, gồm quyền Admin, phiên/consent, version conflict, read-only, seed cũ, chuyển trạng thái trong một request và hồ sơ internal. Browser M0 đạt 3/3 sau khi dùng Chromium headless với wrapper local do SUID sandbox Cloud không khởi động được. App browser 7/7, XR fixture 9/9, P507 missing-asset 2/2, Agent Panel, Guest và chín bước recovery asset-free đạt. Kiểm layout/contract R5 15/15. Verifier D01–D09, 8 fixture âm tài liệu và 46/46 sơ đồ Mermaid/PlantUML đạt. R5 thật, khả năng focus lúc render mô hình, âm thanh, VR/AR vật lý và tập độc lập còn cần kiểm. CI sẽ được đối chiếu theo HEAD của Draft #52.
+Cloud Linux, Python 3.13.18, Node 22.24.0, Chromium 156.0.8078.79, PostgreSQL disposable 18.7. API unit **206 đạt**; web **86 đạt**, typecheck và ba build default, Guest Preview và p507-local đạt. PostgreSQL Agent tập trung hai ca đạt, gồm quyền Admin, phiên/consent, version conflict, read-only, seed cũ, chuyển trạng thái trong một request và hồ sơ internal. Browser M0 đạt 3/3 sau khi dùng Chromium headless với wrapper local do SUID sandbox Cloud không khởi động được. App browser 7/7, XR fixture 9/9, P507 missing-asset 2/2, Agent Panel, Guest và chín bước recovery asset-free đạt. Kiểm layout/contract R5 15/15. Verifier D01–D09, 8 fixture âm tài liệu và 46/46 sơ đồ Mermaid/PlantUML đạt. R5 thật, khả năng focus lúc render mô hình, âm thanh, VR/AR vật lý và tập độc lập còn cần kiểm. CI sẽ được đối chiếu theo HEAD của Draft #52.
 
 #### Benchmark phát triển v3
 
@@ -886,16 +886,16 @@ Dev v3 gồm 19 tình huống RQ1, 20 RQ2 và 12 RQ3. Mỗi biến thể có m�
 
 | RQ | Cấu hình | n/N | Mẫu timing | P50 / P95 / Max (ms) | Lượt công cụ (*correctness*) |
 | --- | --- | --- | --- | --- | --- | --- |
-| RQ1 | shared | 7/19 | 95 | 0.333 / 2.216 / 10.651 | 0 |
-| RQ1 | profiles | 9/19 | 95 | 0.239 / 1.963 / 5.277 | 0 |
-| RQ1 | state | 13/19 | 95 | 0.325 / 2.506 / 7.968 | 0 |
-| RQ1 | placement | 14/19 | 95 | 0.299 / 3.830 / 9.464 | 0 |
-| RQ1 | combined | 19/19 | 95 | 0.294 / 2.551 / 8.764 | 0 |
-| RQ2 | resolver | 2/20 | 100 | 0.804 / 2.365 / 5.774 | 1 |
-| RQ2 | fixed | 17/20 | 100 | 0.624 / 1.829 / 3.131 | 60 |
-| RQ2 | replanning | 20/20 | 100 | 0.615 / 0.984 / 2.217 | 71 |
-| RQ3 | memory_off | 10/12 | 60 | 0.579 / 1.038 / 1.379 | 57 |
-| RQ3 | memory_on | 12/12 | 60 | 0.555 / 0.978 / 1.122 | 57 |
+| RQ1 | shared | 7/19 | 95 | 0.254 / 1.050 / 3.270 | 0 |
+| RQ1 | profiles | 9/19 | 95 | 0.282 / 0.655 / 1.233 | 0 |
+| RQ1 | state | 13/19 | 95 | 0.297 / 1.503 / 6.154 | 0 |
+| RQ1 | placement | 14/19 | 95 | 0.203 / 2.336 / 5.524 | 0 |
+| RQ1 | combined | 19/19 | 95 | 0.216 / 0.485 / 0.591 | 0 |
+| RQ2 | resolver | 2/20 | 100 | 0.548 / 1.115 / 5.018 | 1 |
+| RQ2 | fixed | 17/20 | 100 | 0.473 / 0.714 / 5.091 | 60 |
+| RQ2 | replanning | 20/20 | 100 | 0.456 / 0.778 / 6.904 | 71 |
+| RQ3 | memory_off | 10/12 | 60 | 0.519 / 1.909 / 53.786 | 57 |
+| RQ3 | memory_on | 12/12 | 60 | 0.524 / 0.634 / 0.660 | 57 |
 
 Ở RQ1, shared thiếu dữ liệu theo từng vật, trạng thái và placement; bản có trạng thái còn thiếu đích vị trí, bản có placement còn thiếu trạng thái thiết bị, phòng và hiện vật. RQ2 fixed sai ba ca đổi bằng chứng `transition`, `negative-transition`, `display-transition`. Resolver chỉ qua `no-alternative` và `scope`, một false positive và một sai đích trong 20 ca. RQ3 memory-off sai thứ tự đích trong `initial-webxr` và `overwrite`; mục tiêu hiện tại, trạng thái, loại trừ, consent, TTL, revoke và forget đều có ca riêng. Các cấu hình đầy đủ không có ca sai theo oracle này. Timing dùng một máy Cloud và chịu ảnh hưởng tải, không dùng để xếp hạng hiệu năng thực địa.
 
