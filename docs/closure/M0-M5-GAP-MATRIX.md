@@ -42,3 +42,7 @@ Roadmap Deviation Guard: sửa lỗi trong DoD đã duyệt và chuẩn bị phi
 - G6/G8. Review độc lập tái hiện queue M4 cũ giữ 128 tương tác mà không lưu được terminal. Ứng viên sửa dành vị trí thứ 129 chỉ cho terminal trong trường hợp này. Chrome thử reload offline, hai tab, mất ACK sau commit, duplicate receipt và batch 413 giữ nguyên dữ liệu chờ. Đối chiếu PostgreSQL/CSV/JSON theo HEAD của Draft PR. [Runbook M4](../m4/VISITOR-SESSIONS.md)
 - G1/G12. Giữ quan sát Windows 88/89 dưới tải ở HEAD đã review vì giới hạn 10 giây của M1 CLI, với isolated 1/1 do tác giả báo và Linux CI 89/89. Đọc từng lần chạy mới theo SHA. Gói R4 exact HEAD cần được chủ dự án gửi trực tiếp cho reviewer. [Review](https://github.com/duyanhtr130905/DATN-AIRC-WebXR/pull/32#pullrequestreview-5987037705)
 - G9/G10. Owner-local R4 Chrome/IWER, GitHub fallback/mock và thiết bị vật lý là ba phạm vi bằng chứng. Xem bước mở các route hiện hành và kiểm thử thủ công trong [demo Windows](../deployment/D09-OPERATIONS.md).
+
+### Gói 2 · bằng chứng bổ trợ P507
+
+Hồi quy catalog và trả lời theo đối tượng bổ sung bằng chứng kỹ thuật MT1–MT2. Vòng đời Agent Panel và kiểm đồng thuận trong phiên bổ sung bằng chứng luồng MT3. D08 giữ benchmark Agent riêng với 13 KPI. E2E Product R5 bật/tắt, phần cứng, tiếng nói thật và đánh giá độc lập cần phiên kiểm có điều kiện tương ứng. [Kết quả UC-22](../testing/D08-TEST-RTM.md#oracle-phát-triển-uc-22--hoàn-thiện-gói-2)

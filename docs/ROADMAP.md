@@ -271,3 +271,5 @@ Gói 2 có hồi quy F02, seed PostgreSQL, hành trình planner theo luật và 
 ### Phạm vi phục hồi M6
 
 Đối chiếu từng phiên Product giữa PostgreSQL, JSON và CSV trước khi cộng số sự kiện. Kiểm tra riêng Guest Preview trên máy thử. Đo vòng lặp hiển thị và độ trễ của ba loại quan sát trên P507 mô phỏng trước khi lập kế hoạch đo tại phòng. Giữ nguyên điều kiện nghiệm thu thực địa.
+
+Hiệu chỉnh hoàn thiện Gói 2 trên Draft #52 xác minh fixture catalog 150 UUID, xử lý mục tiêu hội thoại theo điều kiện và nguồn, chuyển vai có xác nhận, seed tương thích và dev v3. Trạng thái PARTIAL trong khi còn kiểm Product R5 Agent ON/OFF và đánh giá độc lập. Trong Gói 3, tiếp tục theo mức độ hoàn thành: ưu tiên đo baseline bằng oracle hiện hành, rồi thử parser cục bộ có kiểm soát nếu được duyệt. Việc lưu task/handoff, telemetry theo vai và memory cần quyết định contract, schema và consent riêng. [Thiết kế Gói 3](design/D04-SDD.md#gói-3--phương-án-đề-xuất) · [D08](testing/D08-TEST-RTM.md#benchmark-phát-triển-v3)

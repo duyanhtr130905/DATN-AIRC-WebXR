@@ -14,6 +14,8 @@
 
 **Gói 2 · PARTIAL, đã triển khai pilot trên Draft #52.** Baseline thiết kế `39655b8`, đặc tả `6c9b9a3` có trước implementation `4bcff8a`. F02 qua hồi quy resolver trên sidecar 150 mã; hành trình Guide đọc registry synthetic và kiểm lại trạng thái qua PostgreSQL. Planner theo luật, opt-in, trong một request. Adapter sở thích chỉ dùng trong test. Chưa mở API task/memory, chưa chạy Product E2E với R5 riêng, model thật, voice vật lý hoặc đánh giá độc lập. Giữ cổng kích hoạt AI trong sản phẩm, 13 KPI và trạng thái nghiệm thu thực địa. [Bằng chứng Gói 2](testing/D08-TEST-RTM.md#bằng-chứng-gói-2-trên-cloud).
 
+**Hoàn thiện Gói 2 · PARTIAL trên Draft #52.** Baseline `8941766`, đặc tả `102e9ad`, triển khai `d3bec4b`. Quan sát synthetic, hồ sơ 31 nhóm cho 150 mã R5, ghép bước hỏi, loại trừ/phủ định, Visitor chỉ đọc và chuyển vai có xác nhận đã qua kiểm thử phát triển. Backend unit và PostgreSQL Agent tập trung đạt. RQ1/RQ2/RQ3 dev v3 tách correctness khỏi timing. Đã đối chiếu cả ba tài liệu Tinhting với bản thảo. Chờ kiểm R5 thật bật/tắt Agent, holdout và thiết bị bởi reviewer độc lập. Gói 3 giữ ở mức thiết kế các hợp đồng cần duyệt. [D08](testing/D08-TEST-RTM.md#bằng-chứng-hoàn-thiện-gói-2) · [Draft #52](https://github.com/duyanhtr130905/DATN-AIRC-WebXR/pull/52).
+
 **Hiệu chỉnh sau review Gói 2.** Baseline reviewer `a52f577`, thiết kế `63d109d`, implementation `1884aa7`. G2-01–06 có hồi quy phát triển và kiểm lại đường đọc PostgreSQL. Agent vẫn opt-in và bộ nhớ chỉ nằm trong adapter synthetic. Trạng thái Gói 2 giữ PARTIAL chờ review trên R5 và tập độc lập. [Kết quả theo cấu hình](testing/D08-TEST-RTM.md#bằng-chứng-hiệu-chỉnh-gói-2).
 
 

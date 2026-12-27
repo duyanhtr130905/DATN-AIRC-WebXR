@@ -288,3 +288,7 @@ Dùng cấu hình agent synthetic đã có, backend/DB disposable và Viewer loc
 
 
 Để tái lập benchmark dev v2, vào `apps/api` và chạy `python -m pytest -q -s tests/test_agent_journey.py tests/test_agent_benchmark.py`. Các kết quả JSON phân biệt số ca với số lần lặp latency; lưu output ngoài Git. Để kiểm đọc lại trạng thái trong cùng request, chạy `python -m pytest -q tests/test_agents.py -k journey` sau khi cấp PostgreSQL disposable theo D08. Agent Panel fixture chạy từ `apps/web` bằng `node tests/agent-panel-browser.mjs` với `CHROME_BIN` trỏ đến Chromium/Chrome có sẵn.
+
+### Đồng bộ Windows sau hoàn thiện Gói 2
+
+Dừng đúng profile đã chạy trước khi cập nhật Git. Giữ thư mục PostgreSQL local và bundle R5 đã kiểm. Hồ sơ đã seed được làm giàu ở đường đọc Visitor chỉ khi khớp mặc định cũ, đồng thời giữ nguyên nội dung lưu, source, version và history trong cơ sở dữ liệu. Ở Admin vẫn thấy bản lưu gốc của hồ sơ. Khi Admin lưu sửa, lần hỏi sau dùng nội dung đã biên tập. Dùng lại cùng launcher, file cấu hình và chính sách DB disposable. [Kịch bản R5 bật/tắt và đối chiếu](../m7/THESIS-AND-DEMO.md#chạy-đối-chứng-product-r5-trên-windows)

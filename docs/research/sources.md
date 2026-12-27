@@ -129,3 +129,8 @@ Không có số đo CPU/GPU/RAM, dung lượng, p95 hoặc điểm tiếng Việ
 ### Đối chiếu do reviewer độc lập cung cấp cho Gói 2
 
 Reviewer độc lập xác minh nguồn định nghĩa của [Digital Twin Consortium](https://www.digitaltwinconsortium.org/initiatives/the-definition-of-a-digital-twin/) và danh tính tác giả [Agentic Digital Twins](https://arxiv.org/abs/2601.18799) gồm Christopher Burr, Mark Enzer, Jason Shepherd và David Wagg. Cùng lượt đó xác minh Choi, Oh, Kim và DOI [10.18653/2026.findings-emnlp.16](https://aclanthology.org/2026.findings-emnlp.16/), cùng Di Wu, Hongwei Wang, Wenhao Yu, Yuwei Zhang, Kai-Wei Chang, Dong Yu của [LongMemEval](https://arxiv.org/abs/2410.10813), ICLR 2025. Đây là provenance reviewer do chủ dự án cung cấp. Trạng thái truy cập trực tiếp trong Cloud và kết quả đối chiếu GitHub ở các bảng trên giữ nguyên.
+
+### Ứng viên suy luận cục bộ cho Gói 3
+
+- Tài liệu Qwen3 công bố biến thể 4B Instruct-2507 dùng hướng instruction, phù hợp làm ứng viên gợi ý cấu trúc ý định. Lượt này chỉ kiểm tài liệu kỹ thuật và đường dẫn model card từ kho tác giả. [README Qwen3](https://github.com/QwenLM/Qwen3/blob/7a2f61ffc7a20d47efcd2bf97f6f2bf52729042e/README.md)
+- llama.cpp có server tương thích OpenAI và grammar GBNF cho output có cấu trúc. Dự kiến benchmark đầu vào tiếng Việt, định dạng schema, tốc độ, RSS/VRAM và ảnh hưởng khi Viewer dùng GPU. Grammar giúp kiểm định dạng; backend vẫn kiểm quyền, đích và tính đúng. [README llama.cpp](https://github.com/ggml-org/llama.cpp/blob/3aac6b7107c80316abaf2920ec48f579485fca27/README.md)

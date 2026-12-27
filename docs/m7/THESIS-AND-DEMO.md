@@ -65,3 +65,31 @@ Theo D09, chuẩn bị profile P507-local và đăng ký hồ sơ trong DB dispo
 
 
 Kịch bản review Gói 2: mở Guide và hỏi “Hãy giới thiệu phòng, sau đó đưa tôi đến gặp giảng viên nghiên cứu WebXR”. Mở hỏi tiếp ở Lecturer, sau đó chủ động chọn lại Guide. Hỏi “Điều hòa 01 ở đâu và có đang bảo trì không?” để kiểm hai ý và nguồn. Đặt hai điều hòa sẵn sàng, rồi hỏi “Tìm điều hòa đang sẵn sàng, không chọn điều hòa 01”; đích chỉ có thể là AC-02. Admin chuyển AC-02 sang bảo trì và khách hỏi lại để kiểm điều kiện loại trừ. Demo này là hai request; ca PostgreSQL ở D08 mới kiểm lập lại kế hoạch ngay trong một request.
+
+### Chạy đối chứng Product R5 trên Windows
+
+Dùng bundle R5 Compact đã đối chiếu hash, Node 22, Python 3.13, Chromium/Chrome và PostgreSQL disposable local. Kiểm tra working tree và xác minh đúng commit bàn giao trước khi chạy.
+
+```powershell
+git status --short --branch
+git pull --ff-only origin feat/p507-agentic-twins
+git rev-parse HEAD
+
+Remove-Item Env:AIRC_AGENT_DEMO -ErrorAction SilentlyContinue
+python tools/airc_demo.py start --no-browser
+# Mở /visit/p507 và /admin trên cổng launcher thông báo.
+python tools/airc_demo.py stop
+
+$env:AIRC_AGENT_DEMO = '1'
+python tools/airc_demo.py start --no-browser
+# Mở http://127.0.0.1:4174/visit/p507 và /admin.
+# Chạy các ca dưới đây, sau đó dừng đúng profile Agent.
+python tools/airc_demo.py stop
+Remove-Item Env:AIRC_AGENT_DEMO
+```
+
+- Agent OFF. Mở cảnh, chọn vật và ghế, thử góc nhìn, phiên có và không có ghi, refresh/reconnect và kết thúc. Đối chiếu Viewer và báo cáo Product. Thử WebXR trên thiết bị có sẵn theo protocol.
+- Agent ON. Chọn điều hòa 02 rồi hỏi “Điều hòa này ở đâu?” và “Cái này có khả dụng không?”. Dùng Guide để yêu cầu nói chuyện với Lecturer. Kiểm tra nút Hỏi tiếp, sau đó kiểm Hướng nhìn bằng thao tác riêng. Quay về Guide.
+- Trong Admin của profile Agent, đặt AC-01 và AC-02 sẵn sàng. Guide hỏi “Tìm điều hòa sẵn sàng, đừng chọn điều hòa 01”, kết quả là AC-02. Chuyển AC-02 sang bảo trì rồi hỏi lại, kết quả thiếu đích với câu cũ và chọn AC-02 với câu “Tìm điều hòa không sẵn sàng”. Đây là hai lượt hỏi. Ca tái lập trong một request có ở D08.
+- Yêu cầu đổi trạng thái từ Visitor, kiểm Admin current/version/history trước và sau. Thử sửa hồ sơ cửa sổ từ bản seed cũ và hỏi lại để kiểm nguồn/phiên bản. Thử đóng panel trong lúc chờ, thay phiên, thu hồi cho phép ghi, đồng thời kiểm feedback timeout và chế độ chữ khi thiếu mic/giọng đọc.
+- Nếu ghi bằng chứng ảnh, dùng cùng build đã kiểm. Ghi SHA, bộ asset, phiên bản trình duyệt, cấu hình mock hoặc thiết bị và trạng thái Agent ON/OFF. Không dùng ảnh fixture cho mục chứng minh Product R5.
