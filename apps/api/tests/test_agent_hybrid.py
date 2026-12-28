@@ -620,8 +620,6 @@ class Probe:
                 raise httpx.ReadTimeout("fixture")
             if "bây" in question:
                 raise OSError("fixture")
-            if "phía" in question:
-                return '{"intent":"state","mention":"AC 02"}'
             return '{"intent":"state","mention":"AC 02"}'
         except (httpx.TimeoutException, TimeoutError):
             self.counts["timeout"] += 1
@@ -672,6 +670,37 @@ def test_hint_increment(catalog):
         return turn, elapsed
 
     for mode, provider in modes.items():
+        if provider:
+            # Isolate parsing from routing. No tool or resolver sees these outputs.
+            raw = Probe(provider.local)
+            matches = []
+            for q, subject, content in cases:
+                hint = propose(q, raw)
+                matches.append(
+                    bool(
+                        hint
+                        and hint.intent == ("location" if content == AC2 else "state")
+                        and hint.mention == ("AC 01" if subject == AC1 else "AC 02")
+                    )
+                )
+            print("parser only", mode, matches, dict(raw.counts))
+            if mode == "script":
+                assert matches == [True, True, False, False, False, False]
+            timer = Probe(provider.local)
+            durations = []
+            for _ in range(5):
+                for q, _, _ in cases:
+                    start = perf_counter()
+                    propose(q, timer)
+                    durations.append((perf_counter() - start) * 1000)
+            print(
+                "parser timing",
+                mode,
+                len(durations),
+                median(durations),
+                quantiles(durations, n=100, method="inclusive")[94],
+                max(durations),
+            )
         count = provider.counts if provider else Counter()
         passed = []
         for q, subject, content in cases:

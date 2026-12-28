@@ -523,3 +523,30 @@ def test_agent_journey_reads_seeded_state_and_keeps_manual_changes(monkeypatch):
             assert lost["status"] == "unknown" and lost["target_id"] is None
             assert "P507-AC-01" not in lost["answer"]
             assert "equipment_status v5" in ask("Tình trạng AC 02")["source"]
+
+            # The prompt is classified before any profile is borrowed. Change
+            # the source in that gap, then revoke it on the next attempt.
+            seen = []
+
+            def change_profile(self, text):
+                assert database.engine.pool.checkedout() == 0
+                seen.append(text)
+                with Session(database.engine) as writer, writer.begin():
+                    ac = writer.get(Agent, (room, R5_REVISION, "P507-AC-02"))
+                    ac.version += 1
+                    ac.knowledge = "Cập nhật thử nghiệm.\n\nĐoạn thứ hai."
+                    if len(seen) == 2:
+                        ac.visibility = "internal"
+                return '{"intent":"knowledge","mention":"AC 02"}'
+
+            monkeypatch.setattr(settings, "agent_semantic_enabled", True)
+            monkeypatch.setattr(settings, "agent_local_model", "test")
+            monkeypatch.setattr(settings, "agent_local_port", 13459)
+            monkeypatch.setattr(agents.LocalAnalyzer, "analyze", change_profile)
+            monkeypatch.setattr(agents, "LocalSelector", lambda *_: pytest.fail("second inference"))
+            query = "AC 02 có ý nghĩa gì?"
+            fresh = ask(query)
+            assert fresh["source"].endswith(" · v3") and "Cập nhật thử nghiệm" in fresh["answer"]
+            revoked = ask(query)
+            assert revoked["status"] == "unknown" and "Cập nhật thử nghiệm" not in revoked["answer"]
+            assert seen == [query, query]

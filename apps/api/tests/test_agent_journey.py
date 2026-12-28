@@ -956,7 +956,12 @@ def test_v3_rechecks_condition_after_a_later_goal(catalog):
 def test_exclusion_scope(catalog, clause):
     search = "Tìm điều hòa đang sẵn sàng"
     guide = catalog[0][GUIDE]
-    for question in (f"{search}, {clause}!", f"{clause}, {search}?"):
+    for question in (
+        f"{search}, {clause}!",
+        f"{clause}, {search}?",
+        f"{search}; {clause}",
+        f"{clause}; {search}",
+    ):
         for after in (None, {AC2: "maintenance"}):
             tools = tools_for(catalog, observations({AC1: "available", AC2: "available"}, after))
             t = answer_turn(guide, question, tools, plan=True)

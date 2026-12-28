@@ -688,7 +688,15 @@ def actionable(q):
 
 
 def goals(question, directory):
-    parts = [part.strip(" ,.;") for part in SEQUENTIAL.split(question) if fold(part)]
+    parts = []
+    for fragment in SEQUENTIAL.split(question):
+        part = fragment.strip(" ,.;")
+        if not fold(part):
+            continue
+        if parts and EXCLUSION.match(part) and not actionable(part):
+            parts[-1] += ", " + part
+        else:
+            parts.append(part)
     if len(parts) > 1 and actionable(parts[0]) and all(parts):
         return [step for part in parts for step in goals(part, directory)]
     for match in COORDINATED.finditer(question):

@@ -342,7 +342,7 @@ def journey_constraints(question: str, directory: Mapping[str, T]) -> Constraint
     for clause in clauses[2::2]:
         phrase = clause.strip(" ,.;?!")
         # A suffix constraint may precede the predicate: "... trừ AC-01, đang sẵn sàng".
-        reference, separator, tail = phrase.partition(",")
+        reference, separator, tail = phrase.replace(";", ",").partition(",")
         folded_tail = fold(tail)
         if separator and (
             (not fold(goal) and SEARCH_GOAL.search(folded_tail))

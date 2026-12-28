@@ -77,6 +77,9 @@ try {
     await open();
     await pending("/api/agents/ask", () =>
         dock.getByRole("button", {name:"Dừng / Hủy"}).click());
+    await page.clock.install();
+    await pending("/api/agents/ask", () => page.clock.fastForward(15001));
+    await dock.getByText("Hết thời gian chờ", {exact:true}).waitFor();
     await consent.check();
     await pending("/api/v1/visitor/product/agents/ask", () =>
         page.getByRole("button", {name:"Đổi phiên thử"}).click());
