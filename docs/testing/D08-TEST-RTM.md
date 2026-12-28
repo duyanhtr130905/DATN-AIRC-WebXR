@@ -1062,3 +1062,7 @@ Trên Windows, 187 kiểm thử ở nhóm test_agent_*.py không dùng PostgreSQ
 Kiểm trên Chrome với FastAPI và PostgreSQL tạm qua loopback. Dùng danh mục kiểm thử trùng 150 mã của P507, cộng phòng, Guide, giảng viên. Không thay thế tệp chuẩn, không gán nhãn đạt GLB nếu chỉ dựng registry. Kiểm hỏi theo vai, nhiều đích, làm rõ không sinh hành động, xác nhận nhìn và chuyển, thu hồi đích hoặc đổi trạng thái, từ chối khóa cũ. Kiểm người quản trị đọc số đo sau đồng ý và xem trạng thái sau cập nhật. Không để test dựa vào mật khẩu cố định hay bản ghi thật.
 
 Kiểm hồi quy bằng Chrome khi bật và tắt Agent, màn hình hẹp và rộng, điều hướng quản trị, lọc tiếng Việt, lựa chọn theo mã, từ chối hoặc tắt mic, lỗi API, thu hồi đồng ý và xuất báo cáo. Đối chiếu riêng bản build với GLB R5 đúng hash. Tách các mức kiểm bằng hàm, trình duyệt với phản hồi mô phỏng, PostgreSQL thật và thiết bị vật lý.
+
+#### TC-18 · mở bảng hỏi từ thẻ thông tin
+
+Tại 390 × 844, mở liên kết có `?obj=P507-AC-01`, đối chiếu đúng 150 mã và cuộn xuống thẻ thiết bị. Nhấn “Hỏi về” và kiểm tiêu điểm bàn phím, mã hội thoại, vị trí bảng so với tiêu đề và việc không gửi câu hỏi. Lặp lại ở 1440 × 900. Trong fixture, đặt vùng hỏi ra ngoài màn hình, phát `agent-select` và kiểm bảng quay vào khung nhìn. Không hiện hành động hỏi từ thẻ nếu Catalog chưa xác thực.
