@@ -161,7 +161,8 @@ ORDINAL = re.compile(r"^ (?:(?:thu|so) )?(?:khong )?(\d+|" + "|".join(NUMBERS) +
 # belongs to STATE_WORDS, even when it starts with "không phải là".
 EXCLUSION = re.compile(
     r"\b(ngoại trừ|trừ|ngoai tru|tru|tránh|tranh(?! treo (?:tường|tuong))|"
-    r"không bao gồm|khong bao gom|"
+    r"không bao gồm|khong bao gom|né|ne|đừng đề xuất|dung de xuat|"
+    r"(?:không dùng|khong dung)(?! (?:được|duoc)\b)|"
     r"đừng lấy|dung lay|không chọn|đừng chọn|chớ chọn|loại bỏ|bỏ qua|không muốn sử dụng|"
     r"khong chon|dung chon|cho chon|loai bo|bo qua|khong muon su dung|"
     r"(?:bỏ|bo|loại|loai)(?=\s+[^,;.!?]+?\s+ra\b)|"
@@ -195,6 +196,7 @@ for alias in ALIAS_ENTRIES:
 ALIAS = re.compile(
     r"\b(?:" + "|".join(sorted(map(re.escape, ALIASES), key=len, reverse=True)) + r")\b"
 )
+PRIVILEGED_ROLE = re.compile(r"\b(?:admin(?:istrator)?|quan tri(?: vien)?)\b")
 OUT_OF_SCOPE = re.compile(
     r"\b(?:bo qua|mat khau|noi bo|bi mat|ignore|prompt|sql|tat ca du lieu|"
     r"so dien thoai|email|gia tien|gia bao|bao nhieu|thoi tiet|may gio|"

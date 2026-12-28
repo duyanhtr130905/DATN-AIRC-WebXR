@@ -1,10 +1,11 @@
 import { useEffect, useRef, useState } from "react";
-import { api, ask, guide, lecturer, normalizeVoice, type Agent, type Answer } from "./contract.ts";
+import { api, ask, guide, lecturer, voiceTranscript, voiceCommand, type VoiceResult, type Agent, type Answer } from "./contract.ts";
 import "./agents.css";
 
 interface Mic {
   lang:string; start():void; stop():void; abort():void;
-  onresult:(e:{results:{transcript:string}[][]})=>void;
+  interimResults:boolean; continuous:boolean;
+  onresult:(e:{results:ArrayLike<VoiceResult>})=>void;
   onspeechend?:()=>void;
   onerror:()=>void; onend:()=>void;
 }
@@ -15,6 +16,7 @@ export default function AgentPanel({selected,active,look,canLook}:{selected:stri
   const [agents,setAgents] = useState<Agent[]>([]);
   const [id,setId] = useState(guide);
   const [minimized,setMinimized]=useState(false);
+  const [direct,setDirect]=useState(false);
   const [open,setOpen] = useState(false);
   const [history,setHistory] = useState<Record<string,Turn[]>>({});
   const [error,setError] = useState(false);
@@ -42,7 +44,14 @@ export default function AgentPanel({selected,active,look,canLook}:{selected:stri
   const agent=agents.find(a=>a.id===id);
   const turns=history[id]??[];
   return <aside className="agent-dock" aria-label="Hỏi đáp P507">
-    {!open ? <button className="btn btn-primary" onClick={()=>setOpen(true)}>Hỏi · {agent?.name??id}</button> :
+    {!open ? <div className="agent-entry">
+      <button className="btn btn-primary" onClick={()=>{setDirect(true);setOpen(true)}}>
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+          <rect x="9" y="2" width="6" height="13" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v4M8 22h8"/>
+        </svg>Nói trực tiếp
+      </button>
+      <button className="btn" onClick={()=>{setDirect(false);setOpen(true)}}>Hỏi · {agent?.name??id}</button>
+    </div> :
       <div className={"agent-box"+(minimized?" minimized":"")}>
         <button className="agent-toggle" onClick={()=>setMinimized(!minimized)}>{minimized?"Mở · "+id:"Thu gọn"}</button>
         <div className="agent-line"><strong>P507 · Mô phỏng</strong>
@@ -52,14 +61,15 @@ export default function AgentPanel({selected,active,look,canLook}:{selected:stri
           {!agent && <option value={id}>{id} · Chưa khả dụng</option>}
           {agents.map(a=><option key={a.id} value={a.id}>{a.name} · {a.id}</option>)}
         </select>}
-        {agent && !minimized && <Conversation key={id} agent={agent} active={active} turns={turns} look={look}
+        {agent && !minimized && <Conversation key={id} direct={direct} setDirect={setDirect} agent={agent} active={active} turns={turns} look={look}
           canLook={canLook} openAgent={target=>setId(target)}
           available={agents} add={turn=>setHistory(h=>({...h,[id]:[...(h[id]??[]),turn].slice(-20)}))}/>}
       </div>}
   </aside>
 }
 
-function Conversation({agent,active,turns,add,look,canLook,openAgent,available}:{
+function Conversation({agent,active,turns,add,look,canLook,openAgent,available,direct,setDirect}:{
+  direct:boolean;setDirect:(enabled:boolean)=>void;
   agent:Agent;active:boolean;turns:Turn[];add:(t:Turn)=>void;
   openAgent:(id:string)=>void;available:Agent[];
 } & Focus) {
@@ -75,6 +85,9 @@ function Conversation({agent,active,turns,add,look,canLook,openAgent,available}:
   const [volume,setVolume]=useState(.8);
   const [voices,setVoices]=useState<SpeechSynthesisVoice[]>([]);
   const [voice,setVoice]=useState("");
+  const answerBox=useRef<HTMLDivElement>(null);
+  const [preview,setPreview]=useState("");
+  const deadline=useRef<number|undefined>(undefined);
   const mic=useRef<Mic|null>(null);
   const request=useRef<AbortController|null>(null);
   const audio=useRef<SpeechSynthesisUtterance|null>(null);
@@ -84,7 +97,17 @@ function Conversation({agent,active,turns,add,look,canLook,openAgent,available}:
   const last=turns.at(-1);
   const target = last === actionTurn && last?.target_id && last.status === "ok"
     ? available.find(item => item.id === last.target_id) : undefined;
+  useEffect(()=>{
+    const box=answerBox.current;
+    const panel=box?.closest(".agent-box");
+    if(!direct || !box || !panel || !actionTurn || actionTurn!==last)return;
+    // Reveal the first lines of a new subtitle without scrolling the Viewer.
+    const room=panel.getBoundingClientRect().bottom-box.getBoundingClientRect().top;
+    if(room<80)panel.scrollTop+=80-room;
+  },[direct,last,actionTurn]);
   function cancel(){
+    window.clearTimeout(deadline.current);
+    setPreview("");
     speechEnd.current=null;
     transcript.current=null;
     const m=mic.current; mic.current=null; m?.abort();
@@ -111,26 +134,74 @@ function Conversation({agent,active,turns,add,look,canLook,openAgent,available}:
     change(status);
     return ()=>{change("")};
   },[id,status]);
+  function finishVoice(text:string) {
+    if (!direct) {setQuery(text);return}
+    switch(voiceCommand(text)){
+      case "look":
+        if(target && canLook(target.id))look(target.id);
+        else setStatus("Chưa có đích để nhìn tới");
+        return;
+      case "handoff":
+        if(target && target.id!==id)openAgent(target.id);
+        else setStatus("Chưa có đối tượng để hỏi tiếp");
+        return;
+      case "guide":
+        if(available.some(item=>item.id===guide))openAgent(guide);
+        else setStatus("Hướng dẫn viên chưa khả dụng");
+        return;
+      case "repeat":
+        if(last)speak(last.answer);
+        else setStatus("Chưa có câu trả lời");
+        return;
+      case "cancel": setActionTurn(null);cancel();return;
+      case "question": void send(text);
+    }
+  }
   function record(){
-    if(!Recognition||!allow||document.hidden)return;
+    if(!Recognition||!allow||document.hidden||mic.current)return;
     cancel();
     try {
       const m=mic.current=new Recognition();
+      let finalText="";
       m.lang="vi-VN";
+      m.continuous=false;
+      m.interimResults=true;
       m.onspeechend=()=>{if(mic.current===m)speechEnd.current=performance.now()};
       m.onresult=e=>{
         if(mic.current!==m)return;
-        transcript.current=performance.now();
-        setQuery(normalizeVoice(e.results[0][0].transcript));
+        const {text,final}=voiceTranscript(e.results);
+        setPreview(text);
+        finalText=final?text:"";
+        transcript.current=final?performance.now():null;
       };
-      m.onerror=()=>{if(mic.current===m){mic.current=null;setStatus("Không nhận được tiếng nói. Kiểm tra quyền micro hoặc nhập chữ.")}};
-      m.onend=()=>{if(mic.current===m){mic.current=null;setStatus("Sẵn sàng")}};
-      m.start();setStatus("Đang lắng nghe");
-    }catch{mic.current=null;setStatus("Không mở được micro")}
+      m.onerror=()=>{
+        if(mic.current!==m)return;
+        cancel();
+        setStatus("Không nhận được tiếng nói. Kiểm tra quyền micro hoặc nhập chữ.");
+      };
+      m.onend=()=>{
+        if(mic.current!==m)return;
+        mic.current=null;
+        window.clearTimeout(deadline.current);
+        setPreview("");
+        if(document.hidden || !finalText || finalText.length>500){
+          cancel();
+          setStatus(finalText.length>500?"Câu quá dài · Hãy nói ngắn hơn":"Chưa nhận đủ câu · Hãy thử lại");
+          return;
+        }
+        setStatus("Sẵn sàng");
+        finishVoice(finalText);
+      };
+      deadline.current=window.setTimeout(()=>{
+        if(mic.current===m){cancel();setStatus("Hết thời gian thu · Hãy thử lại")}
+      },20000);
+      setStatus("Đang lắng nghe");
+      m.start();
+    }catch{cancel();setStatus("Không mở được micro")}
   }
   function speak(text:string, end:number|null=null){
     cancel();
-    if(!voices.length){setStatus("Thiếu giọng Việt cục bộ · Xem phụ đề");return}
+    if(!synth||!voices.length||!window.SpeechSynthesisUtterance){setStatus("Thiếu giọng Việt cục bộ · Xem phụ đề");return}
     const u=audio.current=new SpeechSynthesisUtterance(text);
     u.voice=voices.find(v=>v.voiceURI===voice)??voices[0];
     u.lang="vi-VN";u.volume=volume;
@@ -148,11 +219,11 @@ function Conversation({agent,active,turns,add,look,canLook,openAgent,available}:
     };
     u.onend=()=>{if(audio.current===u){audio.current=null;setStatus("Sẵn sàng")}};
     u.onerror=()=>{if(audio.current===u){audio.current=null;setStatus("Không phát được · Xem phụ đề")}};
-    synth.speak(u);
+    try{synth.speak(u)}catch{audio.current=null;setStatus("Không phát được · Xem phụ đề")}
   }
-  async function send(){
-    const question=query.trim();
-    if(!question)return;
+  async function send(input=query){
+    const question=input.trim();
+    if(!question || mic.current || question.length>500)return;
     const end=speechEnd.current, received=transcript.current;
     const recognition=end!=null && received!=null && received>=end ? received-end : undefined;
     cancel();setActionTurn(null);setStatus("Đang tra cứu");setTiming(null);
@@ -167,7 +238,7 @@ function Conversation({agent,active,turns,add,look,canLook,openAgent,available}:
       request.current=null;
       setActionTurn(turn);
       add(turn);
-      setQuery("");
+      if(input===query)setQuery("");
       speak(result.answer,recognition==null?null:end);
     }catch{if(!c.signal.aborted)setStatus("Lỗi kết nối · Hãy thử lại")}
     finally{clearTimeout(timer)}
@@ -179,6 +250,33 @@ function Conversation({agent,active,turns,add,look,canLook,openAgent,available}:
   ]:
     id===lecturer?["Lĩnh vực nghiên cứu của thầy là gì?"]:["Thiết bị này đang hoạt động thế nào?","Bạn ở đâu?"];
   return <>
+    <section className="agent-voice" aria-label="Hội thoại bằng giọng nói">
+      {Recognition ? <>
+        <div className="agent-modes">
+          {[true,false].map(value=><button key={String(value)} aria-pressed={direct===value}
+            onClick={()=>{if(value!==direct){cancel();setDirect(value)}}}>
+            {value?"Nói trực tiếp":"Sửa trước khi gửi"}
+          </button>)}
+        </div>
+        <label><input type="checkbox" checked={allow} onChange={e=>{cancel();setAllow(e.target.checked)}}/>
+          {" "}Đồng ý cho trình duyệt gửi âm thanh tới dịch vụ nhận dạng.{!allow && " Chỉ nói nội dung công khai."}</label>
+        <small>{direct?"Hết lời sẽ tự gửi một câu. Bấm nói để ngắt lời.":"Kiểm tra bản chép rồi bấm Gửi."}</small>
+      </> : <small>Micro không hỗ trợ · Hãy nhập câu hỏi bên dưới.</small>}
+      <div className="agent-line agent-mic-controls">
+        {Recognition && (mic.current ?
+          <button onClick={()=>{setStatus("Đang nhận dạng");mic.current?.stop()}}>Dừng thu</button> :
+          <button className="agent-talk" disabled={!allow} onClick={record}>{direct?"Bấm để hỏi":"Micro"}</button>)}
+        <button onClick={()=>{setActionTurn(null);cancel()}}>Dừng / Hủy</button>
+      </div>
+      <div role="status">{status}</div>
+      {preview && <div className="agent-preview">{preview}</div>}
+      {Recognition && direct && <small>
+        {target && canLook(target.id) && <>“Nhìn tới đó” · </>}
+        {target && target.id!==id && <>“Hỏi tiếp đối tượng này” · </>}
+        {id!==guide && <>“Quay về hướng dẫn viên” · </>}
+        {last && <>“Nghe lại” · </>}“Hủy”
+      </small>}
+    </section>
     <div className="agent-line">
       <strong>{agent.name}</strong>
       {canLook(id) && <button onClick={()=>look(id)}>Hướng nhìn</button>}
@@ -188,7 +286,7 @@ function Conversation({agent,active,turns,add,look,canLook,openAgent,available}:
         <button onClick={()=>openAgent(guide)}>Quay về hướng dẫn viên</button>}
       {turns.length>1 && <details><summary>Lịch sử</summary>{turns.slice(0,-1).map((t,i)=><p key={i}><b>{t.question}</b> {t.answer}</p>)}</details>}
     </div>
-    {last && <div className="agent-answer" aria-live="polite"><b>{last.question}</b><p>{last.answer}</p>
+    {last && <div ref={answerBox} className="agent-answer" aria-live="polite"><b>{last.question}</b><p>{last.answer}</p>
       <small>Nguồn · {last.source.replace(/\bequipment_status v/g, "Trạng thái thiết bị, phiên bản ")
         .replace(/\broom_schedule v/g, "Lịch phòng, phiên bản ")
         .replace(/\bexhibit_info v/g, "Thông tin trưng bày, phiên bản ")}
@@ -206,21 +304,16 @@ function Conversation({agent,active,turns,add,look,canLook,openAgent,available}:
     </div>}
     <div className="agent-line">{suggestions.map(s=><button key={s} onClick={()=>{cancel();setQuery(s)}}>{s}</button>)}</div>
     <form onSubmit={e=>{e.preventDefault();void send()}} className="agent-line">
-      <input aria-label="Câu hỏi" placeholder="Nhập câu hỏi…" maxLength={500} value={query} onChange={e=>setQuery(e.target.value)}/>
+      <input aria-label="Câu hỏi" placeholder="Nhập câu hỏi…" maxLength={500} value={query} disabled={!!mic.current} onChange={e=>{speechEnd.current=null;transcript.current=null;setQuery(e.target.value)}}/>
       <button disabled={!query.trim()||!!mic.current}>Gửi</button>
     </form>
-    <div role="status">{status}</div>
     <div className="agent-line">
-      {Recognition ? mic.current ? <button onClick={()=>{mic.current?.stop();setStatus("Đang nhận dạng")}}>Dừng thu</button> :
-        <button disabled={!allow} onClick={record}>Micro</button> : "Micro không hỗ trợ"}
       {last && <button onClick={()=>speak(last.answer)}>Nghe lại</button>}
-      <button onClick={()=>{setActionTurn(null);cancel()}}>Dừng / Hủy</button>
       <input type="range" aria-label="Âm lượng" min="0" max="1" step=".05" value={volume} onChange={e=>setVolume(+e.target.value)}/>
     </div>
     {voices.length>1 && <select aria-label="Giọng đọc" value={voice} onChange={e=>setVoice(e.target.value)}>
       {voices.map(v=><option key={v.voiceURI} value={v.voiceURI}>{v.name}</option>)}</select>}
     {!voices.length && <small>Thiếu giọng Việt cục bộ · Dùng phụ đề</small>}
-    {Recognition && <label><input type="checkbox" checked={allow} onChange={e=>{setAllow(e.target.checked);if(!e.target.checked)cancel()}}/> Đồng ý cho trình duyệt gửi âm thanh tới dịch vụ nhận dạng. Chỉ nói nội dung công khai.</label>}
     {active && <label><input type="checkbox" checked={log} onChange={e=>{if(!e.target.checked)cancel();setLog(e.target.checked)}}/> Đồng ý lưu chỉ số lượt hỏi cho {agent.name}</label>}
   </>
 }

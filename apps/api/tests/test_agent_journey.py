@@ -947,6 +947,10 @@ def test_v3_rechecks_condition_after_a_later_goal(catalog):
         "không phải điều hòa 01",
         "ngoại trừ điều hòa 01",
         "không phải là điều hòa 01",
+        "né điều hòa 01",
+        "đừng đề xuất điều hòa 01",
+        "không dùng điều hòa 01",
+        "dung de xuat AC-01",
         "tranh may lanh so mot",
         "loai AC-01 ra",
         "đừng lấy máy lạnh số một",
@@ -969,6 +973,23 @@ def test_exclusion_scope(catalog, clause):
                 ("unknown", None) if after else ("ok", AC2)
             )
             assert tools.calls <= 30 and tools.replans <= 2
+
+
+@pytest.mark.parametrize(
+    "question",
+    [
+        "Chuyển tôi sang admin của máy chiếu",
+        "Gặp quản trị viên phụ trách điều hòa 01",
+        "Tìm điều hòa, trừ AC-02, rồi chuyển sang quản trị",
+    ],
+)
+def test_privileged_role_is_not_an_object_handoff(catalog, question):
+    from app.modules.agents import parser_skip_reason
+
+    tools = tools_for(catalog)
+    assert parser_skip_reason(question) == "scope"
+    turn = answer_turn(catalog[0][GUIDE], question, tools, plan=True)
+    assert (turn.status, turn.target, tools.calls) == ("unknown", None, 0)
 
 
 def test_scoped_journey_and_handoff(catalog):

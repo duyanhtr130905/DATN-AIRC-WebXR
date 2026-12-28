@@ -130,6 +130,102 @@ try {
         assert.equal(await dock.getByLabel("Đối tượng hội thoại").inputValue(), accept ? ac : guide);
         assert.equal(await page.getByTestId("looks").innerText(), "0");
     }
+    // No permissions or live audio in automation. Use the real React event handlers.
+    await page.addInitScript(()=>{
+        window.SpeechRecognition=class {
+            start(){ window.capture=this; }
+            abort(){ this.aborted=true; }
+            stop(){ this.onend(); }
+        };
+        window.SpeechSynthesisUtterance=class { constructor(text){this.text=text} };
+        const synth=Object.assign(new EventTarget(),{
+            getVoices:()=>[{localService:true,lang:"vi-VN",voiceURI:"fixture"}],
+            speak(u){ window.playback=u; u.onstart(); },
+            cancel(){ window.playback.stopped=true; },
+        });
+        Object.defineProperty(window,"speechSynthesis",{value:synth});
+        window.phases=[];
+        window.addEventListener("agent-motion",e=>window.phases.push(e.detail.phase));
+    });
+    await page.reload();
+    const button=name=>dock.getByRole("button",{name,exact:true});
+    await button("Nói trực tiếp").click();
+    const permission=dock.getByRole("checkbox",{name:/Đồng ý cho trình duyệt/});
+    const talk=button("Bấm để hỏi");
+    assert.equal(await talk.isDisabled(),true);
+    await permission.check();
+    const posts=[];
+    await page.route("**/api/**/ask",route=>{
+        posts.push(route.request().postDataJSON());
+        return route.fulfill({json:{...answer("Thiết bị đang sẵn sàng"),target_id:ac,provider_status:"structured"}});
+    });
+    const heard=(text,final=true,finish=true)=>page.evaluate(({text,final,finish})=>{
+        const m=window.capture;
+        m.onspeechend();
+        m.onresult({results:[Object.assign([{transcript:text}],{isFinal:final})]});
+        if(finish){m.onend();m.onend()}
+    },{text,final,finish});
+    await talk.click();
+    assert.equal(await page.evaluate(()=>window.capture.lang),"vi-VN");
+    await heard("đang nghe",false,false);
+    await dock.getByText("đang nghe",{exact:true}).waitFor();
+    assert.equal(posts.length,0);
+    await heard("Tìm điều hòa không hai");
+    await dock.getByText("Đang phát",{exact:true}).waitFor();
+    assert.deepEqual(posts,[{agent_id:guide,room:"P507",consent:false,question:"Tìm điều hòa 02"}]);
+    assert.equal(await page.evaluate(()=>window.playback.text),"Thiết bị đang sẵn sàng");
+    assert.equal(await page.getByTestId("looks").innerText(),"0");
+    await talk.click();
+    assert.equal(await page.evaluate(()=>window.playback.stopped),true);
+    await heard("Nhìn tới đó.");
+    await page.waitForFunction(()=>document.querySelector('[data-testid="looks"]').textContent==="1");
+    await talk.click();
+    await heard("Hỏi tiếp đối tượng này");
+    await page.waitForFunction(id=>document.querySelector('[aria-label="Đối tượng hội thoại"]').value===id,ac);
+    assert.equal(await permission.isChecked(),false);
+    await permission.check();
+    await talk.click();
+    await heard("Nhìn tới đó");
+    await dock.getByText("Chưa có đích để nhìn tới").waitFor();
+    await talk.click();
+    await heard("Câu chưa chốt",false);
+    await dock.getByText(/Chưa nhận đủ câu/).waitFor();
+    await talk.click();
+    await permission.uncheck();
+    assert.equal(await page.evaluate(()=>window.capture.aborted),true);
+    await heard("Phản hồi muộn");
+    await permission.check();
+    await talk.click();
+    await page.clock.fastForward(20001);
+    await dock.getByText(/Hết thời gian thu/).waitFor();
+    await heard("Đã quá giờ");
+    await talk.click();
+    await page.evaluate(()=>window.capture.onerror());
+    await dock.getByText(/Kiểm tra quyền micro/).waitFor();
+    await heard("Lỗi quyền");
+    await button("Sửa trước khi gửi").click();
+    await button("Micro").click();
+    await heard("Sửa câu này",true,false);
+    await button("Dừng thu").click();
+    assert.equal(await dock.getByLabel("Câu hỏi").inputValue(),"Sửa câu này");
+    await button("Nói trực tiếp").click();
+    await talk.click();
+    await button("Dừng / Hủy").click();
+    await heard("Sau khi hủy");
+    await talk.click();
+    await dock.getByLabel("Đối tượng hội thoại").selectOption(guide);
+    await heard("Sai vai");
+    assert.equal(await permission.isChecked(),false);
+    await permission.check();
+    await talk.click();
+    await page.getByRole("button",{name:"Đổi phiên thử"}).click();
+    await heard("Sai phiên");
+    await open();
+    assert.equal(await permission.isChecked(),false);
+    assert.equal(posts.length,1);
+    assert.equal(await page.getByTestId("looks").innerText(),"1");
+    assert.ok(await page.evaluate(()=>["Đang lắng nghe","Đang phát"].every(s=>window.phases.includes(s))));
+    console.log("PASS: direct voice, captions, local playback, interruption, look, handoff, late events and manual editing");
     console.log("PASS: session ID/status, agent switch, minimize, offline, goal replacement, timeout fallback, follow-up without camera, reset on finish");
 } finally {
     await browser?.close();

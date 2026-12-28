@@ -36,6 +36,7 @@ from app.modules.agent_routing import (
     EXCLUSION,
     HANDOFF,
     OUT_OF_SCOPE,
+    PRIVILEGED_ROLE,
     Goal,
     catalog_kind_of,
     intent_text,
@@ -553,7 +554,7 @@ def parser_skip_reason(question):
     q = intent_text(question)
     if is_write_request(q):
         return "write"
-    if OUT_OF_SCOPE.search(q) or ELECTRIC_QUERY.search(q):
+    if PRIVILEGED_ROLE.search(q) or OUT_OF_SCOPE.search(q) or ELECTRIC_QUERY.search(q):
         return "scope"
     if (
         EXCLUSION.search(question)
@@ -693,11 +694,12 @@ def goals(question, directory):
         part = fragment.strip(" ,.;")
         if not fold(part):
             continue
-        if parts and EXCLUSION.match(part) and not actionable(part):
+        marker = EXCLUSION.match(part)
+        if parts and marker and not actionable(part[marker.end() :]):
             parts[-1] += ", " + part
         else:
             parts.append(part)
-    if len(parts) > 1 and actionable(parts[0]) and all(parts):
+    if len(parts) > 1 and not EXCLUSION.match(parts[0]) and actionable(parts[0]) and all(parts):
         return [step for part in parts for step in goals(part, directory)]
     for match in COORDINATED.finditer(question):
         first, second = question[: match.start()], question[match.end() :]
@@ -716,7 +718,7 @@ def answer_turn(agent, question, tools, *, plan=False, hint=None):
     q = intent_text(question)
     if is_write_request(q):
         return Turn("unknown", READ_ONLY, None, agent.source)
-    if OUT_OF_SCOPE.search(q) and not EXCLUSION.search(question):
+    if PRIVILEGED_ROLE.search(q) or (OUT_OF_SCOPE.search(q) and not EXCLUSION.search(question)):
         return Turn(
             "unknown",
             "Nội dung này nằm ngoài phạm vi dữ liệu công khai của pilot.",

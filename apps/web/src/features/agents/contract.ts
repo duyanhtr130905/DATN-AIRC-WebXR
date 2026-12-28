@@ -43,3 +43,24 @@ export function csvCell(value:unknown) {
   const s = String(value ?? "");
   return '"' + (/^\s*[=+@-]/.test(s) ? "'" : "") + s.replaceAll('"','""') + '"';
 }
+
+export type VoiceResult = { readonly isFinal:boolean; readonly 0?:{transcript:string} };
+
+export function voiceTranscript(results:ArrayLike<VoiceResult>) {
+  const entries=Array.from(results);
+  const text=normalizeVoice(entries.map(r=>r[0]?.transcript.trim()??"").join(" ").trim());
+  return {text, final:!!text && entries.every(r=>r.isFinal===true && !!r[0]?.transcript.trim())};
+}
+
+// Only exact, stand-alone confirmations can affect the scene.
+export function voiceCommand(text:string) {
+  const words=text.normalize("NFC").toLowerCase().trim().replace(/[.!?…]+$/u,"").replace(/\s+/g," ");
+  switch(words) {
+    case "nhìn tới đó": return "look";
+    case "hỏi tiếp đối tượng này": return "handoff";
+    case "quay về hướng dẫn viên": return "guide";
+    case "nghe lại": return "repeat";
+    case "hủy": case "huỷ": return "cancel";
+    default: return "question";
+  }
+}

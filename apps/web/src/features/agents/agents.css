@@ -21,3 +21,21 @@
 }
 
 .agent-answer > p { white-space: pre-wrap; overflow-wrap: anywhere; }
+
+.agent-entry,.agent-modes{display:flex;align-items:center;gap:4px;flex-wrap:wrap}
+.agent-entry .btn{display:inline-flex;align-items:center;gap:6px;max-width:100%;white-space:normal}
+.agent-entry .btn:last-child{background:white;color:#16354a}
+.agent-voice{display:grid;gap:6px;padding:10px;border:1px solid #b7ded6;background:#f4fbfa;border-radius:12px}
+.agent-modes button{flex:1;padding:5px 3px;font-size:12px}
+.agent-voice .agent-talk,.agent-modes button[aria-pressed=true]{background:#09655f;color:white}
+.agent-voice .agent-talk:hover,.agent-modes button[aria-pressed=true]:hover{background:#074d49}
+.agent-voice .agent-talk{flex:1;min-height:42px;font-weight:600}
+.agent-voice [role=status]{font-weight:600;color:#095c58}
+.agent-preview{background:white;border-radius:6px;padding:6px;max-height:5em;overflow:auto}
+.agent-voice small{line-height:1.4}
+
+@media(max-width:900px){
+  .agent-dock .agent-box:has(.agent-voice){max-height:min(54dvh,440px)}
+  .agent-voice{padding:7px;gap:4px}
+  .agent-voice .agent-talk{min-height:40px}
+}

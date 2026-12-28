@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { agentConversationKey, api, AgentUnauthorized, ask, normalizeVoice, csvCell, reserved, obstacle } from "../src/features/agents/contract.ts";
+import { agentConversationKey, api, AgentUnauthorized, ask, normalizeVoice, voiceCommand, voiceTranscript, csvCell, reserved, obstacle } from "../src/features/agents/contract.ts";
 import { ChairRoom, type Layout } from "../src/runtime/p507/chairs.ts";
 
 test("voice transcript normalizes P507 identifiers without switching AC",()=>{
@@ -51,4 +51,23 @@ test("agent conversation state is scoped to revision, Product session ID and sta
     assert.notEqual(key, agentConversationKey("r5", { ...active, status: "completed" }));
     assert.notEqual(key, agentConversationKey("r6", active));
     assert.notEqual(key, agentConversationKey("r5"));
+});
+
+test("voice assembles the complete result list and never promotes interim text",()=>{
+  const part=(transcript:string,isFinal:boolean)=>({0:{transcript},isFinal});
+  assert.deepEqual(voiceTranscript([]),{text:"",final:false});
+  assert.equal(voiceTranscript([part("hỏi",true),part("tiếp",false)]).final,false);
+  assert.equal(voiceTranscript([part(" ",true)]).final,false);
+  assert.deepEqual(voiceTranscript([part("Tìm",true),part("điều hòa không hai",true)]),
+    {text:"Tìm điều hòa 02",final:true});
+});
+
+test("only explicit full utterances confirm scene actions",()=>{
+  assert.equal(voiceCommand(" NHÌN  tới đó! "),"look");
+  assert.equal(voiceCommand("Hỏi tiếp đối tượng này."),"handoff");
+  assert.equal(voiceCommand("Quay về hướng dẫn viên"),"guide");
+  assert.equal(voiceCommand("Nghe lại"),"repeat");
+  assert.equal(voiceCommand("Huỷ"),"cancel");
+  for(const text of ["Đừng nhìn tới đó", "Ai nói nghe lại?", "Hỏi tiếp đối tượng này rồi quay về"])
+    assert.equal(voiceCommand(text),"question");
 });
