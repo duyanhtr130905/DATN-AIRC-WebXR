@@ -24,6 +24,7 @@ type Engine = new()=>Mic;
 type Turn = Answer & {question:string;requestedMetrics:boolean};
 type Focus = { look: (id: string) => void; canLook: (id: string) => boolean };
 export default function AgentPanel({selected,active,look,canLook}:{selected:string|null;active:boolean} & Focus) {
+  const dock=useRef<HTMLElement>(null);
   const [agents,setAgents] = useState<Agent[]>([]);
   const [id,setId] = useState(guide);
   const [minimized,setMinimized]=useState(false);
@@ -44,7 +45,19 @@ export default function AgentPanel({selected,active,look,canLook}:{selected:stri
     return ()=>c.abort();
   },[retry]);
   useEffect(()=>{
-    const select=(e:Event)=>{setId((e as CustomEvent<string>).detail);setSearch("");setMinimized(false);setOpen(true)};
+    const select=(e:Event)=>{
+      setId((e as CustomEvent<string>).detail);
+      setSearch("");
+      setMinimized(false);
+      setOpen(true);
+      // Return from the inspector to the scene without opening the on-screen keyboard.
+      const panel=dock.current;
+      if(!panel)return;
+      panel.focus({preventScroll:true});
+      const bounds=panel.getBoundingClientRect();
+      if(bounds.top<72 || bounds.bottom>window.innerHeight)
+        panel.scrollIntoView({block:"center",inline:"nearest",behavior:"instant"});
+    };
     window.addEventListener("agent-select",select);
     return ()=>window.removeEventListener("agent-select",select);
   },[]);
@@ -61,7 +74,7 @@ export default function AgentPanel({selected,active,look,canLook}:{selected:stri
   const samples=Object.values(history).flat().filter(t=>t.requestedMetrics);
   const rows=roleSummary(samples);
   const executors=executorSummary(samples);
-  return <aside className="agent-dock" aria-label="Hỏi đáp P507">
+  return <aside ref={dock} tabIndex={-1} className="agent-dock" aria-label="Hỏi đáp P507">
     {!open ? <div className="agent-entry">
       <button className="btn btn-primary" onClick={()=>{setDirect(true);setOpen(true)}}>
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">

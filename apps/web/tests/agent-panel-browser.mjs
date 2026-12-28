@@ -36,6 +36,20 @@ try {
     await page.goto(`${origin}/__agent-panel-fixture`);
     const dock = page.getByRole("complementary", { name:"Hỏi đáp P507" });
     const open = () => dock.getByRole("button", {name:/^Hỏi ·/}).click();
+    await dock.getByRole("button",{name:/^Hỏi ·/}).waitFor();
+    await dock.evaluate((panel,id)=>{
+        panel.style.cssText="position:absolute;top:1150px;bottom:auto;height:440px";
+        window.dispatchEvent(new CustomEvent("agent-select",{detail:id}));
+    },ac);
+    await dock.getByLabel("Đối tượng hội thoại").waitFor();
+    assert.equal(await dock.getByLabel("Đối tượng hội thoại").inputValue(),ac);
+    await page.waitForFunction(()=>{
+        const panel=document.querySelector(".agent-dock");
+        const bounds=panel.getBoundingClientRect();
+        return document.activeElement===panel && bounds.top>=72 && bounds.bottom<=innerHeight;
+    });
+    await dock.getByRole("button",{name:"Kết thúc"}).click();
+    await dock.evaluate(panel=>{panel.removeAttribute("style");window.scrollTo(0,0)});
     const consent = dock.getByRole("checkbox", { name:/Đồng ý lưu chỉ số/ });
     const submit = async (question = "Giới thiệu phòng") => {
         await dock.getByLabel("Câu hỏi").fill(question);
