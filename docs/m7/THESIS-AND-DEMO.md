@@ -55,7 +55,7 @@ Mất mạng thì dùng loopback đã chuẩn bị. Khi preview hoặc API chưa
 
 ## Kiểm tra và trình diễn phần hội thoại
 
-Dùng kịch bản chính khi cờ agent tắt. Với profile P507 synthetic opt-in, mở Guide hỏi trạng thái AC-01, chuyển đến Lecturer từ đích đã xác minh và minh họa text fallback. Cho thấy thay đổi trạng thái do Admin có quyền, giữ nguồn/version, theo dõi chỉ số gán cho Guide và đối chiếu phiên/CSV/JSON Product riêng M4. Nếu thiếu R5 hoặc chưa có evidence toàn tuyến trên bản demo, trình bày từ D08 cùng điều kiện đo. Planner, handoff, ghi nhớ và phép thử voice vật lý đưa vào phần thiết kế tiếp theo. [D08](../testing/D08-TEST-RTM.md#phạm-vi-đã-đối-chiếu-trên-runtime-a47a60c).
+Dùng kịch bản chính khi cờ agent tắt. Với profile P507 synthetic opt-in, mở Guide hỏi trạng thái AC-01, chuyển đến Lecturer từ đích đã xác minh và minh họa text fallback. Cho thấy thay đổi trạng thái do Admin có quyền, giữ nguồn/version, theo dõi chỉ số gán cho Guide và đối chiếu phiên/CSV/JSON Product riêng M4. Nếu thiếu R5 hoặc chưa có evidence toàn tuyến trên bản demo, trình bày từ D08 cùng điều kiện đo. Trình diễn lập kế hoạch theo luật trong một lượt và chuyển vai có xác nhận. Ghi nhớ liên phiên và phép đo giọng nói vật lý chưa có bằng chứng Product. [D08](../testing/D08-TEST-RTM.md#phạm-vi-đã-đối-chiếu-trên-runtime-a47a60c).
 
 Đã đối chiếu ba tài liệu Tinhting về đặc tả, kiến trúc, trình bày màn hình và độ khớp xuyên chương. Dùng mục 4.1.1 của [bản thảo](THESIS-DRAFT.md#411-giao-diện-theo-hành-trình-sử-dụng) để chọn màn hình theo ca sử dụng. Mỗi ảnh cho bản xuất cần nhãn build, luồng và quyền sử dụng. Quy chuẩn trình bày chính thức của HUS và bộ ảnh được phép còn cần xác nhận.
 
@@ -88,6 +88,9 @@ python tools/airc_demo.py stop
 Remove-Item Env:AIRC_AGENT_DEMO
 ```
 
+- Trên Chrome với Agent ON, dùng mic và loa thật nếu được phép. Chọn **Nói trực tiếp**, đọc thông báo về dịch vụ nhận dạng, đồng ý rồi bấm **Bấm để hỏi**. Nói “Tìm điều hòa đang sẵn sàng, đừng đề xuất điều hòa số một”. Với cả hai máy sẵn sàng, kiểm câu trả lời AC-02, nguồn và phụ đề. Quan sát Guide trong khi nghe và nói. Kiểm giọng Việt cục bộ hoặc thông báo thiếu giọng.
+- Bấm lại khi Agent đang đọc để ngắt lời. Nói “Nhìn tới đó” rồi ở lượt kế nói “Hỏi tiếp đối tượng này”. Kiểm hướng nhìn và hồ sơ AC-02 riêng. Đồng ý mic cho vai mới rồi hỏi “Điều hòa này đang hoạt động thế nào?”. Chọn **Sửa trước khi gửi** nếu nhận dạng sai. Hủy giữa câu, thu gọn, từ chối mic và thử lại bằng chữ. Kiểm không ghi chỉ số khi chưa đồng ý đo.
+- Ghi trình duyệt, thiết bị âm thanh, giọng đọc, số câu nhận đúng và thao tác thành công riêng. Không lưu âm thanh hay nội dung riêng tư. Tách chỉ số sự kiện browser khỏi thời gian nghe được qua loa.
 - Agent OFF. Mở cảnh, chọn vật và ghế, thử góc nhìn, phiên có và không có ghi, refresh/reconnect và kết thúc. Đối chiếu Viewer và báo cáo Product. Thử WebXR trên thiết bị có sẵn theo protocol.
 - Agent ON. Chọn điều hòa 02 rồi hỏi “Điều hòa này ở đâu?” và “Cái này có khả dụng không?”. Dùng Guide để yêu cầu nói chuyện với Lecturer. Kiểm tra nút Hỏi tiếp, sau đó kiểm Hướng nhìn bằng thao tác riêng. Quay về Guide.
 - Trong Admin của profile Agent, đặt AC-01 và AC-02 sẵn sàng. Guide hỏi “Tìm điều hòa sẵn sàng, đừng chọn điều hòa 01”, kết quả là AC-02. Chuyển AC-02 sang bảo trì rồi hỏi lại, kết quả thiếu đích với câu cũ và chọn AC-02 với câu “Tìm điều hòa không sẵn sàng”. Đây là hai lượt hỏi. Ca tái lập trong một request có ở D08.

@@ -2,6 +2,8 @@
 
 ## Draft #52 · Gói 2 và nền tảng Gói 3 · PARTIAL
 
+**UC-22 · Nói trực tiếp.** Đặc tả b26b684, mã f2b0f18. Viewer nhận từng câu nói sau khi đồng ý, đọc bằng giọng Việt cục bộ nếu có, cho ngắt lời và xác nhận hướng nhìn hoặc chuyển hồ sơ bằng giọng nói. Bổ sung kiểm thử loại trừ và yêu cầu chuyển quản trị. [Phạm vi kiểm chứng](testing/D08-TEST-RTM.md#kiểm-tra-trên-windows--mã-f2b0f18) và [cách thử](m7/THESIS-AND-DEMO.md#demo-pilot-gói-2). Giữ mặc định tắt. Chưa nghiệm thu giọng nói vật lý, R5 toàn tuyến hay KPI.
+
 Đã đối chiếu trực tiếp hai PDF và ZIP, bổ sung [nguồn theo trang và mục](m7/THESIS-DRAFT.md#đối-chiếu-ba-tài-liệu-mẫu) và [kịch bản bảo vệ](m7/THESIS-AND-DEMO.md#đối-chiếu-khi-bảo-vệ).
 
 **Review 240087f** · Tại `85f6a93`, bảy cách loại AC-01 đều chọn AC-02, hai bước chỉ đường có nguồn và hai đích chuyển vai cần xác nhận. Giữ 900/900 lượt nhãn. [TC-18–20 và giới hạn](testing/D08-TEST-RTM.md#review-240087f) tách 52 ca độ bền khỏi sáu câu đo hint. Model thật và Product R5 còn BLOCKED. Cần review độc lập trên HEAD của #52, chưa nghiệm thu KPI.

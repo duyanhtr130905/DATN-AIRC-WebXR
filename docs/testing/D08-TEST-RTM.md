@@ -1004,3 +1004,11 @@ Sau khi nhận đủ ba tài liệu, đã kiểm [nguồn tham khảo cách trì
 - Đúng một POST cho câu nói đã chốt khi kết thúc. Không có audio, mặc định không ghi chỉ số. Kiểm phụ đề, nguồn, phát giọng Việt cục bộ nếu có, ngắt lời, không tự thu lại. Lệnh nhìn hoặc hỏi tiếp chỉ tác động sau xác nhận đúng đích, không sinh POST.
 - Điều hòa 01 bị loại khi nói né, đừng đề xuất hoặc không dùng, kể cả sau đổi trạng thái. Không suy diễn chuyển quản trị thành mở hồ sơ thiết bị.
 - Tách kiểm thử giả lập khỏi thử mic, loa, quyền hệ điều hành, góc nhìn R5 và XR thật. Đo từ cuối lời tới bản chép, HTTP và bắt đầu đọc khi có mốc. Ghi riêng lỗi nhận dạng, số lần thử và thiết bị, không dùng thời gian sự kiện thay độ trễ âm thanh thực.
+
+#### Kiểm tra trên Windows · mã f2b0f18
+
+Đặc tả b26b684 đi trước mã. Trong vùng thử tạm đã đối chiếu các tệp thay đổi với nhánh 77db857, chạy 171 kiểm thử API nhóm agent ngoại trừ test_agents.py, Ruff trên ba tệp Python thay đổi, TypeScript và 88 kiểm thử web đều đạt. Cấu hình API_PYTHON và dữ liệu layout đề xuất là điều kiện để chạy đủ hai ca ghế. Không dùng kết quả đó thay kiểm R5.
+
+Chrome headless, 390 × 844, chạy các khẳng định trong agent-panel-browser.mjs với React và CSS thật, thay máy chủ Vite bằng trang fixture do Playwright cấp từ mã TypeScript đã biên dịch trong bộ nhớ vì môi trường chặn truy cập thư mục cha. API, nhận dạng và giọng đọc giả lập. Đạt kiểm chờ bản chép cuối, đúng một yêu cầu không ghi chỉ số, ngắt tiếng cũ, xác nhận hướng nhìn và đổi vai, từ chối đích cũ, quá hạn, lỗi quyền, hủy, đổi phiên và sửa trước khi gửi. Kiểm đếm lời gọi hướng nhìn ở fixture, chưa đo camera trong cảnh thật. Chạy chuẩn từ apps/web bằng `node tests/agent-panel-browser.mjs` khi có Chromium và quyền mở cổng.
+
+PARTIAL cho UC-22 toàn tuyến. Chưa đo mic, loa, độ chính xác tiếng Việt, XR, mô hình có trọng số hay Product R5 bật/tắt. Kết quả trên không bổ sung mẫu đánh giá độc lập và không nâng trạng thái KPI.
