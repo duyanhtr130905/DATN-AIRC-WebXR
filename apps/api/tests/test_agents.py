@@ -1,9 +1,15 @@
+import os
 import secrets
+import subprocess
+from pathlib import Path
 from uuid import uuid4
 
 import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy.orm import Session
+from test_admin import live_server as live_server
+from test_admin import seed
+from test_admin import state_database as state_database
 from test_catalog_postgres import isolated_catalog_database
 from test_submissions import seed_operator, seed_room
 
@@ -647,3 +653,59 @@ def test_agent_journey_reads_seeded_state_and_keeps_manual_changes(monkeypatch):
             revoked = ask(query)
             assert revoked["status"] == "unknown" and "Cập nhật thử nghiệm" not in revoked["answer"]
             assert seen == [query, query]
+
+
+@pytest.fixture
+def live_options():
+    return dict(agents_enabled=True, room_packages_local_enabled=True,
+                admin_enabled=True, product_visitor_enabled=True)
+
+
+@pytest.mark.postgres
+def test_p507_agent_chrome_product(live_server):
+    """Real browser and API, with explicit fixture registration when geometry is absent."""
+    from app.database.agent_models import AgentInteraction
+    from app.database.package_models import RoomPackageObject, RoomPackageRevision
+    from app.modules.p507 import R5_REVISION, ROOM_ID, ROOT, object_id
+    from app.modules.p507_cli import load_pinned_package
+    from app.modules.room_packages import mapping_digest, onboard
+
+    database, _, _, _, port = live_server
+    password = seed(database, revision=R5_REVISION)
+    package = load_pinned_package()
+    bundle = os.getenv("P507_TEST_R5_BUNDLE")
+    with Session(database.engine) as db, db.begin():
+        if bundle:
+            revision = onboard(db, package, Path(bundle), action="activate")
+            manifest = revision.manifest_digest
+        else:
+            manifest = "f" * 64
+            ids = {key: object_id(key) for key in package["catalog"]}
+            assert len(ids) == 150
+            db.add(RoomPackageRevision(
+                room_id=ROOM_ID, revision=R5_REVISION, profile="local-synthetic",
+                route_slug="p507", package_code="P507", asset_revision="fixture",
+                manifest_digest=manifest, descriptor_digest="e" * 64,
+                mapping_digest=mapping_digest(ids), active=True,
+            ))
+            db.flush()
+            db.add_all([
+                RoomPackageObject(room_id=ROOM_ID, revision=R5_REVISION,
+                                  logical_id=key, object_id=value)
+                for key, value in ids.items()
+            ])
+            db.flush()
+        assert register(db, "p507") == 153
+
+    process = subprocess.run(
+        ["node", "tests/agent-product-browser.mjs"],
+        cwd=ROOT / "apps/web",
+        env={
+            **os.environ, "API_PORT": str(port), "P507_OPERATOR_TEST": password,
+            "P507_TEST_REVISION": R5_REVISION, "P507_TEST_MANIFEST": manifest,
+        },
+        capture_output=True, text=True, timeout=100, check=False,
+    )
+    assert process.returncode == 0, process.stderr.replace(password, "[redacted]")[-1600:]
+    with Session(database.engine) as db:
+        assert db.query(AgentInteraction).count() == 1

@@ -1304,6 +1304,13 @@ export function ViewerPage<T extends ViewerRuntime>({
                         Hướng về đối tượng
                       </button>
                   )}
+                  {agentsEnabled && !isAdminViewer && roomSlug === "p507" && selectedLogical &&
+                    selectedEntry?.mapping.status === "verified_mapped" && (
+                      <button type="button" className="btn btn-primary btn-sm"
+                        onClick={() => window.dispatchEvent(new CustomEvent("agent-select", {detail:selectedLogical}))}>
+                        Hỏi về {selectedEntry.label}
+                      </button>
+                    )}
                   {adminViewer && adminProjection ? (
                     adminViewer.renderInspector({
                       roomName: name,

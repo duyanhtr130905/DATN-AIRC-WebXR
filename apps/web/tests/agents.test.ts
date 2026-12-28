@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { executorSummary, stepDuration, inputPreference, confirmProposal, type Answer, agentConversationKey, followUp, roleSummary, api, AgentUnauthorized, ask, normalizeVoice, voiceCommand, voiceTranscript, csvCell, reserved, obstacle } from "../src/features/agents/contract.ts";
+import { orderedProfiles, publishedChoices, selectQuestion, executorSummary, stepDuration, inputPreference, confirmProposal, type Answer, agentConversationKey, followUp, roleSummary, api, AgentUnauthorized, ask, normalizeVoice, voiceCommand, voiceTranscript, csvCell, reserved, obstacle } from "../src/features/agents/contract.ts";
 import { ChairRoom, type Layout } from "../src/runtime/p507/chairs.ts";
 
 test("voice transcript normalizes P507 identifiers without switching AC",()=>{
@@ -131,4 +131,23 @@ test("step costs follow executor and version, never the entire question",()=>{
   ]);
   assert.equal(stepDuration(0.125),"125.0 µs");
   assert.equal(stepDuration(1.25),"1.25 ms");
+});
+
+test("clarification uses visible candidates only and never creates a command",()=>{
+  const agents=["AC-01","AC-02"].map(id=>({id,name:id,object_id:null,kind:"equipment",version:1}));
+  const answer={status:"clarify",choices:["AC-02","AC-02","old"]} as Answer;
+  assert.deepEqual(publishedChoices(answer,agents),[agents[1]]);
+  assert.deepEqual(publishedChoices({...answer,task_id:"unexpected"},agents),[]);
+  assert.deepEqual(publishedChoices({...answer,status:"unknown"},agents),[]);
+  assert.equal(selectQuestion("Điều hòa ở đâu?","AC-02"),"AC-02 ở đâu?");
+  assert.equal(selectQuestion("Tình trạng điều hòa?","AC-01"),"Trạng thái của AC-01 là gì?");
+  assert.equal(selectQuestion("Xóa hồ sơ","AC-01"),"Giới thiệu AC-01");
+});
+
+test("agent dashboard puts unmeasured profiles last and leaves input unchanged",()=>{
+  const rows=[{id:"a",metrics:{count:0,p95_ms:null}},{id:"b",metrics:{count:2,p95_ms:0}},
+    {id:"c",metrics:{count:1,p95_ms:9}}];
+  assert.deepEqual(orderedProfiles(rows,"p95_ms").map(x=>x.id),["c","b","a"]);
+  assert.deepEqual(orderedProfiles(rows,"count").map(x=>x.id),["b","c","a"]);
+  assert.deepEqual(rows.map(x=>x.id),["a","b","c"]);
 });

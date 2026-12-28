@@ -1,7 +1,7 @@
 import "./agents.css";
 import { normalizeObjectSearch } from "../rooms/objectSearch.ts";
 import { useEffect, useState, useRef } from "react";
-import { AgentUnauthorized, api, ask, csvCell, type Knowledge } from "./contract.ts";
+import { orderedProfiles, AgentUnauthorized, api, ask, csvCell, type Knowledge } from "./contract.ts";
 
 const states:Record<string,string>={available:"Sẵn sàng",maintenance:"Bảo trì",offline:"Ngoại tuyến"};
 const kinds:Record<string,string>={guide:"Hướng dẫn viên",human:"Giảng viên",room:"Phòng",equipment:"Thiết bị",exhibit:"Trưng bày",furniture:"Nội thất"};
@@ -18,6 +18,7 @@ export default function AgentAdmin({csrf,onSignedOut,onLock}:{csrf:string;onSign
   expired.current=onSignedOut;
   const [rows,setRows]=useState<Knowledge[]>([]);
   const [query,setQuery]=useState("");
+  const [order,setOrder]=useState("id");
   const [filter,setFilter]=useState("");
   const [busy,setBusy]=useState(false);
   const [dirty,setDirty]=useState(false);
@@ -42,14 +43,15 @@ export default function AgentAdmin({csrf,onSignedOut,onLock}:{csrf:string;onSign
     return ()=>c.abort();
   },[refresh]);
   const needle=normalizeObjectSearch(query);
-  const filtered=rows.filter(a=>{
+  const filtered=orderedProfiles(rows.filter(a=>{
     if(type && a.kind!==type)return false;
     if(filter==="public" && (!a.enabled||a.visibility!=="public"))return false;
     if(filter==="hidden" && a.enabled && a.visibility==="public")return false;
+    if(filter==="errors" && !a.metrics.errors)return false;
     if(filter==="unmeasured" && a.metrics.count)return false;
     if(filter in states && a.simulation?.status!==filter)return false;
     return normalizeObjectSearch(a.id+" "+a.name).includes(needle);
-  });
+  }),order);
   const locked=busy||dirty;
   useEffect(()=>{onLock?.(locked);return ()=>onLock?.(false)},[locked,onLock]);
   const reload=()=>{setBusy(false);setDirty(false);setRefresh(r=>r+1)};
@@ -77,10 +79,17 @@ export default function AgentAdmin({csrf,onSignedOut,onLock}:{csrf:string;onSign
       <select disabled={locked} aria-label="Lọc trạng thái" value={filter} onChange={e=>setFilter(e.target.value)}>
         <option value="">Mọi trạng thái</option>
         <option value="public">Có thể hỏi</option><option value="hidden">Nội bộ hoặc tắt</option>
+        <option value="errors">Có lỗi hoặc hết hạn</option>
         <option value="unmeasured">Chưa có lượt đo</option>
         {Object.entries(states).map(([k,v])=><option key={k} value={k}>{v}</option>)}
       </select>
-      <button disabled={locked||!(query||type||filter)} onClick={()=>{setQuery("");setType("");setFilter("")}}>Xóa lọc</button>
+      <select aria-label="Sắp xếp hồ sơ" disabled={locked} value={order} onChange={e=>setOrder(e.target.value)}>
+        <option value="id">Theo mã</option>
+        <option value="count">Nhiều lượt nhất</option>
+        <option value="errors">Nhiều lỗi nhất</option>
+        <option value="p95_ms">P95 cao nhất</option>
+      </select>
+      <button disabled={locked||!(query||type||filter||order!=="id")} onClick={()=>{setQuery("");setType("");setFilter("");setOrder("id")}}>Xóa lọc</button>
     </div>
     {loading ? <p role="status">Đang tải hồ sơ…</p> : error ? <p role="alert">Không tải được dữ liệu.</p> : !agent ?
       <p role="status">Không có hồ sơ phù hợp. Hãy thử lại với bộ lọc khác.</p> : <>
@@ -91,6 +100,9 @@ export default function AgentAdmin({csrf,onSignedOut,onLock}:{csrf:string;onSign
               onClick={()=>setId(a.id)}>
             <span>{a.name}</span>
             <small>{a.id} · {a.enabled&&a.visibility==="public"?"Công khai":"Đang ẩn"}</small>
+            {!!a.metrics.count && <small className="agent-sample">{a.metrics.count} lượt
+              {a.metrics.p95_ms!=null && " · P95 "+a.metrics.p95_ms.toFixed(1)+" ms"}
+              {!!a.metrics.errors && <b> · {a.metrics.errors} lỗi</b>}</small>}
             {a.simulation && <small className={"agent-state "+a.simulation.status}>{states[a.simulation.status]}</small>}
           </button>)}
         </div>
@@ -100,7 +112,7 @@ export default function AgentAdmin({csrf,onSignedOut,onLock}:{csrf:string;onSign
         </div>
       </div>
       <details className="agent-stats"><summary>So sánh hiệu năng · {filtered.length} hồ sơ</summary>
-      <p>Chỉ số theo phiên bản hiện tại. CSV và JSON áp dụng các bộ lọc ở trên.</p>
+      <p>Chỉ tính vai nhận câu hỏi ở phiên bản hiện tại. Lỗi gồm cả lượt hết hạn. P95 là thời gian xử lý mà 95% số lượt không vượt quá. CSV và JSON giữ bộ lọc và thứ tự này.</p>
       <div className="table-wrap" style={{maxHeight:230,overflow:"auto"}}>
         <table className="data-table"><thead><tr><th>Agent</th><th>Lượt</th><th>Đã trả lời</th><th>Thiếu dữ liệu</th><th>Hỏi rõ</th><th>Lỗi</th><th>Hết hạn</th><th>TB (ms)</th><th>P50</th><th>P95</th><th>Max</th><th>Tra cứu (ms)</th></tr></thead>
         <tbody>{filtered.map(a=><tr key={a.id}><td>{a.id}</td>
@@ -174,6 +186,12 @@ function Editor({item,csrf,reload,onSignedOut,dirty,setDirty,busy,setBusy}:{
     <div className="agent-heading">
       <div><small>{item.id} · PHIÊN BẢN {item.version}</small><h3>{item.name}</h3></div>
       {dirty && <strong className="draft-note">Chưa lưu</strong>}
+    </div>
+    <div className="agent-metrics" aria-label="Số liệu của hồ sơ">
+      <span>Lượt hỏi<b>{count}</b></span>
+      <span>Đã trả lời<b>{percent(m.successes)}</b></span>
+      <span>P95<b>{m.p95_ms==null?"—":m.p95_ms.toFixed(1)+" ms"}</b></span>
+      <span>Lỗi<b>{m.errors??0}</b></span>
     </div>
     <details><summary>Hiệu năng · {count} lượt đã ghi</summary>
     <p>Lượt đã ghi · Trả lời {percent(m.successes)} · Lỗi {percent(m.errors)} · Hết hạn {percent(m.timeouts)}</p>

@@ -22,6 +22,7 @@ export type Step = {receiver:string; subject:string; executor:string; action:str
 export interface Answer {
   task_id?: string|null;
   steps?: Step[];
+  choices?: string[];
   provider_status: "structured" | "selected" | "timeout" | "error";
   agent_id:string; answer:string; status:string; target_id:string|null; source:string; version:number; elapsed_ms:number; metrics_recorded:boolean;
 }
@@ -155,4 +156,23 @@ export function savePreference(direct:boolean|null){
     else localStorage.setItem(preferenceKey,JSON.stringify({direct,until:Date.now()+86400000}));
     return true;
   }catch{return false}
+}
+
+export function publishedChoices(answer:Answer|undefined, available:readonly Agent[]){
+  if(answer?.status!=="clarify" || answer.target_id || answer.task_id || !Array.isArray(answer.choices))return [];
+  const ids=new Set(answer.choices.slice(0,6));
+  return available.filter(item=>ids.has(item.id));
+}
+
+export function selectQuestion(question:string,id:string){
+  const q=question.toLowerCase().normalize("NFD").replace(/\p{M}/gu,"").replaceAll("đ","d");
+  if(/\b(o dau|vi tri|cho nao|xem|chi duong)\b/.test(q))return id+" ở đâu?";
+  if(/\b(trang thai|tinh trang|hoat dong|san sang|bao tri)\b/.test(q))return "Trạng thái của "+id+" là gì?";
+  return "Giới thiệu "+id;
+}
+
+export function orderedProfiles<T extends Pick<Knowledge,"id"|"metrics">>(rows:readonly T[],order:string){
+  if(!["count","p95_ms","errors"].includes(order))return rows.slice();
+  return rows.slice().sort((a,b)=>
+    (b.metrics[order]??-1)-(a.metrics[order]??-1)||a.id.localeCompare(b.id));
 }

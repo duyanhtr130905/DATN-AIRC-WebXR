@@ -1,0 +1,93 @@
+import assert from "node:assert/strict";
+import { existsSync } from "node:fs";
+import { chromium } from "playwright";
+import { createServer } from "vite";
+
+const origin="http://127.0.0.1:5173";
+const port=Number(process.env.API_PORT);
+assert.ok(Number.isInteger(port) && port>0 && port<65536);
+assert.ok(process.env.P507_OPERATOR_TEST);
+process.env.API_PROXY_TARGET="http://127.0.0.1:"+port;
+const server=await createServer({server:{host:"127.0.0.1",port:5173,strictPort:true}});
+let browser;
+try {
+  await server.listen();
+  const executablePath=process.env.CHROME_BIN ||
+    ["/usr/bin/google-chrome","C:/Program Files/Google/Chrome/Application/chrome.exe"].find(existsSync);
+  browser=await chromium.launch({executablePath,headless:true});
+  const page=await browser.newPage({viewport:{width:390,height:844}});
+  page.setDefaultTimeout(10000);
+  // Only the test page shell is supplied here. Every API call uses the real Vite proxy.
+  const html=await server.transformIndexHtml("/__p507_check",
+    '<!doctype html><html lang="vi"><meta charset="utf-8"><div id="root"></div>'+
+    '<script type="module" src="/tests/agent-panel-fixture.tsx"></script></html>');
+  await page.route(origin+"/__p507_check",route=>route.fulfill({contentType:"text/html",body:html}));
+  await page.goto(origin+"/__p507_check");
+  const call=async (path,body,headers={},method="POST")=>page.evaluate(async args=>{
+    const res=await fetch(args.path,{method:args.method,
+      headers:{"Content-Type":"application/json",...args.headers},
+      body:args.method==="GET"?undefined:JSON.stringify(args.body)});
+    if(!res.ok)throw Error(args.path+" HTTP "+res.status);
+    return res.json();
+  },{path,body,headers,method});
+  const product="/api/v1/visitor/product";
+  const start={attempt_id:crypto.randomUUID(),room_slug:"p507",
+    package_revision:process.env.P507_TEST_REVISION,manifest_digest:process.env.P507_TEST_MANIFEST,
+    consent:"product_tracking_v1"};
+  const token=()=>Buffer.from(crypto.getRandomValues(new Uint8Array(32))).toString("base64url");
+  const headers={"X-AIRC-Visitor":"1"};
+  await call(product+"/sessions/intent",{...start,proof:token(),delete_proof:token()},headers);
+  await call(product+"/sessions",start,headers);
+  const dock=page.locator(".agent-dock");
+  await dock.getByRole("button",{name:/^Hỏi ·/}).click();
+  const select=dock.getByLabel("Đối tượng hội thoại");
+  await select.locator("option").nth(152).waitFor({state:"attached"});
+  assert.equal(await select.locator("option").count(),153);
+  const ask=async (q,measured=false)=>{
+    await dock.getByLabel("Câu hỏi",{exact:true}).fill(q);
+    const resp=page.waitForResponse(r=>r.url().endsWith(measured?product+"/agents/ask":"/api/agents/ask"));
+    await dock.getByRole("button",{name:"Gửi",exact:true}).click();
+    const result=await (await resp).json();
+    assert.equal(result.metrics_recorded,measured);
+    return result;
+  };
+  const ambiguous=await ask("Điều hòa nằm ở đâu?");
+  assert.equal(ambiguous.status,"clarify");
+  assert.equal(ambiguous.task_id,null);
+  assert.ok(ambiguous.choices.includes("P507-AC-01") && ambiguous.choices.includes("P507-AC-02"));
+  const field=dock.getByLabel("Câu hỏi",{exact:true});
+  await dock.getByRole("button",{name:"Chọn P507-AC-02",exact:true}).click();
+  assert.match(await field.inputValue(),/P507-AC-02/);
+  const q="Tìm điều hòa đang sẵn sàng và giải thích chức năng";
+  await dock.getByLabel(/Đồng ý lưu chỉ số/).check();
+  const first=await ask(q,true);
+  assert.equal(first.target_id,"P507-AC-01");
+  assert.equal(first.steps[0].executor,"P507-AC-01");
+  assert.ok(first.steps[0].execution_ms>=0);
+  await dock.getByRole("button",{name:"Nhìn tới P507-AC-01"}).click();
+  await dock.getByRole("button",{name:"Mở lại"}).click();
+  assert.equal(await page.getByTestId("looks").textContent(),"1");
+  const login=await call("/api/v1/admin/login",{username:"qa_operator",password:process.env.P507_OPERATOR_TEST});
+  const admin="/api/admin/agents";
+  const profiles=async ()=>(await call(admin,null,{},"GET")).agents;
+  const data=await profiles();
+  assert.equal(data.find(a=>a.id==="P507-GUIDE").metrics.count,1);
+  const ac=data.find(a=>a.id==="P507-AC-01");
+  await call(admin+"/P507-AC-01/simulation",
+    {room:"P507",status:"maintenance",version:ac.simulation.version},{"X-Admin-CSRF":login.csrf},"PUT");
+  const stale=page.waitForResponse(r=>r.url().endsWith(product+"/agents/task") && r.status()===409);
+  await dock.getByRole("button",{name:/Hỏi tiếp ·/}).click();
+  await stale;
+  await dock.getByText(/Không thể xác nhận đích/).waitFor();
+  assert.equal(await select.inputValue(),"P507-GUIDE");
+  await dock.getByLabel(/Đồng ý lưu chỉ số/).uncheck();
+  assert.match((await ask("Điều hòa 01 có đang hoạt động không?")).answer,/bảo trì/);
+  const tour=await ask("Giới thiệu phòng, sau đó đưa tôi đến gặp giảng viên nghiên cứu WebXR");
+  assert.deepEqual(tour.steps.map(s=>s.executor),["P507-ROOM","P507-LECTURER"]);
+  await dock.getByRole("button",{name:/Hỏi tiếp · Giảng viên/}).click();
+  await page.waitForFunction(()=>document.querySelector('[aria-label="Đối tượng hội thoại"]')?.value==="P507-LECTURER");
+  assert.equal((await profiles()).find(a=>a.id==="P507-GUIDE").metrics.count,1);
+} finally {
+  await browser?.close();
+  await server.close();
+}

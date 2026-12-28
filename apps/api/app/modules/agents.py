@@ -10,7 +10,7 @@ from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, Request, Response
 from pydantic import BaseModel, ConfigDict, Field
-from sqlalchemy import func, select
+from sqlalchemy import select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
@@ -22,6 +22,7 @@ from app.database.package_models import RoomPackageObject
 from app.database.state_models import CurrentState
 from app.modules import product_visitor
 from app.modules.admin_auth import admin_db, operator
+from app.modules.agent_metrics import current_metrics
 from app.modules.agent_planner import Observation, RoomTools, ToolLimit, plan_journey
 from app.modules.agent_provider import (
     Hint,
@@ -496,6 +497,7 @@ class Turn:
     actions: tuple[str, ...] = ()
     steps: tuple[dict[str, str | int | float], ...] = ()
     state_refs: tuple[tuple[str, Observation], ...] = ()
+    choices: tuple[str, ...] = ()
 
 
 def parse_goal(agent, question, directory, inherited=None):
@@ -685,6 +687,11 @@ def single_turn(agent, question, tools, *, plan=False, inherited=None):
         target,
         source,
         passage_subject,
+        choices=(
+            tuple(m.id for m in matches[:6])
+            if status == "clarify" and agent.kind == "guide" and matches and len(matches) > 1
+            else ()
+        ),
         state_refs=((subject.id, observation),) if observation and "trạng thái" in used else (),
         subject_id=subject.id if status == "ok" else None,
         handoff=bool(target and HANDOFF.search(q)),
@@ -1013,6 +1020,7 @@ def answer_question(body, request, response, stack):
             store.cancel(owner, token)
     return dict(
         task_id=task_id,
+        choices=turn.choices,
         steps=response_steps(turn.steps, recorded=recorded),
         agent_id=agent.id,
         metrics_recorded=recorded,
@@ -1036,51 +1044,7 @@ def management(request: Request, db: DB, room: str = "P507"):
         history.setdefault(h.agent_id, []).append(
             dict(version=h.version, knowledge=h.knowledge, source=h.source)
         )
-    m = AgentInteraction
-    stats = {}
-    for row in db.execute(
-        select(
-            m.agent_id,
-            func.count().label("count"),
-            func.count().filter(m.status.in_(["error", "timeout"])).label("errors"),
-            func.count().filter(m.status == "ok").label("successes"),
-            func.count().filter(m.status == "unknown").label("unknown"),
-            func.count().filter(m.status == "clarify").label("clarify"),
-            func.count().filter(m.status == "timeout").label("timeouts"),
-            func.avg(m.routing_ms).label("routing_ms"),
-            func.min(m.elapsed_ms).label("min_ms"),
-            func.max(m.elapsed_ms).label("max_ms"),
-            func.avg(m.elapsed_ms).label("avg_ms"),
-            func.percentile_cont(0.5).within_group(m.elapsed_ms).label("p50_ms"),
-            func.percentile_cont(0.95).within_group(m.elapsed_ms).label("p95_ms"),
-            func.avg(m.retrieval_ms).label("retrieval_ms"),
-        )
-        .join(
-            Agent,
-            (Agent.room_id == m.room_id)
-            & (Agent.revision == m.revision)
-            & (Agent.id == m.agent_id)
-            & (Agent.version == m.version),
-        )
-        .where(m.room_id == ctx.room_id, m.revision == ctx.package_revision)
-        .group_by(m.agent_id)
-    ).mappings():
-        stats[row["agent_id"]] = {k: v for k, v in row.items() if k != "agent_id"}
-    empty = dict(
-        count=0,
-        errors=0,
-        successes=0,
-        unknown=0,
-        clarify=0,
-        timeouts=0,
-        routing_ms=None,
-        min_ms=None,
-        max_ms=None,
-        avg_ms=None,
-        p50_ms=None,
-        p95_ms=None,
-        retrieval_ms=None,
-    )
+    stats, empty = current_metrics(db, ctx)
     return {
         "agents": [
             dict(

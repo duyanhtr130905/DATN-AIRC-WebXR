@@ -555,6 +555,7 @@ function AdminWorkspace({
   }
 
   async function handleLogout() {
+    if (activeTab==="agents" && agentLocked && !window.confirm("Rời trang khi còn thay đổi chưa lưu?")) return;
     syncControllerRef.current?.stop();
     visitorAbortRef.current?.abort();
     flushSync(() => setLoggingOut(true));
@@ -657,6 +658,13 @@ function AdminWorkspace({
           </button>
         </div>
 
+        <label className="admin-section-picker">
+          <span>Mục quản trị</span>
+          <select className="input" value={activeTab} disabled={activeTab==="agents" && agentLocked}
+            onChange={e=>selectTab(e.target.value as AdminTab)}>
+            {ADMIN_TABS.map(tab=><option value={tab.id} key={tab.id}>{tab.label}</option>)}
+          </select>
+        </label>
         <div className="admin-nav-list">
           {ADMIN_TABS.map((tab) => {
             const Icon = tab.icon;
@@ -692,7 +700,7 @@ function AdminWorkspace({
           <div>
             <h1 style={{ fontSize: "1.5rem" }}>Quản trị Digital Twin P507</h1>
             <p style={{ fontSize: "0.85rem" }}>
-              Phiên bảo vệ scrypt/CSRF · Đồng bộ qua WebSocket <code>/ws/v1/admin/p507</code>
+              {ADMIN_TABS.find(t=>t.id===activeTab)?.label} · {sync==="CONNECTED"?"Đã đồng bộ":sync==="CONNECTING"?"Đang kết nối":sync==="STALE"?"Cần cập nhật":"Mất kết nối"}
               {lastSyncedAt && ` · Cập nhật ${formatTimestampVi(lastSyncedAt)}`}
             </p>
           </div>

@@ -1,3 +1,4 @@
+import { agentsEnabled } from "../features/agents/flag.ts";
 import { useState, type MouseEvent } from "react";
 import { ArrowRight, CheckCircle2, Clock, Compass, Eye, Layers, ShieldCheck } from "lucide-react";
 import { RoomScheduleBadge } from "../components/StatusBadge.tsx";
@@ -50,15 +51,14 @@ export function HomePage({ onNavigate }: HomePageProps) {
         <div className="container home-hero-grid">
           <div className="home-hero-copy">
             <div style={{ display: "flex", alignItems: "center", gap: "8px", flexWrap: "wrap" }}>
-              <span className="badge badge-info">Nền tảng tham quan AIRC · P507</span>
+              <span className="badge badge-info">AIRC · Tham quan 3D</span>
             </div>
 
-            <h1>Khám phá không gian nghiên cứu AIRC trên nền tảng Web3D &amp; WebXR</h1>
+            <h1>Khám phá phòng nghiên cứu P507</h1>
 
             <p className="prose-measure" style={{ fontSize: "1.03rem" }}>
-              Tham quan trực quan phòng nghiên cứu P507 ngay trên trình duyệt, đối chiếu thông tin
-              Digital Twin từ hệ thống quản trị và trải nghiệm tương tác không gian WebXR trong
-              phạm vi thử nghiệm học thuật.
+              Chọn một khu vực trên sơ đồ hoặc vào phòng để xem thiết bị, bàn làm việc và các sản phẩm nghiên cứu.
+              {agentsEnabled && " Bạn có thể hỏi hướng dẫn viên bằng chữ hoặc giọng nói."}
             </p>
 
             <div className="home-cta-row">
@@ -91,7 +91,7 @@ export function HomePage({ onNavigate }: HomePageProps) {
             {summary.status === "error" && (
               <div className="notice-bar info" role="status">
                 <span>
-                  Đang dùng chế độ xem 3D R5 cục bộ — máy chủ Catalog chưa kết nối ({summary.errorMessage}).
+                  Có thể xem mô hình 3D. Chưa kết nối dữ liệu phòng.
                 </span>
               </div>
             )}
@@ -112,14 +112,14 @@ export function HomePage({ onNavigate }: HomePageProps) {
                   {summary.status === "ready" && summary.p507ObjectCount !== null
                     ? `${summary.p507ObjectCount} đối tượng Catalog đã kiểm chứng`
                     : summary.status === "unseeded"
-                      ? "Catalog P507 chưa seed"
+                      ? "Chưa có dữ liệu P507"
                       : summary.status === "invalid_mapping"
-                        ? "Mapping Catalog R5 không hợp lệ"
+                        ? "Dữ liệu chưa khớp mô hình"
                         : summary.status === "loading"
-                          ? "Đang kiểm tra Catalog…"
-                          : "Catalog API ngoại tuyến"}
+                          ? "Đang kiểm tra dữ liệu…"
+                          : "Dữ liệu phòng ngoại tuyến"}
                 </strong>
-                <span>Baseline R5 Compact · 150 đối tượng bố trí · 7,26 × 10,76 × 3,50 m</span>
+                <span>150 đối tượng · Mô hình R5 Compact</span>
               </div>
               <div className="home-meta-item">
                 <strong style={{ display: "flex", alignItems: "center", gap: "8px", flexWrap: "wrap" }}>
@@ -129,7 +129,7 @@ export function HomePage({ onNavigate }: HomePageProps) {
                 <span>
                   {scheduleVal?.activity ??
                     (summary.status === "ready"
-                      ? "Chưa có lịch phòng công khai từ backend"
+                      ? "Chưa có lịch phòng công khai"
                       : "Chưa kết nối dữ liệu lịch phòng")}
                 </span>
               </div>
@@ -270,10 +270,9 @@ export function HomePage({ onNavigate }: HomePageProps) {
         <div className="container">
           <div className="section-heading-row">
             <div>
-              <h2>Chế độ trải nghiệm không gian</h2>
+              <h2>Cách tham quan</h2>
               <p className="prose-measure" style={{ marginTop: "6px" }}>
-                Tích hợp trực tiếp trình dựng Web3D R5 Compact cùng vòng đời WebXR thật; tự động
-                fallback sang danh sách đối tượng khi thiếu WebGL hoặc runtime XR.
+                Dùng trình duyệt để bắt đầu. Nếu máy không dựng được cảnh, bạn vẫn có thể tra cứu danh sách đối tượng.
               </p>
             </div>
           </div>
@@ -284,12 +283,11 @@ export function HomePage({ onNavigate }: HomePageProps) {
                 <h3>Web3D trên trình duyệt</h3>
                 <span className="badge badge-ok">
                   <CheckCircle2 size={13} aria-hidden="true" />
-                  {import.meta.env.MODE === "guest-preview" ? "Khả dụng" : "Khả dụng (DEV)"}
+                  Khả dụng
                 </span>
               </div>
               <p style={{ fontSize: "0.9rem" }}>
-                Di chuyển với va chạm thực tế (WASD / phím mũi tên), chọn đối tượng bằng raycast
-                hoặc danh sách, và tương tác 34 ghế mô phỏng trong R5 Compact.
+                Dùng phím mũi tên, WASD hoặc nút trên màn hình. Chọn vật trong cảnh hay trong danh sách để xem thông tin.
               </p>
             </article>
 
@@ -298,12 +296,11 @@ export function HomePage({ onNavigate }: HomePageProps) {
                 <h3>Thực tế ảo (WebXR VR)</h3>
                 <span className="badge badge-info">
                   <Clock size={13} aria-hidden="true" />
-                  Chờ kính VR (#5)
+                  Cần kính VR
                 </span>
               </div>
               <p style={{ fontSize: "0.9rem" }}>
-                Hỗ trợ kiểm tra khả năng <code>immersive-vr</code>, kích hoạt bằng thao tác người
-                dùng, chọn bằng tia và thoát an toàn về Web3D.
+                Khi kính và trình duyệt hỗ trợ, chọn Vào VR. Dùng tia trỏ để chọn vật và thoát để trở về màn hình 3D.
               </p>
             </article>
 
@@ -312,12 +309,11 @@ export function HomePage({ onNavigate }: HomePageProps) {
                 <h3>Thực tế tăng cường (WebXR AR)</h3>
                 <span className="badge badge-info">
                   <Clock size={13} aria-hidden="true" />
-                  Chờ thiết bị AR (#4)
+                  Cần thiết bị AR
                 </span>
               </div>
               <p style={{ fontSize: "0.9rem" }}>
-                Đặt mô hình thu nhỏ tỷ lệ 0,08 lên mặt phẳng ngang qua hit-test khi thiết bị hỗ trợ;
-                hiển thị rõ trạng thái bị từ chối hoặc không hỗ trợ.
+                Trên thiết bị tương thích, chọn một mặt phẳng ngang để đặt mô hình phòng thu nhỏ.
               </p>
             </article>
           </div>
@@ -328,10 +324,9 @@ export function HomePage({ onNavigate }: HomePageProps) {
         <div className="container">
           <div className="section-heading-row">
             <div>
-              <h2>Kiến trúc Digital Twin &amp; Quy chuẩn dữ liệu</h2>
+              <h2>Thông tin và quyền riêng tư</h2>
               <p className="prose-measure" style={{ marginTop: "6px" }}>
-                Kết nối trực tiếp Catalog/State REST, WebSocket protocol v2 và cổng Quản trị bảo vệ
-                phiên trên loopback cục bộ.
+                Đây là bản mô phỏng phục vụ nghiên cứu. Trạng thái hiển thị không phải số liệu cảm biến thực địa.
               </p>
             </div>
           </div>
@@ -340,33 +335,30 @@ export function HomePage({ onNavigate }: HomePageProps) {
             <div className="twin-pillar">
               <div style={{ display: "flex", alignItems: "center", gap: "8px", color: "var(--accent-primary)" }}>
                 <Layers size={18} aria-hidden="true" />
-                <h3>Ba nhóm trạng thái Digital Twin</h3>
+                <h3>Dữ liệu trong phòng</h3>
               </div>
               <p style={{ fontSize: "0.9rem" }}>
-                Hiển thị lịch phòng, tình trạng thiết bị và thông tin trưng bày kèm nguồn dữ liệu,
-                phiên bản và độ trễ đồng hồ trung thực.
+                Xem lịch phòng, tình trạng thiết bị và thông tin trưng bày. Khi dữ liệu chưa sẵn sàng, màn hình sẽ báo rõ.
               </p>
             </div>
 
             <div className="twin-pillar">
               <div style={{ display: "flex", alignItems: "center", gap: "8px", color: "var(--accent-primary)" }}>
                 <Compass size={18} aria-hidden="true" />
-                <h3>Hợp đồng gói phòng R5 (150 ID)</h3>
+                <h3>Thông tin từng đối tượng</h3>
               </div>
               <p style={{ fontSize: "0.9rem" }}>
-                Đối chiếu toàn bộ 150 đối tượng bố trí qua UUID chuẩn từ Room Package và kiểm chứng
-                khớp phòng, loại, revision và nguồn synthetic trước khi đồng bộ.
+                Mỗi đối tượng có một mã riêng. Dùng mã này để phân biệt các thiết bị cùng tên trong phòng.
               </p>
             </div>
 
             <div className="twin-pillar">
               <div style={{ display: "flex", alignItems: "center", gap: "8px", color: "var(--accent-primary)" }}>
                 <Eye size={18} aria-hidden="true" />
-                <h3>Lưu vết phiên &amp; Quyền dữ liệu</h3>
+                <h3>Ghi phiên tự nguyện</h3>
               </div>
               <p style={{ fontSize: "0.9rem" }}>
-                Tuân thủ chính sách opt-in synthetic cục bộ (M4); không thu thập dữ liệu khách thật
-                hoặc gửi phản hồi khi backend chưa phê duyệt.
+                Bạn có thể xem phòng mà không ghi phiên. Chỉ bắt đầu ghi khi đã đọc thông báo và đồng ý trong mục Phiên.
               </p>
             </div>
           </div>

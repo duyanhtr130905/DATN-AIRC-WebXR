@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { api, ask, guide, lecturer, followUp, referenceLifetime, roleSummary, voiceTranscript, voiceCommand, type VoiceResult, type Agent, type Answer } from "./contract.ts";
-import { executorSummary, stepDuration, confirmProposal, inputPreference, savePreference, type ProviderMode } from "./contract.ts";
+import { publishedChoices, selectQuestion, executorSummary, stepDuration, confirmProposal, inputPreference, savePreference, type ProviderMode } from "./contract.ts";
 import { normalizeObjectSearch } from "../rooms/objectSearch.ts";
 import "./agents.css";
 
@@ -44,11 +44,11 @@ export default function AgentPanel({selected,active,look,canLook}:{selected:stri
     return ()=>c.abort();
   },[retry]);
   useEffect(()=>{
-    const select=(e:Event)=>{setId((e as CustomEvent<string>).detail);setMinimized(false);setOpen(true)};
+    const select=(e:Event)=>{setId((e as CustomEvent<string>).detail);setSearch("");setMinimized(false);setOpen(true)};
     window.addEventListener("agent-select",select);
     return ()=>window.removeEventListener("agent-select",select);
   },[]);
-  useEffect(()=>{if(selected) setId(selected)},[selected]);
+  useEffect(()=>{if(selected){setId(selected);setSearch("")}},[selected]);
   useEffect(()=>{
     const refresh=()=>setRetry(value=>value+1);
     window.addEventListener("online", refresh);
@@ -76,14 +76,18 @@ export default function AgentPanel({selected,active,look,canLook}:{selected:stri
           <button className="agent-toggle" onClick={()=>setMinimized(!minimized)}>{minimized?"Mở · "+id:"Thu gọn"}</button>
           {!minimized && <button onClick={()=>{setHistory({});setId(guide);setSearch("");setOpen(false)}}>Kết thúc</button>}
         </header>
-        {agents.length>12 && !minimized && <input type="search" aria-label="Lọc đối tượng hỏi" value={search}
-          placeholder="Lọc theo tên hoặc mã thiết bị" onChange={e=>setSearch(e.target.value)}/>}
+        {agents.length>12 && !minimized && <details className="agent-switch"><summary>Tìm trong {agents.length} hồ sơ</summary><input type="search" aria-label="Lọc đối tượng hỏi" value={search}
+          placeholder="Lọc theo tên hoặc mã thiết bị" onChange={e=>setSearch(e.target.value)}/><small>{choices.length} lựa chọn, gồm vai hiện tại</small></details>}
         {needle && choices.length===1 && <small>Đang giữ vai hiện tại. Không có vai khác khớp bộ lọc.</small>}
         {error ? <button onClick={()=>setRetry(v=>v+1)}>Lỗi kết nối · Thử lại</button> :
         <select aria-label="Đối tượng hội thoại" value={id} onChange={e=>{setSearch("");setId(e.target.value)}}>
           {!agent && <option value={id}>{id} · Chưa khả dụng</option>}
           {choices.map(a=><option key={a.id} value={a.id}>{a.name} · {a.id}</option>)}
         </select>}
+        {!agent && !minimized && !error && agents.length>0 &&
+          <div role="status">Hồ sơ này chưa thể trả lời.
+            {agents.some(a=>a.id===guide) && <button onClick={()=>{setId(guide);setSearch("")}}>Hỏi hướng dẫn viên</button>}
+          </div>}
         {agent && !minimized && <Conversation key={id} direct={direct} setDirect={setDirect} agent={agent} active={active} turns={turns} look={look}
           canLook={canLook} openAgent={target=>setId(target)}
           available={agents} add={turn=>setHistory(h=>({...h,[id]:[...(h[id]??[]),turn].slice(-20)}))}/>}
@@ -148,6 +152,12 @@ function Conversation({agent,active,turns,add,look,canLook,openAgent,available,d
   const browser=window as Window & {SpeechRecognition?:Engine;webkitSpeechRecognition?:Engine};
   const Recognition=browser.SpeechRecognition??browser.webkitSpeechRecognition;
   const last=turns.at(-1);
+  const options=publishedChoices(last,available);
+  const inputRef=useRef<HTMLInputElement>(null);
+  function compose(text:string){
+    cancel();forget();setQuery(text);
+    inputRef.current?.focus();
+  }
   const target = last === actionTurn && last?.target_id && last.status === "ok"
     ? available.find(item => item.id === last.target_id) : undefined;
   useEffect(()=>{
@@ -345,7 +355,7 @@ function Conversation({agent,active,turns,add,look,canLook,openAgent,available,d
       request.current=null;
       const next=result.target_id ?? (question!==input.trim()?subject:undefined);
       const profile=available.find(a=>a.id===next);
-      if(result.status==="ok" && profile){
+      if(result.status==="ok" && profile && (!(active&&log)||result.metrics_recorded)){
         expires.current=Date.now()+referenceLifetime;
         if(remember)setReference({id:profile.id,version:profile.version,until:expires.current});
         if(result.target_id && result.task_id){pending.current=turn;setActionTurn(turn)}
@@ -366,8 +376,49 @@ function Conversation({agent,active,turns,add,look,canLook,openAgent,available,d
     "Giới thiệu phòng, sau đó đưa tôi đến gặp giảng viên nghiên cứu WebXR",
     "Tìm điều hòa đang sẵn sàng, cho tôi xem vị trí và giải thích chức năng",
   ]:
-    id===lecturer?["Lĩnh vực nghiên cứu của thầy là gì?"]:["Thiết bị này đang hoạt động thế nào?","Bạn ở đâu?"];
+    id===lecturer?["Lĩnh vực nghiên cứu của thầy là gì?","Thầy ở đâu?"]:
+    agent.kind==="room"?["Giới thiệu phòng","Lịch phòng hôm nay?"]:
+    agent.kind==="equipment"?["Thiết bị này đang hoạt động thế nào?","Bạn ở đâu?","Giới thiệu"]:
+    ["Giới thiệu","Bạn ở đâu?"];
   return <>
+    {last && <div ref={answerBox} className="agent-answer" aria-live="polite"><b>{last.question}</b><p>{last.answer}</p>
+      <details><summary>Nguồn và các bước xử lý</summary>
+      {last.steps?.length ? <ol>{last.steps.map((s,i)=>
+        <li key={i}>{stepLabels[s.action]??s.action} · {s.subject}
+          <small>Nhận {s.receiver} · Thực hiện {s.executor} · {s.source}</small></li>)}</ol>:null}
+      <small>Nguồn · {last.source.replace(/\bequipment_status v/g, "Trạng thái thiết bị, phiên bản ")
+        .replace(/\broom_schedule v/g, "Lịch phòng, phiên bản ")
+        .replace(/\bexhibit_info v/g, "Thông tin trưng bày, phiên bản ")}
+        {" · "}Hồ sơ tiếp nhận, phiên bản {last.version} · {last.elapsed_ms.toFixed(1)} ms xử lý máy chủ</small>
+      {timing && <p><small>HTTP {timing.http.toFixed(0)} ms
+        {timing.recognition!=null && <> · Hết lời đến bản chép {timing.recognition.toFixed(0)} ms</>}
+        {timing.first!=null && <> · Hết lời đến bắt đầu đọc {timing.first.toFixed(0)} ms (gồm chờ gửi)</>}
+      </small></p>}
+      </details>
+      {last.provider_status === "timeout" && <p>Bộ chọn phản hồi chậm hoặc phân tích quá hạn. Đang dùng câu trả lời dự phòng.</p>}
+      {last.provider_status === "error" && <p>Bộ chọn hoặc bộ phân tích hiện không khả dụng. Đang dùng câu trả lời dự phòng.</p>}
+      {last.metrics_recorded && <p>Đã ghi chỉ số lượt hỏi.</p>}
+      {last.status==="clarify" && (options.length ?
+        <div className="agent-alternatives" role="group" aria-label="Chọn để soạn lại câu hỏi">
+          <small>Chọn một đối tượng, kiểm tra câu hỏi rồi bấm Gửi.</small>
+          {options.map(a=><button key={a.id} aria-label={"Chọn "+a.id}
+            onClick={()=>compose(selectQuestion(last.question,a.id))}>
+            {a.name}<small>{a.id}</small>
+          </button>)}
+        </div> : <p>Hãy nhập mã của đối tượng bạn muốn hỏi.</p>)}
+      {last.status==="unknown" && <p>Lượt hỏi chưa hoàn thành.</p>}
+      {last.requestedMetrics && !last.metrics_recorded && <p>Chưa ghi chỉ số. Kiểm tra phiên tham quan hoặc bỏ chọn ghi chỉ số rồi hỏi lại.</p>}
+    </div>}
+    <div className="agent-line agent-actions">
+      <strong>{agent.name}</strong>
+      {canLook(id) && <button onClick={()=>look(id)}>Hướng nhìn</button>}
+      {target && canLook(target.id) && <button onClick={()=>void act("look")}>Nhìn tới {target.id}</button>}
+      {target && target.id !== id && <button onClick={()=>void act("handoff")}>Hỏi tiếp · {target.name}</button>}
+      {id !== guide && available.some(item => item.id === guide) &&
+        <button onClick={()=>openAgent(guide)}>Quay về hướng dẫn viên</button>}
+      {turns.length>1 && <details><summary>Lịch sử</summary>{turns.slice(0,-1).map((t,i)=><p key={i}><b>{t.question}</b> {t.answer}</p>)}</details>}
+    </div>
+    <details className="agent-prompts"><summary>Gợi ý câu hỏi</summary><div className="agent-line">{suggestions.map(s=><button key={s} onClick={()=>compose(s)}>{s}</button>)}</div></details>
     <section className="agent-voice" aria-label="Hội thoại bằng giọng nói">
       {Recognition ? <>
         <div className="agent-modes">
@@ -395,27 +446,6 @@ function Conversation({agent,active,turns,add,look,canLook,openAgent,available,d
         {last && <>“Nghe lại” · </>}“Hủy”
       </small>}
     </section>
-    {last && <div ref={answerBox} className="agent-answer" aria-live="polite"><b>{last.question}</b><p>{last.answer}</p>
-      <details><summary>Nguồn và các bước xử lý</summary>
-      {last.steps?.length ? <ol>{last.steps.map((s,i)=>
-        <li key={i}>{stepLabels[s.action]??s.action} · {s.subject}
-          <small>Nhận {s.receiver} · Thực hiện {s.executor} · {s.source}</small></li>)}</ol>:null}
-      <small>Nguồn · {last.source.replace(/\bequipment_status v/g, "Trạng thái thiết bị, phiên bản ")
-        .replace(/\broom_schedule v/g, "Lịch phòng, phiên bản ")
-        .replace(/\bexhibit_info v/g, "Thông tin trưng bày, phiên bản ")}
-        {" · "}Hồ sơ tiếp nhận, phiên bản {last.version} · {last.elapsed_ms.toFixed(1)} ms xử lý máy chủ</small>
-      {timing && <p><small>HTTP {timing.http.toFixed(0)} ms
-        {timing.recognition!=null && <> · Hết lời đến bản chép {timing.recognition.toFixed(0)} ms</>}
-        {timing.first!=null && <> · Hết lời đến bắt đầu đọc {timing.first.toFixed(0)} ms (gồm chờ gửi)</>}
-      </small></p>}
-      </details>
-      {last.provider_status === "timeout" && <p>Bộ chọn phản hồi chậm hoặc phân tích quá hạn. Đang dùng câu trả lời dự phòng.</p>}
-      {last.provider_status === "error" && <p>Bộ chọn hoặc bộ phân tích hiện không khả dụng. Đang dùng câu trả lời dự phòng.</p>}
-      {last.metrics_recorded && <p>Đã ghi chỉ số lượt hỏi.</p>}
-      {last.status==="clarify" && <p>Hãy nhập mã của đối tượng bạn muốn hỏi.</p>}
-      {last.status==="unknown" && <p>Lượt hỏi chưa hoàn thành.</p>}
-      {last.requestedMetrics && !last.metrics_recorded && <p>Chưa ghi chỉ số. Kiểm tra phiên tham quan hoặc bỏ chọn ghi chỉ số rồi hỏi lại.</p>}
-    </div>}
     {id===guide && <div className="agent-memory">
       <label><input type="checkbox" checked={remember} onChange={e=>{
         cancel();forget();setRemember(e.target.checked);
@@ -425,18 +455,8 @@ function Conversation({agent,active,turns,add,look,canLook,openAgent,available,d
         <button onClick={()=>{cancel();forget();setRemember(false)}}>Quên</button>
       </div>}
     </div>}
-    <div className="agent-line agent-actions">
-      <strong>{agent.name}</strong>
-      {canLook(id) && <button onClick={()=>look(id)}>Hướng nhìn</button>}
-      {target && canLook(target.id) && <button onClick={()=>void act("look")}>Nhìn tới {target.id}</button>}
-      {target && target.id !== id && <button onClick={()=>void act("handoff")}>Hỏi tiếp · {target.name}</button>}
-      {id !== guide && available.some(item => item.id === guide) &&
-        <button onClick={()=>openAgent(guide)}>Quay về hướng dẫn viên</button>}
-      {turns.length>1 && <details><summary>Lịch sử</summary>{turns.slice(0,-1).map((t,i)=><p key={i}><b>{t.question}</b> {t.answer}</p>)}</details>}
-    </div>
-    <details className="agent-prompts"><summary>Gợi ý câu hỏi</summary><div className="agent-line">{suggestions.map(s=><button key={s} onClick={()=>{cancel();setQuery(s)}}>{s}</button>)}</div></details>
     <form onSubmit={e=>{e.preventDefault();void send()}} className="agent-line agent-compose">
-      <input aria-label="Câu hỏi" placeholder="Nhập câu hỏi…" maxLength={500} value={query} disabled={!!mic.current} onChange={e=>{speechEnd.current=null;transcript.current=null;setQuery(e.target.value)}}/>
+      <input ref={inputRef} aria-label="Câu hỏi" placeholder="Nhập câu hỏi…" maxLength={500} value={query} disabled={!!mic.current} onChange={e=>{speechEnd.current=null;transcript.current=null;setQuery(e.target.value)}}/>
       <button disabled={!query.trim()||!!mic.current}>Gửi</button>
     </form>
     <div className="agent-line agent-audio">
