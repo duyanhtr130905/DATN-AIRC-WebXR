@@ -187,6 +187,9 @@ try {
     assert.equal(await page.evaluate(()=>window.playback.stopped),true);
     await heard("Nhìn tới đó.");
     await page.waitForFunction(()=>document.querySelector('[data-testid="looks"]').textContent==="1");
+    const peek=dock.getByRole("button",{name:"Mở lại",exact:true});
+    await peek.waitFor();
+    assert.ok(await dock.locator(".agent-box").evaluate(el=>el.getBoundingClientRect().bottom<innerHeight/2));
     await talk.click();
     await heard("Hỏi tiếp đối tượng này");
     await page.waitForFunction(id=>document.querySelector('[aria-label="Đối tượng hội thoại"]').value===id,ac);

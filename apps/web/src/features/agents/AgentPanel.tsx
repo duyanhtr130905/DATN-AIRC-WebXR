@@ -115,6 +115,7 @@ function Conversation({agent,active,turns,add,look,canLook,openAgent,available,d
   const [query,setQuery]=useState("");
   const [actionTurn,setActionTurn]=useState<Turn|null>(null);
   const [status,setStatus]=useState("Sẵn sàng");
+  const [peek,setPeek]=useState(false);
   const [remember,setRemember]=useState(false);
   const [reference,setReference]=useState<{id:string;version:number;until:number}|null>(null);
   const expires=useRef(0);
@@ -154,6 +155,7 @@ function Conversation({agent,active,turns,add,look,canLook,openAgent,available,d
     if(prior?.task_id)void confirmProposal(prior,conversation,"cancel").catch(()=>{});
   }
   function forget(){
+    setPeek(false);
     release();
     expires.current=0;
     setReference(null);
@@ -175,7 +177,7 @@ function Conversation({agent,active,turns,add,look,canLook,openAgent,available,d
       if(Date.now()>=expires.current)throw new Error("Expired");
       setStatus("Sẵn sàng");
       if(action==="look"){
-        if(canLook(target.id))look(target.id);
+        if(canLook(target.id)){look(target.id);setPeek(true)}
         else setStatus("Chưa có đích để nhìn tới");
       }else{
         pending.current=null;
@@ -198,6 +200,7 @@ function Conversation({agent,active,turns,add,look,canLook,openAgent,available,d
     return ()=>window.clearTimeout(timer);
   },[actionTurn,reference]);
   function cancel(){
+    setPeek(false);
     window.clearTimeout(deadline.current);
     setPreview("");
     speechEnd.current=null;
@@ -342,6 +345,11 @@ function Conversation({agent,active,turns,add,look,canLook,openAgent,available,d
     }catch{if(!c.signal.aborted)setStatus("Lỗi kết nối · Hãy thử lại")}
     finally{clearTimeout(timer)}
   }
+  if(peek && target)return <div className="agent-peek">
+    <button autoFocus onClick={()=>setPeek(false)}>Mở lại</button>
+    {direct && allow && Recognition && <button className="agent-talk" onClick={record}>Bấm để hỏi</button>}
+    {target.id!==id && <button onClick={()=>void act("handoff")}>Hỏi tiếp · {target.name}</button>}
+  </div>;
   const suggestions=id===guide?[
     "Tìm hiểu thiết bị phục vụ học tập đang sẵn sàng sử dụng",
     "Giới thiệu phòng, sau đó đưa tôi đến gặp giảng viên nghiên cứu WebXR",

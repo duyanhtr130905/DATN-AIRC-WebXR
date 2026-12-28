@@ -131,3 +131,22 @@
   .agent-dock{inset-block:8px}
   .agent-toolbar,.agent-compose{position:static}
 }
+
+/* Leave the selected object visible without terminating the conversation. */
+.agent-dock .agent-box:has(>.agent-peek) {
+  padding:5px;width:fit-content;max-width:100%;border-radius:12px;
+}
+.agent-box:has(>.agent-peek)>:not(.agent-peek){display:none}
+.agent-peek{display:flex;align-items:stretch;gap:4px;min-width:0}
+.agent-peek button{font-size:13px;padding:5px 7px;line-height:1.3}
+.agent-peek button:last-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1}
+.agent-peek button:not(:last-child){flex:none}
+@media(max-width:900px) {
+  .viewer-stage .agent-dock{bottom:100px}
+  .viewer-stage .agent-dock:has(.agent-peek){top:48px}
+  .viewer-stage .agent-toolbar{position:static}
+  .viewer-stage .agent-dock .agent-box{scroll-padding-block:10px 62px}
+}
+@media(max-width:420px){
+  .agent-peek button{font-size:12px;padding-inline:5px}
+}
