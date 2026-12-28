@@ -991,3 +991,9 @@ Cả 6 câu mới gửi Guide. Luật trả đúng “Tình trạng AC 02?”. H
 **BLOCKED.** Chỉ có GLB trung lập M6, SHA-256 bắt đầu 4b69ae95, khác R5 0fab4225 trong package. Chưa kiểm Product R5 OFF/ON xuyên Viewer, Agent, Admin, Visitor và report. Không có model và cổng được duyệt, chưa đo model, cold/warm, bộ nhớ hoặc voice và thiết bị thật. [Giới hạn tài liệu mẫu](../m7/THESIS-AND-DEMO.md#demo-review-240087f).
 
 PostgreSQL disposable đã kiểm guard đạt 111, bỏ qua 5, lỗi 0. Ngoài 14 test đã nêu, nhóm còn lại đạt 97 (gồm Guest trung lập và native backup/restore). Năm lượt bỏ qua phụ thuộc R5 trong test_agents, test_guest_preview, test_p507, test_product_visitor và test_room_packages. Cảnh báo Starlette về TestClient dùng httpx. Xem trạng thái CI và SHA merge tạm ở [Draft #52](https://github.com/duyanhtr130905/DATN-AIRC-WebXR/pull/52/checks).
+
+#### Kiểm lại mốc e093009 và đối chiếu bản thảo
+
+Chạy lại trên `e0930093eb7c8e0b2b89c3da2322df1f5519dd18` với dist chẩn đoán và PostgreSQL disposable. Nhóm test_vertical_slice_postgres, test_visitor_postgres và test_agents đạt 16, bỏ qua test_agent_r5_isolation vì thiếu bundle R5. AgentPanel đạt. [CI Application](https://github.com/duyanhtr130905/DATN-AIRC-WebXR/actions/runs/52228923898) thuộc mốc này. Không cộng lượt lặp vào tổng phía trên.
+
+Sau khi nhận đủ ba tài liệu, đã kiểm [nguồn tham khảo cách trình bày](../m7/THESIS-DRAFT.md#đối-chiếu-ba-tài-liệu-mẫu) và [chiều truy ngược](../m7/THESIS-DRAFT.md#427-kiểm-tra-ngược-từ-màn-hình-đến-mục-tiêu). TC-18 theo DIA-46, TC-19 đối chiếu hồ sơ và lịch sử ở DIA-40, TC-20 kiểm quyền và ranh giới phiên. Các thao tác minh họa trong [kịch bản](../m7/THESIS-AND-DEMO.md#đối-chiếu-khi-bảo-vệ) chưa phải bằng chứng Product R5.

@@ -163,7 +163,19 @@ Dòng nghiệp vụ có một chiều thời gian khác. current_states lưu gi�
 
 #### 3.2.4. Đặc tả UC-22
 
-Trước lượt hỏi, khách đã mở bảng hội thoại trong profile thử nghiệm. Khách cần xác định vị trí và tình trạng của vật. (1) Chọn Guide và gửi câu chữ đã kiểm tra. (2) Nếu bật, bộ phân tích đề xuất ý định. (3) Máy chủ lấy ngữ cảnh phòng và vai công khai. (4) Tách mục tiêu và xác định vật. (5) Đọc dữ liệu của vật và kiểm lại đề xuất phụ thuộc trạng thái. (6) Hiển thị câu trả lời và nguồn. (7) Khách quyết định nhìn tới vật hay hỏi tiếp. Sau lượt hỏi, hồ sơ và trạng thái không đổi.
+**Mục đích và điều kiện đầu.** Khách cần tìm một điều hòa đang sẵn sàng trong P507 nhưng muốn bỏ qua AC-01. Phòng đã tải đúng phiên bản, thử nghiệm hội thoại đã bật, bảng hỏi có Guide công khai. Trong ca đối chứng, cả hai máy đều sẵn sàng. Khách có thể nhập chữ dù chưa đồng ý dùng micro hay ghi chỉ số.
+
+| Bước theo DIA-46 | Thao tác và xử lý | Dấu hiệu kiểm tra |
+| --- | --- | --- |
+| 1 | Khách chọn Guide, nhập “Tìm điều hòa đang sẵn sàng, tránh điều hòa 01” và gửi. | Bảng hỏi hiện “Đang tra cứu”. |
+| 2 | Máy chủ kiểm quyền truy cập cục bộ. Câu này có điều kiện loại trừ nên đi theo luật. | Dù bật phân tích, không gọi model cho câu này. |
+| 3 | Máy chủ đọc lại phòng, phiên bản gói và danh mục công khai. | Guide phải còn hiện diện và vật phải thuộc đúng phòng. |
+| 4 | Bộ định tuyến tách điều kiện sẵn sàng và loại AC-01 khỏi tập ứng viên. | AC-01 không được trở thành đích khi lập lại kế hoạch. |
+| 5 | Bộ lập kế hoạch đọc trạng thái AC-02 và xác nhận lại trước khi đề xuất. | Quan sát và phiên bản còn khớp. |
+| 6 | API trả nội dung có nguồn và mã đích. | Khách đọc được AC-02 và căn cứ của đề xuất. |
+| 7 | Khách chọn nhìn tới vật, hỏi tiếp hoặc dừng. | Camera và vai chỉ thay đổi khi khách chọn thao tác tương ứng. |
+
+**Điều kiện sau.** Lượt hỏi giữ nguyên trạng thái, lịch sử và hàng đợi thông báo. Khi có phiên hợp lệ và đồng thuận đo riêng, hệ thống có thể ghi chỉ số của vai nhận. Nếu bước 5 phát hiện AC-02 chuyển sang bảo trì, khách nhận thông báo không còn máy phù hợp và không có nút dẫn tới AC-01. Xem [đối chứng hai kết nối](../testing/D08-TEST-RTM.md#review-240087f).
 
 #### 3.2.5. Lớp và dữ liệu liên quan
 
@@ -175,7 +187,7 @@ Các số trên ứng với [DIA-46](../design/DIAGRAMS.md#dia-46--lượt-hỏi
 
 ### 3.3. Kiến trúc và triển khai
 
-#### 3.3.1. Thành phần và phân quyền
+#### 3.3.1. Kiến trúc tổng thể và phân quyền
 
 Trong pilot UC-22, khách gửi chữ tới API của phòng. Guide tiếp nhận câu hỏi và có thể đọc trạng thái thiết bị công khai. Thiết bị là chủ thể của quan sát, còn máy chủ thực hiện tra cứu. Đề nghị chuyển vai chỉ có hiệu lực cho lượt tiếp theo khi khách chấp thuận. Quyền đọc, quyền cập nhật của Admin và đồng thuận ghi chỉ số được kiểm tra riêng theo [D06](../design/D06-INTERFACES.md).
 
@@ -198,9 +210,19 @@ flowchart TD
 
 Hình 2. Đường đọc theo quyền. Mũi tên từ gói phòng chỉ quan hệ ánh xạ hình học. Guest không đăng ký kênh Admin.
 
-#### 3.3.2. Sáu thành phần của mô hình P507
+#### 3.3.2. Tổ chức mã nguồn và dữ liệu P507
 
-Ở phía web, `apps/web/src/features/p507/catalogMetadata.ts` cung cấp `describeLogicalId` cho nhãn mặc định. `adminViewerAdapter.ts` ghép tên Admin bằng UUID. Bảng hỏi ở `features/agents/AgentPanel.tsx` nhận danh mục công khai riêng. Trong `apps/api/app/modules`, `agents.py` quản lý phạm vi lượt hỏi, `agent_routing.py` giải tham chiếu, `agent_planner.py` xác nhận điều kiện bằng RoomTools và `agent_provider.py` giới hạn đầu ra gợi ý. Cách chia này cho phép thử lại cùng câu trên một snapshot mới mà không cần tải cảnh.
+Có thể lần theo cùng một vật từ khi người vận hành ghi quan sát đến lúc khách mở thông tin. Bảng dưới chỉ ra nơi kiểm tra nếu hai màn hình cho kết quả khác nhau. Đường dẫn web tính từ `apps/web/src`, đường dẫn API từ `apps/api/app/modules`. Mốc mã nguồn là [e093009](https://github.com/duyanhtr130905/DATN-AIRC-WebXR/tree/e0930093eb7c8e0b2b89c3da2322df1f5519dd18/apps).
+
+| Điểm kiểm tra | Tệp và hàm | Dữ liệu đi qua |
+| --- | --- | --- |
+| Ghi quan sát | `state/service.py` · `change_state` | So `expected_version` với bản hiện hành. Giao dịch bao gồm `CurrentState`, `StateHistory` và `Outbox`. |
+| Nhận đúng vật | `features/p507/catalogMetadata.ts` · `describeLogicalId`, `features/p507/adminViewerAdapter.ts` · `buildAdminViewerProjection` | Mã logic nối với UUID. Tên do Admin đặt có thể khác nhãn mặc định. Đổi tên trong danh mục không tự tạo bí danh công khai. |
+| Gửi và nhận | `pages/ViewerPage.tsx`, `features/agents/AgentPanel.tsx` · `send`, `features/agents/contract.ts` · `ask` | Vai nhận và câu hỏi đi cùng lựa chọn đo. Khi phiên hoặc phiên bản gói đổi, `agentConversationKey` thay đổi và bảng hỏi cũ bị tháo khỏi giao diện. |
+| Chọn đích | `agents.py` · `answer_question`, `agent_routing.py` · `journey_constraints`, `agent_planner.py` · `plan_journey` | Lọc hồ sơ công khai, giải điều kiện và kiểm lại quan sát. Gợi ý từ `agent_provider.py` không được chỉ định UUID. |
+| Theo dõi lượt ghé nếu được phép | `features/visitor/useProductVisitor.ts`, `product_visitor.py` · `ingest`, `product_reports.py` · `export_report` | Phiên, lượt ghé và sự kiện có mã riêng. Một lượt hỏi không tự chứng minh khách đã mở thông tin của vật. |
+
+Sáu thành phần dưới đây phân biệt dữ liệu mô hình với dữ liệu phát sinh khi sử dụng.
 
 | Thành phần | Biểu diễn trong hệ thống | Kiểm tra cần thiết |
 |---|---|---|
@@ -213,7 +235,7 @@ Hình 2. Đường đọc theo quyền. Mũi tên từ gói phòng chỉ quan h�
 
 Kích thước nêu trên thuộc mô phỏng [6]. Để bổ sung phòng, cần hồ sơ nguồn và quyền, UUID riêng, gói có phiên bản, ánh xạ Catalog, tài nguyên có checksum và adapter phù hợp. Sau khi kiểm registry, thử mở tuyến mới, chuyển ngược và xác nhận giải phóng tài nguyên. Không suy từ việc registry nhận fixture rằng quy trình quản trị nhiều phòng đã sẵn sàng.
 
-#### 3.3.3. Ghi và phân phối quan sát
+#### 3.3.3. Luồng xử lý từ quan sát đến câu trả lời
 
 Theo [DIA-46](../design/DIAGRAMS.md#dia-46--lượt-hỏi-p507), khi nhận chữ ở bước 1, `answer_question` kiểm truy cập local và dùng `parser_skip_reason` ở bước 2 trước khi mở kết nối. Từ bước 3, `scope` và `public` giới hạn phòng, revision và hồ sơ. Ở bước 4–5, `journey_constraints` loại AC-01 trước khi `plan_journey` đọc trạng thái. Nếu Admin vừa chuyển AC-02 sang bảo trì, lần đọc lại thấy version mới. Khi không còn ứng viên, bước 6 trả lý do và để trống `target_id`. Vì vậy ở bước 7 khách không thấy đề nghị hướng tới máy đã loại. [TC-18](../testing/D08-TEST-RTM.md#review-240087f) kiểm trường hợp này bằng hai kết nối.
 
@@ -243,7 +265,7 @@ Các mã FR dưới đây thuộc [D02](../requirements/D02-SRS.md), mã UC thu�
 | FR-12, UC-12 và cơ chế riêng của Admin theo D06 | Sau gián đoạn, xác nhận lại dữ liệu theo từng kênh | Dùng nhầm snapshot công khai, response đến muộn | adminP507Sync.ts, admin-viewer.test.ts, admin-viewer-real-e2e.mjs |
 | FR-13…16, FR-19, UC-13…16/20 | Xác nhận quyền ghi, liên kết lượt ghé, gửi lại ID chưa có biên nhận | Storage bị chặn, mất ACK hoặc hết quyền ghi | useProductVisitor.ts, product_visitor.py, p507-final-recovery.mjs. Kiểm riêng luồng legacy trong test_visitor_postgres.py |
 | FR-17/18, UC-17/18 | Kiểm quyền gửi câu hỏi, phản hồi và xuất kết quả theo thời gian, phòng | Trộn scope, dùng số lượt mở thay số phiên duy nhất | ProductSubmissionsPanel.tsx, product_reports.py, test_product_reports.py |
-| FR-21/22, NFR-07 · UC-22/23 | Scope công khai, vai tiếp nhận và vật được hỏi, nguồn/version và quyền đo. Thiết kế D04–D07 và luồng DIA-19. | Mơ hồ, đích không công khai hoặc UNPLACED, phản hồi qua phiên và provider fallback | `ViewerPage.tsx` → `AgentPanel.tsx` → `agents.py` → `agent_models.py`. TC-18–20 ở D08, fixture v1 và ca F02 đã tái hiện. |
+| FR-21/22, NFR-07 · UC-22/23 | Scope công khai, vai tiếp nhận và vật được hỏi, nguồn/version và quyền đo. DIA-19 diễn tả chọn vật, DIA-46 diễn tả lượt hỏi, DIA-40 nối hồ sơ với lịch sử. | Mơ hồ, đích không công khai hoặc UNPLACED, phản hồi qua phiên và provider fallback | `ViewerPage.tsx` → `AgentPanel.tsx` → `agents.py` → `agent_models.py`. TC-18–20 ở D08, fixture v1 và ca F02 đã tái hiện. |
 
 Hai yêu cầu dữ liệu ràng buộc các ca sử dụng trên. DR-01 giữ 121 mã đã có và bổ sung 29 mã của R5. DR-02 yêu cầu đối chiếu trạng thái, lịch sử và dữ liệu thông báo của cùng lần ghi. NFR-01 dẫn đến phép thử bàn phím và tiêu điểm. NFR-02 và NFR-06 đòi hỏi kiểm tra phạm vi vận hành và tính toàn vẹn gói. Khả năng mở rộng theo NFR-03 cần phòng thực. NFR-04 dẫn tới protocol MT1–MT3, còn NFR-05 yêu cầu kiểm tra khả năng thiết bị và cung cấp đường tiếp tục khi không mở được XR.
 
@@ -339,7 +361,7 @@ for match in FULL_NAME.finditer(q):
 
 Với “Giỏ đựng trên kệ tiện ích”, khóa là `P507-SHELF-BASKET-01`. Các từ trong cụm đã khớp được thay bằng dấu giữ chỗ trước khi xét bí danh, nên “kệ tiện ích” không tạo thêm ứng viên. Nếu khách nêu riêng vật thứ hai, phần còn lại vẫn được xét. Khi giỏ bị ẩn, hàm trả `None`. Danh sách rỗng có nghĩa khác, câu không có đề cập được nhận diện. Hệ thống kiểm placement trước khi đề xuất hướng nhìn.
 
-**Phân tích tùy chọn.** Trong `answer_question`, `propose` chạy trước khi mở phiên CSDL. `Hint` nhận hai trường `intent` và `mention`. `ground_hint` giữ các ý định đã rõ và chỉ dùng gợi ý ngầm khi cùng một chủ thể và ngữ cảnh hỗ trợ. Ví dụ với “AC 02 giờ ra sao?”, gợi ý trạng thái chỉ giúp xác định thao tác đọc. Giá trị “ngoại tuyến” phải đến từ quan sát. Cả hai đường dùng cùng `answer_turn`, không cấp quyền ghi hoặc tự dịch chuyển camera.
+**Phân tích tùy chọn.** Trong `answer_question`, chỉ khi đã bật và cấu hình loopback, câu đọc đơn còn cần gợi ý mới được chuyển cho `propose` một lần trước khi mở kết nối CSDL. `Hint` nhận hai trường `intent` và `mention`. `ground_hint` giữ các ý định đã rõ và chỉ dùng gợi ý ngầm khi cùng một chủ thể và ngữ cảnh hỗ trợ. Ví dụ với “AC 02 giờ ra sao?”, gợi ý trạng thái chỉ giúp xác định thao tác đọc. Giá trị “ngoại tuyến” phải đến từ quan sát. Cả hai đường dùng cùng `answer_turn`, không cấp quyền ghi hoặc tự dịch chuyển camera.
 
 #### 3.3.11. Phương án C sau seminar · thiết kế chờ duyệt
 
@@ -362,7 +384,7 @@ Trong AgentPanel, khách chọn Guide và yêu cầu nối sang đại diện m�
 | Viewer P507 · UC-01/03/06 | Mở phòng, chọn vật từ cảnh hoặc danh sách và đọc bảng thông tin. Nếu ánh xạ hoặc tài nguyên lỗi, Viewer báo trạng thái. Khi XR thiếu quyền hoặc không được hỗ trợ, tiếp tục Web3D. | Một bảng dùng chung cho hai cách chọn để khách có thể tìm vật theo tên hoặc theo hình. D08 ghi ca chọn vật, fixture lỗi tài nguyên và vòng đời XR giả lập. |
 | Quan sát trong Shared Viewer Admin · UC-08/10/11 | Người vận hành đăng nhập, chọn vật, sửa quan sát và đối chiếu lịch sử. Khi phiên bản xung đột, đọc lại bản hiện hành trước khi quyết định ghi. | Giữ camera và lựa chọn khi cập nhật dữ liệu để quản trị viên so sánh đúng cùng vật. Xem phép kiểm hai tab ở 4.2.1. |
 | Phiên tham quan và báo cáo · UC-16/17/18 | Khách đồng ý ghi, chọn vật, tải lại hoặc kết thúc. Câu hỏi dùng đồng thuận riêng. Admin tra phiên và xuất theo phạm vi Product trên trang báo cáo. | Tách quyền ghi với quyền xem cảnh và tách Product khỏi M4. C4-BR-01 có hành trình qua trình duyệt, phần 4.2.2 đối chiếu dữ liệu và bản xuất. |
-| Hội thoại local · UC-22 | Khách chọn hồ sơ, nhập chữ hoặc sửa bản chép trước khi gửi, đọc phụ đề và nguồn. Thiếu quyền mic vẫn dùng chữ. Khi đích mơ hồ cần chọn lại. | Giữ điều hướng do khách xác nhận. D08 ghi fixture, giới hạn F02 và tình trạng còn thiếu E2E bật agent. |
+| Hội thoại local · UC-22 | Khách chọn hồ sơ, nhập chữ hoặc sửa bản chép trước khi gửi, đọc phụ đề và nguồn. Thiếu quyền mic vẫn dùng chữ. Khi đích mơ hồ cần chọn lại. | Giữ điều hướng do khách xác nhận. TC-18 và TC-20 kiểm API và bảng hỏi riêng. Còn thiếu hành trình Product R5 bật agent. |
 | Quản lý tri thức · UC-23 | Quản trị viên mở tab Agent, tìm theo tên/mã, sửa tri thức và kiểm nguồn, quyền hiển thị cùng version. Khi gặp xung đột, tải lại bản hiện hành trước khi ghi. | Giữ lịch sử version để so sánh cùng hồ sơ. Chỉ số đếm lượt thử, tách báo cáo Product/M4. |
 
 Ảnh đưa vào bản xuất cần lấy từ đúng build đã kiểm và được phép sử dụng, có caption gắn ca sử dụng và ghi rõ trạng thái minh họa. Ưu tiên ảnh của các hành trình trên cùng trạng thái lỗi có bằng chứng, chẳng hạn thiếu gói hoặc hết quyền. Hình Product R5 còn chờ chụp trên Windows gồm hỏi Guide ở desktop, chuyển sang Lecturer tại cảnh 3D, chọn thiết bị và xem nguồn, trạng thái thiếu dữ liệu, Admin xung đột phiên bản và cùng hành trình khi Agent tắt. Dùng sơ đồ và bằng chứng D08 cho đến khi có ảnh đã xác minh.
@@ -447,7 +469,7 @@ Dev v3 mở rộng RQ1 lên 19 ca, RQ2 lên 20 và RQ3 lên 12. RQ1 đạt lần
 
 #### 4.2.5. Sai khác giữa tên nhìn thấy và tên dùng để kiểm thử
 
-Khi chỉ kiểm tên do chính máy chủ tạo ra, ứng dụng có thể vượt qua phép thử dù khách đọc nguyên nhãn trên giao diện vẫn gặp lỗi. Với ba cách hỏi trên 150 nhãn, mỗi cách chỉ đúng 71 đích, 68 lần hỏi lại, 7 lần thiếu dữ liệu và 4 lần chỉ nhầm vật. Hai nguồn tên độc lập khiến phần nhận dạng có thể bỏ qua số thứ tự hoặc chọn danh từ nằm trong tên phụ kiện. Sau khi dùng chung nguồn nhãn và đối chiếu theo UUID, cả ba mẫu đạt 150/150 trên dữ liệu thử. Đây là cùng 150 vật được kiểm ba lần.
+Trong đối chứng lịch sử tại `14df703`, khi chỉ kiểm tên do chính máy chủ tạo ra, ứng dụng có thể vượt qua phép thử dù khách đọc nguyên nhãn trên giao diện vẫn gặp lỗi. Với ba cách hỏi trên 150 nhãn, mỗi cách chỉ đúng 71 đích, 68 lần hỏi lại, 7 lần thiếu dữ liệu và 4 lần chỉ nhầm vật. Hai nguồn tên độc lập khiến phần nhận dạng có thể bỏ qua số thứ tự hoặc chọn danh từ nằm trong tên phụ kiện. Sau khi dùng chung nguồn nhãn và đối chiếu theo UUID, cả ba mẫu đạt 150/150 trên dữ liệu thử. Đây là cùng 150 vật được kiểm ba lần.
 
 [Đối chứng ở D08](../testing/D08-TEST-RTM.md#tc-18--kết-quả-nhãn-viewer-và-phân-tích-tùy-chọn) cho thấy phối hợp hồ sơ, trạng thái và vị trí đạt 19/19 ở RQ1. Kiểm lại trạng thái nâng số ca hoàn thành từ 17 lên 20 trong RQ2. Bộ nhớ có đồng thuận giúp chọn đúng thêm hai đích trong 12 ca RQ3. Các tập này nhỏ và được dùng trong phát triển. Với 52 ca bổ sung, cả hai cấu hình đạt 52/52 nhưng 49 phản hồi giả buộc quay về luật. Kết quả chỉ kiểm chứng khả năng dự phòng. Cần đánh giá model thật trên câu hỏi giữ riêng và đo thời gian từ lúc khách kết thúc lời nói đến khi nhận phụ đề và âm thanh. Cần kiểm thêm tên do quản trị viên biên tập để đánh giá ảnh hưởng tới tra cứu mà vẫn bảo vệ nội dung nội bộ.
 
@@ -456,6 +478,17 @@ Khi chỉ kiểm tên do chính máy chủ tạo ra, ứng dụng có thể vư�
 Ở [review 240087f](../testing/D08-TEST-RTM.md#review-240087f), năm cách nói bị hiểu thành chỉ định đúng vật khách muốn tránh. Tách bổ ngữ trước khi tra trạng thái nâng số đích đúng từ 2 lên 7 trên cùng bảy câu. Sáu mẫu diễn đạt cho 150 vật đạt 900 lượt đúng ở cả hai mốc. Phép kiểm này phát hiện hồi quy nhãn, không đo độ đa dạng của lời nói ngoài thực địa.
 
 Trên sáu câu phát triển, luật hoàn thành một câu. Gợi ý có kiểm tra giúp thêm câu “AC 02 giờ ra sao?”. Với “AC 02 phía nào?”, gợi ý trạng thái không khớp ý định vị trí nên hệ thống dừng. Hai kết quả 52/52 cũ chỉ cho thấy khả năng giữ hành vi khi gợi ý lỗi. Chưa có số đo model thật.
+
+#### 4.2.7. Kiểm tra ngược từ màn hình đến mục tiêu
+
+Để kiểm tra một kết luận, bắt đầu từ dấu hiệu người dùng nhìn thấy, tìm bản ghi giải thích dấu hiệu ấy, rồi đối chiếu với [ca sử dụng](../analysis/D03-USE-CASES.md), [sơ đồ](../design/DIAGRAMS.md) và [phép kiểm](../testing/D08-TEST-RTM.md). Bảng này bổ sung chiều đọc ngược cho ma trận ở §4.3.
+
+| Dấu hiệu ở §4.1.1 | Căn cứ và trường hợp phải loại | Truy về yêu cầu và giới hạn kết luận |
+| --- | --- | --- |
+| Admin thấy quan sát mới và lịch sử đúng vật | `change_state` từ chối phiên bản cũ. Đối chiếu UUID, nguồn và phiên bản ở DIA-18/21/45. | TC-10 → UC-10/11 → FR-10/11 → MT1. Chưa đo thời gian từ khi vật thật thay đổi. |
+| Khách chọn vật, đọc thông tin và chủ động đổi hướng nhìn | DIA-19 mô tả chọn vật. DIA-46 xử lý đề nghị từ Guide. Nếu thiếu đích hợp lệ, không suy ra vị trí từ tên gần giống. | TC-02/03/18 → UC-02/03/22 → FR-02/03/21 → MT2. Kiểm bảng hỏi và vòng đời XR riêng, chưa đo khả năng hoàn thành tác vụ trên thiết bị thật. |
+| Khách tải lại sau khi mất biên nhận, Admin đối chiếu bản xuất | Với Product, `ingest` so mã và nội dung sự kiện đã lưu. Cùng mã nhưng khác nội dung dẫn đến HTTP 409. Đối chiếu DIA-29/42 và DIA-27 với `test_product_reports.py`. | TC-13/14 → UC-16/18 → FR-16/18 → MT3. Phép thử hai tab M4 không thay thế đối chứng báo cáo Product. |
+| Admin thấy phiên bản tri thức thay đổi | `agents.update` lưu bản cũ vào `AgentHistory`. Phiên bản không khớp dẫn đến HTTP 409. `management` trả thống kê theo hồ sơ nhận. Xem DIA-40 và `test_agents_local` trong `test_agents.py`. | TC-19/20 → UC-23 → FR-22/NFR-07. Đây là kiểm tra bổ trợ. Số lượt hỏi không được cộng vào số phiên của MT3. |
 
 ### 4.3. Đối chiếu KPI
 
@@ -568,7 +601,17 @@ assert (len(visits), len(ids)) == (50, 1000)
 
 ## Phụ lục B. Hồ sơ cần thu
 
-Dùng [phiếu thực địa hiện hành](../closure/FIELD-AND-KPI-PROTOCOL.md) cho từng phòng và tài sản. Gắn mã phiếu với phiên bản gói, nguồn, quyền và phép đo tương ứng. Dùng [kịch bản M7](THESIS-AND-DEMO.md) để diễn tập. Hình thức trình bày chờ hướng dẫn HUS. Đã đọc lại ba tài liệu Tinhting do chủ dự án cung cấp trong lượt hoàn thiện Gói 2. Cẩm nang §3.3 trang PDF 50 dùng để rà trách nhiệm tầng, luồng dữ liệu, quyền và ví dụ thuật toán. Báo cáo mẫu §4.1 trang PDF 84 dùng để so bố cục hình có chú thích kèm mô tả hành động và phản hồi. Mục lục và tiêu đề chương ở trang mẫu này lệch số, nên bản thảo AIRC giữ hệ thống số mục riêng. Cẩm nang bản 13/12/2026, các mục C3, 3.3, CODE, C4 và KL hướng dẫn nối đặc tả, biểu đồ, mã, giao diện, phép kiểm và kết luận. Báo cáo mẫu, mục 3.2 và 4.1, minh họa cách viết ca sử dụng và trình bày màn hình theo hành trình. Thư mục mẫu, mục kiểm độ khớp, bổ sung đối chiếu ngược từ màn hình, bảng hoặc ca sử dụng về mục tiêu. Đã vận dụng các tiêu chí có liên quan vào Chương 3, Chương 4 và Kết luận. Đây là tài liệu tham khảo cách trình bày. Điều kiện đưa ảnh vào bản xuất và quy chuẩn HUS vẫn cần xác nhận. Nguồn chính hiện dùng cho tái lập là đặc tả, mã, phép thử và evidence gắn SHA của dự án.
+Dùng [phiếu thực địa hiện hành](../closure/FIELD-AND-KPI-PROTOCOL.md) cho từng phòng và tài sản. Gắn mã phiếu với phiên bản gói, nguồn, quyền và phép đo tương ứng. Dùng [kịch bản M7](THESIS-AND-DEMO.md) để diễn tập. Hình thức trình bày chờ hướng dẫn HUS.
+
+### Đối chiếu ba tài liệu mẫu
+
+Các tài liệu sau hướng dẫn cách tổ chức lập luận. Mã nguồn, đặc tả và [kết quả thử của AIRC](../testing/D08-TEST-RTM.md#review-240087f) là căn cứ cho hành vi và số liệu. Không sử dụng ảnh của đề tài mẫu hoặc coi mẫu là quy định của HUS.
+
+| Tệp đã đọc | Vị trí đối chiếu | Cách áp dụng |
+| --- | --- | --- |
+| `Cam-nang-khoa-luan-IT-tinhting.pdf` | Tr. 37–45, §3.2.1–3.2.6, đặc biệt tr. 40–41. Tr. 50–56, §3.3.1–3.3.3. Tr. 63–67, §4.1, §4.2 và kết luận. | Kiểm điều kiện trước và sau ở §3.2.4, nối từng bước với DIA-46, lần theo tệp ở §3.3.2 và đối chiếu kết luận với ba mục tiêu ở §1.2. |
+| `Khoa-luan-9.2-bao-cao-tinhting.pdf` | Tr. in 41, 50, 69–70 và 79–80 tương ứng trang PDF 46, 55, 74–75 và 84–85. Đối chiếu UC-07, biểu đồ 3.12 và 3.14, hình 4.2. Thảo luận và kết luận ở tr. in 91–95, PDF 96–100. | Theo dõi một chức năng từ điều kiện đầu đến thao tác tiếp theo trên màn hình. Áp dụng cho hành trình chọn máy, hỏi và hủy ở §4.1.1. Giữ Chương 4 của AIRC vì tiêu đề ở trang PDF 84 của mẫu lệch với số mục 4.1. |
+| `Folder-khoa-luan-mau-tinhting.zip` | Từ gốc `khoa-luan-folder-mau/`, xem `02-bao-cao/chuong-1.md`, `02-bao-cao/chuong-3.md`, `02-bao-cao/chuong-4.md`, `02-bao-cao/ket-luan.md` và `.agents/skills/kl-do-khop/SKILL.md`, mục 1–5. | Đọc ngược từ kết quả tới yêu cầu ở §4.2.7. Các tệp chương là khung đề mục. Không lấy số liệu thực nghiệm từ đó. |
 
 ### Tái lập pilot Gói 2
 

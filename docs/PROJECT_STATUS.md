@@ -2,6 +2,8 @@
 
 ## Draft #52 · Gói 2 và nền tảng Gói 3 · PARTIAL
 
+Đã đối chiếu trực tiếp hai PDF và ZIP, bổ sung [nguồn theo trang và mục](m7/THESIS-DRAFT.md#đối-chiếu-ba-tài-liệu-mẫu) và [kịch bản bảo vệ](m7/THESIS-AND-DEMO.md#đối-chiếu-khi-bảo-vệ).
+
 **Review 240087f** · Tại `85f6a93`, bảy cách loại AC-01 đều chọn AC-02, hai bước chỉ đường có nguồn và hai đích chuyển vai cần xác nhận. Giữ 900/900 lượt nhãn. [TC-18–20 và giới hạn](testing/D08-TEST-RTM.md#review-240087f) tách 52 ca độ bền khỏi sáu câu đo hint. Model thật và Product R5 còn BLOCKED. Cần review độc lập trên HEAD của #52, chưa nghiệm thu KPI.
 
 Từ baseline `14df703`, runtime `adb5b89` và test `0878ebc` đã đối chiếu trực tiếp 150 nhãn Viewer với Admin mặc định và UUID cho ba cách hỏi. Trước sửa đúng 71/150 mỗi mẫu, sau sửa 150/150. Bổ sung bộ phân tích loopback mặc định tắt, giữ luật và bộ nhớ synthetic. [Kết quả và giới hạn](testing/D08-TEST-RTM.md#tc-18--kết-quả-nhãn-viewer-và-phân-tích-tùy-chọn). Còn chờ review độc lập, Product R5 trên Windows, voice và model thật. Chưa đóng gói hoặc nghiệm thu KPI.

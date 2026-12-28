@@ -104,4 +104,12 @@ Trên Windows dùng [D09](../deployment/D09-OPERATIONS.md#demo-agent-độc-lậ
 
 Theo [D09](../deployment/D09-OPERATIONS.md#tái-lập-review-240087f-trên-windows), ghi rõ demo fixture hoặc Product. Với hai máy sẵn sàng, yêu cầu “Tìm điều hòa đang sẵn sàng, bỏ điều hòa 01 ra”. Đối chiếu AC-02 và phiên bản. Admin chuyển AC-02 sang bảo trì. Hỏi lại cùng câu, kiểm không xuất hiện AC-01. Với AC-01 còn sẵn sàng, yêu cầu tìm rồi chỉ tới chỗ giảng viên, đọc từng phần và xác nhận thủ công. Trở lại Guide, yêu cầu nối sang đại diện AC-02, hủy, gửi lại rồi xác nhận. Kiểm vai, camera và nguồn sau mỗi thao tác. Kết thúc phiên và đối chiếu báo cáo theo quyền đã cấp. [Bằng chứng riêng từng tầng](../testing/D08-TEST-RTM.md#review-240087f).
 
-Lượt này chỉ nhận được `Codex-Cloud-P507-G2-G3.md`, dùng mục 1–4. Chưa đối chiếu trực tiếp trang hoặc đường dẫn bên trong `Cam-nang-khoa-luan-IT-tinhting.pdf`, `Khoa-luan-9.2-bao-cao-tinhting.pdf` và `Folder-khoa-luan-mau-tinhting.zip`. Các mục và trang tham khảo ở phần trước là ghi nhận lịch sử. Không dùng làm quy định HUS.
+#### Đối chiếu khi bảo vệ
+
+[Phụ lục B](THESIS-DRAFT.md#đối-chiếu-ba-tài-liệu-mẫu) ghi các trang, mục và đường dẫn đã đọc trực tiếp. Trong ZIP, từ gốc `khoa-luan-folder-mau/`, các tệp `01-tai-lieu/ghi-chep/DOC-TOI.md`, `03-so-do/anh/DOC-TOI.md`, `04-code/DOC-TOI.md`, `05-kiem-thu/DOC-TOI.md` và `06-bao-ve/DOC-TOI.md` tách ghi chép, sơ đồ, mã, kết quả và kịch bản. Khi diễn tập, mở [DIA-46](../design/DIAGRAMS.md#dia-46--lượt-hỏi-p507), [D08](../testing/D08-TEST-RTM.md#review-240087f) và [bảng truy ngược](THESIS-DRAFT.md#427-kiểm-tra-ngược-từ-màn-hình-đến-mục-tiêu) cạnh nhau.
+
+| Câu hỏi khi demo | Thao tác và dấu hiệu cần chỉ ra | Giới hạn cần nói rõ |
+| --- | --- | --- |
+| Vì sao máy 01 không xuất hiện trở lại? | Ở bước 4 loại máy 01 trước tra cứu. Bước 5 kiểm lại máy 02. Đối chiếu thử nghiệm hai kết nối ở D08 với hai lượt hỏi trong demo. | Hai lượt hỏi thủ công chỉ minh họa trạng thái trước và sau. Chính phép thử DB mới đặt lần ghi giữa hai lần đọc trong cùng yêu cầu. |
+| Ai đang trả lời và ai là chủ thể? | Chỉ vào bộ chọn Guide, nguồn của AC-02 và nút “Hỏi tiếp”. Hủy trước, sau đó gửi lại và xác nhận. | Thay đổi vai không chứng minh camera đã di chuyển hoặc một agent khác đã thực thi. |
+| Có thể suy số phiên từ số lượt hỏi không? | Đối chiếu tab Agent theo hồ sơ và phiên bản với báo cáo Product theo phiên và lượt ghé. Kiểm đúng phạm vi trước khi xuất. | Hai phép đo có điều kiện đồng thuận riêng. Không cộng lượt M4 vào báo cáo Product. |
