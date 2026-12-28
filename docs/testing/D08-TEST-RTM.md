@@ -1044,3 +1044,7 @@ Thử riêng R5 Compact trên Chrome với WebGL. Kiểm kích thước và SHA-
 Bản build p507-local ở 8e4ffce dùng R5 thật với các tuyến phản hồi Agent giả lập trong Chrome. Đã nhận lần lượt look và handoff cho AC-02, đổi vai thành công. Ở 1440 × 900, bảng còn che một phần điều hòa. Ở 390 × 844 cần tách vùng điều khiển di chuyển khỏi bảng. Bổ sung kiểm tra sau khi xác nhận nhìn, tâm cảnh phải thoáng và khách vẫn có thể chuyển vai bằng giọng nói hoặc nút. Giữ ca 409 không đổi hướng.
 
 Sau đặc tả c90d341, bản d64ef69 đạt kiểm tra Chrome với Viewer p507-local, API Agent giả lập và GLB R5 đúng hash. Thanh hội thoại sau look nằm phía trên tâm khung ở 1440 × 900 và 390 × 844. Handoff mở đúng AC-02. Khung 390 px không tràn ngang, đáy bảng nằm trên vùng nút di chuyển. Ca nói tiếp sau khi thu gọn dùng nhận dạng giả lập trong agent-panel-browser.mjs. Chưa đo nhận dạng giọng thật hoặc kiểm tra bằng kính.
+
+#### TC-18–20 · phép đo bước và tuổi thọ phiên Product
+
+Từ 5dd09be, cố định đối chứng trước khi sửa. Kiểm hành trình phòng → giảng viên có hai vai, đề xuất thiết bị ghi đúng phiên bản, resolve/handoff chỉ tính cho vai tiếp nhận. Không phân bổ thời gian tải chung. Kiểm số đo hữu hạn, không âm, nhóm theo phiên bản, bỏ mẫu thiếu dữ liệu hoặc chưa đồng ý. Kiểm bảng Viewer trên màn hình hẹp, thu gọn và đổi phiên. Kiểm PostgreSQL với lượt ghé hợp lệ, xác nhận nhìn, kết thúc phiên, thử chuyển vai và hỏi lại. Yêu cầu đúng một lần ghi cho câu hỏi đã được đồng ý, từ chối xác nhận sau khi kết thúc và không phát hành khóa mới khi phiên đã hết hạn.

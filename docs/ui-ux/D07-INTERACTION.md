@@ -234,3 +234,7 @@ Bố cục ưu tiên tên vai, câu trả lời, thao tác đích và ô gửi. 
 Admin có tìm kiếm không dấu, bộ lọc, chỉ báo số hồ sơ, vùng danh sách, trình soạn, nguồn, trạng thái và lịch sử. Theo dõi thay đổi chưa lưu, hạn chế gửi trùng, báo lỗi tải và lưu, vô hiệu xuất khi rỗng, giữ bảng so sánh đầy đủ trong vùng mở rộng. Kiểm thao tác bằng bàn phím và màn hình hẹp theo Cẩm nang trang 63–65 và mẫu trang 84.
 
 Khi xác nhận Nhìn tới thành công, bảng chuyển thành thanh gọn ở mép trên cảnh để không che tâm thiết bị. Giữ nút mở lại, hỏi tiếp với vai đích và nút nói nếu đã cho phép nói trực tiếp. Lệnh không bật mic tự động. Trở lại hội thoại khi bắt đầu thu, hủy, mất đích hoặc khi người dùng mở lại. Với chiều cao hẹp, ưu tiên vùng cuộn để thao tác mic và không che nút di chuyển.
+
+#### Đọc số đo trong Viewer
+
+Tách bảng thu gọn “Hiệu năng theo vai thực thi” khỏi số liệu của vai tiếp nhận. Hiển thị số bước, trung bình và lớn nhất theo phiên bản, dùng µs cho khoảng dưới một ms. Ẩn bảng khi không có mẫu hợp lệ hoặc đang thu gọn. Khi phiên đo không còn hợp lệ, giải thích cách hỏi lại mà không ghi chỉ số. Bỏ chọn ghi chỉ số phải hủy đề xuất đang chờ.

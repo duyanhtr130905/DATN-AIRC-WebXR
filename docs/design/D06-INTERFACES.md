@@ -596,3 +596,9 @@ Giữ bốn giá trị provider_status. Khi LocalAnalyzer được gọi và h�
 Hai tuyến ask nhận thêm header tùy chọn X-AIRC-Conversation là UUID trình duyệt tạo cho một hội thoại. Phản hồi có steps gồm receiver, subject, executor, action, source và có thể có task_id khi đã xác định đích. Không gửi khóa tác vụ qua URL. Danh mục trả thêm provider_mode là rules, selector hoặc hybrid theo cấu hình, không khẳng định model đã chạy.
 
 POST /api/agents/task và POST /api/v1/visitor/product/agents/task dùng cùng header và thân JSON gồm room, task_id, action thuộc look, handoff, cancel. Sử dụng cùng họ tuyến với lượt ask. Bản đo phải còn đúng phiên và lượt ghé. Thành công trả action và target_id, hủy trả đích rỗng. Hủy lặp không gây tác động. Thiếu khóa hội thoại trả 422. Đề xuất thiếu, đã dùng, sai phạm vi, hết hạn hoặc thay bằng chứng trả 409. Giữ kiểm tra local, disposable, public, 404/503 hiện hành. Chỉ thao tác UI sau khi đối chiếu đích phản hồi. Không ghi thêm AgentInteraction cho thao tác xác nhận.
+
+#### Số đo bước và phạm vi phiên
+
+Khi metrics_recorded bằng true, mỗi phần tử steps bổ sung executor_version (số nguyên dương) và execution_ms (mili giây hữu hạn, không âm). Bỏ hai trường khi thiếu đồng ý hoặc không còn lượt ghé hợp lệ. Client cũ có thể bỏ qua cả hai. Một bước resolve hoặc handoff đo lời gọi resolve_subject. Bước knowledge, visit hoặc equipment_status đo xử lý trong RoomTools. Không thay đổi lược đồ lưu trữ hay CSV quản trị.
+
+Chỉ phát hành task_id trên tuyến Product khi đã xác minh phiên đo và lượt ghé. Nếu không đủ điều kiện thì vẫn trả lời ở phạm vi công khai, metrics_recorded bằng false và task_id rỗng. Không chuyển đề xuất đó sang tuyến thường. Xác nhận trên phiên đã kết thúc trả 409. Tuyến thường vẫn cho phép hỏi và xác nhận khi không tham gia đo.

@@ -260,3 +260,9 @@ Máy chủ giữ bảng đề xuất giới hạn 512 lượt cho một tiến t
 Các bước planner trả vai thực thi do Step ghi nhận. Nhánh resolver do vai tiếp nhận thực hiện, có thể tham chiếu hồ sơ khác. Chỉ báo thao tác đã làm, không suy một đề xuất chuyển vai là lượt đã thực hiện của vai mới. Thời gian và số lượt theo người tiếp nhận vẫn lấy từ AgentInteraction. Dấu vết từng bước chỉ ở phản hồi và UI. Không cộng dồn thành lượt đo thứ hai. Mô hình cục bộ chỉ được phân tích hoặc chọn đoạn có nguồn theo cấu hình, không điều khiển cảnh hoặc ghi dữ liệu.
 
 Cơ sở lựa chọn gồm [phân tách dữ liệu, diễn giải và quyết định](https://arxiv.org/abs/2612.35342), [đối chiếu bộ nhớ với môi trường](https://aclanthology.org/2026.findings-emnlp.16/) và [truy vết quyết định](https://arxiv.org/abs/2609.03787). Áp dụng kiểm tra trạng thái và các bước có nguồn. Hoãn kho đồ thị và tách microservice vì mới triển khai một phòng.
+
+### UC-22 · đo từng bước thực thi
+
+Theo cách đánh giá ở nhiều mức của [Agentic CLEAR (ACL 2026)](https://aclanthology.org/2026.acl-demo.74/), phân biệt lượt hỏi với bước thực hiện. Dùng đồng hồ đơn điệu độ phân giải cao tại thao tác đọc tri thức, đề xuất thiết bị hoặc giải quyết ý định. Chỉ tính phần xử lý trực tiếp của vai tạo kết quả. Không chia thời gian tải danh mục, đọc trạng thái theo lô, lập lại kế hoạch hay gọi mô hình cho các vai. Với đề xuất chuyển hồ sơ, vai hiện tại thực hiện đề xuất. Vai đích chưa nhận câu hỏi mới.
+
+Tổng hợp trong bộ nhớ giao diện theo mã và phiên bản vai thực thi. Chỉ xét bước đã trả về trong những lượt được phép đo, tối đa 20 lượt gần nhất mỗi vai nhận. Giữ một bản ghi AgentInteraction cho mỗi câu hỏi được ghi. Xóa bảng theo lịch sử hội thoại. Dữ liệu này mô tả chi phí tạo bước thành công, chưa đánh giá độ chính xác, tỷ lệ lỗi hoặc độ trễ đầu cuối của từng vai.
