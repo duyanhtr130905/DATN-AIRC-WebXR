@@ -941,3 +941,17 @@ Baseline `14df703`, thiết kế `b4aa86a` và `a16fa37`, runtime `adb5b89`, ki�
 Chấm một lượt rồi đo riêng 5 × 52 lượt mỗi cấu hình, từ `propose` qua `answer_turn` trong bộ nhớ. Số khớp gồm cả các ca yêu cầu không trả chủ thể hoặc đích. FP là trả ok khi oracle đòi từ chối hoặc hỏi rõ, FN theo chiều ngược lại. Không có ca sai trong phần bổ sung. Guide nhận 50 câu (27 ok, 21 unknown, 2 clarify), Lecturer nhận 2 (1 ok, 1 unknown). Trong v1, bốn vai Guide, Lecturer, AC-01 và AC-02 đều đạt 25/25 ở cấu hình C. Không suy rộng sang mọi hồ sơ. Provider giả sử dụng dữ liệu kiểm soát từ fixture, ba gợi ý hợp lệ trong nhóm hint và 49 đầu ra không hợp lệ có chủ đích. Ca adapter riêng kiểm gợi ý ngầm. Độ trễ chịu ảnh hưởng tải Cloud, không gồm ASR, TTS, DB hay model thật. Không kết luận cấu hình giả nhanh hoặc chính xác hơn.
 
 **Kiểm tra cục bộ.** 231 unit backend, 86 unit web, 15 kiểm tra R5, Ruff, kiểm kiểu, ba bản dựng và render DIA-01–46 đạt. Agent PostgreSQL 3 đạt, 1 bỏ qua vì cần R5 riêng. Guest PostgreSQL đạt với bundle trung lập sẵn có qua registry. Native pg_dump/restore đạt. M0, Agent Panel, Guest asset-free, XR lifecycle và M5 đạt. Recovery phải chạy từ root, một lượt timeout khi chờ tab phiên ở ca read denied, lượt chạy lại nguyên điều kiện đạt 9/9. Không có bằng chứng xác định nguyên nhân timeout. CI và rà soát độc lập cần đối chiếu lại đúng SHA bàn giao.
+
+### Review 240087f
+
+Mã F01–F09 sau đây thuộc review 240087f. FR-21/22, NFR-07, UC-22/23, DIA-46. Tiền điều kiện chung là P507 R5 synthetic, Guide công khai, đúng revision và đã bật pilot. Hậu điều kiện đọc giữ current, history, outbox và hồ sơ.
+
+| Yêu cầu | Đầu vào và tiền điều kiện | Kết quả đúng | Cách kiểm |
+| --- | --- | --- | --- |
+| TC-18 F01 | Hai AC available, tìm sẵn sàng với tránh, bỏ…ra, không bao gồm, đừng lấy, loại…ra, không phải, ngoại trừ AC-01 | Chỉ AC-02. Sau commit bảo trì không có đích. Không đảo phủ định trạng thái thành loại vật | Đảo cụm, chữ/số, dấu, nhiều loại, mơ hồ, hai kết nối, giới hạn 6/30/2 |
+| TC-18 F02–04 | Máy lạnh số một, điều hòa này ở AC-02, bàn dãy C và 6 mẫu × 150 nhãn Viewer | AC-01, offline AC-02, hỏi rõ C01–05, UUID đúng theo package | So đích, thiếu, sai, clarify riêng. Từ chối ghi, sai phòng, ẩn, vắng, sai revision |
+| TC-18 F05 | Tìm điều hòa sẵn sàng rồi chỉ tôi tới chỗ hoặc đưa tới gặp giảng viên | Hai phần có nguồn và đích Lecturer. Thiếu một phần giữ phần đúng, bỏ đích | Đổi trạng thái giữa lượt, bỏ hồ sơ, đổi và kế thừa chủ thể, rồi cuối câu |
+| TC-18/20 F06 | Nối sang đại diện AC-02 để hỏi tình trạng, gặp Lecturer | Đề nghị đúng vai, chỉ đổi sau xác nhận, không tự xoay | API và browser, đối chứng xem, từ chối, hủy, muộn, đổi phiên/revision, mất mạng, timeout, đóng |
+| TC-18/19 F07 | Tên ngắn, đầy đủ, mặc định và Admin công khai, TV, giá treo, kệ | Không lặp số, không rò tên riêng, giữ UUID, phiên bản, nguồn và lịch sử | Đối chiếu Viewer, directory và snapshot DB |
+| TC-18 F08 | Giữ v1–3 và 52 ca, thêm câu ngầm có ích, trung tính và gây hại | So luật và hybrid cùng oracle. Chỉ áp dụng hint khớp. Không suy ra lợi ích từ fallback | Chấm một lượt, đo riêng ≥5 lần/ca, vai nhận, chủ thể, hàm thực thi, nguồn, lỗi và công cụ trong harness |
+| TC-18 F09 | Spy bật parser, câu rõ hoặc không an toàn và câu đọc ngầm đơn | 0 hoặc 1 lần trước DB. Không selector sau thử. Lỗi quay về luật | Đếm gọi, pool, JSON sai/lặp, timeout, span giả, mâu thuẫn và version mới |
