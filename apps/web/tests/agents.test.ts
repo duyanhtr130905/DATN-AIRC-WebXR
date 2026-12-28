@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { inputPreference, confirmProposal, type Answer, agentConversationKey, followUp, roleSummary, api, AgentUnauthorized, ask, normalizeVoice, voiceCommand, voiceTranscript, csvCell, reserved, obstacle } from "../src/features/agents/contract.ts";
+import { executorSummary, stepDuration, inputPreference, confirmProposal, type Answer, agentConversationKey, followUp, roleSummary, api, AgentUnauthorized, ask, normalizeVoice, voiceCommand, voiceTranscript, csvCell, reserved, obstacle } from "../src/features/agents/contract.ts";
 import { ChairRoom, type Layout } from "../src/runtime/p507/chairs.ts";
 
 test("voice transcript normalizes P507 identifiers without switching AC",()=>{
@@ -112,4 +112,23 @@ test("task confirmation is scoped to the visit, action and original target",asyn
   const [path,options]=fetch.mock.calls[0].arguments;
   assert.equal(path,"/api/v1/visitor/product/agents/task");
   assert.equal(new Headers(options?.headers).get("X-AIRC-Conversation"),"owner");
+});
+
+test("step costs follow executor and version, never the entire question",()=>{
+  const step={receiver:"guide",subject:"ac",executor:"ac",action:"equipment_status",source:"fixture",
+    execution_ms:0.125,executor_version:2};
+  const turn:Answer={agent_id:"guide",version:3,metrics_recorded:true,provider_status:"structured",
+    status:"ok",elapsed_ms:50,answer:"",target_id:"ac",source:"test",steps:[step]};
+  const rows=executorSummary([turn,{...turn,metrics_recorded:false},{...turn,steps:undefined},
+    {...turn,steps:[{...step,execution_ms:0},{...step,executor_version:3},
+      {...step,executor:"guide",action:"handoff",executor_version:3},
+      {...step,executor_version:undefined},{...step,execution_ms:undefined},
+      {...step,execution_ms:NaN},{...step,execution_ms:-1}]}]);
+  assert.deepEqual(rows,[
+    {id:"ac",version:2,n:2,total:0.125,max:0.125},
+    {id:"ac",version:3,n:1,total:0.125,max:0.125},
+    {id:"guide",version:3,n:1,total:0.125,max:0.125},
+  ]);
+  assert.equal(stepDuration(0.125),"125.0 µs");
+  assert.equal(stepDuration(1.25),"1.25 ms");
 });

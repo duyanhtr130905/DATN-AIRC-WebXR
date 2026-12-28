@@ -87,11 +87,32 @@ try {
     await page.clock.install();
     await pending("/api/agents/ask", () => page.clock.fastForward(15001));
     await dock.getByText("Hết thời gian chờ", {exact:true}).waitFor();
+    const summary=dock.getByText("Hiệu năng theo vai thực thi",{exact:true});
+    await page.route("**/api/v1/visitor/product/agents/ask",route=>route.fulfill({json:{
+        ...answer("Đề xuất điều hòa"),metrics_recorded:true,target_id:ac,task_id:"a".repeat(32),
+        steps:[{receiver:guide,subject:ac,executor:ac,executor_version:2,execution_ms:0.125,
+            action:"equipment_status",source:"fixture"}],
+    }}),{times:1});
+    await page.route("**/api/v1/visitor/product/agents/task",route=>
+        route.fulfill({json:{action:"cancel",target_id:null}}),{times:1});
+    await consent.check();
+    await submit("Tìm điều hòa");
+    await summary.click();
+    await dock.getByText(/Trung bình 125\.0 µs/).waitFor();
+    assert.equal(await page.evaluate(()=>document.body.scrollWidth<=innerWidth),true);
+    const cancelled=page.waitForRequest(req=>req.url().endsWith("/product/agents/task"));
+    await consent.uncheck();
+    assert.equal((await cancelled).postDataJSON().action,"cancel");
+    assert.equal(await dock.getByText("Nhìn tới "+ac).count(),0);
+    await dock.getByRole("button",{name:"Thu gọn"}).click();
+    assert.equal(await summary.count(),0);
+    await dock.getByRole("button",{name:/^Mở ·/}).click();
     await consent.check();
     await pending("/api/v1/visitor/product/agents/ask", () =>
         page.getByRole("button", {name:"Đổi phiên thử"}).click());
     await open();
     assert.equal(await consent.isChecked(), false);
+    assert.equal(await summary.count(),0);
     await pending("/api/agents/ask", () =>
         dock.getByLabel("Đối tượng hội thoại").selectOption(lecturer));
     await dock.getByLabel("Đối tượng hội thoại").selectOption(guide);

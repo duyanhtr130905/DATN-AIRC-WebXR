@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { api, ask, guide, lecturer, followUp, referenceLifetime, roleSummary, voiceTranscript, voiceCommand, type VoiceResult, type Agent, type Answer } from "./contract.ts";
-import { confirmProposal, inputPreference, savePreference, type ProviderMode } from "./contract.ts";
+import { executorSummary, stepDuration, confirmProposal, inputPreference, savePreference, type ProviderMode } from "./contract.ts";
 import { normalizeObjectSearch } from "../rooms/objectSearch.ts";
 import "./agents.css";
 
@@ -58,7 +58,9 @@ export default function AgentPanel({selected,active,look,canLook}:{selected:stri
   const turns=history[id]??[];
   const needle=normalizeObjectSearch(search);
   const choices=agents.filter(a=>a.id===id || !needle || normalizeObjectSearch(a.name+" "+a.id).includes(needle));
-  const rows=roleSummary(Object.values(history).flat().filter(t=>t.requestedMetrics));
+  const samples=Object.values(history).flat().filter(t=>t.requestedMetrics);
+  const rows=roleSummary(samples);
+  const executors=executorSummary(samples);
   return <aside className="agent-dock" aria-label="Hỏi đáp P507">
     {!open ? <div className="agent-entry">
       <button className="btn btn-primary" onClick={()=>{setDirect(true);setOpen(true)}}>
@@ -85,13 +87,22 @@ export default function AgentPanel({selected,active,look,canLook}:{selected:stri
         {agent && !minimized && <Conversation key={id} direct={direct} setDirect={setDirect} agent={agent} active={active} turns={turns} look={look}
           canLook={canLook} openAgent={target=>setId(target)}
           available={agents} add={turn=>setHistory(h=>({...h,[id]:[...(h[id]??[]),turn].slice(-20)}))}/>}
-        {!!rows.length && <details>
+        {!minimized && !!rows.length && <details>
           <summary>Hiệu năng theo vai tiếp nhận</summary>
           <small>Chỉ tính lượt đã ghi trong lịch sử hiện tại. Lượt dự phòng vẫn có thể trả lời được.</small>
           {rows.map(r=><p key={r.id+":"+r.version}>
             <b>{r.id} · v{r.version}</b><br/>
             Trả lời {r.ok}/{r.n} · Dự phòng {r.fallback}<br/>
             Máy chủ trung bình {(r.total/r.n).toFixed(1)} ms · Cao nhất {r.max.toFixed(1)} ms
+          </p>)}
+        </details>}
+        {!minimized && !!executors.length && <details>
+          <summary>Hiệu năng theo vai thực thi</summary>
+          <small>Chỉ tính thời gian tạo bước trong các lượt đã ghi ở đây.
+            Không gồm truy vấn chung, âm thanh hay suy luận mô hình.</small>
+          {executors.map(r=><p key={r.id+":"+r.version}>
+            <b>{r.id} · v{r.version}</b> · {r.n} bước<br/>
+            Trung bình {stepDuration(r.total/r.n)} · Cao nhất {stepDuration(r.max)}
           </p>)}
         </details>}
       </div>}
@@ -403,7 +414,7 @@ function Conversation({agent,active,turns,add,look,canLook,openAgent,available,d
       {last.metrics_recorded && <p>Đã ghi chỉ số lượt hỏi.</p>}
       {last.status==="clarify" && <p>Hãy nhập mã của đối tượng bạn muốn hỏi.</p>}
       {last.status==="unknown" && <p>Lượt hỏi chưa hoàn thành.</p>}
-      {last.requestedMetrics && !last.metrics_recorded && <p>Chưa ghi chỉ số. Hãy kiểm tra phiên tham quan đang hoạt động.</p>}
+      {last.requestedMetrics && !last.metrics_recorded && <p>Chưa ghi chỉ số. Kiểm tra phiên tham quan hoặc bỏ chọn ghi chỉ số rồi hỏi lại.</p>}
     </div>}
     {id===guide && <div className="agent-memory">
       <label><input type="checkbox" checked={remember} onChange={e=>{
@@ -443,6 +454,6 @@ function Conversation({agent,active,turns,add,look,canLook,openAgent,available,d
       {voices.map(v=><option key={v.voiceURI} value={v.voiceURI}>{v.name}</option>)}</select>}
     {!voices.length && <small>Thiếu giọng Việt cục bộ · Dùng phụ đề</small>}
     </details>
-    {active && <label><input type="checkbox" checked={log} onChange={e=>{if(!e.target.checked)cancel();setLog(e.target.checked)}}/> Đồng ý lưu chỉ số lượt hỏi cho {agent.name}</label>}
+    {active && <label><input type="checkbox" checked={log} onChange={e=>{if(!e.target.checked){cancel();forget()}setLog(e.target.checked)}}/> Đồng ý lưu chỉ số lượt hỏi cho {agent.name}</label>}
   </>
 }

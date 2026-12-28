@@ -1,6 +1,7 @@
 """Versioned development smoke, using scoped fixture data and an independent oracle."""
 
 import json
+import math
 from dataclasses import dataclass, replace
 from pathlib import Path
 from statistics import median, quantiles
@@ -22,7 +23,7 @@ from app.modules.agent_simulation import (
     PreferenceMemory,
     seed_observations,
 )
-from app.modules.agents import answer_turn, initial, resolve
+from app.modules.agents import answer_turn, initial, resolve, response_steps
 from app.modules.p507 import UNPLACED
 
 ROOT = Path(__file__).resolve().parents[3]
@@ -1039,3 +1040,44 @@ def test_scoped_journey_and_handoff(catalog):
     assert ask("Dẫn tôi tới chỗ đặt máy lạnh số một với").target == AC1
     t = ask("Cho xem bàn làm việc của dãy C đi")
     assert t.status == "clarify" and all(f"C0{i}" in t.answer for i in range(1, 6))
+
+
+@pytest.mark.parametrize(
+    "question,executors",
+    [
+        (B, ["P507-ROOM", LECTURER]),
+        (C, [AC1]),
+        ("Điều hòa 02 ở đâu?", [GUIDE]),
+        ("Chuyển sang hỏi giảng viên", [GUIDE]),
+    ],
+)
+def test_step_measurement_is_scoped_to_the_executor(question, executors):
+    directory, ids = build_catalog()
+    directory[AC1] = replace(directory[AC1], version=7)
+    directory[GUIDE] = replace(directory[GUIDE], version=3)
+    tools = tools_for((directory, ids))
+    turn = answer_turn(directory[GUIDE], question, tools, plan=True)
+    public = response_steps(turn.steps, recorded=False)
+    measured = response_steps(turn.steps, recorded=True)
+    assert [s["executor"] for s in measured] == executors
+    for step, plain in zip(measured, public, strict=True):
+        assert step["executor_version"] == directory[step["executor"]].version
+        assert math.isfinite(step["execution_ms"]) and step["execution_ms"] >= 0
+        assert set(step) - set(plain) == {"execution_ms", "executor_version"}
+        assert plain["receiver"] == GUIDE
+
+
+def test_tour_keeps_other_instructions_and_fails_closed_without_lecturer(catalog):
+    directory, ids = catalog
+
+    def ask(question, profiles=directory):
+        return answer_turn(directory[GUIDE], question, tools_for((profiles, ids)), plan=True)
+
+    tour = ask("Giới thiệu phòng, sau đó đưa tôi đến gặp giảng viên nghiên cứu WebXR")
+    assert [s["action"] for s in tour.steps] == ["knowledge", "visit"]
+    assert tour.target == LECTURER
+    missing = ask(B, {key: p for key, p in directory.items() if key != LECTURER})
+    assert missing.target is None and missing.status == "unknown"
+    assert ask("Giới thiệu phòng rồi đừng đưa tôi đến gặp giảng viên").target is None
+    extra = ask(B + " Sau đó điều hòa 02 ở đâu?")
+    assert AC2 in extra.answer and extra.target != LECTURER

@@ -232,8 +232,9 @@ def test_agent_journey_reads_seeded_state_and_keeps_manual_changes(monkeypatch):
     from pathlib import Path
 
     from sqlalchemy import func, select
+    from test_product_visitor import interaction
 
-    from app.database.agent_models import Agent, AgentHistory
+    from app.database.agent_models import Agent, AgentHistory, AgentInteraction
     from app.database.models import Room
     from app.database.package_models import RoomPackageObject, RoomPackageRevision
     from app.database.state_models import CurrentState, Outbox, StateHistory
@@ -305,6 +306,7 @@ def test_agent_journey_reads_seeded_state_and_keeps_manual_changes(monkeypatch):
         config = Settings(
             _env_file=None,
             database_url=url,
+            product_visitor_enabled=True,
             agents_enabled=True,
             room_packages_local_enabled=True,
             admin_enabled=True,
@@ -436,6 +438,58 @@ def test_agent_journey_reads_seeded_state_and_keeps_manual_changes(monkeypatch):
                 return client.post(
                     "/api/agents/task", headers=owner, json={"task_id": token, "action": action}
                 )
+
+            product = "/api/v1/visitor/product"
+            payload = dict(
+                attempt_id=str(uuid4()), room_slug="p507", package_revision=R5_REVISION,
+                manifest_digest="f" * 64, consent="product_tracking_v1",
+            )
+            visitor = {"X-AIRC-Visitor": "1"}
+            start = dict(
+                **payload, proof=secrets.token_urlsafe(32), delete_proof=secrets.token_urlsafe(32)
+            )
+            assert client.post(
+                product + "/sessions/intent", headers=visitor, json=start
+            ).status_code == 200
+            created = client.post(product + "/sessions", headers=visitor, json=payload)
+            assert created.status_code == 201, created.text
+            session = created.json()
+
+            def measured_ask(consent=True):
+                response = client.post(
+                    product + "/agents/ask", headers=conversation,
+                    json=dict(agent_id="P507-GUIDE", question=intent, consent=consent),
+                )
+                assert response.status_code == 200, response.text
+                return response.json()
+
+            refused = measured_ask(False)
+            assert not refused["metrics_recorded"] and refused["task_id"] is None
+            assert "execution_ms" not in refused["steps"][0]
+            measured = measured_ask()
+            assert measured["metrics_recorded"] and measured["task_id"]
+            assert measured["steps"][0]["execution_ms"] >= 0
+            assert measured["steps"][0]["executor_version"] == 1
+
+            def use_measured(action):
+                return client.post(
+                    product + "/agents/task", headers=conversation,
+                    json=dict(task_id=measured["task_id"], action=action),
+                )
+
+            assert use_measured("look").status_code == 200
+            end = interaction(session["room_visit"]["id"], kind="session_end")
+            assert client.post(
+                f"{product}/sessions/{session['id']}/events",
+                headers=visitor, json={"events": [end]}
+            ).status_code == 200
+            assert use_measured("handoff").status_code == 409
+            expired = measured_ask()
+            assert expired["target_id"] == "P507-AC-01"
+            assert not expired["metrics_recorded"] and expired["task_id"] is None
+            assert "execution_ms" not in expired["steps"][0]
+            with Session(database.engine) as db:
+                assert db.scalars(select(AgentInteraction.agent_id)).all() == ["P507-GUIDE"]
 
             ticket = propose_device()
             assert confirm(ticket, "look", {}).status_code == 422

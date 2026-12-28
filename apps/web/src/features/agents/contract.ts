@@ -17,7 +17,8 @@ export interface Knowledge extends Agent {
   metrics: Record<string,number|null>;
 }
 export type ProviderMode = "rules"|"selector"|"hybrid";
-export type Step = {receiver:string; subject:string; executor:string; action:string; source:string};
+export type Step = {receiver:string; subject:string; executor:string; action:string; source:string;
+  executor_version?:number; execution_ms?:number};
 export interface Answer {
   task_id?: string|null;
   steps?: Step[];
@@ -101,6 +102,29 @@ export function roleSummary(turns:readonly Answer[]) {
     rows.set(key,row);
   }
   return Array.from(rows.values());
+}
+
+export function executorSummary(turns:readonly Answer[]) {
+  const rows=new Map<string,{id:string;version:number;n:number;total:number;max:number}>();
+  for(const turn of turns){
+    if(!turn.metrics_recorded)continue;
+    for(const step of turn.steps??[]){
+      const {executor:id,executor_version:version,execution_ms:ms}=step;
+      if(!id || version==null || !Number.isSafeInteger(version) || version<1 ||
+         ms==null || !Number.isFinite(ms) || ms<0)continue;
+      const key=JSON.stringify([id,version]);
+      const row=rows.get(key)??{id,version,n:0,total:0,max:0};
+      row.n++;
+      row.total+=ms;
+      row.max=Math.max(row.max,ms);
+      rows.set(key,row);
+    }
+  }
+  return Array.from(rows.values());
+}
+
+export function stepDuration(ms:number){
+  return ms<1 ? (ms*1000).toFixed(1)+" µs" : ms.toFixed(2)+" ms";
 }
 
 export async function confirmProposal(

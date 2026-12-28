@@ -425,19 +425,12 @@ class Edit(Payload):
     version: int = Field(ge=1, lt=2147483647)
 
 
-def measurement_allowed(request, db, ctx, consent):
-    if not (
-        consent
-        and request.url.path == product_visitor.PATH + "/agents/ask"
-        and request.app.state.admin_config.product_visitor_enabled
-    ):
-        return False
-    session = product_visitor.current(db, request)
-    if not session or session.ended_at or session.consent_marker != product_visitor.PRODUCT_CONSENT:
-        return False
-    visit = product_visitor.room_visit(db, session.id)
-    return bool(
-        visit and visit.room_id == ctx.room_id and visit.package_revision == ctx.package_revision
+def response_steps(steps, *, recorded: bool):
+    if recorded:
+        return steps
+    return tuple(
+        {k: v for k, v in step.items() if k not in {"execution_ms", "executor_version"}}
+        for step in steps
     )
 
 
@@ -501,7 +494,7 @@ class Turn:
     subject_id: str | None = None
     handoff: bool = False
     actions: tuple[str, ...] = ()
-    steps: tuple[dict[str, str], ...] = ()
+    steps: tuple[dict[str, str | int | float], ...] = ()
     state_refs: tuple[tuple[str, Observation], ...] = ()
 
 
@@ -628,6 +621,9 @@ def single_turn(agent, question, tools, *, plan=False, inherited=None):
             if journey.reason:
                 return Turn("unknown", journey.reason, None, agent.source)
             answer = "\n".join(f"{i}. {step.text}" for i, step in enumerate(journey.steps, 1))
+            visiting = journey.steps[-1].tool == "visit"
+            if visiting:
+                answer += "\nBạn có thể chọn hỏi tiếp với giảng viên."
             if journey.replans:
                 answer = "Đã kiểm lại trạng thái trước khi đề xuất.\n" + answer
             source = " · ".join(dict.fromkeys(step.source for step in journey.steps))
@@ -638,10 +634,12 @@ def single_turn(agent, question, tools, *, plan=False, inherited=None):
                 source,
                 evidence=journey.evidence,
                 subject_id=journey.target,
+                handoff=visiting,
                 actions=tuple(step.tool for step in journey.steps),
                 steps=tuple(
                     dict(receiver=s.receiver, subject=s.subject, executor=s.executor,
-                         action=s.tool, source=s.source)
+                         action=s.tool, source=s.source, execution_ms=s.execution_ms,
+                         executor_version=tools.directory[s.executor].version)
                     for s in journey.steps
                 ),
             )
@@ -667,6 +665,7 @@ def single_turn(agent, question, tools, *, plan=False, inherited=None):
     except ToolLimit:
         return Turn("unknown", "Đã hết ngân sách tra cứu trạng thái.", None, agent.source)
     used = set()
+    started = perf_counter()
     status, answer, target = resolve_subject(
         agent,
         question,
@@ -675,6 +674,7 @@ def single_turn(agent, question, tools, *, plan=False, inherited=None):
         focus_ids=tools.placement,
         used=used,
     )
+    execution_ms = (perf_counter() - started) * 1000
     source = f"{subject.source} · v{subject.version}" if used or target else agent.source
     if observation and "trạng thái" in used:
         source = observation.source if len(used) == 1 else f"{observation.source} · {source}"
@@ -691,6 +691,7 @@ def single_turn(agent, question, tools, *, plan=False, inherited=None):
         actions=("handoff",) if target and HANDOFF.search(q) else tuple(sorted(used)),
         steps=(
             dict(receiver=agent.id, subject=subject.id, executor=agent.id,
+                 executor_version=agent.version, execution_ms=execution_ms,
                  action="handoff" if target and HANDOFF.search(q) else "resolve", source=source),
         ) if status == "ok" else (),
     )
@@ -744,6 +745,16 @@ def answer_turn(agent, question, tools, *, plan=False, hint=None):
             agent.source,
         )
     steps = goals(question, tools.directory)
+    # Preserve the planner's two-role tour without swallowing other instructions.
+    if (
+        plan and agent.kind == "guide" and len(steps) == 2
+        and re.fullmatch(r"(?:hay )?(?:gioi thieu|tham quan) phong(?: p507)?", fold(steps[0]))
+        and re.fullmatch(
+            r"(?:(?:dua|dan) (?:toi )?(?:den )?)?gap giang vien(?: nghien cuu webxr)?",
+            fold(steps[1]),
+        )
+    ):
+        return single_turn(agent, question, tools, plan=True)
     if len(steps) == 1:
         enriched = ground_hint(agent, steps[0], tools.directory, hint)
         return single_turn(agent, enriched, tools, plan=plan)
@@ -831,6 +842,8 @@ def profile_stamps(directory, keys):
 
 
 def active_visit(request, db, ctx):
+    if not request.app.state.admin_config.product_visitor_enabled:
+        return None
     session = product_visitor.current(db, request)
     if not session or session.ended_at or session.consent_marker != product_visitor.PRODUCT_CONSENT:
         return None
@@ -965,7 +978,9 @@ def answer_question(body, request, response, stack):
                 raise HTTPException(409)
         answer = f"{subject.name} ({subject.id}). {passage}"
     elapsed = (perf_counter() - start) * 1000
-    recorded = measurement_allowed(request, db, ctx, body.consent)
+    measured = request.url.path == product_visitor.PATH + "/agents/ask"
+    visit = active_visit(request, db, ctx) if measured and body.consent else None
+    recorded = visit is not None
     if recorded:
         db.add(
             AgentInteraction(
@@ -981,13 +996,13 @@ def answer_question(body, request, response, stack):
         )
     task_id = None
     if owner and token:
-        if status == "ok" and target and target in placement:
+        if status == "ok" and target and target in placement and (not measured or recorded):
             keys = {agent.id, target, *(s["subject"] for s in turn.steps)}
             observed = dict((*turn.state_refs, *turn.evidence))
             keys.update(observed)
             proposal = Proposal(
                 str(ctx.room_id), str(ctx.package_revision),
-                active_visit(request, db, ctx) if recorded else None,
+                visit,
                 agent.id, target, profile_stamps(directory, keys),
                 tuple((k, obs.id, obs.version) for k, obs in observed.items()),
             )
@@ -998,7 +1013,7 @@ def answer_question(body, request, response, stack):
             store.cancel(owner, token)
     return dict(
         task_id=task_id,
-        steps=turn.steps,
+        steps=response_steps(turn.steps, recorded=recorded),
         agent_id=agent.id,
         metrics_recorded=recorded,
         provider_status=provider_status,

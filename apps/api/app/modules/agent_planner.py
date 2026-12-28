@@ -55,6 +55,7 @@ class Step:
     text: str
     source: str
     target: str | None = None
+    execution_ms: float = field(default=0.0, compare=False)
 
 
 @dataclass(frozen=True)
@@ -135,6 +136,7 @@ class RoomTools:
         return {key: rows[key] for key in keys if key in rows}
 
     def knowledge(self, receiver: str, key: str, *, visit: bool = False) -> Step | None:
+        start = perf_counter()
         self._take()
         profile = self.directory.get(key)
         role = "human" if visit else "room"
@@ -153,9 +155,11 @@ class RoomTools:
             f"{profile.name}: {profile.knowledge[:500]}",
             f"{profile.source} · v{profile.version}",
             key if visit else None,
+            (perf_counter() - start) * 1000,
         )
 
     def recommendation(self, receiver: str, key: str, evidence: Observation) -> Step | None:
+        start = perf_counter()
         self._take()
         profile = self.directory.get(key)
         if (
@@ -175,6 +179,7 @@ class RoomTools:
             f"{profile.knowledge[:500]}",
             f"{evidence.source} · {profile.source} v{profile.version}",
             key,
+            (perf_counter() - start) * 1000,
         )
 
 
