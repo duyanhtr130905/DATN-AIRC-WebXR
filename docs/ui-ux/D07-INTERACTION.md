@@ -222,3 +222,7 @@ Khách chọn Nói trực tiếp hoặc mở Hỏi để sửa trước khi gử
 Trong chế độ trực tiếp, “nhìn tới đó” và “hỏi tiếp đối tượng này” là xác nhận bằng lời cho đích công khai của câu trả lời gần nhất, kiểm lại khả năng định vị khi xoay. “Quay về hướng dẫn viên”, “nghe lại” và “hủy” cũng xử lý ở Viewer. Chỉ nhận lệnh nguyên câu. Thiếu đích thì báo rõ và đứng yên. Câu hỏi khác đi qua ask như nhập chữ. Cấm chuyển tới quản trị và giữ loại trừ bằng tiếng Việt khi tìm ứng viên.
 
 Thiết kế theo lượt có chủ ý, tham khảo [Web Speech](https://developer.mozilla.org/en-US/docs/Web/API/Web_Speech_API/Using_the_Web_Speech_API), [isFinal](https://developer.mozilla.org/en-US/docs/Web/API/SpeechRecognitionResult/isFinal) và [ngắt lượt của LiveKit](https://docs.livekit.io/agents/logic/turns/). Chưa cần máy chủ âm thanh, mở mic liên tục hoặc thêm SDK. Ứng dụng chỉ gửi câu chữ vào API. Trình duyệt có thể xử lý âm thanh từ xa.
+
+### UC-22 · hỏi nối tiếp và kiểm soát ngữ cảnh
+
+Tùy chọn nhớ đích trong năm phút mặc định tắt, độc lập với mic và ghi đo. Bật trước khi hỏi. Khi Guide đã đề xuất một máy, có thể hỏi “Nó ở đâu?”, “Nó dùng để làm gì?” hoặc “Nó có đang hoạt động không?”. Bảng hiển thị mã tham chiếu và có nút Quên. Hết hạn hoặc hủy thì không dùng đích cũ để xoay hay chuyển vai. Phản hồi chậm hoặc lỗi phân tích cần báo dùng luật dự phòng. Bảng hiệu năng trong hội thoại chỉ gồm các lượt đã ghi trong lịch sử hiện tại, không thay thế báo cáo Admin.

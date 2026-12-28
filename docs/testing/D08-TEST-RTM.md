@@ -1012,3 +1012,9 @@ Sau khi nhận đủ ba tài liệu, đã kiểm [nguồn tham khảo cách trì
 Chrome headless, 390 × 844, chạy các khẳng định trong agent-panel-browser.mjs với React và CSS thật, thay máy chủ Vite bằng trang fixture do Playwright cấp từ mã TypeScript đã biên dịch trong bộ nhớ vì môi trường chặn truy cập thư mục cha. API, nhận dạng và giọng đọc giả lập. Đạt kiểm chờ bản chép cuối, đúng một yêu cầu không ghi chỉ số, ngắt tiếng cũ, xác nhận hướng nhìn và đổi vai, từ chối đích cũ, quá hạn, lỗi quyền, hủy, đổi phiên và sửa trước khi gửi. Kiểm đếm lời gọi hướng nhìn ở fixture, chưa đo camera trong cảnh thật. Chạy chuẩn từ apps/web bằng `node tests/agent-panel-browser.mjs` khi có Chromium và quyền mở cổng.
 
 PARTIAL cho UC-22 toàn tuyến. Chưa đo mic, loa, độ chính xác tiếng Việt, XR, mô hình có trọng số hay Product R5 bật/tắt. Kết quả trên không bổ sung mẫu đánh giá độc lập và không nâng trạng thái KPI.
+
+### TC-18 đến TC-20 · kiểm tra tiếp nối và dự phòng
+
+- Mặc định không thay đổi câu hỏi. Khi đồng ý, thử câu nối tiếp bằng mic và chữ, xác minh ID công khai, phiên bản, thời hạn và nội dung yêu cầu mới. Không dùng lại kết quả trạng thái cũ. Câu phủ định, câu viết, tên cụ thể và câu ghép giữ nguyên.
+- Sau Quên, hủy, quá năm phút, đổi vai hoặc phiên, không được dùng lại ngữ cảnh. Lệnh nhìn và chuyển vai hết hiệu lực cùng đích. Phân biệt các lượt có quyền ghi, đã ghi, thành công, dự phòng và phiên bản hồ sơ khi tính thời gian.
+- Tiêm timeout và JSON hỏng vào bộ phân tích. So bí danh, đích, nguồn và kết quả với luật. Giữ lỗi provider ở phản hồi dù luật trả lời được. Tách điểm quan sát ở mức hàm khỏi HTTP, thiết bị và tập đánh giá độc lập.

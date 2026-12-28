@@ -586,3 +586,7 @@ Sau hiệu chỉnh G2-01–04, `status=unknown` có thể đi kèm nội dung t�
 ### Biên phân tích nội bộ · UC-22
 
 Đầu vào là chữ đã xác nhận, tối đa 500 ký tự. Đề xuất JSON chỉ có intent và mention trích từ câu. Cấm field khác, kể cả đích, trạng thái, URL, công cụ và câu trả lời. Máy chủ kiểm lại ý định, directory công khai theo revision và placement. Giữ nguyên API hỏi, target_id chỉ là gợi ý. Không ghi transcript. Telemetry tách receiver, subject, executor và thời gian provider chỉ trong thử nghiệm synthetic. Ghi bền theo vai là proposed, cần đồng thuận riêng, không suy ra từ M4, micro hay Memory.
+
+### UC-22 · diễn giải kết quả phân tích cục bộ
+
+Giữ bốn giá trị provider_status. Khi LocalAnalyzer được gọi và hết hạn, trả timeout. Phản hồi sai cấu trúc hoặc lỗi I/O trả error. Cả hai tiếp tục dùng luật, không trả nội dung do model sinh ra. Gợi ý có cấu trúc hợp lệ hoặc bỏ qua phân tích đi theo đường structured, còn selected dành cho lựa chọn đoạn thành công. Không ghi đè dấu lỗi phân tích khi dùng đoạn dự phòng. Giữ status nghiệp vụ riêng và chỉ đo khi phiên có quyền.
