@@ -1048,3 +1048,5 @@ Sau đặc tả c90d341, bản d64ef69 đạt kiểm tra Chrome với Viewer p50
 #### TC-18–20 · phép đo bước và tuổi thọ phiên Product
 
 Từ 5dd09be, cố định đối chứng trước khi sửa. Kiểm hành trình phòng → giảng viên có hai vai, đề xuất thiết bị ghi đúng phiên bản, resolve/handoff chỉ tính cho vai tiếp nhận. Không phân bổ thời gian tải chung. Kiểm số đo hữu hạn, không âm, nhóm theo phiên bản, bỏ mẫu thiếu dữ liệu hoặc chưa đồng ý. Kiểm bảng Viewer trên màn hình hẹp, thu gọn và đổi phiên. Kiểm PostgreSQL với lượt ghé hợp lệ, xác nhận nhìn, kết thúc phiên, thử chuyển vai và hỏi lại. Yêu cầu đúng một lần ghi cho câu hỏi đã được đồng ý, từ chối xác nhận sau khi kết thúc và không phát hành khóa mới khi phiên đã hết hạn.
+
+Ca hồi quy qua answer_turn phải đi đến đúng hai bước knowledge của P507-ROOM và visit của P507-LECTURER cho câu gợi ý giới thiệu phòng rồi gặp giảng viên. Kiểm thêm khi thiếu hồ sơ đích, có phủ định và khi yêu cầu thứ ba xuất hiện.
