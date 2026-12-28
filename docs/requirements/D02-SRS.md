@@ -171,3 +171,7 @@ Visitor chỉ đọc. Yêu cầu đổi trạng thái, lịch, hồ sơ, dữ li
 ### FR-21 và NFR-07 · phạm vi nền tảng Gói 3
 
 Trong demo synthetic, khách có thể dùng đúng tên hiển thị của vật để hỏi Guide bằng chữ hoặc bản chép đã sửa. Cả yêu cầu xem và hỏi vị trí phải trỏ tới cùng mã và UUID trong phiên bản phòng. Tên nhóm cần hỏi lại nếu chưa đủ thông tin. Vật bị loại trừ không được quay lại khi lập lại kế hoạch. Hướng nhìn và chuyển vai cần thao tác của khách. Phân tích cục bộ là tùy chọn, chỉ gợi ý cách đọc câu. Khi tắt hoặc lỗi, mọi quyền và khả năng tra cứu bằng luật vẫn áp dụng. [TC-18](../testing/D08-TEST-RTM.md#tc-18--oracle-bổ-sung-cho-fr-21--uc-22--dia-46) kiểm các điều kiện này. Chưa duyệt bộ nhớ bền, model cụ thể, phiên tác vụ mới hay thay đổi phép đo Product.
+
+### FR-21 và FR-22 · P507 có xác nhận
+
+Trong demo opt-in, khách hỏi bằng mic hoặc chữ, xem căn cứ, chọn nhìn hoặc chuyển vai, hủy tác vụ và tiếp tục với hồ sơ đã xác nhận. Đích hết hạn hoặc mất quyền không được thao tác. Khách có thể chủ động lưu ưu tiên nhập liệu trên thiết bị trong 24 giờ và xóa ngay. Không lưu câu hỏi, âm thanh hoặc định danh liên phiên. Quản trị viên cần tìm và lọc hồ sơ, nhận biết dữ liệu chưa lưu, cập nhật đúng phiên bản và so sánh số liệu theo vai. Giữ MT1–MT3, 13 KPI và quyền chỉ đọc của khách.

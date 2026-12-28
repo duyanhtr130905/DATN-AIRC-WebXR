@@ -250,3 +250,13 @@ Phạm vi bổ sung cho P507 là bộ nhớ tham chiếu ngắn hạn tại View
 Khách có thể xác nhận chuyển vai rồi đặt câu hỏi tiếp. Đường ngược dùng lệnh quay lại Guide. Xác nhận hướng nhìn và chuyển vai cũng hết hạn sau năm phút. Trình duyệt kiểm tra lại đích trong catalog và khả năng định vị trước thao tác. Mỗi lần hỏi vẫn xác minh quyền phía máy chủ. Đây là các lượt hỏi nối tiếp, không phải hàng đợi tác vụ nền. Giữ thiết kế tác vụ bền, nhận diện liên phiên và thay đổi schema ở trạng thái đề xuất.
 
 Bảng hiệu năng tạm nhóm các lượt đồng ý đo và đã được máy chủ ghi trong lịch sử đang hiển thị theo mã tiếp nhận và phiên bản. Tính thời gian xử lý từ elapsed_ms, tách tình trạng nghiệp vụ và lỗi provider. Không suy executor từ đích được đề xuất. Đo người thực thi riêng bằng phép quan sát dispatch trong thử nghiệm Python.
+
+### Điều phối đề xuất P507 · thiết kế áp dụng sau f186559
+
+Theo Cẩm nang IT trang 50–59 và mẫu 9.2 mục 3.2.4–3.2.6, lần vết từ AgentPanel qua contract.ts tới agents.py, dịch vụ agent_tasks.py và các truy vấn Room Context. FastAPI vẫn là một ứng dụng. Tách quy tắc vòng đời không phụ thuộc HTTP hoặc SQL khỏi bộ điều phối, tái sử dụng RoomTools cho quan sát và bộ lập kế hoạch hiện hành. Không thêm hạ tầng mạng.
+
+Máy chủ giữ bảng đề xuất giới hạn 512 lượt cho một tiến trình. Mỗi hội thoại có tối đa một đề xuất còn chờ. Đề xuất lưu khóa ngẫu nhiên, phạm vi phòng, revision, vai, phiên đo nếu có, phiên bản và ID đối tượng cùng dấu phiên bản quan sát. Không giữ lời hỏi hoặc audio. Thời hạn 300 giây tính bằng đồng hồ đơn điệu. Dùng khóa đồng bộ khi phát hành, thu hồi và xác nhận, không giữ khóa bộ nhớ khi đọc CSDL. Đọc lại hồ sơ công khai và bằng chứng trước khi quyết định. Không áp dụng cho cụm nhiều worker nếu chưa thay nơi lưu bằng kho dùng chung hỗ trợ thao tác nguyên tử. Khi khởi động lại máy chủ, đề xuất cũ hết hiệu lực.
+
+Các bước planner trả vai thực thi do Step ghi nhận. Nhánh resolver do vai tiếp nhận thực hiện, có thể tham chiếu hồ sơ khác. Chỉ báo thao tác đã làm, không suy một đề xuất chuyển vai là lượt đã thực hiện của vai mới. Thời gian và số lượt theo người tiếp nhận vẫn lấy từ AgentInteraction. Dấu vết từng bước chỉ ở phản hồi và UI. Không cộng dồn thành lượt đo thứ hai. Mô hình cục bộ chỉ được phân tích hoặc chọn đoạn có nguồn theo cấu hình, không điều khiển cảnh hoặc ghi dữ liệu.
+
+Cơ sở lựa chọn gồm [phân tách dữ liệu, diễn giải và quyết định](https://arxiv.org/abs/2612.35342), [đối chiếu bộ nhớ với môi trường](https://aclanthology.org/2026.findings-emnlp.16/) và [truy vết quyết định](https://arxiv.org/abs/2609.03787). Áp dụng kiểm tra trạng thái và các bước có nguồn. Hoãn kho đồ thị và tách microservice vì mới triển khai một phòng.

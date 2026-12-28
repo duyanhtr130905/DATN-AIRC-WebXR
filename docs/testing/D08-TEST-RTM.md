@@ -1026,3 +1026,9 @@ PARTIAL cho UC-22 toàn tuyến. Chưa đo mic, loa, độ chính xác tiếng V
 Đối chiếu riêng SHA-256 của manifest và GLB với gói P507, tải GLB bằng GLTFLoader và vẽ một khung hình WebGL trên Chrome headless. Khi hướng camera kiểm thử tới tâm hộp bao AC-02, tọa độ chuẩn hóa nằm ở tâm ảnh. Phép kiểm riêng này không xác nhận thao tác Viewer toàn tuyến, FPS, XR, độ chính xác hình học hay giao tiếp mic và loa.
 
 Đánh giá ngoài tập phát triển, giới hạn ở 30 ca mức hàm và hai ca văn bản phiên âm trong bộ đóng băng 80 ca. Dùng trạng thái công khai được cung cấp, chạy answer_turn trước khi đối chiếu oracle. Đúng status 20/32, đúng điều kiện đích 19/32, có nội dung trả lời và nguồn 32/32, giao ba phép kiểm 17/32. Phép kiểm đích yêu cầu đích thuộc danh sách cho phép hoặc rỗng nếu danh sách rỗng và không thuộc danh sách cấm. Đây là phép sàng lọc nghiêm ngặt, chưa kiểm đúng nghĩa, không thay cho chấm chính thức. 48 ca thuộc các lớp khác chưa được chấm trong phép thử này. Giữ riêng dữ liệu và oracle. Không suy điểm KPI hoặc hiệu quả model từ kết quả trên.
+
+### TC-18 đến TC-20 · P507 sau f186559
+
+Chốt trước triển khai. Kiểm phát hành và giới hạn bộ nhớ, cách ly phiên, hủy lặp, hết hạn, xác nhận nhìn rồi chuyển vai, từ chối phát lại, thay đổi trạng thái và thu hồi quyền. Đối chiếu các bước có nguồn với vai thực thi thật trong planner và resolver. Kiểm không ghi số liệu khi chưa đồng ý và không nhân đôi phép đo khi xác nhận. Kiểm cờ tắt và tương thích client cũ.
+
+Browser kiểm mic giả, câu tiếp nối, quyền, lỗi 409, không dùng kết quả trễ, nhớ chế độ và xóa. Admin kiểm lọc, danh sách rỗng, đổi hồ sơ có bản nháp, lưu, lỗi và bố cục hẹp. Không coi giả lập là bằng chứng loa, thiết bị, LLM có trọng số hay nghiệm thu KPI. Không tối ưu trực tiếp theo oracle giữ kín.

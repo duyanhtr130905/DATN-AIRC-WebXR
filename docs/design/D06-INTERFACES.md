@@ -590,3 +590,9 @@ Sau hiệu chỉnh G2-01–04, `status=unknown` có thể đi kèm nội dung t�
 ### UC-22 · diễn giải kết quả phân tích cục bộ
 
 Giữ bốn giá trị provider_status. Khi LocalAnalyzer được gọi và hết hạn, trả timeout. Phản hồi sai cấu trúc hoặc lỗi I/O trả error. Cả hai tiếp tục dùng luật, không trả nội dung do model sinh ra. Gợi ý có cấu trúc hợp lệ hoặc bỏ qua phân tích đi theo đường structured, còn selected dành cho lựa chọn đoạn thành công. Không ghi đè dấu lỗi phân tích khi dùng đoạn dự phòng. Giữ status nghiệp vụ riêng và chỉ đo khi phiên có quyền.
+
+### Hợp đồng tiếp tục đề xuất UC-22 · P507
+
+Hai tuyến ask nhận thêm header tùy chọn X-AIRC-Conversation là UUID trình duyệt tạo cho một hội thoại. Phản hồi có steps gồm receiver, subject, executor, action, source và có thể có task_id khi đã xác định đích. Không gửi khóa tác vụ qua URL. Danh mục trả thêm provider_mode là rules, selector hoặc hybrid theo cấu hình, không khẳng định model đã chạy.
+
+POST /api/agents/task và POST /api/v1/visitor/product/agents/task dùng cùng header và thân JSON gồm room, task_id, action thuộc look, handoff, cancel. Sử dụng cùng họ tuyến với lượt ask. Bản đo phải còn đúng phiên và lượt ghé. Thành công trả action và target_id, hủy trả đích rỗng. Hủy lặp không gây tác động. Thiếu khóa hội thoại trả 422. Đề xuất thiếu, đã dùng, sai phạm vi, hết hạn hoặc thay bằng chứng trả 409. Giữ kiểm tra local, disposable, public, 404/503 hiện hành. Chỉ thao tác UI sau khi đối chiếu đích phản hồi. Không ghi thêm AgentInteraction cho thao tác xác nhận.

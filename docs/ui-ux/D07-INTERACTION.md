@@ -226,3 +226,9 @@ Thiết kế theo lượt có chủ ý, tham khảo [Web Speech](https://develop
 ### UC-22 · hỏi nối tiếp và kiểm soát ngữ cảnh
 
 Tùy chọn nhớ đích trong năm phút mặc định tắt, độc lập với mic và ghi đo. Bật trước khi hỏi. Khi Guide đã đề xuất một máy, có thể hỏi “Nó ở đâu?”, “Nó dùng để làm gì?” hoặc “Nó có đang hoạt động không?”. Bảng hiển thị mã tham chiếu và có nút Quên. Hết hạn hoặc hủy thì không dùng đích cũ để xoay hay chuyển vai. Phản hồi chậm hoặc lỗi phân tích cần báo dùng luật dự phòng. Bảng hiệu năng trong hội thoại chỉ gồm các lượt đã ghi trong lịch sử hiện tại, không thay thế báo cáo Admin.
+
+### P507 · tổ chức lại Viewer và quản trị
+
+Bố cục ưu tiên tên vai, câu trả lời, thao tác đích và ô gửi. Tách nút nói, quyền nhận dạng, phụ đề, phương án gõ, nguồn và các bước kiểm chứng. Dùng cùng màu chủ đạo, nhãn focus rõ, khoảng chạm, cuộn nội bộ và bố cục hẹp cho trang chủ, danh sách phòng, Viewer và Admin. Giữ đường thoát khi không hỗ trợ mic. Tùy chọn dùng lại chế độ nhập trong 24 giờ tách khỏi đồng ý mic, đo và nhớ đích. Chỉ lưu chế độ cùng hạn trong localStorage khi người dùng chọn. Kiểm hạn lúc đọc và xóa khi thu hồi.
+
+Admin có tìm kiếm không dấu, bộ lọc, chỉ báo số hồ sơ, vùng danh sách, trình soạn, nguồn, trạng thái và lịch sử. Theo dõi thay đổi chưa lưu, hạn chế gửi trùng, báo lỗi tải và lưu, vô hiệu xuất khi rỗng, giữ bảng so sánh đầy đủ trong vùng mở rộng. Kiểm thao tác bằng bàn phím và màn hình hẹp theo Cẩm nang trang 63–65 và mẫu trang 84.
