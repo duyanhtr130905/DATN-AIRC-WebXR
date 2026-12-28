@@ -955,3 +955,5 @@ Mã F01–F09 sau đây thuộc review 240087f. FR-21/22, NFR-07, UC-22/23, DIA-
 | TC-18/19 F07 | Tên ngắn, đầy đủ, mặc định và Admin công khai, TV, giá treo, kệ | Không lặp số, không rò tên riêng, giữ UUID, phiên bản, nguồn và lịch sử | Đối chiếu Viewer, directory và snapshot DB |
 | TC-18 F08 | Giữ v1–3 và 52 ca, thêm câu ngầm có ích, trung tính và gây hại | So luật và hybrid cùng oracle. Chỉ áp dụng hint khớp. Không suy ra lợi ích từ fallback | Chấm một lượt, đo riêng ≥5 lần/ca, vai nhận, chủ thể, hàm thực thi, nguồn, lỗi và công cụ trong harness |
 | TC-18 F09 | Spy bật parser, câu rõ hoặc không an toàn và câu đọc ngầm đơn | 0 hoặc 1 lần trước DB. Không selector sau thử. Lỗi quay về luật | Đếm gọi, pool, JSON sai/lặp, timeout, span giả, mâu thuẫn và version mới |
+
+Bổ sung review 240087f trước vòng kiểm biên. TC-18 kiểm dấu chấm phẩy trước loại trừ, đảo cụm và giữ cả năm nhãn tranh. TC-20 kiểm timeout request 15 giây bằng đồng hồ trình duyệt và bỏ phản hồi muộn. TC-18 kiểm thay đổi công khai trong lúc parser chạy, cấm gọi selector lần hai, đo riêng parser độc lập theo intent và mention, tách khỏi điểm hoàn thành lượt.
