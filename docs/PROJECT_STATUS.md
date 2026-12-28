@@ -2,6 +2,8 @@
 
 ## Draft #52 · Gói 2 và nền tảng Gói 3 · PARTIAL
 
+**UC-22 · Đối thoại nối tiếp.** Mã 2eb8cc5 bổ sung tham chiếu tự nguyện trong tối đa năm phút, chỉ số theo vai tiếp nhận và thông báo khi bộ phân tích lỗi. Kiểm riêng GLB R5 và phép chiếu AC-02 đã đạt. Sàng lọc ngoài tập phát triển có 17/32 ca thỏa đồng thời ba điều kiện ở mức hàm, chưa đủ để kết luận chất lượng hội thoại. [Kết quả và phạm vi](testing/D08-TEST-RTM.md#kết-quả-thử-nối-tiếp-trên-mã-2eb8cc5).
+
 **UC-22 · Nói trực tiếp.** Đặc tả b26b684, mã f2b0f18. Viewer nhận từng câu nói sau khi đồng ý, đọc bằng giọng Việt cục bộ nếu có, cho ngắt lời và xác nhận hướng nhìn hoặc chuyển hồ sơ bằng giọng nói. Bổ sung kiểm thử loại trừ và yêu cầu chuyển quản trị. [Phạm vi kiểm chứng](testing/D08-TEST-RTM.md#kiểm-tra-trên-windows--mã-f2b0f18) và [cách thử](m7/THESIS-AND-DEMO.md#demo-pilot-gói-2). Giữ mặc định tắt. Chưa nghiệm thu giọng nói vật lý, R5 toàn tuyến hay KPI.
 
 Đã đối chiếu trực tiếp hai PDF và ZIP, bổ sung [nguồn theo trang và mục](m7/THESIS-DRAFT.md#đối-chiếu-ba-tài-liệu-mẫu) và [kịch bản bảo vệ](m7/THESIS-AND-DEMO.md#đối-chiếu-khi-bảo-vệ).

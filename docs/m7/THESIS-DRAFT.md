@@ -109,7 +109,7 @@ Bảng dưới đây đối chiếu chức năng đã đọc được trong mã 
 
 Trong các ví dụ đã khảo sát, ontology giải quyết ngữ nghĩa không gian, hệ thống cảm biến giải quyết thu nhận và dự án tham quan tập trung vào cách khám phá cảnh. Phần đề tài cần làm rõ là kết nối định danh của vật trong gói phòng với quan sát nhập tay và các tương tác đã được đồng thuận. So sánh này giới hạn ở các phiên bản mã và bài báo được kiểm tra.
 
-Trong bảo tàng ảo, người xem có thể hỏi một hướng dẫn viên hoặc trao đổi trực tiếp với vật trưng bày. Hồ sơ nguồn trước đây dẫn [13] cho hướng thể hiện này. Kết quả và thông tin ấn phẩm còn cần đối chiếu trực tiếp. Khi áp dụng vào P507, điểm khác biệt nằm ở cách xác định chủ thể. Người hướng dẫn cần biết khách muốn tìm ai, trong khi mã vật đã chọn đủ để xác định chủ thể của câu hỏi “Còn bạn thì sao?”. Việc trả lời đúng vì thế phụ thuộc cả vào dữ liệu và thao tác ngay trước câu hỏi.
+Trong bảo tàng ảo, người xem có thể hỏi một hướng dẫn viên hoặc trao đổi trực tiếp với vật trưng bày. Lopez Garcia và cộng sự [13] so sánh nhân vật hướng dẫn với cách cho vật trưng bày tham gia hội thoại. Khi áp dụng vào P507, điểm khác biệt nằm ở cách xác định chủ thể. Người hướng dẫn cần biết khách muốn tìm ai, trong khi mã vật đã chọn đủ để xác định chủ thể của câu hỏi “Còn bạn thì sao?”. Việc trả lời đúng vì thế phụ thuộc cả vào dữ liệu và thao tác ngay trước câu hỏi.
 
 ### 2.5. Điều phối tác tử dựa trên bản sao số
 
@@ -363,6 +363,10 @@ Với “Giỏ đựng trên kệ tiện ích”, khóa là `P507-SHELF-BASKET-0
 
 **Phân tích tùy chọn.** Trong `answer_question`, chỉ khi đã bật và cấu hình loopback, câu đọc đơn còn cần gợi ý mới được chuyển cho `propose` một lần trước khi mở kết nối CSDL. `Hint` nhận hai trường `intent` và `mention`. `ground_hint` giữ các ý định đã rõ và chỉ dùng gợi ý ngầm khi cùng một chủ thể và ngữ cảnh hỗ trợ. Ví dụ với “AC 02 giờ ra sao?”, gợi ý trạng thái chỉ giúp xác định thao tác đọc. Giá trị “ngoại tuyến” phải đến từ quan sát. Cả hai đường dùng cùng `answer_turn`, không cấp quyền ghi hoặc tự dịch chuyển camera.
 
+Sau khi khách bật tùy chọn ghi nhớ, Guide có thể hiểu “Nó ở đâu?” dựa trên đích vừa xác định. Hàm `followUp` chỉ thay các câu nguyên mẫu bằng câu có mã đối tượng cụ thể. Hệ thống gửi lại câu đã làm rõ để máy chủ kiểm quyền và đọc trạng thái hiện tại. Sau năm phút, khi khách bấm Quên hoặc đổi vai, mã tham chiếu hết hiệu lực. Lịch sử hiển thị tách biệt với ngữ cảnh dùng để hỏi tiếp.
+
+Hàm `roleSummary` nhóm các lượt đã đồng ý đo và được ghi thành công theo vai tiếp nhận và phiên bản. Một lượt có thể trả lời đúng bằng luật khi bộ phân tích quá hạn. Vì thế bảng tách số lượt có câu trả lời khỏi số lượt phải dùng phương án dự phòng. Thống kê này không xác định được tác tử thực thi từng bước bên trong.
+
 #### 3.3.11. Phương án C sau seminar · thiết kế chờ duyệt
 
 Guide điều phối hành trình, Lecturer giải thích chủ đề, Room tra lịch, Equipment đọc trạng thái và Exhibit trả nội dung có quyền. Mỗi vai có scope và nguồn riêng, có thể dùng chung engine. Trong thiết kế, Planner sắp xếp mục tiêu thành các bước truy vấn, kiểm quyền và version trước khi thực thi, xử lý khi khách đổi ý hoặc khi AC-01 đổi trạng thái. Nhánh thử đã có điều phối xác định trong một lượt và bộ chọn đoạn cục bộ tùy chọn. Chuyển vai qua giao diện do khách xác nhận, còn dữ liệu thực thi theo vai chỉ có trong phép kiểm nội bộ. Ký ức liên phiên hiện được kiểm với adapter tạm và chủ thể giả; lưu qua các tiến trình cần đồng ý riêng và quyền xóa. Các hợp đồng, điều kiện ghép phiên và dependency chờ duyệt. [D04](../design/D04-SDD.md#phương-án-c--thiết-kế-chờ-duyệt) · [D05](../design/D05-DATABASE.md#dữ-liệu-phương-án-c-chờ-duyệt) · [Policy](../closure/VISITOR-POLICY.md#ghi-nhớ-qua-phiên--đề-xuất-chờ-duyệt).
@@ -479,6 +483,8 @@ Trong đối chứng lịch sử tại `14df703`, khi chỉ kiểm tên do chín
 
 Trên sáu câu phát triển, luật hoàn thành một câu. Gợi ý có kiểm tra giúp thêm câu “AC 02 giờ ra sao?”. Với “AC 02 phía nào?”, gợi ý trạng thái không khớp ý định vị trí nên hệ thống dừng. Hai kết quả 52/52 cũ chỉ cho thấy khả năng giữ hành vi khi gợi ý lỗi. Chưa có số đo model thật.
 
+**Thử câu hỏi ngoài tập phát triển.** Ở mức hàm, trong 32 ca có thể chạy độc lập, hệ thống trả đúng trạng thái nghiệp vụ ở 20 ca và thỏa điều kiện về đích ở 19 ca. Cả 32 phản hồi đều có văn bản và nguồn. Chỉ 17 ca đồng thời thỏa ba điều kiện. Một nguồn khác rỗng chưa chứng minh câu trả lời đúng nghĩa. Chưa thể suy rộng kết quả cho 48 ca cần các lớp kiểm tra khác. Kết quả cho thấy cần đánh giá cả đối tượng được chọn và nội dung trả lời trước khi khẳng định khả năng hỗ trợ khách tham quan.
+
 #### 4.2.7. Kiểm tra ngược từ màn hình đến mục tiêu
 
 Để kiểm tra một kết luận, bắt đầu từ dấu hiệu người dùng nhìn thấy, tìm bản ghi giải thích dấu hiệu ấy, rồi đối chiếu với [ca sử dụng](../analysis/D03-USE-CASES.md), [sơ đồ](../design/DIAGRAMS.md) và [phép kiểm](../testing/D08-TEST-RTM.md). Bảng này bổ sung chiều đọc ngược cho ma trận ở §4.3.
@@ -554,13 +560,13 @@ Phần hội thoại bổ trợ triển khai pilot theo luật và hồ sơ côn
 11. W. Kritzinger, M. Karner, G. Traar, J. Henjes và W. Sihn (2018). [Digital Twin in manufacturing: A categorical literature review and classification](https://doi.org/10.1016/j.ifacol.2018.08.474). IFAC-PapersOnLine, 51(11), 1016–1022.
 12. X. Zhang và cộng sự (2025). [A review of building digital twins: Framework and enabling technologies](https://doi.org/10.1016/j.jobe.2025.113117). Journal of Building Engineering, 111, 113117.
 
-13. Speaking with Objects: Conversational Agents’ Embodiment in Virtual Museums. Đầu mối IEEE ISMAR 2024 từ hồ sơ trước, UNVERIFIED trong lượt rà soát Cloud. [IEEE record](https://ieeexplore.ieee.org/abstract/document/10765460).
+13. Lopez Garcia, I., Schott, E., Gohsen, M., Bernhard, V., Stein, B. và Froehlich, B. (2024). [Speaking with Objects: Conversational Agents’ Embodiment in Virtual Museums](https://ieeexplore.ieee.org/abstract/document/10765460). IEEE ISMAR. DOI 10.1109/ISMAR62088.2024.00042.
 
-14. Choi, J.-W., Oh, S. và Kim, U.-H. (2026). Memory–Environment Dual-Grounding for Embodied Agents: Active Information Seeking Beyond Passive Observation. Findings of EMNLP 2026, DOI 10.18653/2026.findings-emnlp.16. Đối chiếu từ reviewer độc lập và BibTeX của tác giả. [SceneQueryPlanner](https://github.com/Choi-JaeWoo/SceneQueryPlanner).
+14. Choi, J.-W., Oh, S. và Kim, U.-H. (2026). Memory–Environment Dual-Grounding for Embodied Agents: Active Information Seeking Beyond Passive Observation. [Findings of EMNLP 2026](https://aclanthology.org/2026.findings-emnlp.16/), tr. 317–338. DOI 10.18653/2026.findings-emnlp.16. [SceneQueryPlanner](https://github.com/Choi-JaeWoo/SceneQueryPlanner).
 
-15. Wu, D., Wang, H., Yu, W., Zhang, Y., Chang, K.-W. và Yu, D. (2024). LongMemEval: Benchmarking Chat Assistants on Long-Term Interactive Memory. arXiv:2410.10813 và ICLR 2025 theo reviewer độc lập và thông tin tác giả. [LongMemEval](https://github.com/xiaowu0162/LongMemEval).
+15. Wu, D., Wang, H., Yu, W., Zhang, Y., Chang, K.-W. và Yu, D. (2024). LongMemEval: Benchmarking Chat Assistants on Long-Term Interactive Memory. ICLR 2025. arXiv:2410.10813. [LongMemEval](https://github.com/xiaowu0162/LongMemEval).
 
-16. Burr, C., Enzer, M., Shepherd, J. và Wagg, D. Agentic Digital Twins: A Taxonomy of Capabilities for Understanding Possible Futures. Thông tin tác giả theo reviewer độc lập của Gói 1. [arXiv:2601.18799](https://arxiv.org/abs/2601.18799).
+16. Burr, C., Enzer, M., Shepherd, J. và Wagg, D. Agentic Digital Twins: A Taxonomy of Capabilities for Understanding Possible Futures. Bản tiền ấn phẩm, 2026. [arXiv:2601.18799](https://arxiv.org/abs/2601.18799).
 
 ## Phụ lục A. Tái lập
 
