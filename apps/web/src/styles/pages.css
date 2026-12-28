@@ -848,3 +848,29 @@
   background: var(--bg-surface);
   font-size: 0.84rem;
 }
+
+/* Keep navigation and controls visible in long P507 lists. */
+.home-hero-copy h1 {text-wrap:balance;letter-spacing:-.03em}
+.home-hero-copy .prose-measure,.home-section .prose-measure {line-height:1.65}
+.space-row[data-available="true"],.admin-login-card {box-shadow:0 6px 20px #163c330a}
+.space-row .space-actions {flex-wrap:wrap}
+.viewer-topbar-group,.admin-main>*,.admin-split>* {min-width:0}
+.viewer-topbar-group,.stage-hud-top {overflow-wrap:anywhere}
+.viewer-sidebar-left,.viewer-sidebar-right,.admin-nav-list {scrollbar-width:thin}
+.viewer-sidebar-right .panel-tab[aria-selected=true],.admin-nav-btn[aria-current=page] {font-weight:700}
+.admin-main .data-table :is(td,th) {font-variant-numeric:tabular-nums}
+.admin-main .data-table :is(td,th):first-child {overflow-wrap:anywhere}
+.admin-main .table-wrap {overscroll-behavior:contain;scrollbar-width:thin}
+.admin-nav-btn:disabled {opacity:.6;cursor:default}
+@media(min-width:821px){
+  .admin-nav {position:sticky;top:var(--header-height);max-height:calc(100dvh - var(--header-height));align-self:start;overflow-y:auto}
+  .admin-nav-btn[aria-current=page]{box-shadow:inset 3px 0 var(--accent-primary)}
+}
+@media(max-width:820px){
+  .admin-shell {grid-template-columns:minmax(0,1fr)}
+  .admin-nav-list {display:flex;flex-wrap:nowrap;overflow-x:auto;scroll-padding-inline:8px;padding:4px}
+  .admin-nav-btn {flex:none;min-height:44px}
+  .space-row {grid-template-columns:minmax(0,1fr)}
+  .admin-main {padding:12px}
+  .home-cta-row .btn,.space-actions .btn{min-height:44px}
+}

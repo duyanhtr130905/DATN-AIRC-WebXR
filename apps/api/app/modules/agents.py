@@ -50,6 +50,7 @@ from app.modules.agent_routing import (
     requested_statuses,
 )
 from app.modules.agent_simulation import AC, SCENARIO_REVISION, seed_observations
+from app.modules.agent_tasks import Proposal
 from app.modules.p507 import R5_REVISION, UNPLACED
 from app.modules.room_packages import active_context, is_disposable, local_read
 from app.modules.state.service import StateConflict, change_state, visible_states
@@ -390,10 +391,15 @@ def view(a):
 
 
 @router.get("/api/agents")
-def catalog(db: DB, room: str = "P507"):
+def catalog(db: DB, request: Request, room: str = "P507"):
     ctx = scope(db, room)
     mapped = room_mapping(db, ctx)
+    config = request.app.state.admin_config
+    mode = "rules"
+    if config.agent_local_port and config.agent_local_model:
+        mode = "hybrid" if config.agent_semantic_enabled else "selector"
     return {
+        "provider_mode": mode,
         "agents": [
             view(read_profile(a, ctx, mapped)) for a in db.scalars(public(ctx).order_by(Agent.id))
         ]
@@ -495,6 +501,8 @@ class Turn:
     subject_id: str | None = None
     handoff: bool = False
     actions: tuple[str, ...] = ()
+    steps: tuple[dict[str, str], ...] = ()
+    state_refs: tuple[tuple[str, Observation], ...] = ()
 
 
 def parse_goal(agent, question, directory, inherited=None):
@@ -631,6 +639,11 @@ def single_turn(agent, question, tools, *, plan=False, inherited=None):
                 evidence=journey.evidence,
                 subject_id=journey.target,
                 actions=tuple(step.tool for step in journey.steps),
+                steps=tuple(
+                    dict(receiver=s.receiver, subject=s.subject, executor=s.executor,
+                         action=s.tool, source=s.source)
+                    for s in journey.steps
+                ),
             )
 
     goal = parse_goal(agent, question, tools.directory, inherited)
@@ -672,9 +685,14 @@ def single_turn(agent, question, tools, *, plan=False, inherited=None):
         target,
         source,
         passage_subject,
+        state_refs=((subject.id, observation),) if observation and "trạng thái" in used else (),
         subject_id=subject.id if status == "ok" else None,
         handoff=bool(target and HANDOFF.search(q)),
         actions=("handoff",) if target and HANDOFF.search(q) else tuple(sorted(used)),
+        steps=(
+            dict(receiver=agent.id, subject=subject.id, executor=agent.id,
+                 action="handoff" if target and HANDOFF.search(q) else "resolve", source=source),
+        ) if status == "ok" else (),
     )
 
 
@@ -785,13 +803,98 @@ def answer_turn(agent, question, tools, *, plan=False, hint=None):
         subject_id=turns[-1].subject_id if complete else None,
         handoff=complete and turns[-1].handoff,
         actions=tuple(action for turn in turns for action in turn.actions),
+        steps=tuple(step for turn in turns for step in turn.steps),
+        state_refs=tuple(pair for turn in turns for pair in turn.state_refs),
+        evidence=tuple(pair for turn in turns for pair in turn.evidence),
     )
+
+
+class Confirm(Payload):
+    task_id: str = Field(pattern=r"^[a-zA-Z0-9_-]{32}$")
+    action: Literal["look", "handoff", "cancel"]
+
+
+def conversation(request: Request) -> str | None:
+    value = request.headers.get("X-AIRC-Conversation")
+    if value is None:
+        return None
+    try:
+        return str(UUID(value))
+    except ValueError:
+        raise HTTPException(422) from None
+
+
+def profile_stamps(directory, keys):
+    return tuple(
+        (key, directory[key].version, str(directory[key].object_id)) for key in sorted(keys)
+    )
+
+
+def active_visit(request, db, ctx):
+    session = product_visitor.current(db, request)
+    if not session or session.ended_at or session.consent_marker != product_visitor.PRODUCT_CONSENT:
+        return None
+    visit = product_visitor.room_visit(db, session.id)
+    if visit and visit.room_id == ctx.room_id and visit.package_revision == ctx.package_revision:
+        return str(visit.id)
+    return None
+
+
+@router.post(product_visitor.PATH + "/agents/task")
+@router.post("/api/agents/task")
+def confirm_task(body: Confirm, request: Request, db: DB):
+    owner = conversation(request)
+    if not owner:
+        raise HTTPException(422)
+    store = request.app.state.agent_tasks
+    token = body.task_id
+    if body.action == "cancel":
+        store.cancel(owner, token)
+        return dict(action="cancel", target_id=None)
+    proposal = store.pending(owner, token)
+    if not proposal:
+        raise HTTPException(409)
+    ctx = scope(db, body.room)
+    keys = {row[0] for row in proposal.profiles}
+    live = {
+        a.id: a for a in db.scalars(
+            public(ctx).where(Agent.id.in_(keys)).with_for_update(read=True)
+        )
+    }
+    measured = request.url.path == product_visitor.PATH + "/agents/task"
+    visit = active_visit(request, db, ctx) if measured else None
+    if (
+        keys != set(live) or proposal.target in UNPLACED
+        or measured != (proposal.visit is not None)
+        or visit != proposal.visit
+    ):
+        store.cancel(owner, token)
+        raise HTTPException(409)
+    target = live[proposal.target]
+    if target.object_id and room_mapping(db, ctx).get(target.id, (None,))[0] != target.object_id:
+        store.cancel(owner, token)
+        raise HTTPException(409)
+    stamps = []
+    for key, _, _ in proposal.observations:
+        state = read_observation(db, ctx, live[key])
+        if state:
+            stamps.append((key, state.id, state.version))
+    current = Proposal(
+        str(ctx.room_id), str(ctx.package_revision), visit, proposal.receiver, target.id,
+        profile_stamps(live, keys), tuple(stamps),
+    )
+    if not store.confirm(owner, token, current, handoff=body.action == "handoff"):
+        raise HTTPException(409)
+    return dict(action=body.action, target_id=target.id)
 
 
 def answer_question(body, request, response, stack):
     start = perf_counter()
     local_read(request, response)
     config = request.app.state.admin_config
+    owner = conversation(request)
+    store = request.app.state.agent_tasks
+    token = store.begin(owner) if owner else None
     analyzer = None
     if (
         config.agent_semantic_enabled
@@ -876,7 +979,26 @@ def answer_question(body, request, response, stack):
                 retrieval_ms=tools.read_seconds * 1000,
             )
         )
+    task_id = None
+    if owner and token:
+        if status == "ok" and target and target in placement:
+            keys = {agent.id, target, *(s["subject"] for s in turn.steps)}
+            observed = dict((*turn.state_refs, *turn.evidence))
+            keys.update(observed)
+            proposal = Proposal(
+                str(ctx.room_id), str(ctx.package_revision),
+                active_visit(request, db, ctx) if recorded else None,
+                agent.id, target, profile_stamps(directory, keys),
+                tuple((k, obs.id, obs.version) for k, obs in observed.items()),
+            )
+            if not store.publish(owner, token, proposal):
+                raise HTTPException(409)
+            task_id = token
+        else:
+            store.cancel(owner, token)
     return dict(
+        task_id=task_id,
+        steps=turn.steps,
         agent_id=agent.id,
         metrics_recorded=recorded,
         provider_status=provider_status,

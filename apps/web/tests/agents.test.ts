@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { agentConversationKey, followUp, roleSummary, api, AgentUnauthorized, ask, normalizeVoice, voiceCommand, voiceTranscript, csvCell, reserved, obstacle } from "../src/features/agents/contract.ts";
+import { inputPreference, confirmProposal, type Answer, agentConversationKey, followUp, roleSummary, api, AgentUnauthorized, ask, normalizeVoice, voiceCommand, voiceTranscript, csvCell, reserved, obstacle } from "../src/features/agents/contract.ts";
 import { ChairRoom, type Layout } from "../src/runtime/p507/chairs.ts";
 
 test("voice transcript normalizes P507 identifiers without switching AC",()=>{
@@ -90,4 +90,26 @@ test("timings separate receivers and revisions without counting unrecorded quest
   assert.equal(rows.length,3);
   assert.deepEqual(rows[0],{id:"guide",version:2,n:2,ok:2,fallback:1,total:8,max:5});
   assert.equal(rows[2].ok,0);
+});
+
+test("input mode expires in 24 hours, malformed values cannot opt in",()=>{
+  const read=(value:unknown)=>inputPreference({getItem:()=>JSON.stringify(value),removeItem:()=>{}} as unknown as Storage,100);
+  assert.equal(read({direct:true,until:86400100}),true);
+  assert.equal(read({direct:false,until:101}),false);
+  for(const data of [null,{direct:"true",until:200},{direct:true,until:100},{direct:true,until:86400101}])
+    assert.equal(read(data),null);
+  assert.equal(inputPreference({getItem(){throw new Error("blocked")}} as unknown as Storage,100),null);
+});
+
+test("task confirmation is scoped to the visit, action and original target",async t=>{
+  const turn={target_id:"P507-AC-02",metrics_recorded:true,task_id:"t".repeat(32)} as Answer;
+  let payload={action:"look",target_id:"P507-AC-01"};
+  const fetch=t.mock.method(globalThis,"fetch",async()=>Response.json(payload));
+  await assert.rejects(confirmProposal(turn,"owner","look"),/mismatch/);
+  payload={action:"handoff",target_id:"P507-AC-02"};
+  await assert.rejects(confirmProposal(turn,"owner","look"),/mismatch/);
+  await confirmProposal(turn,"owner","handoff");
+  const [path,options]=fetch.mock.calls[0].arguments;
+  assert.equal(path,"/api/v1/visitor/product/agents/task");
+  assert.equal(new Headers(options?.headers).get("X-AIRC-Conversation"),"owner");
 });

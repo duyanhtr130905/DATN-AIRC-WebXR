@@ -1,6 +1,17 @@
 import { useEffect, useRef, useState } from "react";
 import { api, ask, guide, lecturer, followUp, referenceLifetime, roleSummary, voiceTranscript, voiceCommand, type VoiceResult, type Agent, type Answer } from "./contract.ts";
+import { confirmProposal, inputPreference, savePreference, type ProviderMode } from "./contract.ts";
+import { normalizeObjectSearch } from "../rooms/objectSearch.ts";
 import "./agents.css";
+
+function preferred(){
+  try{return inputPreference(localStorage,Date.now())}catch{return null}
+}
+const modeLabels={rules:"Theo luật",selector:"Chọn đoạn cục bộ",hybrid:"Phân tích cục bộ"};
+const stepLabels:Record<string,string>={
+  equipment_status:"Đọc trạng thái",knowledge:"Đọc hồ sơ",visit:"Giới thiệu",
+  handoff:"Đề nghị chuyển vai",resolve:"Tra cứu",
+};
 
 interface Mic {
   lang:string; start():void; stop():void; abort():void;
@@ -16,7 +27,9 @@ export default function AgentPanel({selected,active,look,canLook}:{selected:stri
   const [agents,setAgents] = useState<Agent[]>([]);
   const [id,setId] = useState(guide);
   const [minimized,setMinimized]=useState(false);
-  const [direct,setDirect]=useState(false);
+  const [direct,setDirect]=useState(()=>preferred()??false);
+  const [mode,setMode]=useState<ProviderMode>("rules");
+  const [search,setSearch]=useState("");
   const [open,setOpen] = useState(false);
   const [history,setHistory] = useState<Record<string,Turn[]>>({});
   const [error,setError] = useState(false);
@@ -25,8 +38,8 @@ export default function AgentPanel({selected,active,look,canLook}:{selected:stri
     const c=new AbortController();
     setError(false);
     setAgents([]);
-    api<{agents:Agent[]}>("agents?room=P507",{signal:c.signal})
-      .then(r=>{if (!c.signal.aborted) setAgents(r.agents)})
+    api<{agents:Agent[];provider_mode?:ProviderMode}>("agents?room=P507",{signal:c.signal})
+      .then(r=>{if (!c.signal.aborted){setMode(r.provider_mode??"rules");setAgents(r.agents)}})
       .catch(()=>{if (!c.signal.aborted) setError(true)});
     return ()=>c.abort();
   },[retry]);
@@ -43,6 +56,8 @@ export default function AgentPanel({selected,active,look,canLook}:{selected:stri
   },[]);
   const agent=agents.find(a=>a.id===id);
   const turns=history[id]??[];
+  const needle=normalizeObjectSearch(search);
+  const choices=agents.filter(a=>a.id===id || !needle || normalizeObjectSearch(a.name+" "+a.id).includes(needle));
   const rows=roleSummary(Object.values(history).flat().filter(t=>t.requestedMetrics));
   return <aside className="agent-dock" aria-label="Hỏi đáp P507">
     {!open ? <div className="agent-entry">
@@ -51,16 +66,21 @@ export default function AgentPanel({selected,active,look,canLook}:{selected:stri
           <rect x="9" y="2" width="6" height="13" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v4M8 22h8"/>
         </svg>Nói trực tiếp
       </button>
-      <button className="btn" onClick={()=>{setDirect(false);setOpen(true)}}>Hỏi · {agent?.name??id}</button>
+      <button className="btn" onClick={()=>{setDirect(preferred()??false);setOpen(true)}}>Hỏi · {agent?.name??id}</button>
     </div> :
       <div className={"agent-box"+(minimized?" minimized":"")}>
-        <button className="agent-toggle" onClick={()=>setMinimized(!minimized)}>{minimized?"Mở · "+id:"Thu gọn"}</button>
-        <div className="agent-line"><strong>P507 · Mô phỏng</strong>
-          <button onClick={()=>{setHistory({});setId(guide);setMinimized(false);setOpen(false)}}>Kết thúc</button></div>
+        <header className="agent-toolbar">
+          <div><strong>Trợ lý P507</strong><small>Mô phỏng · {modeLabels[mode]}</small></div>
+          <button className="agent-toggle" onClick={()=>setMinimized(!minimized)}>{minimized?"Mở · "+id:"Thu gọn"}</button>
+          {!minimized && <button onClick={()=>{setHistory({});setId(guide);setSearch("");setOpen(false)}}>Kết thúc</button>}
+        </header>
+        {agents.length>12 && !minimized && <input type="search" aria-label="Lọc đối tượng hỏi" value={search}
+          placeholder="Lọc theo tên hoặc mã thiết bị" onChange={e=>setSearch(e.target.value)}/>}
+        {needle && choices.length===1 && <small>Đang giữ vai hiện tại. Không có vai khác khớp bộ lọc.</small>}
         {error ? <button onClick={()=>setRetry(v=>v+1)}>Lỗi kết nối · Thử lại</button> :
-        <select aria-label="Đối tượng hội thoại" value={id} onChange={e=>setId(e.target.value)}>
+        <select aria-label="Đối tượng hội thoại" value={id} onChange={e=>{setSearch("");setId(e.target.value)}}>
           {!agent && <option value={id}>{id} · Chưa khả dụng</option>}
-          {agents.map(a=><option key={a.id} value={a.id}>{a.name} · {a.id}</option>)}
+          {choices.map(a=><option key={a.id} value={a.id}>{a.name} · {a.id}</option>)}
         </select>}
         {agent && !minimized && <Conversation key={id} direct={direct} setDirect={setDirect} agent={agent} active={active} turns={turns} look={look}
           canLook={canLook} openAgent={target=>setId(target)}
@@ -84,6 +104,14 @@ function Conversation({agent,active,turns,add,look,canLook,openAgent,available,d
   openAgent:(id:string)=>void;available:Agent[];
 } & Focus) {
   const {id}=agent;
+  const [conversation]=useState(()=>crypto.randomUUID());
+  const [savedMode,setSavedMode]=useState(preferred);
+  useEffect(()=>{
+    if(savedMode===null)return;
+    const timer=window.setInterval(()=>{if(preferred()===null)setSavedMode(null)},60000);
+    return ()=>window.clearInterval(timer);
+  },[savedMode]);
+  const pending=useRef<Turn|null>(null);
   const [query,setQuery]=useState("");
   const [actionTurn,setActionTurn]=useState<Turn|null>(null);
   const [status,setStatus]=useState("Sẵn sàng");
@@ -113,15 +141,52 @@ function Conversation({agent,active,turns,add,look,canLook,openAgent,available,d
   useEffect(()=>{
     const box=answerBox.current;
     const panel=box?.closest(".agent-box");
-    if(!direct || !box || !panel || !actionTurn || actionTurn!==last)return;
+    if(!box || !panel || !last)return;
     // Reveal the first lines of a new subtitle without scrolling the Viewer.
     const room=panel.getBoundingClientRect().bottom-box.getBoundingClientRect().top;
-    if(room<80)panel.scrollTop+=80-room;
-  },[direct,last,actionTurn]);
+    const needed=Math.min(box.offsetHeight+86,panel.clientHeight-78);
+    if(room<needed)panel.scrollTop+=needed-room;
+    else if(room>panel.clientHeight-70)panel.scrollTop-=room-panel.clientHeight+70;
+  },[last]);
+  function release(){
+    const prior=pending.current;
+    pending.current=null;
+    if(prior?.task_id)void confirmProposal(prior,conversation,"cancel").catch(()=>{});
+  }
   function forget(){
+    release();
     expires.current=0;
     setReference(null);
     setActionTurn(null);
+  }
+  async function act(action:"look"|"handoff"){
+    const turn=pending.current;
+    if(!target || !turn || turn!==last || Date.now()>=expires.current)return;
+    cancel();
+    const controller=request.current=new AbortController();
+    const timer=window.setTimeout(()=>{
+      if(request.current===controller){cancel();forget();setStatus("Quá hạn xác nhận · Hãy hỏi lại")}
+    },6000);
+    try{
+      if(!turn.task_id)throw new Error("Missing ticket");
+      setStatus("Đang kiểm tra lại đích");
+      await confirmProposal(turn,conversation,action,controller.signal);
+      if(controller.signal.aborted || pending.current!==turn || document.hidden)return;
+      if(Date.now()>=expires.current)throw new Error("Expired");
+      setStatus("Sẵn sàng");
+      if(action==="look"){
+        if(canLook(target.id))look(target.id);
+        else setStatus("Chưa có đích để nhìn tới");
+      }else{
+        pending.current=null;
+        openAgent(target.id);
+      }
+    }catch{
+      if(!controller.signal.aborted){forget();setStatus("Không thể xác nhận đích · Hãy hỏi lại")}
+    }finally{
+      clearTimeout(timer);
+      if(request.current===controller)request.current=null;
+    }
   }
   function validSubject(){
     if(!remember || !reference || Date.now()>=reference.until)return;
@@ -148,13 +213,13 @@ function Conversation({agent,active,turns,add,look,canLook,openAgent,available,d
     synth?.addEventListener("voiceschanged",update);
     const offline=()=>{forget();cancel();setStatus("Mất kết nối")};
     window.addEventListener("offline",offline);
-    const hidden=()=>{if(document.hidden)cancel()};
+    const hidden=()=>{if(document.hidden){forget();cancel()}};
     document.addEventListener("visibilitychange",hidden);
     window.addEventListener("pagehide",cancel);
     return ()=>{
       document.removeEventListener("visibilitychange",hidden);
       window.removeEventListener("pagehide",cancel);
-      window.removeEventListener("offline",offline);synth?.removeEventListener("voiceschanged",update);cancel()};
+      window.removeEventListener("offline",offline);synth?.removeEventListener("voiceschanged",update);release();cancel()};
   },[]);
   useEffect(()=>{
     const change=(phase:string)=>window.dispatchEvent(new CustomEvent("agent-motion",{detail:{id,phase}}));
@@ -165,11 +230,11 @@ function Conversation({agent,active,turns,add,look,canLook,openAgent,available,d
     if (!direct) {setQuery(text);return}
     switch(voiceCommand(text)){
       case "look":
-        if(target && Date.now()<expires.current && canLook(target.id))look(target.id);
+        if(target && canLook(target.id))void act("look");
         else setStatus("Chưa có đích để nhìn tới");
         return;
       case "handoff":
-        if(target && Date.now()<expires.current && target.id!==id)openAgent(target.id);
+        if(target && target.id!==id)void act("handoff");
         else setStatus("Chưa có đối tượng để hỏi tiếp");
         return;
       case "guide":
@@ -259,7 +324,7 @@ function Conversation({agent,active,turns,add,look,canLook,openAgent,available,d
     const c=request.current=new AbortController();
     const timer=setTimeout(()=>{if(request.current===c){cancel();setStatus("Hết thời gian chờ")}},15000);
     try{
-      const result=await ask(id,question,active&&log,c.signal);
+      const result=await ask(id,question,active&&log,c.signal,conversation);
       if(c.signal.aborted)return;
       setTiming({http:performance.now()-start,recognition});
       const turn={...result,question,requestedMetrics:active&&log};
@@ -269,7 +334,7 @@ function Conversation({agent,active,turns,add,look,canLook,openAgent,available,d
       if(result.status==="ok" && profile){
         expires.current=Date.now()+referenceLifetime;
         if(remember)setReference({id:profile.id,version:profile.version,until:expires.current});
-        if(result.target_id)setActionTurn(turn);
+        if(result.target_id && result.task_id){pending.current=turn;setActionTurn(turn)}
       }
       add(turn);
       if(input===query)setQuery("");
@@ -288,7 +353,7 @@ function Conversation({agent,active,turns,add,look,canLook,openAgent,available,d
       {Recognition ? <>
         <div className="agent-modes">
           {[true,false].map(value=><button key={String(value)} aria-pressed={direct===value}
-            onClick={()=>{if(value!==direct){cancel();setDirect(value)}}}>
+            onClick={()=>{if(value!==direct){cancel();setDirect(value);if(savedMode!==null && savePreference(value))setSavedMode(value)}}}>
             {value?"Nói trực tiếp":"Sửa trước khi gửi"}
           </button>)}
         </div>
@@ -311,25 +376,11 @@ function Conversation({agent,active,turns,add,look,canLook,openAgent,available,d
         {last && <>“Nghe lại” · </>}“Hủy”
       </small>}
     </section>
-    {id===guide && <div>
-      <label><input type="checkbox" checked={remember} onChange={e=>{
-        cancel();forget();setRemember(e.target.checked);
-      }}/> Nhớ đích trong 5 phút để hỏi tiếp</label>
-      {reference && <div className="agent-line">
-        <small>{reference.id} · Thử hỏi “Nó ở đâu?”</small>
-        <button onClick={()=>{cancel();forget();setRemember(false)}}>Quên</button>
-      </div>}
-    </div>}
-    <div className="agent-line">
-      <strong>{agent.name}</strong>
-      {canLook(id) && <button onClick={()=>look(id)}>Hướng nhìn</button>}
-      {target && canLook(target.id) && <button onClick={()=>{if(Date.now()<expires.current && canLook(target.id))look(target.id)}}>Nhìn tới {target.id}</button>}
-      {target && target.id !== id && <button onClick={()=>{if(Date.now()<expires.current)openAgent(target.id)}}>Hỏi tiếp · {target.name}</button>}
-      {id !== guide && available.some(item => item.id === guide) &&
-        <button onClick={()=>openAgent(guide)}>Quay về hướng dẫn viên</button>}
-      {turns.length>1 && <details><summary>Lịch sử</summary>{turns.slice(0,-1).map((t,i)=><p key={i}><b>{t.question}</b> {t.answer}</p>)}</details>}
-    </div>
     {last && <div ref={answerBox} className="agent-answer" aria-live="polite"><b>{last.question}</b><p>{last.answer}</p>
+      <details><summary>Nguồn và các bước xử lý</summary>
+      {last.steps?.length ? <ol>{last.steps.map((s,i)=>
+        <li key={i}>{stepLabels[s.action]??s.action} · {s.subject}
+          <small>Nhận {s.receiver} · Thực hiện {s.executor} · {s.source}</small></li>)}</ol>:null}
       <small>Nguồn · {last.source.replace(/\bequipment_status v/g, "Trạng thái thiết bị, phiên bản ")
         .replace(/\broom_schedule v/g, "Lịch phòng, phiên bản ")
         .replace(/\bexhibit_info v/g, "Thông tin trưng bày, phiên bản ")}
@@ -338,6 +389,7 @@ function Conversation({agent,active,turns,add,look,canLook,openAgent,available,d
         {timing.recognition!=null && <> · Hết lời đến bản chép {timing.recognition.toFixed(0)} ms</>}
         {timing.first!=null && <> · Hết lời đến bắt đầu đọc {timing.first.toFixed(0)} ms (gồm chờ gửi)</>}
       </small></p>}
+      </details>
       {last.provider_status === "timeout" && <p>Bộ chọn phản hồi chậm hoặc phân tích quá hạn. Đang dùng câu trả lời dự phòng.</p>}
       {last.provider_status === "error" && <p>Bộ chọn hoặc bộ phân tích hiện không khả dụng. Đang dùng câu trả lời dự phòng.</p>}
       {last.metrics_recorded && <p>Đã ghi chỉ số lượt hỏi.</p>}
@@ -345,18 +397,44 @@ function Conversation({agent,active,turns,add,look,canLook,openAgent,available,d
       {last.status==="unknown" && <p>Lượt hỏi chưa hoàn thành.</p>}
       {last.requestedMetrics && !last.metrics_recorded && <p>Chưa ghi chỉ số. Hãy kiểm tra phiên tham quan đang hoạt động.</p>}
     </div>}
-    <div className="agent-line">{suggestions.map(s=><button key={s} onClick={()=>{cancel();setQuery(s)}}>{s}</button>)}</div>
-    <form onSubmit={e=>{e.preventDefault();void send()}} className="agent-line">
+    {id===guide && <div className="agent-memory">
+      <label><input type="checkbox" checked={remember} onChange={e=>{
+        cancel();forget();setRemember(e.target.checked);
+      }}/> Nhớ đích trong 5 phút để hỏi tiếp</label>
+      {reference && <div className="agent-line">
+        <small>{reference.id} · Thử hỏi “Nó ở đâu?”</small>
+        <button onClick={()=>{cancel();forget();setRemember(false)}}>Quên</button>
+      </div>}
+    </div>}
+    <div className="agent-line agent-actions">
+      <strong>{agent.name}</strong>
+      {canLook(id) && <button onClick={()=>look(id)}>Hướng nhìn</button>}
+      {target && canLook(target.id) && <button onClick={()=>void act("look")}>Nhìn tới {target.id}</button>}
+      {target && target.id !== id && <button onClick={()=>void act("handoff")}>Hỏi tiếp · {target.name}</button>}
+      {id !== guide && available.some(item => item.id === guide) &&
+        <button onClick={()=>openAgent(guide)}>Quay về hướng dẫn viên</button>}
+      {turns.length>1 && <details><summary>Lịch sử</summary>{turns.slice(0,-1).map((t,i)=><p key={i}><b>{t.question}</b> {t.answer}</p>)}</details>}
+    </div>
+    <details className="agent-prompts"><summary>Gợi ý câu hỏi</summary><div className="agent-line">{suggestions.map(s=><button key={s} onClick={()=>{cancel();setQuery(s)}}>{s}</button>)}</div></details>
+    <form onSubmit={e=>{e.preventDefault();void send()}} className="agent-line agent-compose">
       <input aria-label="Câu hỏi" placeholder="Nhập câu hỏi…" maxLength={500} value={query} disabled={!!mic.current} onChange={e=>{speechEnd.current=null;transcript.current=null;setQuery(e.target.value)}}/>
       <button disabled={!query.trim()||!!mic.current}>Gửi</button>
     </form>
-    <div className="agent-line">
+    <div className="agent-line agent-audio">
       {last && <button onClick={()=>speak(last.answer)}>Nghe lại</button>}
       <input type="range" aria-label="Âm lượng" min="0" max="1" step=".05" value={volume} onChange={e=>setVolume(+e.target.value)}/>
     </div>
+    <details className="agent-settings"><summary>Giọng đọc và tùy chọn nhập</summary>
+    <label><input type="checkbox" checked={savedMode!==null} onChange={e=>{
+      const next=e.target.checked?direct:null;
+      if(savePreference(next))setSavedMode(next);
+      else setStatus("Trình duyệt không cho phép lưu tùy chọn");
+    }}/> Nhớ cách nhập trên máy này trong 24 giờ</label>
+    <small>Chỉ lưu cách nhập. Mic luôn cần đồng ý riêng.</small>
     {voices.length>1 && <select aria-label="Giọng đọc" value={voice} onChange={e=>setVoice(e.target.value)}>
       {voices.map(v=><option key={v.voiceURI} value={v.voiceURI}>{v.name}</option>)}</select>}
     {!voices.length && <small>Thiếu giọng Việt cục bộ · Dùng phụ đề</small>}
+    </details>
     {active && <label><input type="checkbox" checked={log} onChange={e=>{if(!e.target.checked)cancel();setLog(e.target.checked)}}/> Đồng ý lưu chỉ số lượt hỏi cho {agent.name}</label>}
   </>
 }

@@ -418,6 +418,36 @@ def test_agent_journey_reads_seeded_state_and_keeps_manual_changes(monkeypatch):
             before = ask(intent)
             assert before["status"] == "ok" and before["target_id"] == "P507-AC-01"
             assert before["source"].startswith("equipment_status v1")
+
+            conversation = {"X-AIRC-Conversation": str(uuid4())}
+
+            def propose_device():
+                result = client.post(
+                    "/api/agents/ask", headers=conversation,
+                    json={"agent_id": "P507-GUIDE", "question": intent},
+                )
+                assert result.status_code == 200, result.text
+                data = result.json()
+                assert data["steps"][0]["receiver"] == "P507-GUIDE"
+                assert data["steps"][0]["executor"] == data["target_id"]
+                return data["task_id"]
+
+            def confirm(token, action, owner=conversation):
+                return client.post(
+                    "/api/agents/task", headers=owner, json={"task_id": token, "action": action}
+                )
+
+            ticket = propose_device()
+            assert confirm(ticket, "look", {}).status_code == 422
+            assert confirm(ticket, "look", {"X-AIRC-Conversation": str(uuid4())}).status_code == 409
+            assert confirm(ticket, "look").json()["target_id"] == "P507-AC-01"
+            assert confirm(ticket, "handoff").status_code == 200
+            assert confirm(ticket, "handoff").status_code == 409
+            ticket = propose_device()
+            assert confirm(ticket, "cancel").status_code == 200
+            assert confirm(ticket, "cancel").status_code == 200
+            assert confirm(ticket, "look").status_code == 409
+            ticket = propose_device()
             schedule = ask("Lịch phòng hôm nay?")
             assert schedule["status"] == "ok" and schedule["source"].startswith("room_schedule v1")
             exhibit = ask("Thông tin trưng bày P507-POSTER-01?")
@@ -454,6 +484,7 @@ def test_agent_journey_reads_seeded_state_and_keeps_manual_changes(monkeypatch):
                 window = db.get(Agent, (room, R5_REVISION, "P507-WINDOW-01"))
                 assert window.version == 1 and window.name == "P507-WINDOW-01"
                 assert window.knowledge.endswith("danh mục mô phỏng phòng P507.")
+            assert confirm(ticket, "look").status_code == 409
             assert "Catalog hồ sơ v2" in ask("Giới thiệu cửa sổ 01")["source"]
             edited = ask("Giới thiệu cửa sổ 02")
             assert "Hồ sơ cửa sổ do Admin biên tập." in edited["answer"]

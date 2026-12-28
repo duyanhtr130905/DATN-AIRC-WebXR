@@ -378,7 +378,9 @@ function AdminWorkspace({
   const [objConflict, setObjConflict] = useState(false);
   const [confirmArchiveOpen, setConfirmArchiveOpen] = useState(false);
 
+  const [agentLocked,setAgentLocked]=useState(false);
   function selectTab(tab: AdminTab) {
+    if(activeTab==="agents" && agentLocked)return;
     navigateTo(`/admin?tab=${tab}`, { replace: false });
   }
 
@@ -664,6 +666,7 @@ function AdminWorkspace({
                 type="button"
                 className="admin-nav-btn"
                 aria-current={activeTab === tab.id ? "page" : undefined}
+                disabled={activeTab==="agents" && agentLocked}
                 onClick={() => selectTab(tab.id)}
               >
                 <Icon size={17} aria-hidden="true" />
@@ -674,7 +677,7 @@ function AdminWorkspace({
         </div>
 
         <div className="admin-nav-footer">
-          <a href="/visit/p507" className="btn btn-secondary btn-sm" onClick={(e) => onNavigate(e, "/visit/p507")}>
+          <a href="/visit/p507" className="btn btn-secondary btn-sm" onClick={(e) => agentLocked?e.preventDefault():onNavigate(e, "/visit/p507")}>
             Mở trình xem P507
           </a>
           <button type="button" className="btn btn-secondary btn-sm" onClick={handleLogout}>
@@ -1202,7 +1205,7 @@ function AdminWorkspace({
         )}
 
         {activeTab === "agents" && agentsEnabled && (
-          <Suspense fallback={null}><AgentAdmin csrf={account.csrf} onSignedOut={() => {
+          <Suspense fallback={null}><AgentAdmin onLock={setAgentLocked} csrf={account.csrf} onSignedOut={() => {
             syncControllerRef.current?.stop();
             onSignedOut("expired");
           }} /></Suspense>

@@ -16,7 +16,11 @@ export interface Knowledge extends Agent {
   history: {version:number; knowledge:string; source:string}[];
   metrics: Record<string,number|null>;
 }
+export type ProviderMode = "rules"|"selector"|"hybrid";
+export type Step = {receiver:string; subject:string; executor:string; action:string; source:string};
 export interface Answer {
+  task_id?: string|null;
+  steps?: Step[];
   provider_status: "structured" | "selected" | "timeout" | "error";
   agent_id:string; answer:string; status:string; target_id:string|null; source:string; version:number; elapsed_ms:number; metrics_recorded:boolean;
 }
@@ -27,9 +31,10 @@ export async function api<T>(path:string, options:RequestInit = {}):Promise<T> {
   if (!response.ok) throw new Error("HTTP "+response.status);
   return response.json();
 }
-export async function ask(id:string, question:string, consent:boolean, signal:AbortSignal) {
+export async function ask(id:string, question:string, consent:boolean, signal:AbortSignal, conversation?:string) {
   const data = await api<Answer>(consent ? "v1/visitor/product/agents/ask" : "agents/ask", {
-    method:"POST", signal, headers:{"Content-Type":"application/json"},
+    method:"POST", signal, headers:{"Content-Type":"application/json",
+      ...(conversation?{"X-AIRC-Conversation":conversation}:{})},
     body:JSON.stringify({agent_id:id,question,consent,room:"P507"}),
   });
   if (data.agent_id !== id) throw new Error("Agent mismatch");
@@ -96,4 +101,34 @@ export function roleSummary(turns:readonly Answer[]) {
     rows.set(key,row);
   }
   return Array.from(rows.values());
+}
+
+export async function confirmProposal(
+  answer:Answer, conversation:string, action:"look"|"handoff"|"cancel", signal?:AbortSignal,
+){
+  const path=answer.metrics_recorded?"v1/visitor/product/agents/task":"agents/task";
+  const result=await api<{action:string;target_id:string|null}>(path,{
+    method:"POST",signal,headers:{"Content-Type":"application/json","X-AIRC-Conversation":conversation},
+    body:JSON.stringify({room:"P507",task_id:answer.task_id,action}),
+  });
+  if(result.action!==action || (action!=="cancel" && result.target_id!==answer.target_id))
+    throw new Error("Proposal mismatch");
+}
+
+const preferenceKey="airc.p507.input.v1";
+export function inputPreference(storage:Storage, now:number){
+  try{
+    const data=JSON.parse(storage.getItem(preferenceKey)??"null");
+    if(data && typeof data.direct==="boolean" && Number.isSafeInteger(data.until) &&
+       data.until>now && data.until<=now+86400000)return data.direct as boolean;
+    storage.removeItem(preferenceKey);
+  }catch{ /* Private browsing may deny storage access. */ }
+  return null;
+}
+export function savePreference(direct:boolean|null){
+  try{
+    if(direct===null)localStorage.removeItem(preferenceKey);
+    else localStorage.setItem(preferenceKey,JSON.stringify({direct,until:Date.now()+86400000}));
+    return true;
+  }catch{return false}
 }

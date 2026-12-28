@@ -26,6 +26,13 @@ try {
             {id:lecturer, name:"Giảng viên", kind:"human", version:1, object_id:null},
         ],
     }}));
+    let conflict=false;
+    await page.route("**/api/agents/task", route=>{
+        const {action,task_id}=route.request().postDataJSON();
+        if(!route.request().headers()["x-airc-conversation"])return route.fulfill({status:422});
+        if(action!=="cancel" && conflict)return route.fulfill({status:409});
+        return route.fulfill({json:{action,target_id:action==="cancel"?null:task_id==="l".repeat(32)?lecturer:ac}});
+    });
     await page.goto(`${origin}/__agent-panel-fixture`);
     const dock = page.getByRole("complementary", { name:"Hỏi đáp P507" });
     const open = () => dock.getByRole("button", {name:/^Hỏi ·/}).click();
@@ -108,6 +115,7 @@ try {
     const handoff = dock.getByRole("button", {name:/Hỏi tiếp · Giảng viên/});
     assert.equal(await dock.getByRole("button", {name:/Nhìn tới.*LECTURER/}).count(), 0);
     await handoff.click();
+    await handoff.waitFor({state:"detached"});
     assert.equal(await dock.getByLabel("Đối tượng hội thoại").inputValue(), lecturer);
     await dock.getByLabel("Đối tượng hội thoại").selectOption(guide);
     assert.equal(await handoff.count(), 0);
@@ -119,12 +127,12 @@ try {
     const device = dock.getByRole("button", {name:"Hỏi tiếp · Điều hòa 02"});
     for (const accept of [false, true]) {
         await page.route("**/api/agents/ask", route => route.fulfill({json:{
-            ...answer("Chọn hỏi tiếp với Điều hòa 02"), target_id:ac, provider_status:"structured",
+            ...answer("Chọn hỏi tiếp với Điều hòa 02"), target_id:ac,task_id:"a".repeat(32), provider_status:"structured",
         }}), {times:1});
         await submit("Nối tôi sang đại diện của máy lạnh số 02 để hỏi chi tiết tình trạng");
         await device.waitFor();
         assert.equal(await dock.getByLabel("Đối tượng hội thoại").inputValue(), guide);
-        if (accept) await device.click();
+        if (accept) { await device.click(); await device.waitFor({state:"detached"}); }
         else await dock.getByRole("button", {name:"Dừng / Hủy"}).click();
         assert.equal(await device.count(), 0);
         assert.equal(await dock.getByLabel("Đối tượng hội thoại").inputValue(), accept ? ac : guide);
@@ -157,7 +165,7 @@ try {
     const posts=[];
     await page.route("**/api/**/ask",route=>{
         posts.push(route.request().postDataJSON());
-        return route.fulfill({json:{...answer("Thiết bị đang sẵn sàng"),target_id:ac,provider_status:"structured"}});
+        return route.fulfill({json:{...answer("Thiết bị đang sẵn sàng"),target_id:ac,task_id:"a".repeat(32),provider_status:"structured"}});
     });
     const heard=(text,final=true,finish=true)=>page.evaluate(({text,final,finish})=>{
         const m=window.capture;
@@ -248,6 +256,56 @@ try {
     await page.clock.fastForward(300001);
     await device.waitFor({state:"detached"});
     assert.equal(await button("Quên").count(),0);
+    await submit("Tìm điều hòa sẵn sàng");
+    await device.waitFor();
+    conflict=true;
+    await device.click();
+    await dock.getByText(/Không thể xác nhận đích/).waitFor();
+    assert.equal(await device.count(),0);
+    assert.equal(await page.getByTestId("looks").innerText(),"1");
+    assert.equal(await dock.getByLabel("Đối tượng hội thoại").inputValue(),guide);
+    await dock.getByText("Giọng đọc và tùy chọn nhập").click();
+    const preference=dock.getByRole("checkbox",{name:/Nhớ cách nhập/});
+    await preference.check();
+    assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem("airc.p507.input.v1")).direct),true);
+    await preference.uncheck();
+    assert.equal(await page.evaluate(()=>localStorage.getItem("airc.p507.input.v1")),null);
+    const row={kind:"equipment",id:ac,name:"Điều hòa 02",version:2,object_id:null,source:"fixture",
+        enabled:true,visibility:"public",knowledge:"Bản đầu",history:[],metrics:{count:0}};
+    await page.route("**/api/admin/agents?room=P507",r=>r.fulfill({json:{agents:[
+        row,{...row,id:lecturer,name:"Giảng viên",kind:"human",visibility:"internal"}
+    ]}}));
+    await page.route("**/api/admin/agents/"+ac,r=>{
+        if(r.request().headers()["x-admin-csrf"]!=="fixture")return r.fulfill({status:403});
+        if(conflict)return r.fulfill({status:409});
+        row.knowledge=r.request().postDataJSON().knowledge;
+        row.version++;
+        return r.fulfill({json:row});
+    });
+    await page.getByText("Mở quản trị thử").click();
+    const search=page.getByLabel("Tìm agent");
+    await page.getByRole("button",{name:ac}).waitFor();
+    await search.fill("dieu hoa");
+    assert.equal(await page.getByRole("button",{name:lecturer}).count(),0);
+    await page.getByLabel("Lọc trạng thái").selectOption("hidden");
+    await page.getByText(/Không có hồ sơ phù hợp/).waitFor();
+    await page.getByText("Xóa lọc").click();
+    await page.getByRole("button",{name:ac}).click();
+    const content=page.getByLabel("Nội dung");
+    await content.fill("Thay đổi");
+    assert.ok(await search.isDisabled());
+    await page.getByRole("button",{name:"Bỏ thay đổi"}).click();
+    assert.equal(await content.inputValue(),"Bản đầu");
+    await content.fill("Hiệu chỉnh");
+    await page.getByText("Lưu phiên bản").click();
+    await page.getByText(/Không lưu được/).waitFor();
+    assert.equal(await content.inputValue(),"Hiệu chỉnh");
+    conflict=false;
+    await page.getByText("Lưu phiên bản").click();
+    await page.getByText(/PHIÊN BẢN 3/).waitFor();
+    assert.equal(await content.inputValue(),"Hiệu chỉnh");
+    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+    console.log("PASS: confirmation conflict, preference removal, narrow admin, filters, dirty draft and version update");
     console.log("PASS: optional spoken follow-up, forget and expiry");
     console.log("PASS: direct voice, captions, local playback, interruption, look, handoff, late events and manual editing");
     console.log("PASS: session ID/status, agent switch, minimize, offline, goal replacement, timeout fallback, follow-up without camera, reset on finish");
@@ -257,7 +315,7 @@ try {
 }
 
 function answer(reply) {
-    return {agent_id:guide, answer:reply, status:"ok", target_id:lecturer, source:"fixture",
+    return {task_id:"l".repeat(32),agent_id:guide, answer:reply, status:"ok", target_id:lecturer, source:"fixture",
         version:1, elapsed_ms:1, metrics_recorded:false, provider_status:"timeout"};
 }
 
