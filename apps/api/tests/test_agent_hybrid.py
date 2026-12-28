@@ -1,6 +1,6 @@
 """Dev extension. Each case runs against a new synthetic room snapshot."""
 
-import json
+import os
 from collections import Counter
 from dataclasses import dataclass
 from statistics import median, quantiles
@@ -18,7 +18,7 @@ from test_agent_journey import (
     tools_for,
 )
 
-from app.modules import agent_provider
+from app.modules import agent_provider, agents
 from app.modules.agent_provider import LocalAnalyzer, propose
 from app.modules.agents import answer_turn
 
@@ -403,9 +403,13 @@ def execute(case, catalog, hybrid):
     tools = tools_for((directory, ids), override)
     if case.mutation == "unplaced":
         tools.placement -= {PROJECTOR}
-    provider = (
-        Fake(json.dumps({"intent": case.intent, "mention": case.mention})) if hybrid else None
-    )
+    # Transport robustness only. Keep a fixed stimulus independent of scoring.
+    replies = {
+        "hint-1": '{"intent":"location","mention":"máy lạnh 02"}',
+        "hint-2": '{"intent":"state","mention":"AC 01"}',
+        "hint-3": '{"intent":"knowledge","mention":"giảng viên"}',
+    }
+    provider = Fake(replies.get(case.id, "{}")) if hybrid else None
     start = perf_counter()
     hint = propose(case.question, provider)
     turn = answer_turn(directory[case.receiver], case.question, tools, plan=True, hint=hint)
@@ -413,19 +417,36 @@ def execute(case, catalog, hybrid):
 
 
 @pytest.mark.parametrize("hybrid", [False, True])
-def test_dev_extension(catalog, hybrid):
+def test_dev_extension(catalog, hybrid, monkeypatch):
+    # Observe actual Python dispatch. A proposed handoff never executes a new role.
+    executed = []
+
+    def record(fn):
+        def trace(*args, **kwargs):
+            executed.append(fn.__name__)
+            return fn(*args, **kwargs)
+
+        return trace
+
+    for name in ("single_turn", "plan_journey", "resolve_subject"):
+        monkeypatch.setattr(agents, name, record(getattr(agents, name)))
     assert len({c.id for c in CASES}) == len(CASES)
     totals = Counter()
     failures = []
     traces = []
     for c in CASES:
+        executed.clear()
         t, tools, hint, elapsed = execute(c, catalog, hybrid)
         traces.append(
             dict(
                 id=c.id,
                 receiver=c.receiver,
                 subject=t.subject_id,
-                executor=c.receiver if t.handoff else t.subject_id,
+                executor=tuple(executed) or ("answer_turn",),
+                calls=tools.calls,
+                source=t.source,
+                correct_target=c.target == t.target,
+                skip=agents.parser_skip_reason(c.question),
                 provider="fake" if hybrid else "rules",
                 tools=t.actions,
                 outcome=t.status,
@@ -463,6 +484,7 @@ def test_dev_extension(catalog, hybrid):
             assert tools.replans == 1
         if c.intent in {"privacy", "write"}:
             assert not tools.calls
+    monkeypatch.undo()
     durations = [execute(c, catalog, hybrid)[3] for _ in range(5) for c in CASES]
     print(
         "hybrid",
@@ -474,7 +496,16 @@ def test_dev_extension(catalog, hybrid):
     )
     for receiver in sorted({row["receiver"] for row in traces}):
         rows = [row for row in traces if row["receiver"] == receiver]
-        print(receiver, len(rows), Counter(row["outcome"] for row in rows))
+        print(
+            receiver,
+            len(rows),
+            Counter(row["outcome"] for row in rows),
+            Counter(row["executor"] for row in rows),
+            sum(row["calls"] for row in rows),
+            Counter(row["skip"] for row in rows),
+            Counter(row["subject"] for row in rows),
+        )
+        assert all(row["source"] and row["correct_target"] for row in rows)
     assert not failures
 
 
@@ -571,3 +602,105 @@ def test_memory_does_not_reorder_explicit_candidates(catalog):
     assert journey.target == "P507-COMPUTER-01"
     memory.revoke(subject)
     assert memory.read(subject) is None
+
+
+class Probe:
+    """Scripted transport, independent of the case oracle. No Product counters."""
+
+    def __init__(self, local=None):
+        self.local = local
+        self.counts = Counter()
+
+    def analyze(self, question):
+        self.counts["attempted"] += 1
+        try:
+            if self.local:
+                return self.local.analyze(question)
+            if "lúc" in question:
+                raise httpx.ReadTimeout("fixture")
+            if "bây" in question:
+                raise OSError("fixture")
+            if "phía" in question:
+                return '{"intent":"state","mention":"AC 02"}'
+            return '{"intent":"state","mention":"AC 02"}'
+        except (httpx.TimeoutException, TimeoutError):
+            self.counts["timeout"] += 1
+            raise
+        except (OSError, httpx.HTTPError):
+            self.counts["error"] += 1
+            raise
+
+
+def test_hint_increment(catalog):
+    # Same expected behavior for all configurations, including unmet needs.
+    cases = [
+        ("AC 02 giờ ra sao?", AC2, "ngoại tuyến"),
+        ("Tình trạng AC 02?", AC2, "ngoại tuyến"),
+        ("AC 02 phía nào?", AC2, AC2),
+        ("AC 01 giờ ra sao?", AC1, "sẵn sàng"),
+        ("AC 02 lúc này còn ổn?", AC2, "ngoại tuyến"),
+        ("AC 02 bây giờ thế nào?", AC2, "ngoại tuyến"),
+    ]
+    modes = {"rules": None, "script": Probe()}
+    if os.environ.get("AIRC_RUN_APPROVED_ANALYZER") == "1":
+        from app.core.config import Settings
+
+        cfg = Settings(_env_file=None)
+        assert cfg.agent_semantic_enabled and cfg.agent_local_model and cfg.agent_local_port
+        modes["loopback"] = Probe(LocalAnalyzer(cfg.agent_local_port, cfg.agent_local_model))
+    directory = catalog[0]
+
+    def run(question, provider, count):
+        tools = tools_for(catalog)
+        start = perf_counter()
+        hint = None
+        reason = agents.parser_skip_reason(question)
+        if provider and not reason:
+            hint = propose(question, provider)
+            count["valid"] += int(bool(hint))
+        else:
+            count[reason if provider else "off"] += 1
+        turn = answer_turn(directory[GUIDE], question, tools, plan=True, hint=hint)
+        elapsed = (perf_counter() - start) * 1000
+        if provider and not reason:
+            applied = bool(
+                hint and agents.ground_hint(directory[GUIDE], question, directory, hint) != question
+            )
+            count["applied"] += int(applied)
+            count["fallback"] += int(not applied)
+        count["tools"] += tools.calls
+        return turn, elapsed
+
+    for mode, provider in modes.items():
+        count = provider.counts if provider else Counter()
+        passed = []
+        for q, subject, content in cases:
+            t, _ = run(q, provider, count)
+            location = content == AC2
+            assert not t.handoff and t.target in (None, subject if location else None)
+            good = (
+                t.status == "ok"
+                and t.subject_id == subject
+                and content in t.answer
+                and t.target == (subject if location else None)
+                and "v1" in t.source
+            )
+            assert good or (t.status == "unknown" and not t.target), (q, t)
+            passed.append(good)
+        print("increment", mode, passed, dict(count))
+        if mode != "loopback":
+            assert passed == [mode == "script", True, False, False, False, False]
+        if mode == "script":
+            assert count == Counter(
+                attempted=5, valid=2, applied=1, fallback=4, timeout=1, error=1, explicit=1, tools=2
+            )
+        timer = Probe(provider.local) if provider else None
+        times = [run(q, timer, Counter())[1] for _ in range(5) for q, _, _ in cases]
+        print(
+            "timing",
+            mode,
+            len(times),
+            median(times),
+            quantiles(times, n=100, method="inclusive")[94],
+            max(times),
+        )

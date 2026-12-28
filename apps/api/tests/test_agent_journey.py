@@ -934,3 +934,82 @@ def test_v3_rechecks_condition_after_a_later_goal(catalog):
     )
     assert (turn.status, turn.target) == ("ok", AC2)
     assert AC2 in turn.answer and AC1 not in turn.answer
+
+
+@pytest.mark.parametrize(
+    "clause",
+    [
+        "tránh điều hòa 01",
+        "bỏ điều hòa 01 ra",
+        "không bao gồm điều hòa 01",
+        "đừng lấy điều hòa 01",
+        "loại điều hòa 01 ra",
+        "không phải điều hòa 01",
+        "ngoại trừ điều hòa 01",
+        "không phải là điều hòa 01",
+        "tranh may lanh so mot",
+        "loai AC-01 ra",
+        "đừng lấy máy lạnh số một",
+        "tránh AC 01 và máy chiếu 01",
+    ],
+)
+def test_exclusion_scope(catalog, clause):
+    search = "Tìm điều hòa đang sẵn sàng"
+    guide = catalog[0][GUIDE]
+    for question in (f"{search}, {clause}!", f"{clause}, {search}?"):
+        for after in (None, {AC2: "maintenance"}):
+            tools = tools_for(catalog, observations({AC1: "available", AC2: "available"}, after))
+            t = answer_turn(guide, question, tools, plan=True)
+            assert AC1 not in t.answer and (t.status, t.target) == (
+                ("unknown", None) if after else ("ok", AC2)
+            )
+            assert tools.calls <= 30 and tools.replans <= 2
+
+
+def test_scoped_journey_and_handoff(catalog):
+    directory, ids = catalog
+    guide = directory[GUIDE]
+
+    def ask(q):
+        return answer_turn(guide, q, tools_for(catalog), plan=True)
+
+    assert ask("Tìm điều hòa không phải là đang ngoại tuyến").target == AC1
+    assert ask("Tìm điều hòa sẵn sàng, tránh AC 01 và AC 02").target is None
+    assert ask("Tìm điều hòa sẵn sàng, tránh cái đó").target is None
+    start = "Tìm một máy điều hòa đang sẵn sàng rồi "
+    for end in ("chỉ tôi tới chỗ giảng viên", "đưa tôi đến gặp giảng viên"):
+        t = ask(start + end)
+        assert t.target == LECTURER and AC1 in t.answer and "\n2. " in t.answer
+        assert "equipment_status v1" in t.source and directory[LECTURER].source in t.source
+        lost = answer_turn(
+            guide,
+            start + end,
+            tools_for(
+                catalog, observations({AC1: "available", AC2: "offline"}, {AC1: "maintenance"})
+            ),
+            plan=True,
+        )
+        assert lost.target is None and LECTURER in lost.answer and AC1 not in lost.answer
+        partial = answer_turn(
+            guide,
+            start + end,
+            tools_for(({k: v for k, v in directory.items() if k != LECTURER}, ids)),
+            plan=True,
+        )
+        assert partial.target is None and AC1 in partial.answer
+    q = "Nối tôi sang đại diện của máy lạnh số 02 để hỏi chi tiết tình trạng"
+    t = ask(q)
+    assert t.handoff and t.target == AC2 and t.actions == ("handoff",)
+    assert ask("Đừng " + q).target is None
+    for q in ("Xem hồ sơ AC 02", "Hướng tới AC 02", "Tình trạng AC 02"):
+        assert not ask(q).handoff
+    t = answer_turn(
+        directory[AC2],
+        "Tình trạng cập nhật của điều hòa này ra sao rồi?",
+        tools_for(catalog),
+        plan=True,
+    )
+    assert t.subject_id == AC2 and "ngoại tuyến" in t.answer
+    assert ask("Dẫn tôi tới chỗ đặt máy lạnh số một với").target == AC1
+    t = ask("Cho xem bàn làm việc của dãy C đi")
+    assert t.status == "clarify" and all(f"C0{i}" in t.answer for i in range(1, 6))

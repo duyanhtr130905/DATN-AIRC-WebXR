@@ -6,6 +6,7 @@ const server = await createServer({ server: { host: "127.0.0.1", port: 0 } });
 await server.listen();
 let browser;
 const guide = "P507-GUIDE";
+const ac = "P507-AC-02";
 const lecturer = "P507-LECTURER";
 try {
     browser = await chromium.launch({
@@ -21,6 +22,7 @@ try {
     await page.route("**/api/agents?room=P507", route => route.fulfill({ json: {
         agents: [
             {id:guide, name:"Hướng dẫn viên", kind:"guide", version:1, object_id:null},
+            {id:ac, name:"Điều hòa 02", kind:"equipment", version:1, object_id:null},
             {id:lecturer, name:"Giảng viên", kind:"human", version:1, object_id:null},
         ],
     }}));
@@ -70,6 +72,11 @@ try {
     }
 
     await open();
+    await pending("/api/agents/ask", () =>
+        page.getByRole("button", {name:"Đổi revision"}).click());
+    await open();
+    await pending("/api/agents/ask", () =>
+        dock.getByRole("button", {name:"Dừng / Hủy"}).click());
     await consent.check();
     await pending("/api/v1/visitor/product/agents/ask", () =>
         page.getByRole("button", {name:"Đổi phiên thử"}).click());
@@ -106,6 +113,20 @@ try {
     await open();
     assert.equal(await dock.getByLabel("Đối tượng hội thoại").inputValue(), guide);
     assert.equal(await dock.getByText("Đoạn có nguồn", {exact:true}).count(), 0);
+    const device = dock.getByRole("button", {name:"Hỏi tiếp · Điều hòa 02"});
+    for (const accept of [false, true]) {
+        await page.route("**/api/agents/ask", route => route.fulfill({json:{
+            ...answer("Chọn hỏi tiếp với Điều hòa 02"), target_id:ac, provider_status:"structured",
+        }}), {times:1});
+        await submit("Nối tôi sang đại diện của máy lạnh số 02 để hỏi chi tiết tình trạng");
+        await device.waitFor();
+        assert.equal(await dock.getByLabel("Đối tượng hội thoại").inputValue(), guide);
+        if (accept) await device.click();
+        else await dock.getByRole("button", {name:"Dừng / Hủy"}).click();
+        assert.equal(await device.count(), 0);
+        assert.equal(await dock.getByLabel("Đối tượng hội thoại").inputValue(), accept ? ac : guide);
+        assert.equal(await page.getByTestId("looks").innerText(), "0");
+    }
     console.log("PASS: session ID/status, agent switch, minimize, offline, goal replacement, timeout fallback, follow-up without camera, reset on finish");
 } finally {
     await browser?.close();

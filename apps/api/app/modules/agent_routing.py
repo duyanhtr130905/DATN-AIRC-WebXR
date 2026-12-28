@@ -157,15 +157,21 @@ QUALIFIERS = {
     "CABINET": {"thap": "LOW", "ho so": "FILES"},
 }
 ORDINAL = re.compile(r"^ (?:(?:thu|so) )?(?:khong )?(\d+|" + "|".join(NUMBERS) + r")\b")
+# Keep the original spelling for ordinal disambiguation. A status predicate
+# belongs to STATE_WORDS, even when it starts with "không phải là".
 EXCLUSION = re.compile(
-    r"\b(ngoại trừ|trừ|không phải(?! (?:đang |là )?(?:bảo trì|sẵn sàng|ngoại tuyến))|"
-    r"không chọn|đừng chọn|chớ chọn|loại bỏ|bỏ qua|không muốn sử dụng|"
-    r"ngoai tru|tru|khong phai(?! (?:dang |la )?(?:bao tri|san sang|ngoai tuyen))|"
-    r"khong chon|dung chon|cho chon|loai bo|bo qua|khong muon su dung)\b",
+    r"\b(ngoại trừ|trừ|ngoai tru|tru|tránh|tranh(?! treo (?:tường|tuong))|"
+    r"không bao gồm|khong bao gom|"
+    r"đừng lấy|dung lay|không chọn|đừng chọn|chớ chọn|loại bỏ|bỏ qua|không muốn sử dụng|"
+    r"khong chon|dung chon|cho chon|loai bo|bo qua|khong muon su dung|"
+    r"(?:bỏ|bo|loại|loai)(?=\s+[^,;.!?]+?\s+ra\b)|"
+    r"(?:không phải|khong phai)(?! (?:là |la )?(?:đang |dang )?"
+    r"(?:bảo trì|bao tri|sẵn sàng|san sang|ngoại tuyến|ngoai tuyen|khả dụng|kha dung|"
+    r"(?:sử dụng|dùng) được|(?:su dung|dung) duoc)\b)(?: là| la)?)\b",
     re.I,
 )
 READ_ACTION = (
-    r"(?:tim|gap|dan|dua|huong|mo|ke|goi y|xem|nhin|chi|chuyen|noi chuyen|"
+    r"(?:tim|gap|dan|dua|huong|mo|ke|goi y|xem|nhin|chi|chuyen|noi (?:toi )?sang|noi chuyen|"
     r"tro chuyen|hoi|gioi thieu|quan sat)"
 )
 NEGATED_GOAL = re.compile(r"\b(khong|dung|cho) (?:" + READ_ACTION + r"|muon|can)\b")
@@ -197,7 +203,8 @@ OUT_OF_SCOPE = re.compile(
 ELECTRIC_QUERY = re.compile(r"\b(bat|tat|cap dien|co dien)\b")
 HANDOFF = re.compile(
     r"\b(?:gap|tro chuyen voi|noi chuyen voi|chuyen sang(?: hoi)?|chuyen toi|"
-    r"hoi tiep (?:voi|cung)|hoi truc tiep|quay (?:lai|ve)(?: voi)?)\b"
+    r"noi (?:toi )?sang(?: dai dien)?|hoi tiep (?:voi|cung)|hoi truc tiep|"
+    r"quay (?:lai|ve)(?: voi)?)\b"
 )
 SEARCH_GOAL = re.compile(r"\b(?:tim|goi y|cho xem|chon|liet ke|co nhung)\b")
 STATE_WORDS = re.compile(
@@ -326,7 +333,8 @@ class Constraints(NamedTuple):
 
 def journey_constraints(question: str, directory: Mapping[str, T]) -> Constraints | None:
     """Resolve exclusions separately and never broaden an unresolved constraint."""
-    clauses = EXCLUSION.split(unicodedata.normalize("NFC", question))
+    normalized = " ".join(unicodedata.normalize("NFC", question).split())
+    clauses = EXCLUSION.split(normalized)
     goal = clauses[0].strip()
     if ELECTRIC_QUERY.search(intent_text(question)):
         return None
@@ -347,6 +355,7 @@ def journey_constraints(question: str, directory: Mapping[str, T]) -> Constraint
             goal = f"{goal} {tail.strip()}"
         else:
             reference = phrase
+        reference = re.sub(r"\s+ra$", "", reference.strip(), flags=re.I)
         if OUT_OF_SCOPE.search(fold(reference)):
             return None
         for item in re.split(r"\s+(?:và|va)\s+|,\s*", reference, flags=re.I):
@@ -588,7 +597,7 @@ class Goal:
 
 LOCATION = re.compile(
     r"\b(?:o dau|vi tri|thuoc phong|phong nao|cho nao|khu vuc|nam o|gan dau|ngoi dau|"
-    r"tim|chi (?:toi |den )?cho|dua (?:toi|den)|dan den|huong nhin|nhin ve|"
+    r"tim|chi (?:toi )?(?:(?:toi|den) )?cho|dua (?:toi|den)|dan den|huong nhin|nhin ve|"
     r"huong toi|dan toi|nhin toi|xem|quan sat)\b"
 )
 STATE_INTENT = re.compile(

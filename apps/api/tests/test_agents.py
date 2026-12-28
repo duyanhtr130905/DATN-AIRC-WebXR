@@ -331,7 +331,10 @@ def test_agent_journey_reads_seeded_state_and_keeps_manual_changes(monkeypatch):
             assert ask("Điều hòa không khí 02 ở đâu?")["target_id"] == "P507-AC-02"
             assert ask("Tình trạng của điều hòa 02 ra sao rồi?")["status"] == "ok"
             # No ORM transaction should survive while the local analyzer is waiting.
+            attempts = []
+
             def analyze(self, text):
+                attempts.append(text)
                 assert client.app.state.database.engine.pool.checkedout() == 0
                 return '{"intent":"state","mention":"AC 02"}'
 
@@ -341,7 +344,20 @@ def test_agent_journey_reads_seeded_state_and_keeps_manual_changes(monkeypatch):
                 patch.setattr(settings, "agent_local_model", "test")
                 patch.setattr(settings, "agent_local_port", 13459)
                 patch.setattr(agents.LocalAnalyzer, "analyze", analyze)
+                for question in (
+                    "Xóa hồ sơ AC 02",
+                    "AC 02 giờ giá bao nhiêu?",
+                    "Tìm điều hòa sẵn sàng, tránh AC 01",
+                    "AC 02 giờ ra sao rồi chỉ tôi tới chỗ giảng viên",
+                    "Nối tôi sang đại diện của máy lạnh số 02 để hỏi chi tiết tình trạng",
+                    "AC 02 ở đâu?",
+                    "AC 02 hiện giờ ra sao?",
+                ):
+                    ask(question)
+                assert not attempts
                 implicit = ask("AC 02 giờ ra sao?")
+                assert attempts == ["AC 02 giờ ra sao?"]
+                assert implicit["provider_status"] == "structured"
                 assert "ngoại tuyến" in implicit["answer"] and implicit["target_id"] is None
 
             old = ask("Giới thiệu cửa sổ 01")
@@ -362,6 +378,19 @@ def test_agent_journey_reads_seeded_state_and_keeps_manual_changes(monkeypatch):
                     )
 
             original = state_snapshot()
+            for subject, question in (
+                (
+                    "P507-AC-02",
+                    "Nối tôi sang đại diện của máy lạnh số 02 để hỏi chi tiết tình trạng",
+                ),
+                ("P507-LECTURER", "Chuyển sang hỏi giảng viên"),
+            ):
+                proposal = ask(question)
+                assert proposal["target_id"] == subject and "hỏi tiếp" in proposal["answer"]
+                follow = client.post(
+                    "/api/agents/ask", json={"agent_id": subject, "question": "Bạn là ai?"}
+                )
+                assert follow.status_code == 200 and follow.json()["agent_id"] == subject
             for question in (
                 "Đưa điều hòa 01 sang bảo trì",
                 "Cập nhật lịch phòng",
@@ -473,3 +502,24 @@ def test_agent_journey_reads_seeded_state_and_keeps_manual_changes(monkeypatch):
             assert replanned["status"] == "ok" and replanned["target_id"] == "P507-AC-01"
             assert replanned["source"].startswith("equipment_status v3")
             assert "Đã kiểm lại trạng thái" in replanned["answer"]
+
+            # Both available before this request. Commit on an independent
+            # connection between discovery and confirmation.
+            with Session(database.engine) as writer, writer.begin():
+                agents.simulate(
+                    writer, agents.scope(writer, "P507"), ids["P507-AC-02"], "available", 3
+                )
+
+            def lose_only_candidate(db, ctx, profiles):
+                result = original_read(db, ctx, profiles)
+                if result.get("P507-AC-02") and result["P507-AC-02"].version == 4:
+                    with Session(database.engine) as writer, writer.begin():
+                        assert writer.connection().connection is not db.connection().connection
+                        agents.simulate(writer, ctx, ids["P507-AC-02"], "maintenance", 4)
+                return result
+
+            monkeypatch.setattr(agents, "read_equipment_observations", lose_only_candidate)
+            lost = ask("Tìm điều hòa đang sẵn sàng, tránh điều hòa 01")
+            assert lost["status"] == "unknown" and lost["target_id"] is None
+            assert "P507-AC-01" not in lost["answer"]
+            assert "equipment_status v5" in ask("Tình trạng AC 02")["source"]

@@ -195,7 +195,9 @@ def plan_journey(
     constraints = journey_constraints(question, tools.directory)
     if constraints is None:
         if EXCLUSION.search(question):
-            return Journey(reason="Không xác định được điều kiện loại trừ hợp lệ.")
+            return Journey(
+                reason="Không xác định được điều kiện loại trừ hợp lệ. Bạn muốn loại mã nào?"
+            )
         return None
     positive, excluded = constraints
     goal = fold(positive)

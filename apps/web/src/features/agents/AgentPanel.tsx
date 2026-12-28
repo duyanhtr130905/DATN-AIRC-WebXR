@@ -214,7 +214,7 @@ function Conversation({agent,active,turns,add,look,canLook,openAgent,available}:
       {Recognition ? mic.current ? <button onClick={()=>{mic.current?.stop();setStatus("Đang nhận dạng")}}>Dừng thu</button> :
         <button disabled={!allow} onClick={record}>Micro</button> : "Micro không hỗ trợ"}
       {last && <button onClick={()=>speak(last.answer)}>Nghe lại</button>}
-      <button onClick={cancel}>Dừng / Hủy</button>
+      <button onClick={()=>{setActionTurn(null);cancel()}}>Dừng / Hủy</button>
       <input type="range" aria-label="Âm lượng" min="0" max="1" step=".05" value={volume} onChange={e=>setVolume(+e.target.value)}/>
     </div>
     {voices.length>1 && <select aria-label="Giọng đọc" value={voice} onChange={e=>setVoice(e.target.value)}>

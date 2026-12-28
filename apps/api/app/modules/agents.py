@@ -499,6 +499,20 @@ class Turn:
 def parse_goal(agent, question, directory, inherited=None):
     q = intent_text(question)
     matches = reference_candidates(question, directory, current=agent.id)
+    # Only a complete noun phrase from this request's public profiles can
+    # supplement the fixed catalog. Never reinterpret an invalid catalog ID.
+    if matches == [] and "location" in intents(q):
+        name = re.sub(
+            r"^(?:dan toi toi cho dat|cho toi xem|huong toi|vi tri cua) | (?:nam |la )?o dau$",
+            "",
+            fold(question),
+        )
+        if len(name.split()) >= 2:
+            matches = [
+                profile
+                for key, profile in directory.items()
+                if key not in UNPLACED and profile.object_id and fold(profile.name) == name
+            ]
     if (
         matches == []
         and inherited
@@ -518,6 +532,48 @@ def parse_goal(agent, question, directory, inherited=None):
     )
 
 
+CUES = {
+    "location": (r"chi duong den|o cho nao|khu nao|nam dau", "Vị trí"),
+    "knowledge": (r"ke ve|giai thich ve|dung vao viec gi", "Giới thiệu"),
+    "state": (r"hien gio ra sao|con on khong|the nao roi", "Tình trạng"),
+}
+IMPLICIT = {
+    "location": {"phia", "gan", "huong"},
+    "knowledge": {"vai", "nghia", "dung"},
+    "state": {"hien", "con", "gio"},
+}
+
+
+def supported_intents(q):
+    return {k for k, (pattern, _) in CUES.items() if re.search(rf"\b(?:{pattern})\b", q)}
+
+
+def parser_skip_reason(question):
+    """Cheap eligibility only. No directory, session or authority is assumed."""
+    q = intent_text(question)
+    if is_write_request(q):
+        return "write"
+    if OUT_OF_SCOPE.search(q) or ELECTRIC_QUERY.search(q):
+        return "scope"
+    if (
+        EXCLUSION.search(question)
+        or is_negated_goal(question)
+        or re.search(r"\b(?:khong|chua|dung lay)\b", q)
+    ):
+        return "negative"
+    if HANDOFF.search(q):
+        return "handoff"
+    if len([part for part in SEQUENTIAL.split(question) if fold(part)]) > 1 or COORDINATED.search(
+        question
+    ):
+        return "multi"
+    if intents(q) or requested_statuses(q) is not None or supported_intents(q):
+        return "explicit"
+    if sum(bool(words.intersection(q.split())) for words in IMPLICIT.values()) != 1:
+        return "insufficient"
+    return None
+
+
 def ground_hint(agent, question, directory, hint: Hint | None):
     """Only enrich an implicit request, preserving the entire original question."""
     if actionable(question):
@@ -532,29 +588,18 @@ def ground_hint(agent, question, directory, hint: Hint | None):
         or OUT_OF_SCOPE.search(fold(question))
     ):
         return question
-    cues = {
-        "location": (r"chi duong den|o cho nao|khu nao|nam dau", "Vị trí"),
-        "knowledge": (r"ke ve|giai thich ve|dung vao viec gi", "Giới thiệu"),
-        "state": (r"hien gio ra sao|con on khong|the nao roi", "Tình trạng"),
-    }
-    q = fold(question)
-    supported = {k for k, (pattern, _) in cues.items() if re.search(rf"\b(?:{pattern})\b", q)}
+    supported = supported_intents(fold(question))
     if len(supported) == 1:
-        return f"{cues[supported.pop()][1]} {question}"
+        return f"{CUES[supported.pop()][1]} {question}"
     if hint and not supported:
         # Implicit phrasing requires both a provider span and compatible local evidence.
         mention = reference_candidates(hint.mention, directory, current=agent.id)
         if not mention or [m.id for m in mention] != [goal.subject]:
             return question
-        implicit = {
-            "location": {"phia", "gan", "huong"},
-            "knowledge": {"vai", "nghia", "dung"},
-            "state": {"hien", "con", "gio"},
-        }
         context = set(fold(question.replace(hint.mention, " ")).split())
-        possible = {kind for kind, words in implicit.items() if words & context}
+        possible = {kind for kind, words in IMPLICIT.items() if words & context}
         if possible == {hint.intent}:
-            return f"{cues[hint.intent][1]} {question}"
+            return f"{CUES[hint.intent][1]} {question}"
     return question
 
 
@@ -738,9 +783,14 @@ def answer_question(body, request, response, stack):
     local_read(request, response)
     config = request.app.state.admin_config
     analyzer = None
-    if config.agent_semantic_enabled and config.agent_local_port and config.agent_local_model:
+    if (
+        config.agent_semantic_enabled
+        and config.agent_local_port
+        and config.agent_local_model
+        and parser_skip_reason(body.question) is None
+    ):
         analyzer = LocalAnalyzer(config.agent_local_port, config.agent_local_model)
-    hint = propose(body.question, analyzer)
+    hint = propose(body.question, analyzer) if analyzer else None
     db = stack.enter_context(contextmanager(agent_db)(request, response))
     ctx = scope(db, body.room)
     mapped = room_mapping(db, ctx)
