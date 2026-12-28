@@ -1032,3 +1032,9 @@ PARTIAL cho UC-22 toàn tuyến. Chưa đo mic, loa, độ chính xác tiếng V
 Chốt trước triển khai. Kiểm phát hành và giới hạn bộ nhớ, cách ly phiên, hủy lặp, hết hạn, xác nhận nhìn rồi chuyển vai, từ chối phát lại, thay đổi trạng thái và thu hồi quyền. Đối chiếu các bước có nguồn với vai thực thi thật trong planner và resolver. Kiểm không ghi số liệu khi chưa đồng ý và không nhân đôi phép đo khi xác nhận. Kiểm cờ tắt và tương thích client cũ.
 
 Browser kiểm mic giả, câu tiếp nối, quyền, lỗi 409, không dùng kết quả trễ, nhớ chế độ và xóa. Admin kiểm lọc, danh sách rỗng, đổi hồ sơ có bản nháp, lưu, lỗi và bố cục hẹp. Không coi giả lập là bằng chứng loa, thiết bị, LLM có trọng số hay nghiệm thu KPI. Không tối ưu trực tiếp theo oracle giữ kín.
+
+#### Đối chứng cục bộ cho 8e4ffce
+
+Sau đặc tả 9179075, chạy 182 ca Python test_agent*.py trừ test_agents.py cần PostgreSQL, Ruff app và tests, TypeScript và 92 ca web. Đạt ở môi trường Windows tách biệt. Chrome 390 × 844 nạp agent-panel-fixture.tsx đã biên dịch trực tiếp, chặn các tuyến API bằng fixture. Đạt nhận dạng và phát tiếng giả lập, hủy và phản hồi muộn, xác nhận nhìn rồi chuyển vai, từ chối khi máy chủ trả 409, quên chế độ nhập, tìm không dấu, bộ lọc rỗng, khóa nháp, giữ nháp khi lưu lỗi và tải lại sau lưu thành công. Mã kiểm tra trình duyệt nằm trong agent-panel-browser.mjs.
+
+Thử riêng R5 Compact trên Chrome với WebGL. Kiểm kích thước và SHA-256 của manifest và GLB theo p507-r5-room-package.json. GLTFLoader dựng 113004 tam giác với 213 lệnh vẽ trong khung thử 540 × 350. Tâm hộp bao P507_CEILING_P507_AC_02_ASSEMBLY sau khi hướng camera có tọa độ chiếu x và y sai lệch dưới 0,001 so với tâm. Không đo che khuất hoặc FPS. Cảnh và bảng hội thoại được kiểm riêng. Chưa xác nhận Product toàn tuyến với R5, mic, loa, model và thiết bị XR vật lý.

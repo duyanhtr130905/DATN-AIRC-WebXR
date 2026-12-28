@@ -138,3 +138,7 @@ Reviewer độc lập xác minh nguồn định nghĩa của [Digital Twin Conso
 ### Bổ sung cho thiết kế bộ phân tích cục bộ · Draft #52
 
 [JSON Schema, Object](https://json-schema.org/understanding-json-schema/reference/object) giải thích thuộc tính bắt buộc và việc cấm khóa thừa. [Pydantic, Strict Mode](https://docs.pydantic.dev/latest/concepts/strict_mode/) mô tả kiểm kiểu nghiêm ngặt. Đây là tài liệu kỹ thuật cho bước kiểm cấu trúc. Máy chủ vẫn cần kiểm chứng câu hỏi với dữ liệu có quyền. Khả năng nhận `response_format` của máy chủ suy luận cụ thể còn phải đo khi chọn model.
+
+### Đối chiếu bổ sung cho vòng xác nhận P507
+
+Đã tra cứu [SceneQueryPlanner](https://aclanthology.org/2026.findings-emnlp.16/), [arXiv 2612.35342](https://arxiv.org/abs/2612.35342) và [DNative-Twin](https://arxiv.org/abs/2609.03787). Giữ nguyên lịch sử kiểm nguồn trong các môi trường trước. Hai bản arXiv dùng làm tham khảo thiết kế. Áp dụng giới hạn ở việc phân tách quyết định với dữ liệu vận hành, đối chiếu trạng thái mới và truy vết từng bước. D04 giải thích lựa chọn. Kết quả của các tác giả không được dùng làm số đo P507.

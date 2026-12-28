@@ -674,7 +674,9 @@ Tiền điều kiện là pilot bật và Room Context ready. Khách chọn vai 
 
 Điều kiện trước là demo local đã bật và khách mở bảng hỏi. (1) Khách chọn vai rồi gửi chữ, bản chép đã sửa hoặc câu nói đã chốt ở chế độ trực tiếp. (2) Khi bật phân tích, chỉ thử lấy gợi ý một lần cho câu đọc đơn còn thiếu ý định rõ. Lỗi hoặc quá hạn chuyển về luật. (3) Đọc phòng và danh sách công khai hiện hành. Không có vai thì kết thúc với 404. (4) Xác định các mục tiêu, từ chối ghi hoặc hỏi lại khi mơ hồ. (5) Tra hồ sơ, trạng thái và vị trí khi cần, kiểm lại đề xuất có điều kiện. Nếu không còn ứng viên thì dừng đề xuất. (6) Trả nội dung có nguồn hoặc lý do thiếu căn cứ. (7) Khách có thể chọn hướng nhìn, xác nhận chuyển vai hoặc giữ vai. Sau lượt hỏi, dữ liệu nghiệp vụ giữ nguyên. Chỉ ghi phép đo khi đủ điều kiện hiện hành.
 
-### UC-22 và UC-23 · vòng đời quyết định P507
+### Vòng đời quyết định P507 · UC-22 và UC-23
+
+FR-21, FR-22 và NFR-07 áp dụng cho lượt hỏi, xác nhận đích và quản trị.
 
 Khách mở hội thoại, chọn vai, hỏi và xem kết quả kèm nguồn. Khi có đích, khách xác nhận bằng tiếng Việt hoặc nút. Máy chủ đối chiếu lại phòng, revision, vai, quyền, phiên bản và quan sát liên quan. Nếu dữ liệu đã đổi, Viewer yêu cầu hỏi lại, không thực hiện tác động cũ. Xác nhận nhìn vẫn cho phép hỏi tiếp. Xác nhận chuyển vai kết thúc đề xuất và mở hồ sơ mới. Hủy, hết hạn hoặc thay lượt làm mất hiệu lực đề xuất. Tùy chọn cách nhập chỉ áp dụng trên thiết bị được đồng ý.
 

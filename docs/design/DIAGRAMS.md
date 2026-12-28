@@ -1049,11 +1049,11 @@ sequenceDiagram
     participant L as Bộ phân tích cục bộ
     opt Nói trực tiếp sau khi đồng ý và bấm mic
         V->>V: Chờ bản chép cuối và kết thúc thu
-        break Hủy, lỗi, thiếu bản chép cuối hoặc lệnh tại Viewer
-            V->>V: Dừng hoặc thực hiện lệnh hợp lệ, không hỏi API
+        break Hủy, lỗi, thiếu bản chép cuối hoặc lệnh xác nhận
+            V->>V: Dừng hoặc sang bước 7 nếu xác nhận đích
         end
     end
-    V->>A: 1. Gửi câu chữ và vai tiếp nhận
+    V->>A: 1. Câu chữ, vai tiếp nhận và khóa hội thoại
     opt 2. Bật loopback và luật xác định câu đọc đơn cần gợi ý
         A->>L: Một câu hỏi, chưa mở kết nối CSDL
         L-->>A: Gợi ý có cấu trúc hoặc lỗi, quá hạn
@@ -1074,7 +1074,24 @@ sequenceDiagram
             end
             R-->>A: Nội dung, nguồn, đích hợp lệ nếu có
         end
-        A-->>V: 6. Phản hồi theo hợp đồng hiện tại
-        Note over V: 7. Khách xác nhận đổi vai hoặc hướng nhìn
+        opt Chọn đoạn bằng model cục bộ
+            A->>P: Trả kết nối
+            A->>L: Chọn đoạn có nguồn
+            A->>P: Đọc lại phiên bản và quyền
+            break Khác phiên bản hoặc thu hồi quyền
+                A-->>V: 409
+            end
+        end
+        A-->>V: 6. Trả lời, các bước và mã đề xuất nếu có
+        opt 7. Khách xác nhận đổi vai hoặc hướng nhìn
+            V->>A: Gửi mã đề xuất và hành động
+            A->>P: Kiểm lại phạm vi, quyền, phiên bản và trạng thái
+            alt Đúng đích và còn hiệu lực
+                A-->>V: Xác nhận hành động và đích
+                V->>V: Nhìn hoặc chuyển vai
+            else Đề xuất không còn hợp lệ
+                A-->>V: 409, yêu cầu hỏi lại
+            end
+        end
     end
 ```

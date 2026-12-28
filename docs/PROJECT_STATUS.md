@@ -128,3 +128,7 @@ Các mốc và DoD nằm trong [Roadmap](ROADMAP.md). Hồ sơ [D01–D09](READM
 ### Đối chiếu bản lưu ngày 26/12/2026
 
 Giữ P507 R5 và nhánh phát triển của PR #52. Phần phục hồi gồm kiểm tra Guest Preview với cookie cùng nguồn, chẩn đoán Chrome và công cụ đo thử M6. Các số đo cũ gắn với phiên bản đã chạy. Việc đưa công cụ trở lại không xác nhận kết quả mới hay thay đổi 13 KPI. Xem [quy trình M6](m6/README.md).
+
+### P507 · cập nhật 28/12/2026
+
+Từ đặc tả 9179075 đến triển khai 8e4ffce, Visitor có xác nhận đích ở máy chủ, hiển thị nguồn theo bước và ưu tiên cách nhập có thời hạn. Admin có lọc hồ sơ, giữ nháp, đối chiếu hiệu năng và xuất theo bộ lọc. Một tiến trình API giữ đề xuất tối đa năm phút. Cờ Agent mặc định tắt. [Kết quả kiểm tra và giới hạn](testing/D08-TEST-RTM.md). Chưa kết luận các KPI từ kiểm thử mô phỏng hoặc kiểm GLB tách riêng.

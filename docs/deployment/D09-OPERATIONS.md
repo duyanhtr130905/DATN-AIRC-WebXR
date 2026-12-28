@@ -341,3 +341,11 @@ finally { Remove-Item Env:AIRC_RUN_APPROVED_ANALYZER, Env:AGENT_SEMANTIC_ENABLED
 ```
 
 Ghi CPU/GPU, RAM/VRAM và đỉnh bộ nhớ của server, phiên bản model, lượng tử hóa, backend và cấu hình. Ghi riêng lần khởi động nguội từ log server, để nguyên tiến trình khi đo 5 lượt ấm mỗi câu. `LocalAnalyzer` dùng temperature 0 và giới hạn 96 token. Kết quả parser riêng kiểm cặp ý định và đoạn trích. Hybrid chấm cả phản hồi trên cùng fixture. Không có cấu hình duyệt thì bỏ khối thứ hai và ghi BLOCKED. Với R5 dùng [đối chứng Product](../m7/THESIS-AND-DEMO.md#chạy-đối-chứng-product-r5-trên-windows).
+
+### Vận hành hội thoại trong P507
+
+Dùng quy trình Product R5 ở trên với dữ liệu mô phỏng, một tiến trình API và AIRC_AGENT_DEMO=1. Không chạy nhiều worker cho TaskStore trong bộ nhớ. Cờ tắt khi không đặt. Sau khởi động lại, hãy hỏi lại thay vì dùng đề xuất cũ. Nếu đo lượt hỏi, giữ nguyên cookie phiên Product và quyền ghi chỉ số. Không chuyển header hội thoại, task_id, câu hỏi hoặc audio sang log.
+
+Trong Viewer, chọn Nói trực tiếp, đồng ý nhận dạng rồi bấm Bấm để hỏi. Nếu trình duyệt thiếu nhận dạng, dùng ô nhập. Giọng đọc ưu tiên tiếng Việt cục bộ, thiếu giọng thì đọc phụ đề. Không dùng dữ liệu riêng với dịch vụ nhận dạng của trình duyệt. Có thể xóa tùy chọn cách nhập bằng cách bỏ chọn trong Giọng đọc và tùy chọn nhập. Nhớ đích và đồng ý ghi chỉ số là hai tùy chọn riêng.
+
+Hỏi tìm điều hòa sẵn sàng rồi chuyển thiết bị được đề xuất sang bảo trì trong Admin. Xác nhận đích cũ phải bị từ chối. Hỏi lại để chọn đích khác nếu có. Kiểm quyền và phiên bản hồ sơ khi gặp lỗi lưu, giữ lại nội dung cần dùng trước khi bỏ thay đổi và tải lại. Kiểm chế độ hiển thị trong bảng hội thoại và log của máy chủ model nếu cấu hình suy luận. Nhãn chế độ chỉ phản ánh cấu hình.
