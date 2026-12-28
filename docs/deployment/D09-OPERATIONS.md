@@ -300,3 +300,44 @@ Sau khi dừng profile, kiểm `git status -sb`, `git worktree list`, `git stash
 Trong Admin đối chiếu nguồn, phiên bản, lịch sử, trạng thái bật và quyền của AC-02, tủ hồ sơ và giá treo trước và sau khi đọc từ Viewer. Tên hiển thị của bản seed cũ có thể đổi trong phản hồi mà không ghi lại hàng. Phiên bản khác 1, nguồn khác mẫu, nội dung đã biên tập hoặc UUID không khớp không được chiếu lại. Nếu không có đủ 150 vật, xác minh revision và quyền từng hồ sơ trước khi thử lại. Không bật hàng bị vô hiệu hóa để đủ số.
 
 API có cờ `AGENT_SEMANTIC_ENABLED` mặc định false. Chỉ thử với dữ liệu synthetic khi đã duyệt model và cấu hình cả `AGENT_LOCAL_MODEL` lẫn `AGENT_LOCAL_PORT`. Khi bật, câu hỏi đi tới máy chủ trên 127.0.0.1, không qua proxy. Để chỉ chạy luật, bỏ cả ba biến. Chưa lựa chọn máy chủ hay model thật. Từ apps/api với Node 22 trong PATH, chạy `python -m pytest -qs tests/test_agent_catalog.py tests/test_agent_journey.py tests/test_agent_hybrid.py tests/test_agent_provider.py`.
+
+### Tái lập review 240087f trên Windows
+
+Từ root ở SHA bàn giao, dùng Node 22, Python 3.13 trong venv API, dependencies theo lock, Chrome qua `CHROME_BIN`. Dùng instance PostgreSQL loopback mới, riêng cho test, base `airc_foundation_test`, có quyền tạo DB. Cấu hình `TEST_DATABASE_URL` và `AIRC_ALLOW_TEST_DATABASES=1` theo [API](../../apps/api/README.md). Chỉ chạy sau xác minh danh tính bằng guard của suite. Cần bundle trung lập M6 cho Guest và client pg_dump/pg_restore tương thích. Không dùng DB Product. Diagnostics chỉ cho dist kiểm M1-C và M4 như workflow app-validation.
+
+```powershell
+$env:API_PYTHON = (Get-Command python).Source
+$env:VITE_TEST_DIAGNOSTICS = '1'
+try { npm.cmd run build --prefix apps/web } finally { Remove-Item Env:VITE_TEST_DIAGNOSTICS }
+npm.cmd run build:guest --prefix apps/web
+npm.cmd run build:p507-local --prefix apps/web
+npm.cmd test --prefix apps/web
+npm.cmd run test:browser --prefix apps/web
+node apps/web/tests/guest-browser.mjs --asset-free
+node apps/web/tests/p507-final-recovery.mjs --asset-free
+node apps/web/tests/xr-lifecycle-browser.mjs
+node apps/web/tests/m5-browser.mjs
+Push-Location apps/web
+node tests/agent-panel-browser.mjs
+Pop-Location
+Push-Location apps/api
+python -m pytest -qs -m 'not postgres' (Get-ChildItem tests/test_agent*.py).FullName
+python -m pytest -q -m 'not postgres'
+python -m pytest -q -rs -m postgres
+Pop-Location
+python -m unittest discover -s experiments/p507-r5 -p 'test_*.py'
+python -m ruff check apps/api
+python tools/verify_repository.py
+git diff --check 240087f HEAD
+```
+
+Để chỉ đo phần tăng thêm, chạy từ apps/api. Chỉ khi đã duyệt tên, phiên bản, cổng và máy chủ loopback, đặt `AGENT_LOCAL_MODEL` và `AGENT_LOCAL_PORT` theo cấu hình được duyệt trong shell riêng. Không khởi động Product từ shell này.
+
+```powershell
+$env:AGENT_SEMANTIC_ENABLED = 'true'
+$env:AIRC_RUN_APPROVED_ANALYZER = '1'
+try { python -m pytest -qs tests/test_agent_hybrid.py -k hint_increment }
+finally { Remove-Item Env:AIRC_RUN_APPROVED_ANALYZER, Env:AGENT_SEMANTIC_ENABLED, Env:AGENT_LOCAL_MODEL, Env:AGENT_LOCAL_PORT }
+```
+
+Ghi CPU/GPU, RAM/VRAM và đỉnh bộ nhớ của server, phiên bản model, lượng tử hóa, backend và cấu hình. Ghi riêng lần khởi động nguội từ log server, để nguyên tiến trình khi đo 5 lượt ấm mỗi câu. `LocalAnalyzer` dùng temperature 0 và giới hạn 96 token. Kết quả parser riêng kiểm cặp ý định và đoạn trích. Hybrid chấm cả phản hồi trên cùng fixture. Không có cấu hình duyệt thì bỏ khối thứ hai và ghi BLOCKED. Với R5 dùng [đối chứng Product](../m7/THESIS-AND-DEMO.md#chạy-đối-chứng-product-r5-trên-windows).

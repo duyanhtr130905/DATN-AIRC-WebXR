@@ -957,3 +957,37 @@ Mã F01–F09 sau đây thuộc review 240087f. FR-21/22, NFR-07, UC-22/23, DIA-
 | TC-18 F09 | Spy bật parser, câu rõ hoặc không an toàn và câu đọc ngầm đơn | 0 hoặc 1 lần trước DB. Không selector sau thử. Lỗi quay về luật | Đếm gọi, pool, JSON sai/lặp, timeout, span giả, mâu thuẫn và version mới |
 
 Bổ sung review 240087f trước vòng kiểm biên. TC-18 kiểm dấu chấm phẩy trước loại trừ, đảo cụm và giữ cả năm nhãn tranh. TC-20 kiểm timeout request 15 giây bằng đồng hồ trình duyệt và bỏ phản hồi muộn. TC-18 kiểm thay đổi công khai trong lúc parser chạy, cấm gọi selector lần hai, đo riêng parser độc lập theo intent và mention, tách khỏi điểm hoàn thành lượt.
+
+#### Kết quả review 240087f · PARTIAL
+
+Đối chứng trên checkout Cloud. Đặc tả `0d3eb7b` trước mã `25a7da3`, bổ sung biên `9964414` trước `85f6a93`. [Lệnh D09](../deployment/D09-OPERATIONS.md#tái-lập-review-240087f-trên-windows). Không dùng tập kín. “Trước” dùng runtime `240087f` với cùng catalog và câu hỏi. Số đo là phép kiểm dev, không phải nghiệm thu KPI.
+
+| Review 240087f | Quan sát trước và sau | Bằng chứng có thể chạy lại từ apps/api/tests |
+| --- | --- | --- |
+| F01 | Trước 2/7 đúng. Năm cụm đầu trả AC-01, “không phải là” trả unknown. Sau 7/7 đúng, cả biến thể “là” cũng chọn AC-02. Khi AC-02 chuyển từ available v4 sang maintenance v5 bằng kết nối thứ hai, không trả đích | test_agent_journey.py · test_exclusion_scope, test_agents.py · test_agent_journey_reads_seeded_state_and_keeps_manual_changes |
+| F02–04 | Giữ AC-01, giữ AC-02 offline trong ngữ cảnh và hỏi rõ C01–05. Cả hai mốc đều đúng 150/150 cho từng mẫu “Dẫn tôi tới chỗ đặt {}”, “{} ở đâu?”, “Cho tôi xem {}”, “Hướng tới {}”, “{} nằm ở đâu?”, “Vị trí của {} là ở đâu?”. Tổng đúng 900, sai đích 0, thiếu 0, hỏi lại 0 | test_agent_catalog.py · test_viewer_round_trip chạy Node lấy nhãn, UUID so với docs/m6/p507-r5-room-package.json. Mỗi mẫu có 70 furniture, 40 exhibit, 32 equipment, 8 architecture. Vòng sửa đầu mất 5 tranh × 6 mẫu vì đồng âm không dấu. Sửa ranh giới và chạy lại đủ 900 |
+| F05 | “chỉ tôi tới chỗ” trước mất bước sau, nay hai cách đều có nguồn và kết thúc ở P507-LECTURER. Khi mất một bước, vẫn hiện phần có căn cứ, đích rỗng | test_agent_journey.py · test_scoped_journey_and_handoff và hồi quy v3 |
+| F06 | Trước ok nhưng chỉ trả trạng thái. Sau có đề nghị AC-02, không tự đổi vai. Hủy sau khi nhận kết quả bỏ nút thao tác. API xác nhận cả hai vai qua lượt hỏi kế tiếp | test_agents.py và apps/web/tests/agent-panel-browser.mjs. Fixture tách phiên, đổi revision, đổi vai, thu gọn, hủy, offline, đổi câu, timeout 15 giây, muộn, kết thúc và xác nhận thiết bị không xoay camera |
+| F07 | Nhãn cố định vẫn đúng. Thêm đối chiếu tên Admin “Gió xanh 02” và tên hồ sơ công khai v3 trên hai fixture riêng. Không chia sẻ alias qua request. Tên Admin không tự đồng bộ sang hồ sơ Visitor. Tên tùy chỉnh chỉ hỗ trợ cụm vị trí khớp trọn, tối thiểu hai từ khi chưa có tham chiếu catalog | test_agent_catalog.py, test_agents.py. Kiểm cả tên ngắn, nhãn TV, giá treo, vật trên kệ, UUID, source, version, quyền và lịch sử |
+| F08 | Hai điểm 52/52 giống nhau chưa cho thấy lợi ích. Thêm phép đo riêng bên dưới, ghi nhận hàm được gọi thay vì gán executor theo subject | test_agent_hybrid.py · test_dev_extension, test_hint_increment |
+| F09 | Trước luôn thử khi đã cấu hình. Nay spy ghi 0/7 câu phải bỏ qua, 1/1 câu ngầm, pool không giữ kết nối. Lượt khác đọc được hồ sơ cập nhật v3, lượt tiếp từ chối sau thu hồi. Không gọi LocalSelector khi đã thử parser | test_agents.py, test_agent_hybrid.py và test_agent_provider.py. provider_status vẫn mô tả bộ chọn đoạn |
+
+**Đo theo cùng oracle.** Chấm một lượt riêng. P50, P95 nội suy inclusive và Max bên dưới tính bằng ms, 5 lượt mỗi ca, không gồm DB, ASR, TTS hay suy luận thật. Nhóm 52 ép thử transport với 49 JSON thiếu trường và 3 gợi ý cố định. Nhóm 6 dùng cổng lọc của runtime cho hybrid. Parser riêng chỉ chấm intent và đoạn trích, không có đích để so. Không cộng các mẫu timing vào số ca.
+
+| Cấu hình | Đạt | Lần gọi RoomTools | n timing | P50 | P95 | Max |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| 52 luật | 52/52 | 38 | 260 | 0,419 | 2,834 | 9,268 |
+| 52 ép giả | 52/52 | 38 | 260 | 0,419 | 2,876 | 5,512 |
+| 6 luật | 1/6 | 1 | 30 | 0,473 | 3,589 | 5,145 |
+| 6 parser giả độc lập | 2/6 | 0 | 30 | 0,006 | 0,013 | 0,028 |
+| 6 hybrid giả | 2/6 | 2 | 30 | 0,659 | 2,676 | 5,534 |
+
+Trong mỗi cấu hình 52, Guide nhận 50 (27 ok, 21 unknown, 2 clarify, 38 calls), Lecturer nhận 2 (1 ok, 1 unknown, 0 calls). Spy ở Guide thấy 5 lượt dừng trong answer_turn, 9 đi qua planner mà không vào resolve_subject, 30 qua cả hai trong một bước và 6 nhiều bước. Hai lượt Lecturer qua cả hai hàm. Chủ thể cuối ở Guide gồm AC-02 (10), Lecturer (5), AC-01 và PROJECTOR-01 (4 mỗi loại), DESK-B02, DESK-C05, ROOM, TV-LARGE-MOUNT (1 mỗi loại), trống (23). Ở Lecturer có Guide (1) và trống (1). Hàm trong API thực thi, không có agent tự trị thứ hai. Sai đích, vi phạm loại trừ và chuyển sai đều 0 theo oracle, 1 lần lập lại đúng. Kiểm nguồn không rỗng, version đo riêng ở catalog và DB. Phân loại trước parser trên 52 câu cho 23 rõ, 9 phủ định, 7 nhiều bước, 7 chuyển vai, 3 ghi, 3 ngoài phạm vi. Do đó 52 lần thử ép giả (3 hợp lệ, 0 thay đổi, 49 bị loại) chỉ kiểm độ bền.
+
+Cả 6 câu mới gửi Guide. Luật trả đúng “Tình trạng AC 02?”. Hybrid bỏ qua câu rõ đó, thử 5, hợp lệ 2, áp dụng 1, fallback 4 gồm 1 timeout, 1 lỗi, 1 span sai, 1 ý định trái ngữ cảnh. Câu được thêm là “AC 02 giờ ra sao?”, trạng thái ngoại tuyến v1. Bốn câu chưa hoàn thành đều trả unknown, không trả đích sai hay chuyển vai. “AC 02 phía nào?” bị gợi ý trạng thái. “AC 01 giờ ra sao?” nhận đoạn AC 02 không nằm trong câu. “AC 02 lúc này còn ổn?” và “AC 02 bây giờ thế nào?” lần lượt gặp timeout và lỗi giả. Parser độc lập thử 6, 3 hợp lệ, 2 đúng cặp, 1 timeout và 1 lỗi. Không có bằng chứng độ chính xác thực địa.
+
+**Kiểm chéo.** API unit 249 đạt, trong đó 165 kiểm agent. Web 86 đạt, typecheck và ba build đạt. R5 asset-free 15 đạt. AgentPanel, M0, Guest asset-free, M5, recovery 9 và XR lifecycle 9 đạt. Metadata 4 đạt, render DIA-01–46 đạt. Ruff, verify_repository và diff --check đạt. Vertical slice (16 kịch bản) và Visitor M4 (gồm hai tab) đạt trong nhóm 14 test PostgreSQL với dist chẩn đoán. Đây là các lượt kiểm trong quá trình phát triển, report vertical slice và M4 ghi HEAD `0d3eb7b`. Các thay đổi runtime tiếp theo ở Agent không thay đổi hai luồng này. Suite agent DB chạy lại sau vòng biên đạt 2, bỏ qua 1 vì thiếu R5. Không cộng lượt chạy lại.
+
+**BLOCKED.** Chỉ có GLB trung lập M6, SHA-256 bắt đầu 4b69ae95, khác R5 0fab4225 trong package. Chưa kiểm Product R5 OFF/ON xuyên Viewer, Agent, Admin, Visitor và report. Không có model và cổng được duyệt, chưa đo model, cold/warm, bộ nhớ hoặc voice và thiết bị thật. [Giới hạn tài liệu mẫu](../m7/THESIS-AND-DEMO.md#demo-review-240087f).
+
+PostgreSQL disposable đã kiểm guard đạt 111, bỏ qua 5, lỗi 0. Ngoài 14 test đã nêu, nhóm còn lại đạt 97 (gồm Guest trung lập và native backup/restore). Năm lượt bỏ qua phụ thuộc R5 trong test_agents, test_guest_preview, test_p507, test_product_visitor và test_room_packages. Cảnh báo Starlette về TestClient dùng httpx. Xem trạng thái CI và SHA merge tạm ở [Draft #52](https://github.com/duyanhtr130905/DATN-AIRC-WebXR/pull/52/checks).

@@ -177,6 +177,8 @@ Các số trên ứng với [DIA-46](../design/DIAGRAMS.md#dia-46--lượt-hỏi
 
 #### 3.3.1. Thành phần và phân quyền
 
+Trong pilot UC-22, khách gửi chữ tới API của phòng. Guide tiếp nhận câu hỏi và có thể đọc trạng thái thiết bị công khai. Thiết bị là chủ thể của quan sát, còn máy chủ thực hiện tra cứu. Đề nghị chuyển vai chỉ có hiệu lực cho lượt tiếp theo khi khách chấp thuận. Quyền đọc, quyền cập nhật của Admin và đồng thuận ghi chỉ số được kiểm tra riêng theo [D06](../design/D06-INTERFACES.md).
+
 Guest chọn phòng, chờ kiểm tra gói và mở thông tin được phép. Người vận hành đăng nhập để đối chiếu hồ sơ và ghi quan sát. Người có quyền báo cáo xem dữ liệu theo phạm vi. Ví dụ, khi Admin ghi nhận một thiết bị đang bảo trì, tab Admin khác cần đọc được phiên bản mới mà không làm lộ nội dung đó cho Guest. Đây là kịch bản kiểm thử giả định.
 
 ```mermaid
@@ -198,6 +200,8 @@ Hình 2. Đường đọc theo quyền. Mũi tên từ gói phòng chỉ quan h�
 
 #### 3.3.2. Sáu thành phần của mô hình P507
 
+Ở phía web, `apps/web/src/features/p507/catalogMetadata.ts` cung cấp `describeLogicalId` cho nhãn mặc định. `adminViewerAdapter.ts` ghép tên Admin bằng UUID. Bảng hỏi ở `features/agents/AgentPanel.tsx` nhận danh mục công khai riêng. Trong `apps/api/app/modules`, `agents.py` quản lý phạm vi lượt hỏi, `agent_routing.py` giải tham chiếu, `agent_planner.py` xác nhận điều kiện bằng RoomTools và `agent_provider.py` giới hạn đầu ra gợi ý. Cách chia này cho phép thử lại cùng câu trên một snapshot mới mà không cần tải cảnh.
+
 | Thành phần | Biểu diễn trong hệ thống | Kiểm tra cần thiết |
 |---|---|---|
 | Thực thể tham chiếu | Phòng P507 và từng tài sản dự kiến kiểm kê | Biên bản, quyền, mã trên vật |
@@ -210,6 +214,8 @@ Hình 2. Đường đọc theo quyền. Mũi tên từ gói phòng chỉ quan h�
 Kích thước nêu trên thuộc mô phỏng [6]. Để bổ sung phòng, cần hồ sơ nguồn và quyền, UUID riêng, gói có phiên bản, ánh xạ Catalog, tài nguyên có checksum và adapter phù hợp. Sau khi kiểm registry, thử mở tuyến mới, chuyển ngược và xác nhận giải phóng tài nguyên. Không suy từ việc registry nhận fixture rằng quy trình quản trị nhiều phòng đã sẵn sàng.
 
 #### 3.3.3. Ghi và phân phối quan sát
+
+Theo [DIA-46](../design/DIAGRAMS.md#dia-46--lượt-hỏi-p507), khi nhận chữ ở bước 1, `answer_question` kiểm truy cập local và dùng `parser_skip_reason` ở bước 2 trước khi mở kết nối. Từ bước 3, `scope` và `public` giới hạn phòng, revision và hồ sơ. Ở bước 4–5, `journey_constraints` loại AC-01 trước khi `plan_journey` đọc trạng thái. Nếu Admin vừa chuyển AC-02 sang bảo trì, lần đọc lại thấy version mới. Khi không còn ứng viên, bước 6 trả lý do và để trống `target_id`. Vì vậy ở bước 7 khách không thấy đề nghị hướng tới máy đã loại. [TC-18](../testing/D08-TEST-RTM.md#review-240087f) kiểm trường hợp này bằng hai kết nối.
 
 Người vận hành nhập theo thay đổi được biết. Thời điểm quan sát có múi giờ riêng và có thể sớm hơn thời điểm hệ thống ghi. Nhãn OWNER_ENTERED / PENDING_VERIFICATION biểu thị tình trạng chờ xác minh. SYNTHETIC_TEST / NOT_AIRC dành cho kiểm thử. Với nguồn không rõ, giao diện phải giữ trạng thái chưa rõ. Hiện chưa có chu kỳ lấy mẫu bảo đảm, SLA hoặc ước lượng sai số so với hiện trường.
 
@@ -349,6 +355,8 @@ Bộ nạp cấu hình mặc định của Vite không đọc được thư mụ
 
 #### 4.1.1. Giao diện theo hành trình sử dụng
 
+Trong AgentPanel, khách chọn Guide và yêu cầu nối sang đại diện máy lạnh số 02. Tên ở bộ chọn vẫn là Guide khi xuất hiện “Hỏi tiếp · Điều hòa 02”. Bấm “Dừng / Hủy” bỏ đề nghị. Nếu gửi lại và chấp nhận, bộ chọn chuyển sang AC-02, bộ đếm hướng nhìn trong fixture vẫn bằng 0. Đổi revision hoặc hết phiên trong lúc tra cứu hủy lượt cũ. Đây là quan sát trên trình duyệt với API mô phỏng. Kiểm API và PostgreSQL dùng bộ thử riêng.
+
 | Điểm trong hành trình | Tác vụ và phản hồi | Lý do thiết kế và phạm vi minh chứng |
 | --- | --- | --- |
 | Viewer P507 · UC-01/03/06 | Mở phòng, chọn vật từ cảnh hoặc danh sách và đọc bảng thông tin. Nếu ánh xạ hoặc tài nguyên lỗi, Viewer báo trạng thái. Khi XR thiếu quyền hoặc không được hỗ trợ, tiếp tục Web3D. | Một bảng dùng chung cho hai cách chọn để khách có thể tìm vật theo tên hoặc theo hình. D08 ghi ca chọn vật, fixture lỗi tài nguyên và vòng đời XR giả lập. |
@@ -443,7 +451,15 @@ Khi chỉ kiểm tên do chính máy chủ tạo ra, ứng dụng có thể vư�
 
 [Đối chứng ở D08](../testing/D08-TEST-RTM.md#tc-18--kết-quả-nhãn-viewer-và-phân-tích-tùy-chọn) cho thấy phối hợp hồ sơ, trạng thái và vị trí đạt 19/19 ở RQ1. Kiểm lại trạng thái nâng số ca hoàn thành từ 17 lên 20 trong RQ2. Bộ nhớ có đồng thuận giúp chọn đúng thêm hai đích trong 12 ca RQ3. Các tập này nhỏ và được dùng trong phát triển. Với 52 ca bổ sung, cả hai cấu hình đạt 52/52 nhưng 49 phản hồi giả buộc quay về luật. Kết quả chỉ kiểm chứng khả năng dự phòng. Cần đánh giá model thật trên câu hỏi giữ riêng và đo thời gian từ lúc khách kết thúc lời nói đến khi nhận phụ đề và âm thanh. Cần kiểm thêm tên do quản trị viên biên tập để đánh giá ảnh hưởng tới tra cứu mà vẫn bảo vệ nội dung nội bộ.
 
+#### 4.2.6. Tác dụng của điều kiện loại trừ và gợi ý
+
+Ở [review 240087f](../testing/D08-TEST-RTM.md#review-240087f), năm cách nói bị hiểu thành chỉ định đúng vật khách muốn tránh. Tách bổ ngữ trước khi tra trạng thái nâng số đích đúng từ 2 lên 7 trên cùng bảy câu. Sáu mẫu diễn đạt cho 150 vật đạt 900 lượt đúng ở cả hai mốc. Phép kiểm này phát hiện hồi quy nhãn, không đo độ đa dạng của lời nói ngoài thực địa.
+
+Trên sáu câu phát triển, luật hoàn thành một câu. Gợi ý có kiểm tra giúp thêm câu “AC 02 giờ ra sao?”. Với “AC 02 phía nào?”, gợi ý trạng thái không khớp ý định vị trí nên hệ thống dừng. Hai kết quả 52/52 cũ chỉ cho thấy khả năng giữ hành vi khi gợi ý lỗi. Chưa có số đo model thật.
+
 ### 4.3. Đối chiếu KPI
+
+Đọc ngược từ [TC-18–20](../testing/D08-TEST-RTM.md#review-240087f) qua UC-22/23 và FR-21/22 cho thấy giới hạn của kết luận. Với MT1, đối chiếu UUID và version kiểm được quan hệ trong một phòng synthetic, còn thiếu kiểm kê thực địa. Với MT2, thao tác xác nhận được kiểm ở browser fixture, còn thiếu trải nghiệm trên thiết bị thật. Với MT3, M4 kiểm được phiên và đối chiếu báo cáo riêng, chưa đo executor trên Product. Ba kết luận này bổ sung cho ma trận dưới đây, không thay đổi ngưỡng hoặc protocol.
 
 | KPI và yêu cầu gốc | Ca kiểm tra và bằng chứng | Điều kiện còn thiếu |
 | --- | --- | --- |

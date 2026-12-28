@@ -276,4 +276,6 @@ Hiệu chỉnh hoàn thiện Gói 2 trên Draft #52 xác minh fixture catalog 15
 
 ### Gói 2 và nền tảng Gói 3 · Draft #52 · PARTIAL
 
+Review 240087f đã kiểm loại trừ khi commit đồng thời, chỉ đường sau tìm, xác nhận và hủy chuyển vai, lọc trước parser và [đo riêng trên fixture](testing/D08-TEST-RTM.md#review-240087f). Bước còn mở là đối chứng R5, rà soát độc lập và quyết định model theo [D09](deployment/D09-OPERATIONS.md#tái-lập-review-240087f-trên-windows). Không thay đổi thứ tự M0–M7.
+
 Đã đưa nhãn dùng chung, điều kiện hội thoại, xác nhận chuyển vai, phân tích tùy chọn và đối chứng synthetic vào nhánh thử nghiệm. Giữ mặc định tắt. Chờ review độc lập, kiểm lại Product trên R5 riêng và quyết định về model, voice, lifecycle qua request, đồng thuận Memory và phép đo theo vai. Không thay đổi M0–M7, 13 KPI hoặc chuyển sang Gói 4–5. [Bằng chứng](testing/D08-TEST-RTM.md) · [Bản thảo](m7/THESIS-DRAFT.md).
