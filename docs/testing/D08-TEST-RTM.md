@@ -1050,3 +1050,9 @@ Sau đặc tả c90d341, bản d64ef69 đạt kiểm tra Chrome với Viewer p50
 Từ 5dd09be, cố định đối chứng trước khi sửa. Kiểm hành trình phòng → giảng viên có hai vai, đề xuất thiết bị ghi đúng phiên bản, resolve/handoff chỉ tính cho vai tiếp nhận. Không phân bổ thời gian tải chung. Kiểm số đo hữu hạn, không âm, nhóm theo phiên bản, bỏ mẫu thiếu dữ liệu hoặc chưa đồng ý. Kiểm bảng Viewer trên màn hình hẹp, thu gọn và đổi phiên. Kiểm PostgreSQL với lượt ghé hợp lệ, xác nhận nhìn, kết thúc phiên, thử chuyển vai và hỏi lại. Yêu cầu đúng một lần ghi cho câu hỏi đã được đồng ý, từ chối xác nhận sau khi kết thúc và không phát hành khóa mới khi phiên đã hết hạn.
 
 Ca hồi quy qua answer_turn phải đi đến đúng hai bước knowledge của P507-ROOM và visit của P507-LECTURER cho câu gợi ý giới thiệu phòng rồi gặp giảng viên. Kiểm thêm khi thiếu hồ sơ đích, có phủ định và khi yêu cầu thứ ba xuất hiện.
+
+#### Đối chứng tại d7c05b2
+
+Đặc tả f7493e8 và 18d1913. Tái hiện qua answer_turn việc tách câu khiến hai bước giới thiệu phòng và gặp giảng viên cùng đi qua Guide. Sau sửa, bước đầu lấy tri thức phòng, bước sau dùng hồ sơ giảng viên và vẫn hiển thị đề nghị hỏi tiếp. Bổ sung kiểm tra từ chối phát hành đề xuất Product khi không ghi được lượt đo, kể cả trường hợp hết phiên.
+
+Trên Windows, 187 kiểm thử ở nhóm test_agent_*.py không dùng PostgreSQL và 93 kiểm thử web đạt. Ruff, TypeScript, hai bản build p507-local với VITE_AIRC_AGENTS bằng 1 và 0, kiểm tra repository và khoảng trắng đạt. Chrome 390 × 844 dùng bản biên dịch trực tiếp của fixture, phản hồi giả lập có một bước 0,125 ms hiển thị 125,0 µs. Đã kiểm thu hồi đề xuất khi bỏ chọn đo, thu gọn, đổi phiên và không tràn ngang. Giá trị này chỉ kiểm đơn vị hiển thị. Windows không khởi tạo được PostgreSQL tạm trong môi trường giới hạn quyền. Xem job API trên SHA của PR cho phép thử tích hợp. Không suy ra kết quả thiết bị thật, chất lượng LLM hay KPI từ các phép thử này.
