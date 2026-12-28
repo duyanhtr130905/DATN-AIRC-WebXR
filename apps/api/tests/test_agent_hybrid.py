@@ -733,3 +733,15 @@ def test_hint_increment(catalog):
             quantiles(times, n=100, method="inclusive")[94],
             max(times),
         )
+
+def test_analyzer_outcome_is_distinct_from_business_status():
+    check = agent_provider.analyze_with_status
+    assert check("AC 01", None) == (None, "structured")
+    assert check("AC 01", Fake("{}")) == (None, "error")
+    assert check("AC 01", Fake('{"intent":"state","mention":"AC 02"}')) == (None, "error")
+
+    class Slow:
+        def analyze(self, question):
+            raise TimeoutError
+
+    assert check("AC 01", Slow()) == (None, "timeout")

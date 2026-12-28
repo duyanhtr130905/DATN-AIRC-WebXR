@@ -358,6 +358,18 @@ def test_agent_journey_reads_seeded_state_and_keeps_manual_changes(monkeypatch):
                 implicit = ask("AC 02 giờ ra sao?")
                 assert attempts == ["AC 02 giờ ra sao?"]
                 assert implicit["provider_status"] == "structured"
+
+                def timeout(self, text):
+                    raise TimeoutError
+
+                patch.setattr(agents.LocalAnalyzer, "analyze", timeout)
+                late = ask("AC 02 giờ ra sao?")
+                assert late["provider_status"] == "timeout"
+                patch.setattr(agents.LocalAnalyzer, "analyze", lambda self, text: "{}")
+                invalid = ask("AC 02 giờ ra sao?")
+                assert invalid["provider_status"] == "error"
+                for key in ("answer", "source", "status", "target_id"):
+                    assert late[key] == invalid[key]
                 assert "ngoại tuyến" in implicit["answer"] and implicit["target_id"] is None
 
             old = ask("Giới thiệu cửa sổ 01")

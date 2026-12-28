@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { agentConversationKey, api, AgentUnauthorized, ask, normalizeVoice, voiceCommand, voiceTranscript, csvCell, reserved, obstacle } from "../src/features/agents/contract.ts";
+import { agentConversationKey, followUp, roleSummary, api, AgentUnauthorized, ask, normalizeVoice, voiceCommand, voiceTranscript, csvCell, reserved, obstacle } from "../src/features/agents/contract.ts";
 import { ChairRoom, type Layout } from "../src/runtime/p507/chairs.ts";
 
 test("voice transcript normalizes P507 identifiers without switching AC",()=>{
@@ -70,4 +70,24 @@ test("only explicit full utterances confirm scene actions",()=>{
   assert.equal(voiceCommand("Huỷ"),"cancel");
   for(const text of ["Đừng nhìn tới đó", "Ai nói nghe lại?", "Hỏi tiếp đối tượng này rồi quay về"])
     assert.equal(voiceCommand(text),"question");
+});
+
+test("follow-up rewriting requires context and a whole question",()=>{
+  const id="P507-AC-02";
+  assert.equal(followUp("Nó ở đâu?"),"Nó ở đâu?");
+  assert.equal(followUp("Nó ở đâu?",id),id+" ở đâu?");
+  assert.equal(followUp("Nó có đang hoạt động không?",id),"Trạng thái của "+id+" là gì?");
+  assert.equal(followUp("Nó dùng để làm gì?",id),id+" dùng để làm gì?");
+  for (const s of ["Không hỏi nó ở đâu","Nó ở đâu? Và máy 01?","Bật nó","AC 01 ở đâu?"])
+    assert.equal(followUp(s,id),s);
+});
+
+test("timings separate receivers and revisions without counting unrecorded questions",()=>{
+  const turn={agent_id:"guide",version:2,metrics_recorded:true,provider_status:"structured" as const,
+    status:"ok",elapsed_ms:3,answer:"",target_id:"ac",source:"test"};
+  const rows=roleSummary([turn,{...turn,elapsed_ms:5,provider_status:"timeout"},
+    {...turn,metrics_recorded:false},{...turn,version:1},{...turn,agent_id:"ac",status:"unknown"}]);
+  assert.equal(rows.length,3);
+  assert.deepEqual(rows[0],{id:"guide",version:2,n:2,ok:2,fallback:1,total:8,max:5});
+  assert.equal(rows[2].ok,0);
 });

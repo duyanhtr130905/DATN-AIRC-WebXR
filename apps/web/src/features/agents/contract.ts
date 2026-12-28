@@ -64,3 +64,36 @@ export function voiceCommand(text:string) {
     default: return "question";
   }
 }
+
+export const referenceLifetime = 5 * 60 * 1000;
+
+export function followUp(question:string, subject?:string) {
+  if(!subject)return question;
+  const words=question.normalize("NFC").trim().toLowerCase().replace(/[?!.]+$/u,"").replace(/\s+/g," ");
+  switch(words) {
+    case "nó ở đâu": case "vật đó ở đâu": case "thiết bị đó ở đâu":
+      return subject+" ở đâu?";
+    case "nó dùng để làm gì": case "chức năng của nó là gì":
+      return subject+" dùng để làm gì?";
+    case "nó có đang hoạt động không": case "nó có hoạt động không":
+    case "tình trạng của nó thế nào": case "nó còn hoạt động không":
+      return "Trạng thái của "+subject+" là gì?";
+    default: return question;
+  }
+}
+
+export function roleSummary(turns:readonly Answer[]) {
+  const rows=new Map<string,{id:string;version:number;n:number;ok:number;fallback:number;total:number;max:number}>();
+  for(const t of turns){
+    if(!t.metrics_recorded)continue;
+    const key=JSON.stringify([t.agent_id,t.version]);
+    const row=rows.get(key)??{id:t.agent_id,version:t.version,n:0,ok:0,fallback:0,total:0,max:0};
+    row.n++;
+    if(t.status==="ok")row.ok++;
+    if(t.provider_status==="error"||t.provider_status==="timeout")row.fallback++;
+    row.total+=t.elapsed_ms;
+    row.max=Math.max(row.max,t.elapsed_ms);
+    rows.set(key,row);
+  }
+  return Array.from(rows.values());
+}

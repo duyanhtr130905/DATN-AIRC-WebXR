@@ -110,20 +110,29 @@ def unique_fields(pairs):
     return dict(pairs)
 
 
-def propose(question: str, provider: Analyzer | None) -> Hint | None:
+def analyze_with_status(question: str, provider: Analyzer | None) -> tuple[Hint | None, str]:
+    """Keep diagnostic failures distinct from the answer produced by the rules."""
     if not provider or not 0 < len(question) <= 500:
-        return None
+        return None, "structured"
     deadline = monotonic() + 2
     try:
         raw = provider.analyze(question)
-        if monotonic() >= deadline or not isinstance(raw, str) or len(raw.encode()) > 1024:
-            return None
+        if monotonic() >= deadline:
+            return None, "timeout"
+        if not isinstance(raw, str) or len(raw.encode()) > 1024:
+            return None, "error"
         hint = Hint.model_validate(json.loads(raw, object_pairs_hook=unique_fields))
         if hint.mention.strip() and hint.mention in question:
-            return hint
+            return hint, "structured"
+    except (httpx.TimeoutException, TimeoutError):
+        return None, "timeout"
     except (httpx.HTTPError, OSError, ValueError, KeyError, IndexError, TypeError, RecursionError):
         pass
-    return None
+    return None, "error"
+
+
+def propose(question: str, provider: Analyzer | None) -> Hint | None:
+    return analyze_with_status(question, provider)[0]
 
 
 def select_passage(knowledge: str, question: str, selector: Selector | None = None) -> str:

@@ -27,8 +27,8 @@ from app.modules.agent_provider import (
     Hint,
     LocalAnalyzer,
     LocalSelector,
+    analyze_with_status,
     fold,
-    propose,
     rank_passage,
 )
 from app.modules.agent_routing import (
@@ -800,7 +800,7 @@ def answer_question(body, request, response, stack):
         and parser_skip_reason(body.question) is None
     ):
         analyzer = LocalAnalyzer(config.agent_local_port, config.agent_local_model)
-    hint = propose(body.question, analyzer) if analyzer else None
+    hint, provider_status = analyze_with_status(body.question, analyzer)
     db = stack.enter_context(contextmanager(agent_db)(request, response))
     ctx = scope(db, body.room)
     mapped = room_mapping(db, ctx)
@@ -832,14 +832,15 @@ def answer_question(body, request, response, stack):
     status, answer, target, source = turn.status, turn.answer, turn.target, turn.source
     subject = turn.passage_subject
     fetched = perf_counter()
-    provider_status = "structured"
     if subject:
         selector = None
         if not analyzer and config.agent_local_port and config.agent_local_model:
             selector = LocalSelector(config.agent_local_port, config.agent_local_model)
             # Release database locks and the pool slot for the duration of inference.
             stack.close()
-        passage, provider_status = rank_passage(subject.knowledge, body.question, selector)
+        passage, selection = rank_passage(subject.knowledge, body.question, selector)
+        if not analyzer:
+            provider_status = selection
         if selector:
             db = stack.enter_context(contextmanager(agent_db)(request, response))
             refreshed = scope(db, body.room)
