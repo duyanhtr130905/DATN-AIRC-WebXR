@@ -1038,3 +1038,7 @@ Browser kiểm mic giả, câu tiếp nối, quyền, lỗi 409, không dùng k�
 Sau đặc tả 9179075, chạy 182 ca Python test_agent*.py trừ test_agents.py cần PostgreSQL, Ruff app và tests, TypeScript và 92 ca web. Đạt ở môi trường Windows tách biệt. Chrome 390 × 844 nạp agent-panel-fixture.tsx đã biên dịch trực tiếp, chặn các tuyến API bằng fixture. Đạt nhận dạng và phát tiếng giả lập, hủy và phản hồi muộn, xác nhận nhìn rồi chuyển vai, từ chối khi máy chủ trả 409, quên chế độ nhập, tìm không dấu, bộ lọc rỗng, khóa nháp, giữ nháp khi lưu lỗi và tải lại sau lưu thành công. Mã kiểm tra trình duyệt nằm trong agent-panel-browser.mjs.
 
 Thử riêng R5 Compact trên Chrome với WebGL. Kiểm kích thước và SHA-256 của manifest và GLB theo p507-r5-room-package.json. GLTFLoader dựng 113004 tam giác với 213 lệnh vẽ trong khung thử 540 × 350. Tâm hộp bao P507_CEILING_P507_AC_02_ASSEMBLY sau khi hướng camera có tọa độ chiếu x và y sai lệch dưới 0,001 so với tâm. Không đo che khuất hoặc FPS. Cảnh và bảng hội thoại được kiểm riêng. Chưa xác nhận Product toàn tuyến với R5, mic, loa, model và thiết bị XR vật lý.
+
+#### Kiểm tra trong Viewer R5 và yêu cầu hiển thị sau xác nhận
+
+Bản build p507-local ở 8e4ffce dùng R5 thật với các tuyến phản hồi Agent giả lập trong Chrome. Đã nhận lần lượt look và handoff cho AC-02, đổi vai thành công. Ở 1440 × 900, bảng còn che một phần điều hòa. Ở 390 × 844 cần tách vùng điều khiển di chuyển khỏi bảng. Bổ sung kiểm tra sau khi xác nhận nhìn, tâm cảnh phải thoáng và khách vẫn có thể chuyển vai bằng giọng nói hoặc nút. Giữ ca 409 không đổi hướng.
