@@ -602,3 +602,9 @@ POST /api/agents/task và POST /api/v1/visitor/product/agents/task dùng cùng h
 Khi metrics_recorded bằng true, mỗi phần tử steps bổ sung executor_version (số nguyên dương) và execution_ms (mili giây hữu hạn, không âm). Bỏ hai trường khi thiếu đồng ý hoặc không còn lượt ghé hợp lệ. Client cũ có thể bỏ qua cả hai. Một bước resolve hoặc handoff đo lời gọi resolve_subject. Bước knowledge, visit hoặc equipment_status đo xử lý trong RoomTools. Không thay đổi lược đồ lưu trữ hay CSV quản trị.
 
 Chỉ phát hành task_id trên tuyến Product khi đã xác minh phiên đo và lượt ghé. Nếu không đủ điều kiện thì vẫn trả lời ở phạm vi công khai, metrics_recorded bằng false và task_id rỗng. Không chuyển đề xuất đó sang tuyến thường. Xác nhận trên phiên đã kết thúc trả 409. Tuyến thường vẫn cho phép hỏi và xác nhận khi không tham gia đo.
+
+#### Làm rõ đích P507
+
+Hai tuyến ask giữ nguyên yêu cầu cũ. Trường bổ sung choices là mảng mã hồ sơ công khai, từ 0 tới 6 phần tử. Chỉ có nhiều lựa chọn khi status bằng clarify và xác định được nhóm đích cùng phạm vi. Phản hồi mơ hồ không cấp task_id. Danh sách trống hoặc thiếu trường vẫn cho nhập thủ công. Client lấy giao giữa các mã và danh sách đang hiển thị, không gửi tự động, không dùng lựa chọn thay thẻ xác nhận.
+
+Các trường hiệu năng Admin giữ nguyên. Khi xếp giảm dần theo P95, đặt hồ sơ chưa có số đo ở cuối. Số lỗi đã gồm số lượt hết hạn. CSV và JSON theo thứ tự hiện tại, không chứa câu hỏi.

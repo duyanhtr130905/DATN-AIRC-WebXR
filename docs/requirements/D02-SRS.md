@@ -175,3 +175,7 @@ Trong demo synthetic, khách có thể dùng đúng tên hiển thị của vậ
 ### FR-21 và FR-22 · P507 có xác nhận
 
 Trong demo opt-in, khách hỏi bằng mic hoặc chữ, xem căn cứ, chọn nhìn hoặc chuyển vai, hủy tác vụ và tiếp tục với hồ sơ đã xác nhận. Đích hết hạn hoặc mất quyền không được thao tác. Khách có thể chủ động lưu ưu tiên nhập liệu trên thiết bị trong 24 giờ và xóa ngay. Không lưu câu hỏi, âm thanh hoặc định danh liên phiên. Quản trị viên cần tìm và lọc hồ sơ, nhận biết dữ liệu chưa lưu, cập nhật đúng phiên bản và so sánh số liệu theo vai. Giữ MT1–MT3, 13 KPI và quyền chỉ đọc của khách.
+
+### FR-21, FR-22 · P507 trong hành trình tham quan
+
+Khách có thể hỏi từ đối tượng được chọn trong phòng, nhập chữ không cần mic, chọn một gợi ý phù hợp với loại hồ sơ, thu gọn và kết thúc. Khi câu trả lời cần làm rõ, khách chọn đích trong các hồ sơ công khai do máy chủ đã phân giải. Chọn đích để soạn câu hỏi không tự di chuyển hoặc thay vai. Khi thu hồi hồ sơ, khách không được tiếp tục dùng đích đã mất quyền. Người quản trị cần tìm nhanh lượt lỗi và so sánh độ trễ giữa các vai nhận. Không lưu nội dung thoại, không tăng số lần ghi trong Product.

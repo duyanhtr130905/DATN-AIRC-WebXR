@@ -349,3 +349,7 @@ Dùng quy trình Product R5 ở trên với dữ liệu mô phỏng, một tiế
 Trong Viewer, chọn Nói trực tiếp, đồng ý nhận dạng rồi bấm Bấm để hỏi. Nếu trình duyệt thiếu nhận dạng, dùng ô nhập. Giọng đọc ưu tiên tiếng Việt cục bộ, thiếu giọng thì đọc phụ đề. Không dùng dữ liệu riêng với dịch vụ nhận dạng của trình duyệt. Có thể xóa tùy chọn cách nhập bằng cách bỏ chọn trong Giọng đọc và tùy chọn nhập. Nhớ đích và đồng ý ghi chỉ số là hai tùy chọn riêng.
 
 Hỏi tìm điều hòa sẵn sàng rồi chuyển thiết bị được đề xuất sang bảo trì trong Admin. Xác nhận đích cũ phải bị từ chối. Hỏi lại để chọn đích khác nếu có. Kiểm quyền và phiên bản hồ sơ khi gặp lỗi lưu, giữ lại nội dung cần dùng trước khi bỏ thay đổi và tải lại. Kiểm chế độ hiển thị trong bảng hội thoại và log của máy chủ model nếu cấu hình suy luận. Nhãn chế độ chỉ phản ánh cấu hình.
+
+#### Kiểm chứng bổ sung P507
+
+Bật cờ Agent ở cả API và bản build nội bộ mới có hỏi đáp. Giữ mặc định tắt. Để chạy kiểm thử tích hợp, chuẩn bị môi trường PostgreSQL tạm theo hồ sơ CI, cài phụ thuộc khóa của API và web, có Chrome, Node.js và cổng 5173 trống. Trong apps/api chạy `python -m pytest -q -m postgres tests/test_agents.py`. Giữ guards TEST_DATABASE_URL và AIRC_ALLOW_TEST_DATABASES. Luồng kiểm Chrome dùng tài khoản sinh riêng cho CSDL tạm, không dùng tài khoản demo. Khi cần kiểm asset, trỏ P507_TEST_R5_BUNDLE đến thư mục riêng chứa manifest và GLB đã duyệt.

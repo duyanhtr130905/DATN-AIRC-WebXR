@@ -1056,3 +1056,9 @@ Ca hồi quy qua answer_turn phải đi đến đúng hai bước knowledge củ
 Đặc tả f7493e8 và 18d1913. Tái hiện qua answer_turn việc tách câu khiến hai bước giới thiệu phòng và gặp giảng viên cùng đi qua Guide. Sau sửa, bước đầu lấy tri thức phòng, bước sau dùng hồ sơ giảng viên và vẫn hiển thị đề nghị hỏi tiếp. Bổ sung kiểm tra từ chối phát hành đề xuất Product khi không ghi được lượt đo, kể cả trường hợp hết phiên.
 
 Trên Windows, 187 kiểm thử ở nhóm test_agent_*.py không dùng PostgreSQL và 93 kiểm thử web đạt. Ruff, TypeScript, hai bản build p507-local với VITE_AIRC_AGENTS bằng 1 và 0, kiểm tra repository và khoảng trắng đạt. Chrome 390 × 844 dùng bản biên dịch trực tiếp của fixture, phản hồi giả lập có một bước 0,125 ms hiển thị 125,0 µs. Đã kiểm thu hồi đề xuất khi bỏ chọn đo, thu gọn, đổi phiên và không tràn ngang. Giá trị này chỉ kiểm đơn vị hiển thị. Windows không khởi tạo được PostgreSQL tạm trong môi trường giới hạn quyền. Xem job API trên SHA của PR cho phép thử tích hợp. Không suy ra kết quả thiết bị thật, chất lượng LLM hay KPI từ các phép thử này.
+
+#### TC-18–20 · tích hợp sau 42e1928
+
+Kiểm trên Chrome với FastAPI và PostgreSQL tạm qua loopback. Dùng danh mục kiểm thử trùng 150 mã của P507, cộng phòng, Guide, giảng viên. Không thay thế tệp chuẩn, không gán nhãn đạt GLB nếu chỉ dựng registry. Kiểm hỏi theo vai, nhiều đích, làm rõ không sinh hành động, xác nhận nhìn và chuyển, thu hồi đích hoặc đổi trạng thái, từ chối khóa cũ. Kiểm người quản trị đọc số đo sau đồng ý và xem trạng thái sau cập nhật. Không để test dựa vào mật khẩu cố định hay bản ghi thật.
+
+Kiểm hồi quy bằng Chrome khi bật và tắt Agent, màn hình hẹp và rộng, điều hướng quản trị, lọc tiếng Việt, lựa chọn theo mã, từ chối hoặc tắt mic, lỗi API, thu hồi đồng ý và xuất báo cáo. Đối chiếu riêng bản build với GLB R5 đúng hash. Tách các mức kiểm bằng hàm, trình duyệt với phản hồi mô phỏng, PostgreSQL thật và thiết bị vật lý.

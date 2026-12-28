@@ -142,3 +142,7 @@ Reviewer độc lập xác minh nguồn định nghĩa của [Digital Twin Conso
 ### Đối chiếu bổ sung cho vòng xác nhận P507
 
 Đã tra cứu [SceneQueryPlanner](https://aclanthology.org/2026.findings-emnlp.16/), [arXiv 2612.35342](https://arxiv.org/abs/2612.35342) và [DNative-Twin](https://arxiv.org/abs/2609.03787). Giữ nguyên lịch sử kiểm nguồn trong các môi trường trước. Hai bản arXiv dùng làm tham khảo thiết kế. Áp dụng giới hạn ở việc phân tách quyết định với dữ liệu vận hành, đối chiếu trạng thái mới và truy vết từng bước. D04 giải thích lựa chọn. Kết quả của các tác giả không được dùng làm số đo P507.
+
+### Cơ sở thiết kế hội thoại tại vật, rà ngày 29/12/2026
+
+[Chatty art labels, Digital Applications in Archaeology and Cultural Heritage, 2026](https://vbn.aau.dk/en/publications/chatty-art-labels-evaluation-of-a-conversational-museum-guide/) ghi nhận khó khăn khi đặt câu hỏi và khi nói ở nơi công cộng. Vì thế, người tham quan P507 luôn có đường nhập chữ và gợi ý tại vật. [Choi, Oh và Kim, Findings of EMNLP 2026](https://aclanthology.org/2026.findings-emnlp.16/) kết hợp thông tin đã biết với truy vấn môi trường. P507 áp dụng ý tưởng kiểm tra lại đích và nguồn khi khách hỏi tiếp. Đây là căn cứ thiết kế, không dùng kết quả của nghiên cứu khác làm điểm của P507.

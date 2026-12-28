@@ -238,3 +238,9 @@ Khi xác nhận Nhìn tới thành công, bảng chuyển thành thanh gọn ở
 #### Đọc số đo trong Viewer
 
 Tách bảng thu gọn “Hiệu năng theo vai thực thi” khỏi số liệu của vai tiếp nhận. Hiển thị số bước, trung bình và lớn nhất theo phiên bản, dùng µs cho khoảng dưới một ms. Ẩn bảng khi không có mẫu hợp lệ hoặc đang thu gọn. Khi phiên đo không còn hợp lệ, giải thích cách hỏi lại mà không ghi chỉ số. Bỏ chọn ghi chỉ số phải hủy đề xuất đang chờ.
+
+### P507 · bố cục theo tác vụ
+
+Trang chủ dẫn tới P507 và bốn khu vực, ghi rõ dữ liệu mô phỏng. Danh sách phòng hỗ trợ tìm tiếng Việt không dấu và xóa lọc khi rỗng. Trên Viewer, chọn vật mở hành động hỏi tại thẻ thông tin khi cho phép Agent. Ưu tiên phần trả lời, gợi ý theo loại, ô soạn và thao tác xác nhận. Đặt bộ lọc hồ sơ vào vùng mở rộng khi chưa dùng. Đóng hoặc thu gọn không tự bật mic. Thu hẹp màn hình phải giữ đường mở lại và không che nút di chuyển khi nhìn vào thiết bị.
+
+Quản trị trên màn hình hẹp dùng danh sách chọn có nhãn thay cho dãy tab bị khuất. Trên màn hình rộng giữ điều hướng từng mục. Phân biệt đồng bộ, mất kết nối và chưa có dữ liệu. Mục Agent cho lọc có lỗi, ưu tiên hồ sơ nhiều lượt hoặc P95 cao, xem và xuất cùng tập. Khóa chuyển trang khi chỉnh hồ sơ, báo thay đổi chưa lưu. Giữ chỉ báo bàn phím và nhãn có thể đọc bằng trình đọc màn hình.

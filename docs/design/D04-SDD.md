@@ -268,3 +268,9 @@ Theo cách đánh giá ở nhiều mức của [Agentic CLEAR (ACL 2026)](https:
 Tổng hợp trong bộ nhớ giao diện theo mã và phiên bản vai thực thi. Chỉ xét bước đã trả về trong những lượt được phép đo, tối đa 20 lượt gần nhất mỗi vai nhận. Giữ một bản ghi AgentInteraction cho mỗi câu hỏi được ghi. Xóa bảng theo lịch sử hội thoại. Dữ liệu này mô tả chi phí tạo bước thành công, chưa đánh giá độ chính xác, tỷ lệ lỗi hoặc độ trễ đầu cuối của từng vai.
 
 Với Guide, giữ nguyên hành trình hai phần khi khách yêu cầu giới thiệu phòng rồi gặp giảng viên. Kiểm đúng hai ý theo thứ tự sau khi tách câu, giữ kiểm tra phạm vi và quyền trước khi lập hành trình. Nếu có điều kiện loại trừ, phủ định hay bước bổ sung, xử lý theo từng ý như hiện hành để không bỏ sót ràng buộc. Không tự đổi vai.
+
+### P507 · tách logic phục vụ nhiều giao diện
+
+Giữ FastAPI modular monolith. Tách việc tính thống kê AgentInteraction khỏi router. Truy vấn nhóm duy nhất theo phòng, phiên bản gói, mã và phiên bản hồ sơ. Hồ sơ chưa được đo có số lượt bằng 0, độ trễ rỗng. Không tải từng truy vấn riêng theo từng agent. Giữ bộ đếm và điều kiện truy cập trong cùng giao dịch đọc. Tách ánh xạ câu hỏi làm rõ khỏi chính sách cấp quyền và điều khiển cảnh.
+
+Khi bộ phân giải trả nhiều ứng viên, dùng trực tiếp các hồ sơ đã được lọc công khai trong lượt hiện tại, giới hạn sáu mã. Không phân tích lại chuỗi trả lời để lấy mã. Chỉ đưa lựa chọn cho một mục tiêu duy nhất. Máy chủ đọc lại dữ liệu khi gửi lượt mới, kể cả sau gợi ý. Chức năng tự chọn đích trong cảnh vẫn tắt. Không thêm dịch vụ mạng, phụ thuộc, quyền, migration hoặc bộ nhớ liên phiên. Chế độ mô hình qua loopback tiếp tục kiểm tra kiểu đầu ra và dùng luật khi mất dịch vụ.

@@ -681,3 +681,10 @@ FR-21, FR-22 và NFR-07 áp dụng cho lượt hỏi, xác nhận đích và qu�
 Khách mở hội thoại, chọn vai, hỏi và xem kết quả kèm nguồn. Khi có đích, khách xác nhận bằng tiếng Việt hoặc nút. Máy chủ đối chiếu lại phòng, revision, vai, quyền, phiên bản và quan sát liên quan. Nếu dữ liệu đã đổi, Viewer yêu cầu hỏi lại, không thực hiện tác động cũ. Xác nhận nhìn vẫn cho phép hỏi tiếp. Xác nhận chuyển vai kết thúc đề xuất và mở hồ sơ mới. Hủy, hết hạn hoặc thay lượt làm mất hiệu lực đề xuất. Tùy chọn cách nhập chỉ áp dụng trên thiết bị được đồng ý.
 
 Quản trị viên lọc theo tên, loại, khả năng hội thoại hoặc tình trạng mô phỏng, chọn hồ sơ, xem chỉ số, chỉnh nội dung, kiểm tra nguồn, lưu hoặc bỏ thay đổi. Khi xung đột phiên bản, giữ bản nháp và thông báo. Khi mất quyền thì đóng màn hình quản trị. Bảng chỉ số và tệp xuất phản ánh bộ lọc hiện tại.
+
+#### Từ vật trong cảnh tới câu trả lời trong UC-22
+
+1. Khách chọn một vật đã đối chiếu trong P507 và mở hỏi đáp từ thẻ thông tin. Viewer dùng hồ sơ công khai trùng mã, vẫn giữ hướng nhìn. Nếu thiếu hồ sơ thì báo rõ và cho trở lại hướng dẫn viên.
+2. Khách tự nhập, dùng gợi ý hoặc cho phép micro. Khi có nhiều vật phù hợp, Guide đưa danh sách tên kèm mã để phân biệt. Khách chọn một mã, kiểm tra câu đã soạn rồi gửi. Chỉ yêu cầu gửi mới truy vấn trạng thái.
+3. Hệ thống minh họa nguồn và các bước của kết quả. Khách xác nhận riêng việc nhìn hoặc chuyển vai. Khi không thể xác nhận, hủy yêu cầu cũ và mời hỏi lại. Thao tác kết thúc xóa lịch sử cục bộ.
+4. Người vận hành kiểm tra hồ sơ, số lượt lỗi và P95 trong mục Agent. Họ có thể xếp lại danh sách và xuất CSV/JSON theo thứ tự đang thấy. Phiên Product và M4 vẫn tách biệt.
