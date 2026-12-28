@@ -276,6 +276,8 @@ Hiệu chỉnh hoàn thiện Gói 2 trên Draft #52 xác minh fixture catalog 15
 
 ### Gói 2 và nền tảng Gói 3 · Draft #52 · PARTIAL
 
+Ngày 29/12/2026, hoàn thành đối chứng trình duyệt với PostgreSQL tạm và kiểm giao diện riêng với GLB R5. Đã đồng bộ [D08](testing/D08-TEST-RTM.md#đối-chứng-p507-ngày-29-12-2026) và Chương 4. Bước còn lại là chạy cả hai cùng lúc trong môi trường có bundle được duyệt, kiểm thiết bị và đối chiếu độc lập. Giữ phạm vi P507, MT1–MT3 và 13 KPI.
+
 M7 đã bổ sung [truy vết từ màn hình và dữ liệu về MT1–MT3](m7/THESIS-DRAFT.md#427-kiểm-tra-ngược-từ-màn-hình-đến-mục-tiêu). Còn chờ ảnh Product được phép sử dụng và hướng dẫn trình bày của HUS.
 
 Review 240087f đã kiểm loại trừ khi commit đồng thời, chỉ đường sau tìm, xác nhận và hủy chuyển vai, lọc trước parser và [đo riêng trên fixture](testing/D08-TEST-RTM.md#review-240087f). Bước còn mở là đối chứng R5, rà soát độc lập và quyết định model theo [D09](deployment/D09-OPERATIONS.md#tái-lập-review-240087f-trên-windows). Không thay đổi thứ tự M0–M7.

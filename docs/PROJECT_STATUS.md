@@ -2,6 +2,8 @@
 
 ## Draft #52 · Gói 2 và nền tảng Gói 3 · PARTIAL
 
+**UC-22/23 · 29/12/2026.** Đã kiểm luồng hỏi, làm rõ, đổi trạng thái và xác nhận lại trên Chrome với PostgreSQL tạm tại e723bc3. Bản 211a58d sửa tiêu điểm trên màn hình hẹp. Trang chủ, danh sách phòng, Viewer và quản trị cùng dùng phạm vi P507. Tách truy vấn thống kê theo phiên bản và giữ nguyên quyền truy cập. [Kết quả, môi trường và giới hạn](testing/D08-TEST-RTM.md#đối-chứng-p507-ngày-29-12-2026). Giữ mặc định tắt Agent, chưa nghiệm thu Product toàn tuyến.
+
 **UC-22 · Đo theo bước, 28/12/2026.** Tại d7c05b2, Viewer phân biệt vai tiếp nhận và vai tạo từng bước. Hành trình giới thiệu phòng rồi gặp giảng viên có hai vai thực thi riêng, yêu cầu khách xác nhận trước khi chuyển. Đóng phiên đo làm mất hiệu lực đề xuất. [Kiểm thử và giới hạn](testing/D08-TEST-RTM.md#đối-chứng-tại-d7c05b2). Chờ đánh giá độc lập, Product R5 toàn tuyến và thiết bị thật. Giữ mức PARTIAL.
 
 **UC-22 · Đối thoại nối tiếp.** Mã 2eb8cc5 bổ sung tham chiếu tự nguyện trong tối đa năm phút, chỉ số theo vai tiếp nhận và thông báo khi bộ phân tích lỗi. Kiểm riêng GLB R5 và phép chiếu AC-02 đã đạt. Sàng lọc ngoài tập phát triển có 17/32 ca thỏa đồng thời ba điều kiện ở mức hàm, chưa đủ để kết luận chất lượng hội thoại. [Kết quả và phạm vi](testing/D08-TEST-RTM.md#kết-quả-thử-nối-tiếp-trên-mã-2eb8cc5).

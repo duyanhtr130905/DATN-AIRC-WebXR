@@ -496,9 +496,17 @@ Trên sáu câu phát triển, luật hoàn thành một câu. Gợi ý có ki�
 | Khách tải lại sau khi mất biên nhận, Admin đối chiếu bản xuất | Với Product, `ingest` so mã và nội dung sự kiện đã lưu. Cùng mã nhưng khác nội dung dẫn đến HTTP 409. Đối chiếu DIA-29/42 và DIA-27 với `test_product_reports.py`. | TC-13/14 → UC-16/18 → FR-16/18 → MT3. Phép thử hai tab M4 không thay thế đối chứng báo cáo Product. |
 | Admin thấy phiên bản tri thức thay đổi | `agents.update` lưu bản cũ vào `AgentHistory`. Phiên bản không khớp dẫn đến HTTP 409. `management` trả thống kê theo hồ sơ nhận. Xem DIA-40 và `test_agents_local` trong `test_agents.py`. | TC-19/20 → UC-23 → FR-22/NFR-07. Đây là kiểm tra bổ trợ. Số lượt hỏi không được cộng vào số phiên của MT3. |
 
+#### 4.2.8. Từ thẻ điều hòa đến quyết định chuyển vai
+
+Trên điện thoại, khách có thể cuộn xuống thẻ điều hòa để đọc thông tin rồi nhấn “Hỏi về”. Trong lần thử đầu, bảng hỏi mở phía trên phần màn hình đang xem. Khách vẫn thấy thẻ thiết bị nên khó nhận biết thao tác vừa thực hiện. Sau điều chỉnh, tiêu điểm trở lại bảng hội thoại, mã AC-01 xuất hiện ở ô chọn và khách tự quyết định nội dung gửi. Khi chưa xác minh được ánh xạ Catalog, thẻ không cung cấp thao tác này. Đây là kiểm tra giao diện cho MT2. Cần quan sát người dùng thực để biết điều chỉnh có giúp hoàn thành nhiệm vụ hay không.
+
+Với câu “Điều hòa nằm ở đâu?”, hướng dẫn viên chưa biết khách muốn tìm chiếc nào. Hệ thống hiển thị mã để khách chọn và sửa câu hỏi. Ở một lượt khác, khách tìm máy sẵn sàng sử dụng. Hệ thống đề nghị AC-01. Nếu quản trị viên chuyển máy sang bảo trì trước lúc khách xác nhận, máy chủ từ chối đề nghị cũ và khách vẫn trò chuyện với hướng dẫn viên. Hỏi lại cho kết quả bảo trì. Tình huống này kiểm mối liên hệ giữa phiên bản trạng thái và quyết định của giao diện trong MT1.
+
+Về MT3, cùng một câu có thể cần nhiều vai xử lý. Trong phép thử, một câu được đồng ý đo tạo đúng một lượt ở vai tiếp nhận. Đổi hướng nhìn và những câu hỏi sau khi bỏ đồng ý không làm tăng số lượt này. Bảng quản trị cho lọc hồ sơ có lỗi và xem P95 trên các mẫu đã ghi. Cần đọc kèm số mẫu và phiên bản, vì một hồ sơ chưa có lượt đo không thể được xếp là trả lời nhanh nhất. [D08](../testing/D08-TEST-RTM.md#đối-chứng-p507-ngày-29-12-2026) tách kiểm thử cơ sở dữ liệu khỏi kiểm thử mô hình 3D và nêu rõ giới hạn của từng phép thử.
+
 ### 4.3. Đối chiếu KPI
 
-Đọc ngược từ [TC-18–20](../testing/D08-TEST-RTM.md#review-240087f) qua UC-22/23 và FR-21/22 cho thấy giới hạn của kết luận. Với MT1, đối chiếu UUID và version kiểm được quan hệ trong một phòng synthetic, còn thiếu kiểm kê thực địa. Với MT2, thao tác xác nhận được kiểm ở browser fixture, còn thiếu trải nghiệm trên thiết bị thật. Với MT3, M4 kiểm được phiên và đối chiếu báo cáo riêng, chưa đo executor trên Product. Ba kết luận này bổ sung cho ma trận dưới đây, không thay đổi ngưỡng hoặc protocol.
+Đọc ngược từ [TC-18–20](../testing/D08-TEST-RTM.md#review-240087f) qua UC-22/23 và FR-21/22 cho thấy giới hạn của kết luận. Với MT1, đối chiếu UUID và version kiểm được quan hệ trong một phòng synthetic, còn thiếu kiểm kê thực địa. Với MT2, thao tác xác nhận được kiểm ở browser fixture, còn thiếu trải nghiệm trên thiết bị thật. Với MT3, M4 kiểm được phiên và đối chiếu báo cáo riêng, mới kiểm vai thực thi trên phiên Product thử nghiệm, chưa có mẫu người tham gia. Ba kết luận này bổ sung cho ma trận dưới đây, không thay đổi ngưỡng hoặc protocol.
 
 | KPI và yêu cầu gốc | Ca kiểm tra và bằng chứng | Điều kiện còn thiếu |
 | --- | --- | --- |

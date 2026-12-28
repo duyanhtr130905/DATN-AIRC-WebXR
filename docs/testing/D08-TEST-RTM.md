@@ -1066,3 +1066,17 @@ Kiểm hồi quy bằng Chrome khi bật và tắt Agent, màn hình hẹp và r
 #### TC-18 · mở bảng hỏi từ thẻ thông tin
 
 Tại 390 × 844, mở liên kết có `?obj=P507-AC-01`, đối chiếu đúng 150 mã và cuộn xuống thẻ thiết bị. Nhấn “Hỏi về” và kiểm tiêu điểm bàn phím, mã hội thoại, vị trí bảng so với tiêu đề và việc không gửi câu hỏi. Lặp lại ở 1440 × 900. Trong fixture, đặt vùng hỏi ra ngoài màn hình, phát `agent-select` và kiểm bảng quay vào khung nhìn. Không hiện hành động hỏi từ thẻ nếu Catalog chưa xác thực.
+
+#### Đối chứng P507 ngày 29-12-2026
+
+Đặc tả d8fa2c3, triển khai e723bc3, bổ sung tiêu chí màn hình hẹp 97bfcd2 và sửa tại 211a58d. Các kết quả dưới đây tách theo môi trường.
+
+| TC | Thao tác và kết quả quan sát | Giới hạn |
+| --- | --- | --- |
+| TC-18–20 | [CI tại e723bc3](https://github.com/duyanhtr130905/DATN-AIRC-WebXR/actions/runs/52346165130/job/161901720519) chạy `test_p507_agent_chrome_product` với Chrome, Vite, FastAPI và PostgreSQL tạm. Hỏi chung về điều hòa trả hai lựa chọn, chưa có khóa thao tác. Chọn mã điền vào ô soạn. Một yêu cầu có đồng ý tạo một bản ghi. Sau khi quản trị đổi AC-01 sang bảo trì, xác nhận cũ nhận 409, khách vẫn ở Guide. Lượt sau đọc trạng thái mới. Giới thiệu phòng rồi gặp giảng viên tạo hai bước đúng vai. Bỏ đồng ý không tăng số đo. | Dùng bảng hội thoại thật trong trang thử và danh mục synthetic với 150 UUID từ gói đã ghim, không dựng GLB trên CI. |
+| TC-02/03/18 | Chrome trên Windows, 390 × 844 và 1440 × 900, kiểm SHA-256 của manifest và GLB R5. Khi bật Agent, có 153 hồ sơ, nhìn và chuyển vai sau xác nhận. Từ thẻ AC-01, ô nhập trên màn hình hẹp từng nằm dưới tiêu đề. Sau sửa, mép trên ô nhập ở khoảng 513 px thay vì 43 px. Khi tắt, cảnh vẫn hiển thị và không có yêu cầu Agent. | Bản build p507-local dùng phản hồi HTTP mô phỏng, gồm ánh xạ R5 ở ca mở từ thẻ. Không dùng làm số đo FPS. |
+| TC-19/20 | Bề rộng 360, 390, 768, 920, 1280 và 1440 px. Kiểm trang chủ, tìm phòng không dấu, đăng nhập, danh sách Agent, sắp xếp theo lượt và P95, lọc lỗi. JSON đúng thứ tự lọc, không có trường knowledge. Trên màn hình hẹp chuyển sang mục phiên bằng danh sách chọn. | Hồ sơ, quyền đăng nhập và chỉ số dựng cho phép thử. Không dùng bộ số này để xếp hạng thiết bị. |
+
+**Đo hàm theo vai.** Dùng danh mục `build_catalog` của test_agent_journey, tạo công cụ mới bằng `tools_for` cho từng lượt, gọi `answer_turn` với `plan=True` và câu “Giới thiệu”. Xáo trộn danh sách mã ban đầu đã sắp xếp bằng Random(507) mỗi vòng. Sau một vòng làm nóng, 30 vòng × 153 hồ sơ có 4.590/4.590 bước đúng mã và phiên bản thực thi. Trên Windows, trung vị của `execution_ms` quy đổi là 17,0 µs, P95 theo hạng gần nhất là 30,6 µs. Đây là thời gian xử lý bước riêng trong bộ nhớ. Phép đo không gồm PostgreSQL, mạng, suy luận mô hình, âm thanh hay hiển thị. Một câu lặp lại không đánh giá độ đúng ngữ nghĩa.
+
+Để tái lập phần tích hợp, xem [D09](../deployment/D09-OPERATIONS.md#kiểm-chứng-bổ-sung-p507). Còn thiếu một lượt Product kết hợp toàn bộ GLB và PostgreSQL trong cùng môi trường, thử giọng và kính thật, cùng đánh giá độc lập trên SHA bàn giao.
