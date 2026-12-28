@@ -1047,7 +1047,13 @@ sequenceDiagram
     participant R as Routing và planner
     participant P as PostgreSQL
     participant L as Bộ phân tích cục bộ
-    V->>A: 1. Gửi chữ đã xác nhận và vai tiếp nhận
+    opt Nói trực tiếp sau khi đồng ý và bấm mic
+        V->>V: Chờ bản chép cuối và kết thúc thu
+        break Hủy, lỗi, thiếu bản chép cuối hoặc lệnh tại Viewer
+            V->>V: Dừng hoặc thực hiện lệnh hợp lệ, không hỏi API
+        end
+    end
+    V->>A: 1. Gửi câu chữ và vai tiếp nhận
     opt 2. Bật loopback và luật xác định câu đọc đơn cần gợi ý
         A->>L: Một câu hỏi, chưa mở kết nối CSDL
         L-->>A: Gợi ý có cấu trúc hoặc lỗi, quá hạn

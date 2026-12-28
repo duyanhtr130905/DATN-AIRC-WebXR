@@ -997,3 +997,10 @@ PostgreSQL disposable đã kiểm guard đạt 111, bỏ qua 5, lỗi 0. Ngoài 
 Chạy lại trên `e0930093eb7c8e0b2b89c3da2322df1f5519dd18` với dist chẩn đoán và PostgreSQL disposable. Nhóm test_vertical_slice_postgres, test_visitor_postgres và test_agents đạt 16, bỏ qua test_agent_r5_isolation vì thiếu bundle R5. AgentPanel đạt. [CI Application](https://github.com/duyanhtr130905/DATN-AIRC-WebXR/actions/runs/52228923898) thuộc mốc này. Không cộng lượt lặp vào tổng phía trên.
 
 Sau khi nhận đủ ba tài liệu, đã kiểm [nguồn tham khảo cách trình bày](../m7/THESIS-DRAFT.md#đối-chiếu-ba-tài-liệu-mẫu) và [chiều truy ngược](../m7/THESIS-DRAFT.md#427-kiểm-tra-ngược-từ-màn-hình-đến-mục-tiêu). TC-18 theo DIA-46, TC-19 đối chiếu hồ sơ và lịch sử ở DIA-40, TC-20 kiểm quyền và ranh giới phiên. Các thao tác minh họa trong [kịch bản](../m7/THESIS-AND-DEMO.md#đối-chiếu-khi-bảo-vệ) chưa phải bằng chứng Product R5.
+
+### TC-18 và TC-20 · oracle cho Nói trực tiếp
+
+- Mở bảng, chưa đồng ý, nhận dạng tạm, lỗi quyền, hết giờ, hủy, thu gọn, đổi vai hoặc rời phiên trước khi kết thúc đều không gửi bản chép. Callback cũ không được tác động lên lượt mới. Chế độ sửa phải chờ Gửi.
+- Đúng một POST cho câu nói đã chốt khi kết thúc. Không có audio, mặc định không ghi chỉ số. Kiểm phụ đề, nguồn, phát giọng Việt cục bộ nếu có, ngắt lời, không tự thu lại. Lệnh nhìn hoặc hỏi tiếp chỉ tác động sau xác nhận đúng đích, không sinh POST.
+- Điều hòa 01 bị loại khi nói né, đừng đề xuất hoặc không dùng, kể cả sau đổi trạng thái. Không suy diễn chuyển quản trị thành mở hồ sơ thiết bị.
+- Tách kiểm thử giả lập khỏi thử mic, loa, quyền hệ điều hành, góc nhìn R5 và XR thật. Đo từ cuối lời tới bản chép, HTTP và bắt đầu đọc khi có mốc. Ghi riêng lỗi nhận dạng, số lần thử và thiết bị, không dùng thời gian sự kiện thay độ trễ âm thanh thực.
