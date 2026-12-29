@@ -2,11 +2,11 @@
 
 ### P507 · Mở rộng lần chạy với PostgreSQL và giọng nói
 
-Đang kiểm thử đường dẫn từ tiếng nói đến dữ liệu PostgreSQL và đáp lời có nguồn. Tách kiểm tra tương thích mô hình, kiểm tra giọng nói mô phỏng và chạy thiết bị thật. Xem [RTM](testing/D08-TEST-RTM.md) và [vận hành](deployment/D09-OPERATIONS.md).
+**29/12/2026 · 5a90656 · PARTIAL**. [CI ứng dụng](https://github.com/duyanhtr130905/DATN-AIRC-WebXR/actions/runs/52523327702/job/162498036950) đã chạy Chrome, FastAPI, PostgreSQL 18.7 và Ollama 0.40.16 với qwen2.5:0.5b. Ca AC 01 đạt cả ở chế độ LLM và chế độ phân loại từ độc lập. Bản chép và giọng phát được mô phỏng. Đã kiểm GLB R5 riêng ở hai độ rộng với HTTP mô phỏng. Cần chạy đồng thời GLB riêng, PostgreSQL và micro, loa thật trên máy Windows. Chưa có kết quả chất lượng độc lập hoặc KPI mới. Xem [RTM](testing/D08-TEST-RTM.md) và [vận hành](deployment/D09-OPERATIONS.md).
 
 ## Draft #52 · Gói 2 và nền tảng Gói 3 · PARTIAL
 
-**29/12/2026 · P507 và hồ sơ bảo vệ.** Tại 5cc93f3, CI đạt 5/5. Chế độ phân loại từ trong tiến trình là lựa chọn riêng cho thử nghiệm. Với 24 câu diễn đạt lại, luật đạt 18 và cấu hình kết hợp đạt 22. Kết quả giới hạn ở hai máy lạnh và dữ liệu tổng hợp. Tại a43e345 đã sửa tràn ngang của ô phiên trên Tổng quan. [Phương pháp và số đo](testing/D08-TEST-RTM.md#đối-chứng-p507-tại-5cc93f3) · [Phân tích lỗi](m7/THESIS-DRAFT.md#429-phân-tích-lỗi-trên-hai-tập-câu-tiếng-việt). Còn chờ kiểm Product R5 đồng thời với PostgreSQL, thiết bị thật, người tham gia, LLM và thẩm định độc lập. 13 KPI giữ nguyên, 7 một phần và 6 chưa đủ điều kiện.
+**29/12/2026 · P507 và hồ sơ bảo vệ.** Tại 5cc93f3, CI đạt 5/5. Chế độ phân loại từ trong tiến trình là lựa chọn riêng cho thử nghiệm. Với 24 câu diễn đạt lại, luật đạt 18 và cấu hình kết hợp đạt 22. Kết quả giới hạn ở hai máy lạnh và dữ liệu tổng hợp. Tại a43e345 đã sửa tràn ngang của ô phiên trên Tổng quan. [Phương pháp và số đo](testing/D08-TEST-RTM.md#đối-chứng-p507-tại-5cc93f3) · [Phân tích lỗi](m7/THESIS-DRAFT.md#429-phân-tích-lỗi-trên-hai-tập-câu-tiếng-việt). Còn chờ kiểm Product R5 đồng thời với PostgreSQL, thiết bị thật, người tham gia, đánh giá chất lượng LLM và thẩm định độc lập. 13 KPI giữ nguyên, 7 một phần và 6 chưa đủ điều kiện.
 
 **UC-22/23 · 29/12/2026.** Đã kiểm luồng hỏi, làm rõ, đổi trạng thái và xác nhận lại trên Chrome với PostgreSQL tạm tại e723bc3. Bản 211a58d sửa tiêu điểm trên màn hình hẹp. Trang chủ, danh sách phòng, Viewer và quản trị cùng dùng phạm vi P507. Tách truy vấn thống kê theo phiên bản và giữ nguyên quyền truy cập. [Kết quả, môi trường và giới hạn](testing/D08-TEST-RTM.md#đối-chứng-p507-ngày-29-12-2026). Giữ mặc định tắt Agent, chưa nghiệm thu Product toàn tuyến.
 

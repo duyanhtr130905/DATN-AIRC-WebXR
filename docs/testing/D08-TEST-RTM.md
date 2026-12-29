@@ -1123,3 +1123,11 @@ Kết quả ngày 29/12/2026. Ở 3b4c5e4, ca Chrome hỏi AC 01 rồi kiểm c�
 Tại 34aa200, Docker đã tải ảnh nhưng bước đọc phiên bản nhận lỗi 56 trước khi tải trọng số. Đây là lỗi sẵn sàng dịch vụ. Kiểm thử hồi quy phải phân biệt phản hồi trước và sau hạn trong cấu hình Ollama riêng, kiểm tra đầu ra thật bằng câu hỏi đi qua Chrome. Không ghi nhận kết quả LLM nếu chỉ chạy bước nạp trước. Bản ZIP giải nén đã qua nạp API, kiểm manifest, đối chiếu 150 mã, TypeScript và dựng Vite bằng tài nguyên cục bộ.
 
 Kiểm tra hồi quy bộ chọn đoạn cũ. Tại 8e50d7f, 8 ca test_local_selection phát hiện đối số timeout đổi kiểu, dù giá trị tương đương. Giữ nguyên timeout=1.0 cho đường cũ, dùng cấu hình HTTPX riêng chỉ khi phân tích bằng cấu hình Qwen nêu trên. Giữ nguyên bộ kiểm thử.
+
+### Đối chứng thoại và mô hình trên PostgreSQL tại 5a90656
+
+[Nhật ký API và cơ sở dữ liệu](https://github.com/duyanhtr130905/DATN-AIRC-WebXR/actions/runs/52523327702/job/162498036950) · [Web](https://github.com/duyanhtr130905/DATN-AIRC-WebXR/actions/runs/52523327702/job/162498037403). CI 5/5, gồm 281 ca API ngoài PostgreSQL, 110 ca PostgreSQL, một ca Guest và 96 ca web. Có 6 ca bỏ qua, gồm 5 phụ thuộc vào gói R5 riêng và một ca sao lưu, phục hồi bằng công cụ PostgreSQL. Ca info_close với hai tab đã đạt khi chạy lại nguyên kịch bản.
+
+Chạy riêng test_p507_agent_chrome_product với P507_TEST_OLLAMA=1, PostgreSQL 18.7, Ollama 0.40.16, qwen2.5:0.5b có mã a8b0c5157701, 397 MB. Xác nhận analysis_path=llm cho câu AC 01 từ bản chép vi-VN mô phỏng, đối chiếu câu trả lời với văn bản phát âm, xác nhận 153 hồ sơ, yêu cầu làm rõ, đổi trạng thái, từ chối đề xuất cũ, bàn giao và chỉ một lượt đã đồng ý được ghi. Lượt chạy trong nhóm PostgreSQL mặc định kiểm analysis_path=words. Không cộng ca chạy riêng vào số lượng ca duy nhất. Tổng thời gian chạy pytest không phải độ trễ suy luận.
+
+Bản mở nhanh giải nén từ mã 5a90656 đã nạp API, đối chiếu manifest và dựng lại client với cờ Agent. Đã kiểm luồng giao diện và phát âm mô phỏng với GLB tại 390 × 844 và 1440 × 900. Windows ngăn kết nối loopback trong phiên kiểm tra. Chưa đánh giá thiết bị vật lý hoặc người dùng.

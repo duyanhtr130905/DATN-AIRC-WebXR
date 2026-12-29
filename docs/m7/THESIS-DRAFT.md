@@ -576,6 +576,10 @@ Với câu “AC 01 giờ ổn chứ?”, một người tham quan cần nhận 
 
 Khi bộ phân tích không có phản hồi hợp lệ, cần kiểm tra khả năng trả lời dự phòng và ghi nhận riêng lỗi phân tích. Một lượt trả lời đúng bằng luật chưa chứng minh mô hình ngôn ngữ đã xử lý thành công. Tín hiệu nhận dạng và phát âm mô phỏng giúp tái lập luồng phần mềm. Muốn kết luận về trải nghiệm người dùng cần ghi nhận lỗi nhận dạng, thời gian phản hồi và kết quả tác vụ với micro, loa và người tham gia thực tế.
 
+Trong [phép thử tích hợp tại phiên bản 5a90656](https://github.com/duyanhtr130905/DATN-AIRC-WebXR/actions/runs/52523327702/job/162498036950), trình duyệt nhận bản chép mô phỏng “A C không một giờ ổn chứ?” rồi chuẩn hóa mã thành AC 01. Ollama 0.40.16 chạy mô hình Qwen2.5 0.5B với trọng số thực. Máy chủ kiểm tra ý định và chủ thể trước khi đọc trạng thái mô phỏng trong PostgreSQL. Phép thử xác nhận đường phân tích có sử dụng mô hình, câu trả lời chứa trạng thái “sẵn sàng” và văn bản chuyển tới giọng đọc trùng với câu trả lời. Lượt hỏi chưa đồng ý ghi chỉ số không tạo bản ghi đánh giá.
+
+Đây là một ca kiểm tra kết nối các thành phần. Câu hỏi có ví dụ gần giống trong chỉ dẫn cho mô hình và được dùng khi kiểm tra khởi động. Vì vậy, không đưa kết quả này vào bảng so sánh hai bộ 24 câu, không suy ra độ chính xác của mô hình hoặc thời gian đáp lời thực tế. Bộ kiểm tra trình duyệt sử dụng danh mục mô phỏng. Kiểm tra riêng với tệp 3D ở độ rộng 390 và 1440 điểm ảnh dùng phản hồi máy chủ giả lập.
+
 ### 4.3. Đối chiếu KPI
 
 Đọc ngược từ [TC-18–20](../testing/D08-TEST-RTM.md#review-240087f) qua UC-22/23 và FR-21/22 cho thấy giới hạn của kết luận. Với MT1, đối chiếu UUID và version kiểm được quan hệ trong một phòng synthetic, còn thiếu kiểm kê thực địa. Với MT2, thao tác xác nhận được kiểm ở browser fixture, còn thiếu trải nghiệm trên thiết bị thật. Với MT3, M4 kiểm được phiên và đối chiếu báo cáo riêng, mới kiểm vai thực thi trên phiên Product thử nghiệm, chưa có mẫu người tham gia. Ba kết luận này bổ sung cho ma trận dưới đây, không thay đổi ngưỡng hoặc protocol.
