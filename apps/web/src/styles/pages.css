@@ -767,6 +767,8 @@
 }
 
 .kpi-box {
+  min-width: 0;
+  overflow-wrap: anywhere;
   padding: var(--space-4);
   background: var(--bg-surface);
   border: 1px solid var(--border-hairline);
