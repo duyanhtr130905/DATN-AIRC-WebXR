@@ -608,3 +608,9 @@ Chỉ phát hành task_id trên tuyến Product khi đã xác minh phiên đo v�
 Hai tuyến ask giữ nguyên yêu cầu cũ. Trường bổ sung choices là mảng mã hồ sơ công khai, từ 0 tới 6 phần tử. Chỉ có nhiều lựa chọn khi status bằng clarify và xác định được nhóm đích cùng phạm vi. Phản hồi mơ hồ không cấp task_id. Danh sách trống hoặc thiếu trường vẫn cho nhập thủ công. Client lấy giao giữa các mã và danh sách đang hiển thị, không gửi tự động, không dùng lựa chọn thay thẻ xác nhận.
 
 Các trường hiệu năng Admin giữ nguyên. Khi xếp giảm dần theo P95, đặt hồ sơ chưa có số đo ở cuối. Số lỗi đã gồm số lượt hết hạn. CSV và JSON theo thứ tự hiện tại, không chứa câu hỏi.
+
+### P507 · dữ liệu dùng lại ở UI và phép đo
+
+Tìm tới vật bằng đường dẫn /visit/p507?obj= với logical ID thuộc P507_PLACED_IDS, hiển thị describeLogicalId. Chưa có Catalog thì chỉ định vị trong gói, không suy diễn trạng thái. Admin dùng lại danh sách sau lọc. Tổng lượt là tổng metrics.count, lỗi lấy metrics.errors đã bao gồm timeout. Xếp hạng độ trễ theo metrics.p95_ms từng hồ sơ còn hiệu lực, kèm cỡ mẫu. Giá trị rỗng không tham gia xếp hạng. Không cộng hoặc lấy trung bình các phân vị. Chọn một dòng giữ nguyên bộ lọc, tôn trọng khóa sửa. Không thêm API, schema hoặc nơi lưu dữ liệu.
+
+Phép thử ngữ nghĩa xuất tổng hợp theo chế độ, số câu đúng đồng thời, P50, P95 và số gợi ý được áp dụng. Không xuất nội dung model, lịch sử khách hay khóa truy cập. LocalAnalyzer chỉ chạy khi bật rõ AIRC_RUN_APPROVED_ANALYZER với cấu hình thử hợp lệ.

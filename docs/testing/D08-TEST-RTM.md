@@ -1080,3 +1080,9 @@ Tại 390 × 844, mở liên kết có `?obj=P507-AC-01`, đối chiếu đúng 
 **Đo hàm theo vai.** Dùng danh mục `build_catalog` của test_agent_journey, tạo công cụ mới bằng `tools_for` cho từng lượt, gọi `answer_turn` với `plan=True` và câu “Giới thiệu”. Xáo trộn danh sách mã ban đầu đã sắp xếp bằng Random(507) mỗi vòng. Sau một vòng làm nóng, 30 vòng × 153 hồ sơ có 4.590/4.590 bước đúng mã và phiên bản thực thi. Trên Windows, trung vị của `execution_ms` quy đổi là 17,0 µs, P95 theo hạng gần nhất là 30,6 µs. Đây là thời gian xử lý bước riêng trong bộ nhớ. Phép đo không gồm PostgreSQL, mạng, suy luận mô hình, âm thanh hay hiển thị. Một câu lặp lại không đánh giá độ đúng ngữ nghĩa.
 
 Để tái lập phần tích hợp, xem [D09](../deployment/D09-OPERATIONS.md#kiểm-chứng-bổ-sung-p507). Còn thiếu một lượt Product kết hợp toàn bộ GLB và PostgreSQL trong cùng môi trường, thử giọng và kính thật, cùng đánh giá độc lập trên SHA bàn giao.
+
+#### Đối chứng mở rộng từ 87fb3d2
+
+TC-02/03/18–20 kiểm tìm vật từ trang đầu, kết quả rỗng, liên kết AC-02, điều hướng bàn phím và đường soạn nhanh không tự gửi. Kiểm 150 liên kết, nhánh tắt Agent và màn hình 390 × 844, 1440 × 900. Admin kiểm danh sách có số đo, không có mẫu, lọc lỗi, khóa sửa và tính nhất quán với tệp xuất. Chạy riêng Chrome với PostgreSQL và Product đầy đủ khi có môi trường gói riêng.
+
+Cố định bộ câu hỏi phát triển cho vị trí, tri thức, trạng thái, câu mơ hồ, phủ định và phạm vi. Giữ cùng thư mục, thiết bị, mã, điều kiện và đáp án ở mỗi lần chạy. Lấy một lượt làm nóng, đo nhiều lượt bằng perf_counter. Chấm đúng nếu đồng thời đúng trạng thái, đích và nội dung bắt buộc. Ghi P50 và P95 theo hạng gần nhất bằng mili giây. Không gắn kết quả bộ phát triển cho người dùng độc lập. So sánh ngôn ngữ không dùng dữ liệu đầu ra để tự đặt đáp án. Đối chiếu thêm 150 mã và 153 hồ sơ, tách thời gian xử lý trong bộ nhớ khỏi thời gian tải cảnh. Duy trì phép thử âm tính khi máy chủ mô hình lỗi. Giữ các ca chưa đạt trong báo cáo.

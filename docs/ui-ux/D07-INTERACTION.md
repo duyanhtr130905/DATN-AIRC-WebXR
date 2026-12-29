@@ -246,3 +246,9 @@ Trang chủ dẫn tới P507 và bốn khu vực, ghi rõ dữ liệu mô phỏn
 Quản trị trên màn hình hẹp dùng danh sách chọn có nhãn thay cho dãy tab bị khuất. Trên màn hình rộng giữ điều hướng từng mục. Phân biệt đồng bộ, mất kết nối và chưa có dữ liệu. Mục Agent cho lọc có lỗi, ưu tiên hồ sơ nhiều lượt hoặc P95 cao, xem và xuất cùng tập. Khóa chuyển trang khi chỉnh hồ sơ, báo thay đổi chưa lưu. Giữ chỉ báo bàn phím và nhãn có thể đọc bằng trình đọc màn hình.
 
 Khi khách nhấn “Hỏi về” từ thẻ thông tin hoặc chọn một vai trong cảnh, đưa tiêu điểm tới vùng Hỏi đáp P507. Nếu vùng này nằm ngoài màn hình, đưa nó về giữa khung nhìn để tiêu đề cố định không che bảng. Không tự mở bàn phím hoặc gửi câu hỏi. Khi chỉ chọn vật thông thường, giữ nguyên vị trí cuộn.
+
+### Từ trang chủ tới báo cáo
+
+Khách có thể tìm tên tiếng Việt có dấu hoặc không dấu và mã ngay trên trang chủ, xem tối đa năm kết quả, mở đúng thẻ hoặc xóa tìm kiếm. Giữ liên kết tham quan và sơ đồ khu vực. Phân biệt chế độ mô phỏng với dữ liệu quản trị. Dùng cùng hệ màu, đường viền, tiêu đề, khoảng cách và trạng thái tiêu điểm cho trang phòng, Viewer, đăng nhập, báo cáo và bảng điều khiển. Giữ điều khiển di chuyển trong vùng nhìn. Tại bảng hỏi, thêm các nút soạn nhanh cho vai hiện tại, giữ đường nhập chữ khi không có mic. Khách quyết định gửi. Không tự lưu lịch sử hoặc chuyển máy quay.
+
+Trang tổng quan có lối tắt tới công việc theo quyền và cờ tính năng. Quản trị viên xem lượt đo, số lỗi và danh sách tối đa năm hồ sơ P95 cao nhất trong bộ lọc. Hiện cỡ mẫu và giải thích khi chưa có số liệu. Dùng nhãn, số và thanh so sánh để người dùng không phải phân biệt chỉ bằng màu. Khóa thao tác đổi hồ sơ khi còn bản nháp. Trên thiết bị hẹp chuyển bố cục về một cột, bảng dài cuộn trong vùng riêng.

@@ -117,3 +117,9 @@ Theo [D09](../deployment/D09-OPERATIONS.md#tái-lập-review-240087f-trên-windo
 | Vì sao máy 01 không xuất hiện trở lại? | Ở bước 4 loại máy 01 trước tra cứu. Bước 5 kiểm lại máy 02. Đối chiếu thử nghiệm hai kết nối ở D08 với hai lượt hỏi trong demo. | Hai lượt hỏi thủ công chỉ minh họa trạng thái trước và sau. Chính phép thử DB mới đặt lần ghi giữa hai lần đọc trong cùng yêu cầu. |
 | Ai đang trả lời và ai là chủ thể? | Chỉ vào bộ chọn Guide, nguồn của AC-02 và nút “Hỏi tiếp”. Hủy trước, sau đó gửi lại và xác nhận. | Thay đổi vai không chứng minh camera đã di chuyển hoặc một agent khác đã thực thi. |
 | Có thể suy số phiên từ số lượt hỏi không? | Đối chiếu tab Agent theo hồ sơ và phiên bản với báo cáo Product theo phiên và lượt ghé. Kiểm đúng phạm vi trước khi xuất. | Hai phép đo có điều kiện đồng thuận riêng. Không cộng lượt M4 vào báo cáo Product. |
+
+### Kế hoạch thực nghiệm và bảo vệ cho P507
+
+Đối chiếu cẩm nang trang 62–67 và bố cục khóa luận mẫu 9,2. Mỗi màn hình trong Chương 4 cần ghi rõ lúc sử dụng, hành động, phản hồi, lý do thiết kế và điều kiện thử. Dùng bốn chương, kết luận theo từng mục tiêu, nguồn có thể truy vết và phụ lục thử nhiệm vụ. Giữ dữ liệu thiếu ở trạng thái chưa đo. Không dùng trường, tác giả, lời cam đoan hay kết quả kiểm tra trùng lặp của khóa luận mẫu.
+
+Kịch bản trình diễn đi từ tìm AC-02, kiểm tra mã, hỏi hai điều hòa và xác nhận hướng nhìn tới đọc phiên có đồng ý và đối chiếu thống kê. Nếu phần trình diễn trực tiếp bị gián đoạn, dùng hình có nhãn môi trường. Bộ bảo vệ gồm báo cáo Word/PDF, slide, kịch bản và câu hỏi phản biện. Không công bố tài khoản hoặc dữ liệu riêng.

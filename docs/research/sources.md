@@ -146,3 +146,10 @@ Reviewer độc lập xác minh nguồn định nghĩa của [Digital Twin Conso
 ### Cơ sở thiết kế hội thoại tại vật, rà ngày 29/12/2026
 
 [Chatty art labels, Digital Applications in Archaeology and Cultural Heritage, 2026](https://vbn.aau.dk/en/publications/chatty-art-labels-evaluation-of-a-conversational-museum-guide/) ghi nhận khó khăn khi đặt câu hỏi và khi nói ở nơi công cộng. Vì thế, người tham quan P507 luôn có đường nhập chữ và gợi ý tại vật. [Choi, Oh và Kim, Findings of EMNLP 2026](https://aclanthology.org/2026.findings-emnlp.16/) kết hợp thông tin đã biết với truy vấn môi trường. P507 áp dụng ý tưởng kiểm tra lại đích và nguồn khi khách hỏi tiếp. Đây là căn cứ thiết kế, không dùng kết quả của nghiên cứu khác làm điểm của P507.
+
+### Rà soát kỹ thuật và nghiên cứu ngày 29/12/2026
+
+- [Graph-GT-GPT, Automation in Construction, 2026](https://www.sciencedirect.com/science/article/pii/S0926580526000324) phân rã truy vấn theo tác vụ và ràng buộc đầu ra vào dữ liệu bản sao số. P507 giữ các mô-đun định tuyến, đọc và kiểm tra nguồn riêng. Với một phòng đã có khóa và quan hệ, chưa có phép đo cho thấy lợi ích của việc chuyển sang CSDL đồ thị.
+- [Ollama structured outputs](https://github.com/ollama/ollama/blob/main/docs/capabilities/structured-outputs.mdx) gợi ý giới hạn phản hồi theo lược đồ. P507 vẫn kiểm kiểu, trích dẫn và đối tượng ở máy chủ. Tương thích API phải được thử với đúng phiên bản model.
+- [Langfuse](https://github.com/langfuse/langfuse) là ví dụ về trace và đánh giá theo bộ dữ liệu. Chỉ học cách tách phép đo và bộ câu hỏi, giữ dữ liệu trong môi trường dự án. [pmndrs/xr](https://github.com/pmndrs/xr) dùng để đối chiếu cách tách đầu vào XR khỏi thao tác ứng dụng. Giữ runtime hiện có và chưa kết luận gì về kính thật.
+- [WCAG 2.2](https://www.w3.org/TR/WCAG22/) hướng dẫn về đích bấm và tiêu điểm. Kiểm bàn phím, màn hình hẹp và nút thao tác rõ nhãn. Chưa đánh giá tuân thủ đầy đủ.
