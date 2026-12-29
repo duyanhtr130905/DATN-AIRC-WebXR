@@ -1090,3 +1090,18 @@ Cố định bộ câu hỏi phát triển cho vị trí, tri thức, trạng th
 #### TC-18 · xác nhận khả năng chuyển sang cách diễn đạt khác
 
 Sau khi cố định luật và tập học, dùng thêm danh sách HOLDOUT 24 câu do cùng người triển khai soạn. Không dùng kết quả của danh sách này để điều chỉnh luật hoặc trọng số. Kiểm bộ phân loại được chọn trong API thử, không gọi mạng, giữ nguyên quyền và không ghi khi chưa có đồng ý. Từ chối cấu hình model tích hợp kèm cổng. So sánh riêng tập phát triển với tập diễn đạt lại, không gộp thành tỷ lệ sử dụng thực tế.
+
+#### Đối chứng P507 tại 5cc93f3
+
+Trên Windows, 189 kiểm thử Agent không cần PostgreSQL và 96 kiểm thử web đạt. Trình duyệt mở đúng hồ sơ từ cả 150 thẻ trong mô hình R5 với HTTP mô phỏng tại 390 × 844. Kiểm thử không còn mẫu P95, lọc, chọn dòng và chuyển tiêu điểm đạt. Phát hiện một lỗi ở Tổng quan khi trả lời Visitor M4 chứa tên cấu hình dài không có khoảng trắng. Ở 390 px, tài liệu rộng 461 px. Ở 360 px, tài liệu rộng 446 px. Đối chiếu cả scrollWidth và phần tử con sau sửa, vì tọa độ ngoài của thẻ vẫn nằm trong màn hình.
+
+Tái lập bằng lệnh ở [D09](../deployment/D09-OPERATIONS.md#hồ-sơ-chạy-đối-chứng-ngôn-ngữ). Đường đọc P507 cơ bản trước mở rộng đạt 10/24 câu phát triển. Trên phiên bản 5cc93f3, cùng máy Windows và danh mục mô phỏng, một lượt làm nóng và ba lượt đo cho từng câu. Lấy trạng thái, đích và đoạn nội dung bắt buộc ở lần đo thứ nhất. Thời gian gồm phân loại khi có, định tuyến và trả lời trong bộ nhớ. Kết quả cho mỗi chế độ gồm 72 mẫu thời gian trên mỗi tập.
+
+| Tập | Chế độ | Đúng | P50 (ms) | P95 (ms) | Mã câu sai theo thứ tự trong tập |
+| --- | --- | --- | --- | --- | --- |
+| Phát triển | Luật | 18/24 | 0,744 | 0,969 | 5, 6, 7, 8, 16, 17 |
+| Phát triển | Luật và phân loại từ | 24/24 | 0,926 | 1,501 | Không có |
+| Diễn đạt lại | Luật | 18/24 | 0,412 | 0,792 | 2, 3, 10, 11, 14, 15 |
+| Diễn đạt lại | Luật và phân loại từ | 22/24 | 0,695 | 1,665 | 2, 10 |
+
+Chưa chạy model sinh văn bản. Không đưa lượt thất bại hay lời từ chối vào số đo LLM. Giữ nguyên HOLDOUT sau lần đánh giá đầu. Cần tập độc lập có nhiều loại vật và người hỏi hơn để kiểm tra giá trị thực tế.
