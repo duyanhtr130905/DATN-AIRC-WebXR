@@ -53,7 +53,7 @@ class LocalSelector:
         url = f"http://127.0.0.1:{self.port}/v1/chat/completions"
         seconds = analysis_budget(self)
         deadline = monotonic() + seconds
-        timeout = httpx.Timeout(1.0, read=seconds if seconds > 2 else 1.0)
+        timeout = httpx.Timeout(1.0, read=seconds) if seconds > 2 else 1.0
         with httpx.Client(trust_env=False, follow_redirects=False, timeout=timeout) as client:
             with client.stream(
                 "POST", url, json=payload, headers={"Accept-Encoding": "identity"}
