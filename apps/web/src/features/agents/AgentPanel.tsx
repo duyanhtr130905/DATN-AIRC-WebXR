@@ -8,6 +8,20 @@ function preferred(){
   try{return inputPreference(localStorage,Date.now())}catch{return null}
 }
 const modeLabels={words:"Phân loại từ",rules:"Theo luật",selector:"Chọn đoạn cục bộ",hybrid:"Phân tích cục bộ"};
+const analysisLabels = {
+  rules:"Hiểu câu hỏi bằng luật", words:"Phân loại từ", llm:"LLM cục bộ đã phân tích",
+  fallback:"Phân loại từ dự phòng",
+};
+function micError(code?:string){
+  switch(code){
+    case "language-not-supported": return "Thiếu gói nhận dạng tiếng Việt · Dùng bàn phím hoặc chọn lại chế độ.";
+    case "not-allowed": case "service-not-allowed": return "Quyền micro bị chặn · Kiểm tra quyền của trang.";
+    case "audio-capture": return "Không tìm thấy micro · Kiểm tra thiết bị đầu vào.";
+    case "no-speech": return "Chưa nghe rõ · Bấm micro và nói lại.";
+    case "network": return "Dịch vụ nhận dạng mất kết nối · Có thể nhập chữ.";
+    default: return "Không nhận được tiếng nói. Kiểm tra quyền micro hoặc nhập chữ.";
+  }
+}
 const stepLabels:Record<string,string>={
   equipment_status:"Đọc trạng thái",knowledge:"Đọc hồ sơ",visit:"Giới thiệu",
   handoff:"Đề nghị chuyển vai",resolve:"Tra cứu",
@@ -18,7 +32,8 @@ interface Mic {
   interimResults:boolean; continuous:boolean;
   onresult:(e:{results:ArrayLike<VoiceResult>})=>void;
   onspeechend?:()=>void;
-  onerror:()=>void; onend:()=>void;
+  processLocally?:boolean;
+  onerror:(e?:{error?:string})=>void; onend:()=>void;
 }
 type Engine = new()=>Mic;
 type Turn = Answer & {question:string;requestedMetrics:boolean};
@@ -148,6 +163,7 @@ function Conversation({agent,active,turns,add,look,canLook,openAgent,available,d
   const [reference,setReference]=useState<{id:string;version:number;until:number}|null>(null);
   const expires=useRef(0);
   const [allow,setAllow]=useState(false);
+  const [localOnly,setLocalOnly]=useState(false);
   const speechEnd=useRef<number|null>(null);
   const transcript=useRef<number|null>(null);
   const [timing,setTiming]=useState<{http:number;recognition?:number;first?:number}|null>(null);
@@ -164,6 +180,7 @@ function Conversation({agent,active,turns,add,look,canLook,openAgent,available,d
   const synth=window.speechSynthesis;
   const browser=window as Window & {SpeechRecognition?:Engine;webkitSpeechRecognition?:Engine};
   const Recognition=browser.SpeechRecognition??browser.webkitSpeechRecognition;
+  const supportsLocal=!!Recognition?.prototype && "processLocally" in Recognition.prototype;
   const last=turns.at(-1);
   const options=publishedChoices(last,available);
   const inputRef=useRef<HTMLInputElement>(null);
@@ -293,6 +310,11 @@ function Conversation({agent,active,turns,add,look,canLook,openAgent,available,d
       const m=mic.current=new Recognition();
       let finalText="";
       m.lang="vi-VN";
+      if(localOnly){
+        if(!supportsLocal)throw new Error("Missing local recognition");
+        m.processLocally=true;
+        if(!m.processLocally)throw new Error("Local recognition required");
+      }
       m.continuous=false;
       m.interimResults=true;
       m.onspeechend=()=>{if(mic.current===m)speechEnd.current=performance.now()};
@@ -303,10 +325,10 @@ function Conversation({agent,active,turns,add,look,canLook,openAgent,available,d
         finalText=final?text:"";
         transcript.current=final?performance.now():null;
       };
-      m.onerror=()=>{
+      m.onerror=event=>{
         if(mic.current!==m)return;
         cancel();
-        setStatus("Không nhận được tiếng nói. Kiểm tra quyền micro hoặc nhập chữ.");
+        setStatus(micError(event?.error));
       };
       m.onend=()=>{
         if(mic.current!==m)return;
@@ -395,6 +417,7 @@ function Conversation({agent,active,turns,add,look,canLook,openAgent,available,d
     ["Giới thiệu","Bạn ở đâu?"];
   return <>
     {last && <div ref={answerBox} className="agent-answer" aria-live="polite"><b>{last.question}</b><p>{last.answer}</p>
+      {last.analysis_path && <small className="agent-analysis">{analysisLabels[last.analysis_path]}</small>}
       <details><summary>Nguồn và các bước xử lý</summary>
       {last.steps?.length ? <ol>{last.steps.map((s,i)=>
         <li key={i}>{stepLabels[s.action]??s.action} · {s.subject}
@@ -449,8 +472,13 @@ function Conversation({agent,active,turns,add,look,canLook,openAgent,available,d
             {value?"Nói trực tiếp":"Sửa trước khi gửi"}
           </button>)}
         </div>
+        {supportsLocal && <label><input type="checkbox" checked={localOnly} onChange={e=>{
+          cancel();setAllow(false);setLocalOnly(e.target.checked);
+        }}/> Chỉ nhận dạng trên máy này</label>}
         <label><input type="checkbox" checked={allow} onChange={e=>{cancel();setAllow(e.target.checked)}}/>
-          {" "}Đồng ý cho trình duyệt gửi âm thanh tới dịch vụ nhận dạng.{!allow && " Chỉ nói nội dung công khai."}</label>
+          {localOnly ? " Đồng ý dùng micro trên máy, không gửi âm thanh đi." :
+            " Đồng ý cho trình duyệt gửi âm thanh tới dịch vụ nhận dạng."}
+          {!allow && !localOnly && " Chỉ nói nội dung công khai."}</label>
         <small>{direct?"Hết lời sẽ tự gửi một câu. Bấm nói để ngắt lời.":"Kiểm tra bản chép rồi bấm Gửi."}</small>
       </> : <small>Micro không hỗ trợ · Hãy nhập câu hỏi bên dưới.</small>}
       <div className="agent-line agent-mic-controls">
@@ -483,6 +511,7 @@ function Conversation({agent,active,turns,add,look,canLook,openAgent,available,d
     </form>
     <div className="agent-line agent-audio">
       {last && <button onClick={()=>speak(last.answer)}>Nghe lại</button>}
+      {!last && voices.length>0 && <button onClick={()=>speak("Xin chào, tôi là trợ lý phòng P năm không bảy.")}>Thử giọng đọc</button>}
       <input type="range" aria-label="Âm lượng" min="0" max="1" step=".05" value={volume} onChange={e=>setVolume(+e.target.value)}/>
     </div>
     <details className="agent-settings"><summary>Giọng đọc và tùy chọn nhập</summary>

@@ -180,6 +180,8 @@ try {
     // No permissions or live audio in automation. Use the real React event handlers.
     await page.addInitScript(()=>{
         window.SpeechRecognition=class {
+            get processLocally(){ return this.local??false; }
+            set processLocally(value){ this.local=value; }
             start(){ window.capture=this; }
             abort(){ this.aborted=true; }
             stop(){ this.onend(); }
@@ -199,6 +201,21 @@ try {
     await button("Nói trực tiếp").click();
     const permission=dock.getByRole("checkbox",{name:/Đồng ý cho trình duyệt/});
     const talk=button("Bấm để hỏi");
+    assert.equal(await talk.isDisabled(),true);
+    await permission.check();
+    const localMode=dock.getByLabel("Chỉ nhận dạng trên máy này");
+    await button("Thử giọng đọc").click();
+    assert.match(await page.evaluate(()=>window.playback.text),/Xin chào/);
+    await talk.click();
+    await localMode.check();
+    assert.equal(await page.evaluate(()=>window.capture.aborted),true);
+    assert.equal(await talk.isDisabled(),true);
+    await dock.getByLabel(/Đồng ý dùng micro trên máy/).check();
+    await talk.click();
+    assert.equal(await page.evaluate(()=>window.capture.processLocally),true);
+    await page.evaluate(()=>window.capture.onerror({error:"language-not-supported"}));
+    await dock.getByText(/Thiếu gói nhận dạng/).waitFor();
+    await localMode.uncheck();
     assert.equal(await talk.isDisabled(),true);
     await permission.check();
     const posts=[];

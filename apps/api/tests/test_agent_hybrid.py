@@ -745,3 +745,42 @@ def test_analyzer_outcome_is_distinct_from_business_status():
             raise TimeoutError
 
     assert check("AC 01", Slow()) == (None, "timeout")
+
+
+def test_demo_preload_is_local_and_requires_a_valid_probe(monkeypatch):
+    import json
+
+    calls = []
+
+    def respond(request):
+        calls.append(request.url.path)
+        assert request.url.host == "127.0.0.1" and request.url.port == 11434
+        body = json.loads(request.content)
+        assert body["model"] == "qwen2.5:0.5b"
+        if request.url.path == "/api/generate":
+            assert body["prompt"] == "" and body["stream"] is False
+            return httpx.Response(200, stream=httpx.ByteStream(b'{"done":true}'))
+        schema = body["response_format"]["json_schema"]["schema"]
+        assert schema["properties"]["mention"]["enum"] == ["AC 01"]
+        mention = "AC 01" if len(calls) == 2 else "AC 02"
+        content = json.dumps({"intent": "state", "mention": mention})
+        data = json.dumps({"choices": [{"message": {"content": content}}]}).encode()
+        return httpx.Response(200, stream=httpx.ByteStream(data))
+
+    client = httpx.Client
+    transport = httpx.MockTransport(respond)
+    monkeypatch.setattr(httpx, "Client", lambda **kw: client(transport=transport, **kw))
+    assert agent_provider.warm_demo_model()
+    assert not agent_provider.warm_demo_model()
+    assert calls == ["/api/generate", "/v1/chat/completions"] * 2
+
+
+def test_demo_unavailable_never_pulls(monkeypatch):
+    def missing(request):
+        assert request.url.path == "/api/generate"
+        return httpx.Response(404)
+
+    client = httpx.Client
+    transport = httpx.MockTransport(missing)
+    monkeypatch.setattr(httpx, "Client", lambda **kw: client(transport=transport, **kw))
+    assert not agent_provider.warm_demo_model()

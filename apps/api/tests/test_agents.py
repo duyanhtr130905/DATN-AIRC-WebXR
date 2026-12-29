@@ -366,6 +366,8 @@ def test_agent_journey_reads_seeded_state_and_keeps_manual_changes(monkeypatch):
                 implicit = ask("AC 02 giờ ra sao?")
                 assert attempts == ["AC 02 giờ ra sao?"]
                 assert implicit["provider_status"] == "structured"
+                assert implicit["analysis_path"] == "llm"
+                assert ask("AC 02 ở đâu?")["analysis_path"] == "rules"
 
                 def timeout(self, text):
                     raise TimeoutError
@@ -376,6 +378,9 @@ def test_agent_journey_reads_seeded_state_and_keeps_manual_changes(monkeypatch):
                 patch.setattr(agents.LocalAnalyzer, "analyze", lambda self, text: "{}")
                 invalid = ask("AC 02 giờ ra sao?")
                 assert invalid["provider_status"] == "error"
+                fallback = ask("AC 01 giờ ổn chứ?")
+                assert fallback["analysis_path"] == "fallback"
+                assert fallback["provider_status"] == "error"
                 for key in ("answer", "source", "status", "target_id"):
                     assert late[key] == invalid[key]
                 assert "ngoại tuyến" in implicit["answer"] and implicit["target_id"] is None
@@ -657,8 +662,15 @@ def test_agent_journey_reads_seeded_state_and_keeps_manual_changes(monkeypatch):
 
 @pytest.fixture
 def live_options():
+    from app.modules.agent_provider import DEMO_MODEL, DEMO_PORT, WORD_MODEL, warm_demo_model
+
+    use_llm = os.getenv("P507_TEST_OLLAMA") == "1"
+    if use_llm:
+        assert warm_demo_model(), "Local Ollama failed the AC 01 preflight"
     return dict(agents_enabled=True, room_packages_local_enabled=True,
-                agent_semantic_enabled=True, agent_local_model="p507-words-v1",
+                agent_semantic_enabled=True,
+                agent_local_model=DEMO_MODEL if use_llm else WORD_MODEL,
+                agent_local_port=DEMO_PORT if use_llm else None,
                 admin_enabled=True, product_visitor_enabled=True)
 
 

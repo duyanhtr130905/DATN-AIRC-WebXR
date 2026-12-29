@@ -23,6 +23,7 @@ export interface Answer {
   task_id?: string|null;
   steps?: Step[];
   choices?: string[];
+  analysis_path?: "rules" | "words" | "llm" | "fallback";
   provider_status: "structured" | "selected" | "timeout" | "error";
   agent_id:string; answer:string; status:string; target_id:string|null; source:string; version:number; elapsed_ms:number; metrics_recorded:boolean;
 }

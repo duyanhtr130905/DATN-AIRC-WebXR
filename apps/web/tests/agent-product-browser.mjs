@@ -22,6 +22,19 @@ try {
     '<!doctype html><html lang="vi"><meta charset="utf-8"><div id="root"></div>'+
     '<script type="module" src="/tests/agent-panel-fixture.tsx"></script></html>');
   await page.route(origin+"/__p507_check",route=>route.fulfill({contentType:"text/html",body:html}));
+  // Acoustic devices are simulated. Recognition, routing and playback use the actual panel.
+  await page.addInitScript(()=>{
+    window.SpeechRecognition=class {
+      start(){ window.voiceInput=this; }
+      stop(){ this.onend(); }
+      abort(){ window.voiceInput=null; }
+    };
+    window.SpeechSynthesisUtterance=class { constructor(text){this.text=text} };
+    Object.defineProperty(window,"speechSynthesis",{value:Object.assign(new EventTarget(),{
+      getVoices:()=>[{localService:true,lang:"vi-VN",voiceURI:"fixture"}],
+      speak(u){window.spoken=u.text;u.onstart();u.onend();},cancel(){},
+    })});
+  });
   await page.goto(origin+"/__p507_check");
   const call=async (path,body,headers={},method="POST")=>page.evaluate(async args=>{
     const res=await fetch(args.path,{method:args.method,
@@ -51,8 +64,24 @@ try {
     assert.equal(result.metrics_recorded,measured);
     return result;
   };
-  await dock.getByText(/Phân loại từ/).waitFor();
-  const implicit=await ask("AC 01 giờ ổn chứ?");
+  const llm=process.env.P507_TEST_OLLAMA==="1";
+  await dock.getByText(llm?/Phân tích cục bộ/:/Phân loại từ/).waitFor();
+  await dock.getByRole("button",{name:"Nói trực tiếp"}).click();
+  await dock.getByLabel(/Đồng ý cho trình duyệt/).check();
+  await dock.locator(".agent-mic-controls").getByRole("button",{name:"Bấm để hỏi"}).click();
+  const response=page.waitForResponse(r=>r.url().endsWith("/api/agents/ask"));
+  await page.evaluate(()=>{
+    const m=window.voiceInput;
+    m.onspeechend();
+    m.onresult({results:[Object.assign([{transcript:"AC 01 giờ ổn chứ?"}],{isFinal:true})]});
+    m.onend();
+  });
+  const implicit=await (await response).json();
+  assert.equal(implicit.analysis_path,llm?"llm":"words");
+  assert.equal(implicit.metrics_recorded,false);
+  await page.waitForFunction(answer=>window.spoken===answer,implicit.answer);
+  await dock.locator(".agent-analysis").getByText(llm?/LLM cục bộ/:/Phân loại từ/).waitFor();
+  await dock.getByRole("button",{name:"Sửa trước khi gửi"}).click();
   assert.equal(implicit.status,"ok");
   assert.match(implicit.answer,/sẵn sàng/);
   const ambiguous=await ask("Điều hòa nằm ở đâu?");

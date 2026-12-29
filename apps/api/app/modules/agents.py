@@ -3,7 +3,7 @@
 import re
 import sys
 from contextlib import ExitStack, contextmanager
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from time import perf_counter
 from typing import Annotated, Literal
 from uuid import UUID
@@ -499,6 +499,7 @@ class Turn:
     steps: tuple[dict[str, str | int | float], ...] = ()
     state_refs: tuple[tuple[str, Observation], ...] = ()
     choices: tuple[str, ...] = ()
+    hint_used: bool = False
 
 
 def parse_goal(agent, question, directory, inherited=None):
@@ -756,7 +757,10 @@ def answer_turn(agent, question, tools, *, plan=False, hint=None):
         return single_turn(agent, question, tools, plan=True)
     if len(steps) == 1:
         enriched = ground_hint(agent, steps[0], tools.directory, hint)
-        return single_turn(agent, enriched, tools, plan=plan)
+        result = single_turn(agent, enriched, tools, plan=plan)
+        if hint and enriched != steps[0] and not supported_intents(fold(steps[0])):
+            return replace(result, hint_used=True)
+        return result
     if len(steps) > 6:
         return Turn(
             "unknown", "Vui lòng chia câu hỏi thành tối đa sáu bước mỗi lượt.", None, agent.source
@@ -915,6 +919,10 @@ def answer_question(body, request, response, stack):
             else LocalAnalyzer(config.agent_local_port, config.agent_local_model)
         )
     hint, provider_status = analyze_with_status(body.question, analyzer)
+    path = "words" if mode == "words" else "llm"
+    if mode == "hybrid" and provider_status in {"error", "timeout"} and body.room.lower() == "p507":
+        hint, _ = analyze_with_status(body.question, WORD_ANALYZER)
+        path = "fallback"
     db = stack.enter_context(contextmanager(agent_db)(request, response))
     ctx = scope(db, body.room)
     mapped = room_mapping(db, ctx)
@@ -1016,6 +1024,7 @@ def answer_question(body, request, response, stack):
         agent_id=agent.id,
         metrics_recorded=recorded,
         provider_status=provider_status,
+        analysis_path=path if turn.hint_used else "rules",
         answer="Mô phỏng · " + answer,
         status=status,
         target_id=target,
