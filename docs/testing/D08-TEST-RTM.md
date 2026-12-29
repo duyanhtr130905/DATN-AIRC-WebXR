@@ -1115,3 +1115,5 @@ Tại 5cc93f3, [job API](https://github.com/duyanhtr130905/DATN-AIRC-WebXR/actio
 3. Kiểm trường hợp bộ phân tích sai, quá hạn, thiếu model, không khớp đích, câu từ chối và lời gọi bị bỏ qua. Phép thử trọng số tách riêng, dùng dữ liệu tổng hợp. Chỉ đạt khi câu ngầm định có analysis_path=llm và nội dung đúng. Không tính fallback là LLM.
 4. Kiểm tra lựa chọn local, hủy và sự kiện trễ, thiếu gói vi-VN, đồng ý mới sau đổi chế độ, thử loa trước khi hỏi. Micro và loa thật phải kiểm trên máy người dùng. Giữ nguyên 13 KPI.
 5. Biến P507_TEST_OLLAMA=1 chỉ dành cho phép thử loopback của Chrome với qwen2.5:0.5b đã nạp. Thử trên runner tách biệt nếu có quyền chạy tác vụ CI với Ollama. Không dùng secret, GLB riêng hoặc dữ liệu khách. Không tự tải model trong pytest.
+
+Bổ sung trường hợp kiểm tra mã điều hòa từ bản chép chữ và số, không nhập nhằng 01 với 12 hoặc 001. Kiểm tra bộ mở sau khi giải nén bằng cách đối chiếu tệp khóa, kiểm tra manifest và chạy bản dựng với cờ Agent được bật. Ghi riêng ca không thể mở kết nối nền tảng.
