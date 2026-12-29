@@ -616,3 +616,9 @@ Tìm tới vật bằng đường dẫn /visit/p507?obj= với logical ID thuộ
 Phép thử ngữ nghĩa xuất tổng hợp theo chế độ, số câu đúng đồng thời, P50, P95 và số gợi ý được áp dụng. Không xuất nội dung model, lịch sử khách hay khóa truy cập. LocalAnalyzer chỉ chạy khi bật rõ AIRC_RUN_APPROVED_ANALYZER với cấu hình thử hợp lệ.
 
 Với P507, provider_mode nhận thêm words khi AGENT_SEMANTIC_ENABLED bật, AGENT_LOCAL_MODEL bằng p507-words-v1 và không đặt AGENT_LOCAL_PORT. Tên này dành cho bộ phân loại tích hợp. Cấu hình xung đột trở về rules và không gọi mạng. Ngoài chế độ này giữ nguyên selector, hybrid và rules. Chế độ chỉ mô tả cấu hình. Câu có ý định rõ, phủ định, thay đổi, nhiều mục tiêu hay ngoài phạm vi không được chuyển cho bộ gợi ý. Mô hình chưa chắc chắn trả về đường xử lý theo luật.
+
+### P507 · Dấu hiệu đường xử lý lượt hỏi
+
+GET /api/agents vẫn trả provider_mode cho cấu hình. Hai đường POST agents/ask bổ sung trường analysis_path, không thay đổi provider_status. Giá trị rules khi không dùng gợi ý, words cho gợi ý từ vựng, llm khi gợi ý của LocalAnalyzer đã được đối chiếu và thay đổi cách hiểu câu hỏi, fallback khi dùng phân loại dự phòng sau lỗi hoặc quá hạn. Không gán llm chỉ dựa trên cấu hình. Không lưu câu hoặc chẩn đoán mới vào CSDL.
+
+Ollama cục bộ dùng POST /api/generate với prompt rỗng để nạp trước, stream=false và keep_alive=15m. Suy luận đi qua /v1/chat/completions, nhiệt độ 0, giới hạn 96 token cho gợi ý JSON. Không chấp nhận chuyển hướng hoặc proxy môi trường. Mô hình cố định của bản demo là qwen2.5:0.5b, không dùng model cloud. Nhận dạng giọng nói và phát âm thuộc trình duyệt, máy chủ chỉ nhận chữ.

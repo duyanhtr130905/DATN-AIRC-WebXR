@@ -570,6 +570,12 @@ Nguồn số liệu là phép chạy trên Windows với bộ kiểm thử test_
 
 Hai câu chưa đạt là “Chỉ mình tới máy lạnh 02” và “AC 02 có nhiệm vụ gì?”. Câu thứ nhất dùng cách chỉ đường khác mẫu. Câu thứ hai diễn đạt công dụng bằng từ “nhiệm vụ”. Cả hai đều cho thấy hạn chế của vốn từ và điều kiện nhận dạng. Lần đánh giá kế tiếp cần giữ nguyên hai lỗi, thu câu mới từ người ngoài nhóm phát triển và bổ sung đối tượng khác trước khi kết luận về khả năng khái quát.
 
+#### 4.2.10. Kiểm tra hành trình hỏi bằng tiếng nói
+
+Với câu “AC 01 giờ ổn chứ?”, một người tham quan cần nhận được trạng thái đúng máy tại thời điểm hỏi. Phép kiểm chia thành ba phần. Trước hết, so bản chép với lời nói và xác nhận mã máy. Tiếp theo, kiểm tra cách máy chủ xác định ý định, chủ thể và nguồn dữ liệu trong PostgreSQL. Cuối cùng, so câu trả lời trên màn hình với nội dung được chuyển cho giọng đọc. Việc đọc đúng chủ thể quan trọng vì hai máy lạnh trong cùng phòng có thể mang trạng thái khác nhau.
+
+Khi bộ phân tích không có phản hồi hợp lệ, cần kiểm tra khả năng trả lời dự phòng và ghi nhận riêng lỗi phân tích. Một lượt trả lời đúng bằng luật chưa chứng minh mô hình ngôn ngữ đã xử lý thành công. Tín hiệu nhận dạng và phát âm mô phỏng giúp tái lập luồng phần mềm. Muốn kết luận về trải nghiệm người dùng cần ghi nhận lỗi nhận dạng, thời gian phản hồi và kết quả tác vụ với micro, loa và người tham gia thực tế.
+
 ### 4.3. Đối chiếu KPI
 
 Đọc ngược từ [TC-18–20](../testing/D08-TEST-RTM.md#review-240087f) qua UC-22/23 và FR-21/22 cho thấy giới hạn của kết luận. Với MT1, đối chiếu UUID và version kiểm được quan hệ trong một phòng synthetic, còn thiếu kiểm kê thực địa. Với MT2, thao tác xác nhận được kiểm ở browser fixture, còn thiếu trải nghiệm trên thiết bị thật. Với MT3, M4 kiểm được phiên và đối chiếu báo cáo riêng, mới kiểm vai thực thi trên phiên Product thử nghiệm, chưa có mẫu người tham gia. Ba kết luận này bổ sung cho ma trận dưới đây, không thay đổi ngưỡng hoặc protocol.

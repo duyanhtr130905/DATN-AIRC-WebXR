@@ -285,3 +285,7 @@ M7 đã bổ sung [truy vết từ màn hình và dữ liệu về MT1–MT3](m7
 Review 240087f đã kiểm loại trừ khi commit đồng thời, chỉ đường sau tìm, xác nhận và hủy chuyển vai, lọc trước parser và [đo riêng trên fixture](testing/D08-TEST-RTM.md#review-240087f). Bước còn mở là đối chứng R5, rà soát độc lập và quyết định model theo [D09](deployment/D09-OPERATIONS.md#tái-lập-review-240087f-trên-windows). Không thay đổi thứ tự M0–M7.
 
 Đã đưa nhãn dùng chung, điều kiện hội thoại, xác nhận chuyển vai, phân tích tùy chọn và đối chứng synthetic vào nhánh thử nghiệm. Giữ mặc định tắt. UC-22 đã có hỏi bằng mic, xác nhận hướng nhìn, chuyển hồ sơ, tham chiếu ngắn hạn và thống kê theo vai nhận. Tách phần đã kiểm ở mức hàm và fixture khỏi thực nghiệm trên người dùng. Kiểm tra trực tiếp trên R5 riêng cùng mic, loa và thiết bị XR khi có điều kiện. Đã triển khai xác nhận hoặc hủy đề xuất qua request trong một worker, hiển thị vai từng bước và lưu tùy chọn nhập có thời hạn khi đồng ý. Đã đo thời gian tạo từng bước theo vai và phiên bản trong Viewer khi có đồng ý. Còn thiếu đối chứng chất lượng theo vai, review độc lập và đo model thật. Chưa lưu nội dung hội thoại liên phiên. Giữ M0–M7 và 13 KPI. [Bằng chứng](testing/D08-TEST-RTM.md) · [Bản thảo](m7/THESIS-DRAFT.md).
+
+### Bổ sung cho P507 trong phạm vi MT1–MT3
+
+Ưu tiên chạy PostgreSQL và đối chiếu từng lượt có dùng LLM cục bộ, tiếp theo là kiểm luồng thoại trên trình duyệt. Giữ một phòng R5, giữ các mục tiêu và tiêu chí thực địa đã duyệt. Đối chứng giữa luật, bộ phân loại và mô hình có trọng số phải tách riêng.

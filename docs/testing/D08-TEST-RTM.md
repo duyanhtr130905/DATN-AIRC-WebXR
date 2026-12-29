@@ -1107,3 +1107,11 @@ Tái lập bằng lệnh ở [D09](../deployment/D09-OPERATIONS.md#hồ-sơ-ch�
 Chưa chạy model sinh văn bản. Không đưa lượt thất bại hay lời từ chối vào số đo LLM. Giữ nguyên HOLDOUT sau lần đánh giá đầu. Cần tập độc lập có nhiều loại vật và người hỏi hơn để kiểm tra giá trị thực tế.
 
 Tại 5cc93f3, [job API](https://github.com/duyanhtr130905/DATN-AIRC-WebXR/actions/runs/52497862632/job/162411946222) xác nhận test_p507_agent_chrome_product chạy với nhãn Phân loại từ và câu hỏi ngầm định về AC-01. CI có 274 ca API không cần PostgreSQL, 110 ca PostgreSQL, một ca Guest riêng và 96 ca web đạt. Sáu ca bỏ qua do thiếu điều kiện gói riêng hoặc pg-dump/restore. Tại a43e345, nội dung không tràn ngang ở 360, 390, 768, 920 và 1280 px. Thử tìm không dấu, kết quả rỗng, đi tới thẻ AC-02, làm rõ, xác nhận nhìn và chuyển vai trên GLB ở 390 × 844 và 1280 × 800 với phản hồi mô phỏng. Kiểm JSON và CSV cùng 101 hàng sau lọc lỗi trên 6 cỡ màn hình. Giá trị fixture không phải chỉ số thực địa.
+
+### P507 · Kế hoạch xác minh PostgreSQL, LLM và giọng nói
+
+1. Kiểm tra danh tính PostgreSQL 18, migration, mapping R5 và hồ sơ Guide đang công bố. Chạy câu hỏi đọc không ghi chỉ số qua proxy trước khi báo demo sẵn sàng. Dừng an toàn khi sai danh tính. Bảo toàn hồ sơ đã sửa và phiên riêng.
+2. Từ Chrome, giả lập đầu vào vi-VN “AC 01 giờ ổn chứ?” và giọng đọc cục bộ, qua Vite và FastAPI thật tới PostgreSQL. Kiểm tra đường xử lý, câu trả lời, không thêm chỉ số, rồi kiểm tra làm rõ, đổi trạng thái và xác nhận cũ. Phân biệt trình duyệt với fixture và GLB riêng.
+3. Kiểm trường hợp bộ phân tích sai, quá hạn, thiếu model, không khớp đích, câu từ chối và lời gọi bị bỏ qua. Phép thử trọng số tách riêng, dùng dữ liệu tổng hợp. Chỉ đạt khi câu ngầm định có analysis_path=llm và nội dung đúng. Không tính fallback là LLM.
+4. Kiểm tra lựa chọn local, hủy và sự kiện trễ, thiếu gói vi-VN, đồng ý mới sau đổi chế độ, thử loa trước khi hỏi. Micro và loa thật phải kiểm trên máy người dùng. Giữ nguyên 13 KPI.
+5. Biến P507_TEST_OLLAMA=1 chỉ dành cho phép thử loopback của Chrome với qwen2.5:0.5b đã nạp. Thử trên runner tách biệt nếu có quyền chạy tác vụ CI với Ollama. Không dùng secret, GLB riêng hoặc dữ liệu khách. Không tự tải model trong pytest.

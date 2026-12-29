@@ -153,3 +153,11 @@ Reviewer độc lập xác minh nguồn định nghĩa của [Digital Twin Conso
 - [Ollama structured outputs](https://github.com/ollama/ollama/blob/main/docs/capabilities/structured-outputs.mdx) gợi ý giới hạn phản hồi theo lược đồ. P507 vẫn kiểm kiểu, trích dẫn và đối tượng ở máy chủ. Tương thích API phải được thử với đúng phiên bản model.
 - [Langfuse](https://github.com/langfuse/langfuse) là ví dụ về trace và đánh giá theo bộ dữ liệu. Chỉ học cách tách phép đo và bộ câu hỏi, giữ dữ liệu trong môi trường dự án. [pmndrs/xr](https://github.com/pmndrs/xr) dùng để đối chiếu cách tách đầu vào XR khỏi thao tác ứng dụng. Giữ runtime hiện có và chưa kết luận gì về kính thật.
 - [WCAG 2.2](https://www.w3.org/TR/WCAG22/) hướng dẫn về đích bấm và tiêu điểm. Kiểm bàn phím, màn hình hẹp và nút thao tác rõ nhãn. Chưa đánh giá tuân thủ đầy đủ.
+
+### Lựa chọn cho hội thoại tại P507 ngày 29/12/2026
+
+[Graph-GT-GPT, 2026](https://www.sciencedirect.com/science/article/pii/S0926580526000324) gợi ý tách nhiệm vụ và đối chiếu với dữ liệu bản sao. Tại P507 chỉ cho mô hình đề xuất một ý định đọc và trích nguyên văn chủ thể. Thông tin có thể thay đổi phải lấy từ bản ghi đang có hiệu lực. Chưa cần thêm CSDL đồ thị.
+
+[Ollama](https://docs.ollama.com/capabilities/structured-outputs) và [llama.cpp](https://github.com/ggml-org/llama.cpp/blob/master/tools/server/README.md) hỗ trợ ràng buộc phản hồi. Chọn giao diện chat tương thích OpenAI trên loopback, thử [Qwen2.5 0.5B](https://ollama.com/library/qwen2.5:0.5b) để giảm tải CPU. Kích thước nhỏ có thể làm sai cả ý định lẫn thực thể. Chỉ tính là thử với trọng số khi có phản hồi thật và kiểm tra kết quả từng lượt. [Nạp trước](https://docs.ollama.com/faq) để tách thời gian tải khỏi hạn trả lời.
+
+[MDN](https://developer.mozilla.org/en-US/docs/Web/API/SpeechRecognition/processLocally) mô tả yêu cầu xử lý tại máy. Khả năng hỗ trợ phụ thuộc trình duyệt và gói tiếng Việt. [whisper.cpp trên WebAssembly](https://github.com/ggml-org/whisper.cpp/blob/master/examples/whisper.wasm/README.md) là hướng so sánh khi cần tự mang mô hình nhận dạng. Chưa đưa thêm trọng số vào tải trang 3D trước khi đo bộ nhớ và tốc độ.

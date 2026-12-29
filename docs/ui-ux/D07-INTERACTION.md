@@ -254,3 +254,7 @@ Khách có thể tìm tên tiếng Việt có dấu hoặc không dấu và mã 
 Trang tổng quan có lối tắt tới công việc theo quyền và cờ tính năng. Quản trị viên xem lượt đo, số lỗi và danh sách tối đa năm hồ sơ P95 cao nhất trong bộ lọc. Hiện cỡ mẫu và giải thích khi chưa có số liệu. Dùng nhãn, số và thanh so sánh để người dùng không phải phân biệt chỉ bằng màu. Khóa thao tác đổi hồ sơ khi còn bản nháp. Trên thiết bị hẹp chuyển bố cục về một cột, bảng dài cuộn trong vùng riêng.
 
 Ở trang tổng quan quản trị, cho phép ngắt dòng bên trong tên cấu hình dài nếu thẻ quá hẹp. Luôn giữ đủ nội dung. Phần thông tin phiên phải đọc được ngay cả trong tình huống dịch vụ cũ không khả dụng.
+
+### P507 · Kiểm tra giọng nói trước lượt hỏi
+
+Hiện chế độ cấu hình ở đầu bảng và đường xử lý ở từng kết quả. Có nút “Thử giọng đọc” khi có giọng Việt cục bộ. Cho chọn xử lý tiếng nói chỉ trên máy nếu trình duyệt hỗ trợ processLocally. Lựa chọn này không tự rơi về nhận dạng từ xa khi thiếu gói vi-VN. Đổi chế độ phải hủy lần thu và xin lại đồng ý. Phân biệt thiếu quyền, thiếu ngôn ngữ, không nghe rõ và lỗi kết nối. Không tự mở micro, tự tải gói hoặc lưu âm thanh. Giữ nhập chữ và phụ đề, mặc định sửa bản chép trước khi gửi. Có thể chọn “Nói trực tiếp” để một lượt bấm dẫn tới hỏi và phát câu trả lời. Không ghi nhận chỉ số khi chưa đồng ý.

@@ -137,3 +137,7 @@ Kịch bản trình diễn đi từ tìm AC-02, kiểm tra mã, hỏi hai điề
 | 8–10 phút | Giải thích bảng kết quả và hai lỗi, kết luận từng mục tiêu | 18/24 và 22/24, phạm vi một phòng, dữ liệu và thiết bị còn thiếu |
 
 Nếu mạng hoặc dịch vụ gián đoạn, chuyển sang Hình 4–9 ở mục 4.1.2, nêu đây là trình duyệt với phản hồi HTTP mô phỏng. Không nhập tài khoản khi đang chiếu. Hỏi đáp dự phòng gồm cơ chế giữ nguyên UUID khi đổi mô hình, lý do không để mô hình tự ghi, điều kiện từ chối đề xuất cũ, sự khác biệt giữa thời gian hàm và độ trễ người dùng, cách thu hồi đồng ý, và giới hạn của phép thử hai máy lạnh.
+
+### Kiểm tra trước khi diễn thử bằng tiếng Việt
+
+Dùng dữ liệu mô phỏng. Mở bảng hỏi của hướng dẫn viên, thử giọng đọc rồi hỏi “AC 01 giờ ổn chứ?”. So mã nhận dạng và nhãn đường xử lý với nguồn hiển thị. Nếu âm thanh thiếu gói tiếng Việt thì soạn lại bằng chữ. Thử trường hợp hai máy lạnh để minh họa việc hỏi lại khi chưa đủ thông tin. Ghi rõ dữ liệu mô phỏng và giới hạn thiết bị khi trình bày.

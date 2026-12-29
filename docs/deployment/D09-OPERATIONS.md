@@ -361,3 +361,11 @@ Trong môi trường API thử đã cài phụ thuộc, tại apps/api chạy `p
 #### Chọn bộ phân loại trong tiến trình
 
 Trong cấu hình P507 synthetic đã bật Agent, đặt AGENT_SEMANTIC_ENABLED=1 và AGENT_LOCAL_MODEL=p507-words-v1. Bỏ trống bằng cách không khai báo AGENT_LOCAL_PORT. Khởi động lại ứng dụng, mở Viewer và kiểm nhãn “Phân loại từ”. Thử “AC 01 giờ ổn chứ?” và đối chiếu nguồn trạng thái. Gỡ hai tham số để trở về luật. Không áp dụng cho Guest, không thay đổi mặc định. Đây là lựa chọn thí nghiệm giới hạn ở hai máy lạnh, không cần tải trọng số hoặc dịch vụ mạng.
+
+### P507 · Trải nghiệm Windows với PostgreSQL và Ollama
+
+Bản đóng gói chạy riêng, giải nén vào đường dẫn ngắn và mở P507.cmd. Dùng lại Python 3.13 từ môi trường dự án, PostgreSQL 18, Node 22 và hai tệp R5 được duyệt. Không cập nhật worktree. Chọn P507-LLM.cmd để thử Qwen2.5 0.5B đã cài trong Ollama tại 127.0.0.1:11434. Nếu thiếu Ollama, cài từ [trang chính thức](https://ollama.com/download/windows), mở Ollama và chạy `ollama pull qwen2.5:0.5b` một lần. Không chuyển bản ghi người dùng ra Internet. Không cấp quyền điều khiển thiết bị.
+
+Cách tương đương trong repo khi đã có dependency là đặt AIRC_AGENT_DEMO=1, AIRC_P507_PROVIDER=ollama hoặc words, chạy `python tools/airc_demo.py start` bằng Python của API. Lệnh stop với cùng AIRC_AGENT_DEMO=1 trước khi đổi chế độ. Giữ chế độ cũ khi không đặt AIRC_P507_PROVIDER. Không tự thay supervisor đang chạy. Đọc thông báo sẵn sàng trước khi mở /visit/p507 trên cổng 4174. Dữ liệu synthetic riêng của bản Agent được giữ khi dừng. Không chạy lại migration trên cơ sở dữ liệu khác.
+
+Trong bảng Hỏi, thử loa, chọn chế độ nhận dạng và cấp quyền sau khi đọc thông báo. Nói “AC 01 giờ ổn chứ?” hoặc nhập nguyên văn để kiểm nhãn. Thử “Điều hòa nằm ở đâu?” rồi chọn AC-02. Nếu thiếu bộ tiếng Việt tại máy, có thể nhập chữ hoặc chủ động chọn nhận dạng qua trình duyệt và đồng ý riêng. Nút Dừng / Hủy ngắt lượt đang chạy. Dùng P507-Stop.cmd để dừng phiên demo.

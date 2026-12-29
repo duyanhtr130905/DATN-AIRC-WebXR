@@ -1,5 +1,9 @@
 # Trạng thái dự án
 
+### P507 · Mở rộng lần chạy với PostgreSQL và giọng nói
+
+Đang kiểm thử đường dẫn từ tiếng nói đến dữ liệu PostgreSQL và đáp lời có nguồn. Tách kiểm tra tương thích mô hình, kiểm tra giọng nói mô phỏng và chạy thiết bị thật. Xem [RTM](testing/D08-TEST-RTM.md) và [vận hành](deployment/D09-OPERATIONS.md).
+
 ## Draft #52 · Gói 2 và nền tảng Gói 3 · PARTIAL
 
 **29/12/2026 · P507 và hồ sơ bảo vệ.** Tại 5cc93f3, CI đạt 5/5. Chế độ phân loại từ trong tiến trình là lựa chọn riêng cho thử nghiệm. Với 24 câu diễn đạt lại, luật đạt 18 và cấu hình kết hợp đạt 22. Kết quả giới hạn ở hai máy lạnh và dữ liệu tổng hợp. Tại a43e345 đã sửa tràn ngang của ô phiên trên Tổng quan. [Phương pháp và số đo](testing/D08-TEST-RTM.md#đối-chứng-p507-tại-5cc93f3) · [Phân tích lỗi](m7/THESIS-DRAFT.md#429-phân-tích-lỗi-trên-hai-tập-câu-tiếng-việt). Còn chờ kiểm Product R5 đồng thời với PostgreSQL, thiết bị thật, người tham gia, LLM và thẩm định độc lập. 13 KPI giữ nguyên, 7 một phần và 6 chưa đủ điều kiện.
