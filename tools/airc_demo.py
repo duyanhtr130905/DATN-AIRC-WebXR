@@ -131,6 +131,11 @@ def postgres_tools():
     raise DemoError("PostgreSQL 18 tools are missing. Install them or set PG_BIN_DIR to their bin directory.")
 
 
+def same_lockfile(source, release):
+    """Git archives use LF even if the owner checked the same revision out with CRLF."""
+    return source.read_bytes().replace(b"\r\n", b"\n") == release.read_bytes().replace(b"\r\n", b"\n")
+
+
 def prepare_resources():
     source = os.getenv("AIRC_P507_RESOURCES")
     if not PROVIDER or not source:
@@ -139,7 +144,7 @@ def prepare_resources():
     if original == ROOT:
         return
     for lockfile in ("apps/api/requirements.lock", "apps/web/package-lock.json"):
-        if (original / lockfile).read_bytes() != (ROOT / lockfile).read_bytes():
+        if not same_lockfile(original / lockfile, ROOT / lockfile):
             raise DemoError(f"Dependency versions differ at {lockfile}. Use a matching setup.")
     # Copy only approved R5 files. The normal registry verifier checks their digests.
     BUNDLE.mkdir(parents=True, exist_ok=True)

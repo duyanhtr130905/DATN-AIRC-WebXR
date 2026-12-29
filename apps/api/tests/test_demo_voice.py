@@ -43,3 +43,15 @@ def test_untracked_probe(launcher, monkeypatch):
     assert check({"agents": [{"id": "P507-GUIDE"}]}) == "llm"
     with pytest.raises(launcher["DemoError"]):
         check({"agents": []})
+
+
+def test_github_archive_matches_windows_line_endings_only(launcher, tmp_path):
+    source, release = tmp_path / "windows", tmp_path / "github"
+    original = b"api==1\r\nhash=0123\r\n"
+    source.write_bytes(original)
+    release.write_bytes(original.replace(b"\r\n", b"\n"))
+    assert launcher["same_lockfile"](source, release)
+    for changed in (b"api==2\nhash=0123\n", b"api==1\nhash=0124\n", b"api==1\rhash=0123\n"):
+        release.write_bytes(changed)
+        assert not launcher["same_lockfile"](source, release)
+    assert source.read_bytes() == original
