@@ -628,3 +628,31 @@ def intents(q: str) -> frozenset[Intent]:
     if not KNOWLEDGE_INTENT.search(re.sub(r"\b(?:noi dung|thong tin) trung bay\b", "trung bay", q)):
         result.discard("knowledge")
     return frozenset(result)
+
+
+# Bounded paraphrases for a single, already resolved public object.
+# Keep these separate from commands and ambiguous requests.
+READ_CUES = {
+    "location": (
+        re.compile(r"\b(?:chi duong den|o cho nao|khu nao|nam dau|noi dat|duoc dat o cho nao)\b"),
+        "Vị trí",
+    ),
+    "knowledge": (
+        re.compile(
+            r"\b(?:ke ve|giai thich ve|dung vao (?:viec|muc dich) gi|"
+            r"co ich gi|phuc vu viec gi|tac dung cua)\b"
+        ),
+        "Giới thiệu",
+    ),
+    "state": (
+        re.compile(
+            r"\b(?:hien gio ra sao|con on khong|the nao roi|co van de gi khong|"
+            r"hien the nao|con tot (?:chu|khong))\b"
+        ),
+        "Tình trạng",
+    ),
+}
+
+
+def supported_intents(q: str) -> set[str]:
+    return {kind for kind, (pattern, _) in READ_CUES.items() if pattern.search(q)}

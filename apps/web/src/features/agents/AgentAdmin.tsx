@@ -1,7 +1,7 @@
 import "./agents.css";
 import { normalizeObjectSearch } from "../rooms/objectSearch.ts";
 import { useEffect, useState, useRef } from "react";
-import { orderedProfiles, AgentUnauthorized, api, ask, csvCell, type Knowledge } from "./contract.ts";
+import { performanceSummary, orderedProfiles, AgentUnauthorized, api, ask, csvCell, type Knowledge } from "./contract.ts";
 
 const states:Record<string,string>={available:"Sẵn sàng",maintenance:"Bảo trì",offline:"Ngoại tuyến"};
 const kinds:Record<string,string>={guide:"Hướng dẫn viên",human:"Giảng viên",room:"Phòng",equipment:"Thiết bị",exhibit:"Trưng bày",furniture:"Nội thất"};
@@ -13,6 +13,25 @@ function download(rows:Knowledge[],csv:boolean){
   a.href=URL.createObjectURL(new Blob([data],{type:csv?"text/csv":"application/json"}));
   a.download="P507-agents."+(csv?"csv":"json");a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
 }
+function PerformancePanel({rows, locked, select}: {
+  rows: Knowledge[]; locked: boolean; select: (id: string) => void;
+}) {
+  const {turns, errors, measured, ranked} = performanceSummary(rows);
+  const peak = ranked[0]?.metrics.p95_ms || 1;
+  return <details className="agent-performance">
+    <summary>Hiệu năng theo bộ lọc · {turns} lượt hỏi · {errors} lỗi</summary>
+    {ranked.length ? <>
+      <p>{measured} hồ sơ có lượt đo. Hiện tối đa 5 hồ sơ có P95 cao nhất. So sánh kèm số lượt vì mẫu nhỏ dễ dao động.</p>
+      {ranked.map(({id, name, metrics}) => <button key={id} type="button" disabled={locked}
+        aria-label={"Xem hiệu năng " + id} onClick={() => select(id)}>
+        <span>{name} <small>{id} · {metrics.count} lượt</small></span>
+        <meter min={0} max={peak} value={metrics.p95_ms ?? 0} aria-label={"P95 của " + id}/>
+        <b>{metrics.p95_ms?.toFixed(1)} ms</b>
+      </button>)}
+    </> : <p>Chưa có mẫu đo P95 cho bộ lọc này.</p>}
+  </details>;
+}
+
 export default function AgentAdmin({csrf,onSignedOut,onLock}:{csrf:string;onSignedOut:()=>void;onLock?:(locked:boolean)=>void}){
   const expired=useRef(onSignedOut);
   expired.current=onSignedOut;
@@ -93,6 +112,10 @@ export default function AgentAdmin({csrf,onSignedOut,onLock}:{csrf:string;onSign
     </div>
     {loading ? <p role="status">Đang tải hồ sơ…</p> : error ? <p role="alert">Không tải được dữ liệu.</p> : !agent ?
       <p role="status">Không có hồ sơ phù hợp. Hãy thử lại với bộ lọc khác.</p> : <>
+      <PerformancePanel rows={filtered} locked={locked} select={key => {
+        setId(key);
+        document.getElementById("agent-editor")?.focus();
+      }}/>
       <div className="agent-workspace">
         <div className="agent-list" role="group" aria-label="Danh sách hồ sơ">
           <strong>{filtered.length} hồ sơ khớp</strong>
@@ -106,7 +129,7 @@ export default function AgentAdmin({csrf,onSignedOut,onLock}:{csrf:string;onSign
             {a.simulation && <small className={"agent-state "+a.simulation.status}>{states[a.simulation.status]}</small>}
           </button>)}
         </div>
-        <div className="agent-editor">
+        <div className="agent-editor" id="agent-editor" tabIndex={-1}>
           <Editor key={agent.id+":"+agent.version} item={agent} csrf={csrf} onSignedOut={onSignedOut}
             reload={reload} setDirty={setDirty} dirty={dirty} busy={busy} setBusy={setBusy}/>
         </div>

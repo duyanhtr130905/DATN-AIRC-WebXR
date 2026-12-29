@@ -7,7 +7,7 @@ import "./agents.css";
 function preferred(){
   try{return inputPreference(localStorage,Date.now())}catch{return null}
 }
-const modeLabels={rules:"Theo luật",selector:"Chọn đoạn cục bộ",hybrid:"Phân tích cục bộ"};
+const modeLabels={words:"Phân loại từ",rules:"Theo luật",selector:"Chọn đoạn cục bộ",hybrid:"Phân tích cục bộ"};
 const stepLabels:Record<string,string>={
   equipment_status:"Đọc trạng thái",knowledge:"Đọc hồ sơ",visit:"Giới thiệu",
   handoff:"Đề nghị chuyển vai",resolve:"Tra cứu",
@@ -431,6 +431,15 @@ function Conversation({agent,active,turns,add,look,canLook,openAgent,available,d
         <button onClick={()=>openAgent(guide)}>Quay về hướng dẫn viên</button>}
       {turns.length>1 && <details><summary>Lịch sử</summary>{turns.slice(0,-1).map((t,i)=><p key={i}><b>{t.question}</b> {t.answer}</p>)}</details>}
     </div>
+    {!last && <div className="agent-quick" role="group" aria-label="Soạn nhanh">
+      {suggestions.slice(0,2).map((question, index) =>
+        <button type="button" key={question} disabled={!!mic.current} onClick={()=>compose(question)}>
+          {id===guide ? ["Tìm thiết bị","Gặp giảng viên"][index] :
+            id===lecturer ? ["Nghiên cứu","Vị trí"][index] :
+            agent.kind==="room" ? ["Giới thiệu","Lịch phòng"][index] :
+            [agent.kind==="equipment"?"Trạng thái":"Giới thiệu","Vị trí"][index]}
+        </button>)}
+    </div>}
     <details className="agent-prompts"><summary>Gợi ý câu hỏi</summary><div className="agent-line">{suggestions.map(s=><button key={s} onClick={()=>compose(s)}>{s}</button>)}</div></details>
     <section className="agent-voice" aria-label="Hội thoại bằng giọng nói">
       {Recognition ? <>

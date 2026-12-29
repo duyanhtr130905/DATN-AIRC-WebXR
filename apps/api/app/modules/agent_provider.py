@@ -3,7 +3,9 @@
 import json
 import re
 import unicodedata
+from collections import Counter
 from dataclasses import dataclass
+from math import log
 from time import monotonic
 from typing import Literal, Protocol
 
@@ -159,3 +161,50 @@ def rank_passage(knowledge: str, question: str, selector: Selector | None) -> tu
             pass
         return candidates[0], "error"
     return candidates[0], "structured"
+
+
+# Training utterances contain neither device names nor expected answers.
+TRAIN = {
+    "location": "phía bên nào gần chỗ nào hướng nào ở phía trước hướng bên trái gần đâu",
+    "state": "giờ máy còn tốt hiện giờ ra sao hiện nay ổn chứ còn ổn chứ còn ổn",
+    "knowledge": "ý nghĩa vai trò dùng vào việc gì có ý nghĩa gì dùng làm gì",
+}
+
+
+class LocalWords:
+    """Small multinomial naive Bayes control, a read-intent hint, never an answer."""
+
+    def __init__(self):
+        counts = {k: Counter(fold(text).split()) for k, text in TRAIN.items()}
+        self.vocab = set().union(*counts.values())
+        self.weights = {
+            k: {w: log((c[w] + 1) / (c.total() + len(self.vocab))) for w in self.vocab}
+            for k, c in counts.items()
+        }
+
+    def analyze(self, question):
+        span = re.search(r"\b(?:AC|máy lạnh) \d{2}\b", question, re.I)
+        if not span:
+            return "{}"
+        words = [w for w in fold(question).split() if w in self.vocab]
+        scores = sorted(
+            (sum(weights[w] for w in words), k) for k, weights in self.weights.items()
+        )
+        if scores[-1][0] - scores[-2][0] < log(1.4):
+            return "{}"
+        return json.dumps({"intent": scores[-1][1], "mention": span.group()})
+
+
+WORD_MODEL = "p507-words-v1"
+WORD_ANALYZER = LocalWords()
+
+
+def provider_mode(config, room: str) -> str:
+    """The built-in name never dispatches to a network endpoint."""
+    if config.agent_local_model == WORD_MODEL:
+        if room.lower() == "p507" and config.agent_semantic_enabled and not config.agent_local_port:
+            return "words"
+        return "rules"
+    if config.agent_local_model and config.agent_local_port:
+        return "hybrid" if config.agent_semantic_enabled else "selector"
+    return "rules"

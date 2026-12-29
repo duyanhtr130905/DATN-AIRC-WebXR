@@ -25,11 +25,13 @@ from app.modules.admin_auth import admin_db, operator
 from app.modules.agent_metrics import current_metrics
 from app.modules.agent_planner import Observation, RoomTools, ToolLimit, plan_journey
 from app.modules.agent_provider import (
+    WORD_ANALYZER,
     Hint,
     LocalAnalyzer,
     LocalSelector,
     analyze_with_status,
     fold,
+    provider_mode,
     rank_passage,
 )
 from app.modules.agent_routing import (
@@ -38,6 +40,7 @@ from app.modules.agent_routing import (
     HANDOFF,
     OUT_OF_SCOPE,
     PRIVILEGED_ROLE,
+    READ_CUES,
     Goal,
     catalog_kind_of,
     intent_text,
@@ -49,6 +52,7 @@ from app.modules.agent_routing import (
     object_profile,
     reference_candidates,
     requested_statuses,
+    supported_intents,
 )
 from app.modules.agent_simulation import AC, SCENARIO_REVISION, seed_observations
 from app.modules.agent_tasks import Proposal
@@ -396,11 +400,8 @@ def catalog(db: DB, request: Request, room: str = "P507"):
     ctx = scope(db, room)
     mapped = room_mapping(db, ctx)
     config = request.app.state.admin_config
-    mode = "rules"
-    if config.agent_local_port and config.agent_local_model:
-        mode = "hybrid" if config.agent_semantic_enabled else "selector"
     return {
-        "provider_mode": mode,
+        "provider_mode": provider_mode(config, room),
         "agents": [
             view(read_profile(a, ctx, mapped)) for a in db.scalars(public(ctx).order_by(Agent.id))
         ]
@@ -536,20 +537,11 @@ def parse_goal(agent, question, directory, inherited=None):
     )
 
 
-CUES = {
-    "location": (r"chi duong den|o cho nao|khu nao|nam dau", "Vị trí"),
-    "knowledge": (r"ke ve|giai thich ve|dung vao viec gi", "Giới thiệu"),
-    "state": (r"hien gio ra sao|con on khong|the nao roi", "Tình trạng"),
-}
 IMPLICIT = {
     "location": {"phia", "gan", "huong"},
     "knowledge": {"vai", "nghia", "dung"},
     "state": {"hien", "con", "gio"},
 }
-
-
-def supported_intents(q):
-    return {k for k, (pattern, _) in CUES.items() if re.search(rf"\b(?:{pattern})\b", q)}
 
 
 def parser_skip_reason(question):
@@ -594,7 +586,7 @@ def ground_hint(agent, question, directory, hint: Hint | None):
         return question
     supported = supported_intents(fold(question))
     if len(supported) == 1:
-        return f"{CUES[supported.pop()][1]} {question}"
+        return f"{READ_CUES[supported.pop()][1]} {question}"
     if hint and not supported:
         # Implicit phrasing requires both a provider span and compatible local evidence.
         mention = reference_candidates(hint.mention, directory, current=agent.id)
@@ -603,7 +595,7 @@ def ground_hint(agent, question, directory, hint: Hint | None):
         context = set(fold(question.replace(hint.mention, " ")).split())
         possible = {kind for kind, words in IMPLICIT.items() if words & context}
         if possible == {hint.intent}:
-            return f"{CUES[hint.intent][1]} {question}"
+            return f"{READ_CUES[hint.intent][1]} {question}"
     return question
 
 
@@ -915,14 +907,13 @@ def answer_question(body, request, response, stack):
     owner = conversation(request)
     store = request.app.state.agent_tasks
     token = store.begin(owner) if owner else None
+    mode = provider_mode(config, body.room)
     analyzer = None
-    if (
-        config.agent_semantic_enabled
-        and config.agent_local_port
-        and config.agent_local_model
-        and parser_skip_reason(body.question) is None
-    ):
-        analyzer = LocalAnalyzer(config.agent_local_port, config.agent_local_model)
+    if mode in {"words", "hybrid"} and parser_skip_reason(body.question) is None:
+        analyzer = (
+            WORD_ANALYZER if mode == "words"
+            else LocalAnalyzer(config.agent_local_port, config.agent_local_model)
+        )
     hint, provider_status = analyze_with_status(body.question, analyzer)
     db = stack.enter_context(contextmanager(agent_db)(request, response))
     ctx = scope(db, body.room)
@@ -957,7 +948,7 @@ def answer_question(body, request, response, stack):
     fetched = perf_counter()
     if subject:
         selector = None
-        if not analyzer and config.agent_local_port and config.agent_local_model:
+        if not analyzer and mode in {"selector", "hybrid"}:
             selector = LocalSelector(config.agent_local_port, config.agent_local_model)
             # Release database locks and the pool slot for the duration of inference.
             stack.close()

@@ -658,6 +658,7 @@ def test_agent_journey_reads_seeded_state_and_keeps_manual_changes(monkeypatch):
 @pytest.fixture
 def live_options():
     return dict(agents_enabled=True, room_packages_local_enabled=True,
+                agent_semantic_enabled=True, agent_local_model="p507-words-v1",
                 admin_enabled=True, product_visitor_enabled=True)
 
 

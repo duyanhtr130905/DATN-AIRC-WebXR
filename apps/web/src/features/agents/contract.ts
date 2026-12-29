@@ -16,7 +16,7 @@ export interface Knowledge extends Agent {
   history: {version:number; knowledge:string; source:string}[];
   metrics: Record<string,number|null>;
 }
-export type ProviderMode = "rules"|"selector"|"hybrid";
+export type ProviderMode = "rules"|"selector"|"hybrid"|"words";
 export type Step = {receiver:string; subject:string; executor:string; action:string; source:string;
   executor_version?:number; execution_ms?:number};
 export interface Answer {
@@ -175,4 +175,15 @@ export function orderedProfiles<T extends Pick<Knowledge,"id"|"metrics">>(rows:r
   if(!["count","p95_ms","errors"].includes(order))return rows.slice();
   return rows.slice().sort((a,b)=>
     (b.metrics[order]??-1)-(a.metrics[order]??-1)||a.id.localeCompare(b.id));
+}
+
+export function performanceSummary<T extends Pick<Knowledge, "id" | "metrics">>(rows: readonly T[]) {
+  const measured = rows.filter(({ metrics }) => (metrics.count ?? 0) > 0);
+  const totals = measured.reduce((sum, { metrics }) => ({
+    turns: sum.turns + (metrics.count ?? 0),
+    errors: sum.errors + (metrics.errors ?? 0),
+  }), { turns: 0, errors: 0 });
+  const ranked = orderedProfiles(measured.filter(({ metrics }) =>
+    Number.isFinite(metrics.p95_ms) && (metrics.p95_ms ?? -1) >= 0), "p95_ms").slice(0, 5);
+  return { ...totals, measured: measured.length, ranked };
 }

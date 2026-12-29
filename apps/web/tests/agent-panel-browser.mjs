@@ -93,6 +93,10 @@ try {
     }
 
     await open();
+    await dock.getByRole("group",{name:"Soạn nhanh"}).getByRole("button",{name:"Gặp giảng viên"}).click();
+    assert.match(await dock.getByLabel("Câu hỏi",{exact:true}).inputValue(), /giảng viên/);
+    assert.equal(await dock.locator(".agent-answer").count(),0);
+    await dock.getByLabel("Câu hỏi",{exact:true}).fill("");
     await pending("/api/agents/ask", () =>
         page.getByRole("button", {name:"Đổi revision"}).click());
     await open();

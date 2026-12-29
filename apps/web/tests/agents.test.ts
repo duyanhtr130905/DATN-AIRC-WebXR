@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { orderedProfiles, publishedChoices, selectQuestion, executorSummary, stepDuration, inputPreference, confirmProposal, type Answer, agentConversationKey, followUp, roleSummary, api, AgentUnauthorized, ask, normalizeVoice, voiceCommand, voiceTranscript, csvCell, reserved, obstacle } from "../src/features/agents/contract.ts";
+import { performanceSummary, orderedProfiles, publishedChoices, selectQuestion, executorSummary, stepDuration, inputPreference, confirmProposal, type Answer, agentConversationKey, followUp, roleSummary, api, AgentUnauthorized, ask, normalizeVoice, voiceCommand, voiceTranscript, csvCell, reserved, obstacle } from "../src/features/agents/contract.ts";
 import { ChairRoom, type Layout } from "../src/runtime/p507/chairs.ts";
 
 test("voice transcript normalizes P507 identifiers without switching AC",()=>{
@@ -150,4 +150,20 @@ test("agent dashboard puts unmeasured profiles last and leaves input unchanged",
   assert.deepEqual(orderedProfiles(rows,"p95_ms").map(x=>x.id),["c","b","a"]);
   assert.deepEqual(orderedProfiles(rows,"count").map(x=>x.id),["b","c","a"]);
   assert.deepEqual(rows.map(x=>x.id),["a","b","c"]);
+});
+
+test("performance ranks current samples, preserves zero and does not double-count timeouts", () => {
+  const rows: {id: string; metrics: Record<string,number|null>}[] = [
+    {id:"old", metrics:{count:0,p95_ms:99,errors:4}},
+    {id:"b", metrics:{count:10,p95_ms:0,errors:1,timeouts:1}},
+    {id:"a", metrics:{count:2,p95_ms:3,errors:0}},
+    {id:"c", metrics:{count:1,p95_ms:null,errors:0}},
+  ];
+  const result = performanceSummary(rows);
+  assert.deepEqual(result.ranked.map(item => item.id), ["a","b"]);
+  assert.equal(result.turns,13);
+  assert.equal(result.errors,1);
+  assert.equal(result.measured,3);
+  assert.equal(performanceSummary([]).ranked.length,0);
+  assert.equal(rows[0].id,"old");
 });

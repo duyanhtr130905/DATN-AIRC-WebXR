@@ -51,6 +51,10 @@ try {
     assert.equal(result.metrics_recorded,measured);
     return result;
   };
+  await dock.getByText(/Phân loại từ/).waitFor();
+  const implicit=await ask("AC 01 giờ ổn chứ?");
+  assert.equal(implicit.status,"ok");
+  assert.match(implicit.answer,/sẵn sàng/);
   const ambiguous=await ask("Điều hòa nằm ở đâu?");
   assert.equal(ambiguous.status,"clarify");
   assert.equal(ambiguous.task_id,null);

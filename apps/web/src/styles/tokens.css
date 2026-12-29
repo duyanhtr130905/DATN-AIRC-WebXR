@@ -6,17 +6,17 @@
 :root {
   /* === LAYER 1: PRIMITIVES === */
   --palette-stone-50: #fafbf9;
-  --palette-stone-100: #f4f5f2;
+  --palette-stone-100: #f3f6f6;
   --palette-stone-200: #eaece7;
-  --palette-stone-300: #d4dad4;
+  --palette-stone-300: #d2dddd;
   --palette-stone-400: #9ba8a3;
-  --palette-stone-500: #5a6964;
+  --palette-stone-500: #526562;
   --palette-stone-700: #43524e;
-  --palette-stone-900: #121c1a;
+  --palette-stone-900: #112923;
 
   --palette-teal-50: #e6f0ee;
   --palette-teal-200: #add1ca;
-  --palette-teal-600: #0e5a4f;
+  --palette-teal-600: #086159;
   --palette-teal-700: #0a463d;
   --palette-teal-800: #07352e;
 

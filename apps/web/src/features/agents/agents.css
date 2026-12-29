@@ -177,3 +177,23 @@
   .agent-dock .agent-box{gap:8px}
   .agent-dock .agent-toolbar{padding-block:6px}
 }
+
+.agent-quick {display:flex;flex-wrap:wrap;gap:6px}
+.agent-quick button {border-radius:24px;padding:6px 12px;background:#e7f5f2;color:#094e48;font-size:13px}
+.agent-performance {background:#f5faf9;border:1px solid #d3e5e2;padding:10px 14px;border-radius:12px}
+.agent-performance summary {font-weight:650;line-height:1.45}
+.agent-performance p {font-size:13px;line-height:1.5;margin:6px 0 10px}
+.agent-performance button {
+  display:grid;grid-template-columns:minmax(0,1fr) minmax(72px,1fr) auto;
+  align-items:center;gap:12px;width:100%;text-align:left;margin-top:5px;
+  background:white;border-color:#d4e5e1;font-variant-numeric:tabular-nums
+}
+.agent-performance button span {overflow-wrap:anywhere}
+.agent-performance meter {width:100%;accent-color:#08675c}
+.agent-editor {scroll-margin-top:90px}
+.agent-editor:focus-visible {outline:2px solid #0d7165;outline-offset:3px}
+@media(max-width:660px) {
+  .agent-performance {padding:8px}
+  .agent-performance button {grid-template-columns:minmax(0,1fr) auto;gap:4px}
+  .agent-performance meter {grid-area:2/1/3/3}
+}

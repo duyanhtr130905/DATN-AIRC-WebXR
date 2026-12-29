@@ -6,7 +6,7 @@
 .home-hero {
   padding-block: clamp(32px, 5vw, 64px);
   border-bottom: 1px solid var(--border-hairline);
-  background-color: var(--bg-surface);
+  background: linear-gradient(120deg, #fff 10%, #eef7f5 100%);
 }
 
 .home-hero-grid {
@@ -907,4 +907,32 @@
   .home-hero .schematic-header{flex-wrap:wrap}
   .admin-main{padding:12px}
   .admin-section-picker>span{font-size:13px}
+}
+
+.home-finder {display:grid;gap:7px;min-width:0}
+.home-finder label {font-size:.92rem;font-weight:650}
+.home-finder input {min-height:46px;background:#fff;border-color:var(--border-strong);font-size:1rem}
+.home-finder a,.finder-count {display:flex;align-items:center;justify-content:space-between;gap:10px}
+.home-finder a {padding:9px 14px;background:var(--bg-surface);border:1px solid var(--border-hairline);border-radius:10px;text-decoration:none;font-weight:600}
+.home-finder a span {overflow-wrap:anywhere}
+.home-finder small {display:block;color:var(--ink-muted);font-weight:400}
+.finder-count {font-size:.9rem;color:var(--ink-muted)}
+.finder-count button {min-height:38px;padding-inline:12px;color:var(--accent-primary);font-weight:600}
+.admin-shortcuts {display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(min(185px,100%),1fr))}
+.admin-shortcuts button {display:flex;align-items:center;gap:10px;text-align:left;padding:12px 14px;min-height:48px;font-size:.9rem;font-weight:600;color:var(--accent-primary);background:white;border:1px solid var(--accent-primary-border);border-radius:10px}
+.admin-shortcuts button:hover,.home-finder a:hover {background:var(--accent-primary-tint);border-color:var(--accent-primary)}
+.admin-nav-btn[aria-current=page],.object-picker-btn[aria-pressed=true] {box-shadow:inset 4px 0 var(--accent-primary)}
+.admin-login-card {border-top:4px solid var(--accent-primary)}
+.admin-main .data-table th {background:#ebf4f2;color:#234a45;font-size:.83rem;line-height:1.45}
+.admin-main .data-table tbody tr:hover {background:#f1f8f7}
+.admin-main :is(button,a,input,select),.viewer-sidebar-right button,.home-finder a {scroll-margin-top:85px}
+.viewer-topbar,.spaces-toolbar {gap:12px}
+.space-row[data-available=true] {box-shadow:0 8px 28px #173e380c}
+.space-row[data-available=false] {box-shadow:none;background:var(--bg-elevated)}
+@media(max-width:600px) {
+  .home-cta-row .btn {width:100%;justify-content:center}
+  .home-hero-copy {gap:16px}
+  .admin-shortcuts {grid-template-columns:repeat(2,minmax(0,1fr))}
+  .admin-shortcuts button {padding:10px;font-size:.84rem;gap:6px}
+  .admin-shortcuts svg {flex-shrink:0}
 }

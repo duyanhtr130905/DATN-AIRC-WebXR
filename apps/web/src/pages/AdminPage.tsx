@@ -728,6 +728,14 @@ function AdminWorkspace({
 
         {activeTab === "overview" && (
           <div style={{ display: "flex", flexDirection: "column", gap: "20px" }}>
+            <nav className="admin-shortcuts" aria-label="Tác vụ thường dùng">
+              {ADMIN_TABS.filter(({id}) => ["viewer","states","agents","sessions"].includes(id)).map(({id, icon: Icon, label}) =>
+                <button key={id} type="button" onClick={() => selectTab(id)}>
+                  <Icon size={18} aria-hidden="true" />
+                  {id === "agents" ? "Quản lý hội thoại" : id === "states" ? "Cập nhật trạng thái" : id === "sessions" ? "Tra cứu phiên" : "Mở " + label}
+                </button>
+              )}
+            </nav>
             <div className="notice-bar info" data-testid="admin-private-boundary">
               <div>
                 <strong>Kênh dữ liệu nội bộ Admin (audience=&quot;admin&quot;):</strong> Thay đổi tại

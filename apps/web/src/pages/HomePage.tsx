@@ -1,3 +1,5 @@
+import { P507_PLACED_IDS, describeLogicalId } from "../features/p507/catalogMetadata.ts";
+import { normalizeObjectSearch } from "../features/rooms/objectSearch.ts";
 import { agentsEnabled } from "../features/agents/flag.ts";
 import { useState, type MouseEvent } from "react";
 import { ArrowRight, CheckCircle2, Clock, Compass, Eye, Layers, ShieldCheck } from "lucide-react";
@@ -35,6 +37,34 @@ const SPATIAL_HOTSPOTS = [
   },
 ] as const;
 
+const destinations = P507_PLACED_IDS.map(id => {
+  const label = describeLogicalId(id);
+  return { id, label, text: normalizeObjectSearch(label + " " + id), href: "/visit/p507?obj=" + encodeURIComponent(id) };
+});
+
+function ObjectFinder({ onNavigate }: HomePageProps) {
+  const [value, setValue] = useState("");
+  const term = normalizeObjectSearch(value.trim());
+  const results = term ? destinations.filter(item => item.text.includes(term)) : [];
+  return <div className="home-finder" role="search" aria-label="Tìm trong mô hình P507">
+    <label htmlFor="p507-destination">Đi thẳng tới đối tượng</label>
+    <input id="p507-destination" type="search" className="input" autoComplete="off"
+      placeholder="Thử “điều hòa” hoặc “AC-02”" value={value}
+      onChange={event => setValue(event.target.value)}
+      onKeyDown={event => { if (event.key === "Escape") setValue(""); }} />
+    {term && <>
+      <div className="finder-count" role="status">
+        {results.length ? (results.length > 5 ? "Hiện 5 trong " : "") + results.length + " kết quả" : "Không tìm thấy. Thử tên ngắn hơn hoặc mã trên thẻ."}
+        <button type="button" onClick={() => {setValue("");document.getElementById("p507-destination")?.focus()}}>Xóa</button>
+      </div>
+      {results.slice(0, 5).map(item => <a key={item.id} href={item.href}
+        onClick={event => onNavigate(event, item.href)}>
+        <span>{item.label}<small>{item.id}</small></span><ArrowRight size={16} aria-hidden="true"/>
+      </a>)}
+    </>}
+  </div>;
+}
+
 export function HomePage({ onNavigate }: HomePageProps) {
   const summary = useSpacesSummary();
   const [activeZoneId, setActiveZoneId] = useState<string>(SPATIAL_HOTSPOTS[0].id);
@@ -57,7 +87,7 @@ export function HomePage({ onNavigate }: HomePageProps) {
             <h1>Khám phá phòng nghiên cứu P507</h1>
 
             <p className="prose-measure" style={{ fontSize: "1.03rem" }}>
-              Chọn một khu vực trên sơ đồ hoặc vào phòng để xem thiết bị, bàn làm việc và các sản phẩm nghiên cứu.
+              Chọn một khu vực trên sơ đồ hoặc vào phòng để xem thiết bị và sản phẩm nghiên cứu.
               {agentsEnabled && " Bạn có thể hỏi hướng dẫn viên bằng chữ hoặc giọng nói."}
             </p>
 
@@ -106,6 +136,7 @@ export function HomePage({ onNavigate }: HomePageProps) {
               </div>
             )}
 
+            {agentsEnabled && <ObjectFinder onNavigate={onNavigate} />}
             <div className="home-meta-strip">
               <div className="home-meta-item">
                 <strong className="tabular">
