@@ -44,7 +44,10 @@ export async function ask(id:string, question:string, consent:boolean, signal:Ab
   return data;
 }
 export function normalizeVoice(input:string) {
-  return input.replace(/p\s*5\s*0\s*7/gi,"P507").replace(/a\s*i\s*r\s*c/gi,"AIRC")
+  return input.normalize("NFC")
+    .replace(/(?<![\p{L}\d])(?:a\s*c|máy lạnh)\s*(?:(?:số|thứ)\s+)?(?:không|0)?\s*(một|hai|[12])(?![\p{L}\d])/giu,
+      (_,n)=>"AC 0"+(/^(một|1)$/i.test(n)?"1":"2"))
+    .replace(/p\s*5\s*0\s*7/gi,"P507").replace(/a\s*i\s*r\s*c/gi,"AIRC")
     .replace(/điều h[oò][aà]\s*(?:(?:số|thứ)\s+)?(?:không|0)?\s*(một|hai|[12])(?![\p{L}\d])/giu, (_,n)=>"điều hòa 0"+(/^(một|1)$/i.test(n)?"1":"2"));
 }
 export function csvCell(value:unknown) {

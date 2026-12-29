@@ -8,6 +8,10 @@ test("voice transcript normalizes P507 identifiers without switching AC",()=>{
   assert.equal(normalizeVoice("điều hòa thứ hai"),"điều hòa 02");
   assert.equal(normalizeVoice("điều hòa 12"),"điều hòa 12");
   assert.equal(normalizeVoice("điều hòa một"),"điều hòa 01");
+  assert.equal(normalizeVoice("A C không một giờ ổn chứ?"),"AC 01 giờ ổn chứ?");
+  assert.equal(normalizeVoice("AC số hai"),"AC 02");
+  assert.equal(normalizeVoice("Không phải máy lạnh không hai"),"Không phải AC 02");
+  assert.equal(normalizeVoice("AC 12, AC 001, MAC 01"),"AC 12, AC 001, MAC 01");
 });
 test("CSV quotes spreadsheet formula cells and source quotes",()=>{
   assert.equal(csvCell("=2+2"),'"\'=2+2"');

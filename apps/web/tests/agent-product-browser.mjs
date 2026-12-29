@@ -73,7 +73,7 @@ try {
   await page.evaluate(()=>{
     const m=window.voiceInput;
     m.onspeechend();
-    m.onresult({results:[Object.assign([{transcript:"AC 01 giờ ổn chứ?"}],{isFinal:true})]});
+    m.onresult({results:[Object.assign([{transcript:"A C không một giờ ổn chứ?"}],{isFinal:true})]});
     m.onend();
   });
   const implicit=await (await response).json();
