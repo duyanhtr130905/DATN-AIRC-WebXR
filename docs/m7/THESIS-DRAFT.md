@@ -580,6 +580,20 @@ Trong [phép thử tích hợp tại phiên bản 5a90656](https://github.com/du
 
 Đây là một ca kiểm tra kết nối các thành phần. Câu hỏi có ví dụ gần giống trong chỉ dẫn cho mô hình và được dùng khi kiểm tra khởi động. Vì vậy, không đưa kết quả này vào bảng so sánh hai bộ 24 câu, không suy ra độ chính xác của mô hình hoặc thời gian đáp lời thực tế. Bộ kiểm tra trình duyệt sử dụng danh mục mô phỏng. Kiểm tra riêng với tệp 3D ở độ rộng 390 và 1440 điểm ảnh dùng phản hồi máy chủ giả lập.
 
+#### 4.2.11. Đối chứng với mô hình ngôn ngữ cục bộ
+
+[Thử nghiệm trên phiên bản 1c623b4](https://github.com/duyanhtr130905/DATN-AIRC-WebXR/actions/runs/52532527786/job/162529498422) sử dụng lại từng câu, đáp án và tiêu chí của mục 4.2.9. Bộ phân tích chỉ chạy khi câu đủ điều kiện và bộ luật chưa xác định được ý định. Vì vậy, điểm trong bảng phản ánh cả đường xử lý. Độ trễ P95 được tính trên 72 lượt mỗi cấu hình và mỗi tập, sau một vòng làm nóng. Danh mục nằm trong bộ nhớ. Lượt có gọi Qwen bao gồm thời gian trao đổi với Ollama trên cùng máy.
+
+| Cách xử lý | Đúng trên tập phát triển | Đúng trên tập diễn đạt lại | P95 tập diễn đạt lại (ms) |
+| --- | --- | --- | --- |
+| Luật | 18/24 | 18/24 | 0,921 |
+| Luật và phân loại từ | 24/24 | 22/24 | 1,211 |
+| Luật và Qwen2.5 0.5B | 22/24 | 21/24 | 432,284 |
+
+Trong vòng chấm tập diễn đạt lại, chỉ 4 trong 24 câu cần gọi Qwen. Cả bốn phản hồi đều hợp lệ theo lược đồ, nhưng chỉ ba gợi ý được dùng sau khi đối chiếu chủ thể và ý định. Ba câu chưa đạt mang số 2, 10 và 11. Mức P95 tăng vì các lượt gọi mô hình chậm hơn nhóm xử lý bằng luật. Trung vị của cả tập chỉ là 0,635 ms, do phần lớn câu không gọi mô hình.
+
+Với hai thiết bị và vốn từ đã khảo sát, bộ phân loại từ cho kết quả tốt hơn với chi phí thời gian thấp hơn. Bản chạy nhanh dùng phương án này. Chế độ Qwen được giữ để thử nghiệm trên cách diễn đạt mới. Hai bộ câu do cùng nhóm xây dựng, chưa có đối chứng với người hỏi độc lập. Số liệu không bao gồm nhận dạng tiếng nói, truy vấn PostgreSQL, hiển thị hay phát âm, nên không dùng để kết luận KPI độ trễ của sản phẩm.
+
 ### 4.3. Đối chiếu KPI
 
 Đọc ngược từ [TC-18–20](../testing/D08-TEST-RTM.md#review-240087f) qua UC-22/23 và FR-21/22 cho thấy giới hạn của kết luận. Với MT1, đối chiếu UUID và version kiểm được quan hệ trong một phòng synthetic, còn thiếu kiểm kê thực địa. Với MT2, thao tác xác nhận được kiểm ở browser fixture, còn thiếu trải nghiệm trên thiết bị thật. Với MT3, M4 kiểm được phiên và đối chiếu báo cáo riêng, mới kiểm vai thực thi trên phiên Product thử nghiệm, chưa có mẫu người tham gia. Ba kết luận này bổ sung cho ma trận dưới đây, không thay đổi ngưỡng hoặc protocol.

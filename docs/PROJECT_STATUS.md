@@ -142,3 +142,7 @@ Giữ P507 R5 và nhánh phát triển của PR #52. Phần phục hồi gồm k
 ### P507 · cập nhật 28/12/2026
 
 Từ đặc tả 9179075 đến triển khai 8e4ffce, Visitor có xác nhận đích ở máy chủ, hiển thị nguồn theo bước và ưu tiên cách nhập có thời hạn. Admin có lọc hồ sơ, giữ nháp, đối chiếu hiệu năng và xuất theo bộ lọc. Một tiến trình API giữ đề xuất tối đa năm phút. Cờ Agent mặc định tắt. [Kết quả kiểm tra và giới hạn](testing/D08-TEST-RTM.md). Chưa kết luận các KPI từ kiểm thử mô phỏng hoặc kiểm GLB tách riêng.
+
+### Kết quả đối chứng trên 1c623b4
+
+[Đối chứng 48 câu](https://github.com/duyanhtr130905/DATN-AIRC-WebXR/actions/runs/52532527786/job/162529498422) cho thấy bộ phân loại từ đạt 22/24 và cấu hình kết hợp Qwen đạt 21/24 ở tập diễn đạt lại. Bản chạy nhanh giữ bộ phân loại từ, P507-LLM.cmd dành cho thử mô hình. Xem [Chương 4](m7/THESIS-DRAFT.md#4211-đối-chứng-với-mô-hình-ngôn-ngữ-cục-bộ). Chưa có đánh giá khách độc lập.
