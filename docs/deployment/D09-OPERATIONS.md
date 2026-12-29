@@ -357,3 +357,7 @@ Bật cờ Agent ở cả API và bản build nội bộ mới có hỏi đáp. 
 #### Hồ sơ chạy đối chứng ngôn ngữ
 
 Trong môi trường API thử đã cài phụ thuộc, tại apps/api chạy `python -m pytest -q -s tests/test_agent_comparison.py`. Mặc định chỉ xử lý dữ liệu mô phỏng tại chỗ. Với mô hình loopback được chọn riêng, đặt AIRC_RUN_APPROVED_ANALYZER=1 và dùng tham số model, port và cờ phân tích đã định nghĩa trong Settings. Kiểm server hỗ trợ JSON Schema trước khi dùng. Chạy lại cùng lệnh và đối chiếu số lần áp dụng, lỗi, kết quả đúng và độ trễ. Nếu máy chủ không trả gợi ý hợp lệ phải ghi rõ nguyên nhân và giữ đường tra cứu thường. Không dùng bí mật dịch vụ từ xa, không gửi hồ sơ người dùng.
+
+#### Chọn bộ phân loại trong tiến trình
+
+Trong cấu hình P507 synthetic đã bật Agent, đặt AGENT_SEMANTIC_ENABLED=1 và AGENT_LOCAL_MODEL=p507-words-v1. Bỏ trống bằng cách không khai báo AGENT_LOCAL_PORT. Khởi động lại ứng dụng, mở Viewer và kiểm nhãn “Phân loại từ”. Thử “AC 01 giờ ổn chứ?” và đối chiếu nguồn trạng thái. Gỡ hai tham số để trở về luật. Không áp dụng cho Guest, không thay đổi mặc định. Đây là lựa chọn thí nghiệm giới hạn ở hai máy lạnh, không cần tải trọng số hoặc dịch vụ mạng.

@@ -1086,3 +1086,7 @@ Tại 390 × 844, mở liên kết có `?obj=P507-AC-01`, đối chiếu đúng 
 TC-02/03/18–20 kiểm tìm vật từ trang đầu, kết quả rỗng, liên kết AC-02, điều hướng bàn phím và đường soạn nhanh không tự gửi. Kiểm 150 liên kết, nhánh tắt Agent và màn hình 390 × 844, 1440 × 900. Admin kiểm danh sách có số đo, không có mẫu, lọc lỗi, khóa sửa và tính nhất quán với tệp xuất. Chạy riêng Chrome với PostgreSQL và Product đầy đủ khi có môi trường gói riêng.
 
 Cố định bộ câu hỏi phát triển cho vị trí, tri thức, trạng thái, câu mơ hồ, phủ định và phạm vi. Giữ cùng thư mục, thiết bị, mã, điều kiện và đáp án ở mỗi lần chạy. Lấy một lượt làm nóng, đo nhiều lượt bằng perf_counter. Chấm đúng nếu đồng thời đúng trạng thái, đích và nội dung bắt buộc. Ghi P50 và P95 theo hạng gần nhất bằng mili giây. Không gắn kết quả bộ phát triển cho người dùng độc lập. So sánh ngôn ngữ không dùng dữ liệu đầu ra để tự đặt đáp án. Đối chiếu thêm 150 mã và 153 hồ sơ, tách thời gian xử lý trong bộ nhớ khỏi thời gian tải cảnh. Duy trì phép thử âm tính khi máy chủ mô hình lỗi. Giữ các ca chưa đạt trong báo cáo.
+
+#### TC-18 · xác nhận khả năng chuyển sang cách diễn đạt khác
+
+Sau khi cố định luật và tập học, dùng thêm danh sách HOLDOUT 24 câu do cùng người triển khai soạn. Không dùng kết quả của danh sách này để điều chỉnh luật hoặc trọng số. Kiểm bộ phân loại được chọn trong API thử, không gọi mạng, giữ nguyên quyền và không ghi khi chưa có đồng ý. Từ chối cấu hình model tích hợp kèm cổng. So sánh riêng tập phát triển với tập diễn đạt lại, không gộp thành tỷ lệ sử dụng thực tế.
