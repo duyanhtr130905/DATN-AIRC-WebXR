@@ -260,3 +260,7 @@ Trang tổng quan có lối tắt tới công việc theo quyền và cờ tính
 Hiện chế độ cấu hình ở đầu bảng và đường xử lý ở từng kết quả. Có nút “Thử giọng đọc” khi có giọng Việt cục bộ. Cho chọn xử lý tiếng nói chỉ trên máy nếu trình duyệt hỗ trợ processLocally. Lựa chọn này không tự rơi về nhận dạng từ xa khi thiếu gói vi-VN. Đổi chế độ phải hủy lần thu và xin lại đồng ý. Phân biệt thiếu quyền, thiếu ngôn ngữ, không nghe rõ và lỗi kết nối. Không tự mở micro, tự tải gói hoặc lưu âm thanh. Giữ nhập chữ và phụ đề, mặc định sửa bản chép trước khi gửi. Có thể chọn “Nói trực tiếp” để một lượt bấm dẫn tới hỏi và phát câu trả lời. Không ghi nhận chỉ số khi chưa đồng ý.
 
 Khi chuyển lời nói thành văn bản, chuẩn hóa “a c không một”, “AC số hai” và “máy lạnh không hai” theo cùng mã AC 01 hoặc AC 02. Không đổi số 12, 001, tên ghép hoặc phủ định. Dùng câu đọc “A C không một giờ ổn chứ?” để kiểm cả bước chuẩn hóa. Mã chưa rõ cần được kiểm tra trước khi gửi.
+
+### Chuẩn bị tiếng Việt ngoại tuyến
+
+Chọn “Chỉ nhận dạng trên máy này” để kiểm tra gói vi-VN nếu trình duyệt hỗ trợ. Với trạng thái cần tải, hiển thị “Cài tiếng Việt” và cho biết thao tác cần mạng. Chỉ gọi SpeechRecognition.install sau khi người dùng bấm nút. Trong lúc kiểm tra hoặc tải, không bật thu cục bộ. Cài xong phải kiểm tra lại. Cho phép thử lại khi bị chặn hoặc gói đang tải. Nếu không có giao diện quản lý gói thì giữ cơ chế kiểm khi bật thu. Chuyển chế độ luôn hủy lượt thu và xóa đồng ý. Kết quả kiểm tra muộn không được kích hoạt micro.

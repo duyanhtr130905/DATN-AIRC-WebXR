@@ -377,3 +377,5 @@ Nếu môi trường Python cũ không thể chạy, bộ mở thử môi trư�
 Với profile P507-voice, chạy trực tiếp TypeScript và Vite của bộ thư viện đã kiểm tra, dùng --configLoader runner khi build và preview để không phụ thuộc các lối tắt trong node_modules/.bin. Các chế độ khác giữ lệnh cũ.
 
 Kết quả khởi động ở 34aa200 cho thấy cổng Docker có thể nhận kết nối trước khi Ollama trả được HTTP. Kiểm tra phiên bản tối đa 20 lần sau lần đầu, cách nhau một giây, thử lại cả khi kết nối bị đặt lại. Dùng đúng digest ảnh đã thử. Ghi kết quả mô hình tách khỏi PostgreSQL thường và trả lỗi sau cùng nếu phép thử mô hình thất bại. Thay thế hạn 2 giây phía trên bằng hạn 8 giây chỉ cho LocalAnalyzer với qwen2.5:0.5b ở 11434 theo D04.
+
+Trong Chrome hỗ trợ quản lý gói tiếng nói, bật “Chỉ nhận dạng trên máy này”. Nếu hiện nút “Cài tiếng Việt”, bấm để trình duyệt tải gói vi-VN. Chờ báo sẵn sàng, xác nhận đồng ý rồi thử micro. Chỉ bật chế độ có thể gửi âm thanh đi khi chủ động chấp nhận dịch vụ nhận dạng của trình duyệt. Không cần cài thêm giọng đọc nếu Chrome đã thấy Microsoft An và nút thử loa hoạt động.
