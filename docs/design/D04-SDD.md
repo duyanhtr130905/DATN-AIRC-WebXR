@@ -286,3 +286,7 @@ Tách phép so sánh khỏi router và khỏi dữ liệu khách. Kiểm câu đ
 Giữ FastAPI, PostgreSQL và một tiến trình quản lý đề xuất. Công cụ Windows chọn chế độ theo yêu cầu tường minh. Khi chạy thử Ollama, nạp trước qwen2.5:0.5b trên 127.0.0.1:11434, thử một câu AC-01, giới hạn phản hồi và kiểm tra lược đồ. Nếu không sẵn sàng, chuyển sang p507-words-v1 và thông báo rõ. Không gửi dữ liệu phiên, lịch sử hoặc toàn bộ danh mục cho bộ phân tích. Không nạp trọng số trong tiến trình API.
 
 LocalAnalyzer chỉ xử lý câu đọc ngầm định sau parser_skip_reason. Mô hình không có công cụ ghi. ground_hint đối chiếu ý định, đoạn trích và mã duy nhất với dữ liệu trong phạm vi hiện tại. Tái sử dụng bộ luật cho câu rõ nghĩa, từ chối điều khiển thiết bị. Khi bộ phân tích trục trặc, thử WORD_ANALYZER cho câu đủ điều kiện, giữ chẩn đoán lỗi ban đầu. Phản hồi lấy từ hồ sơ hoặc quan sát được phép đọc. Lỗi chọn đoạn không được làm lộ văn bản mô hình. Duy trì kiểm tra phiên bản khi xác nhận bước tiếp.
+
+### Thời gian chờ khi chạy Qwen trên CPU
+
+Dành riêng 8 giây cho phân tích với qwen2.5:0.5b trên cổng Ollama chuẩn, bên trong hạn giao diện 15 giây. Giữ hạn kết nối 1 giây. Các bộ phân tích khác vẫn có ngân sách 2 giây. Chi phí khởi động và thời gian phản hồi của lượt người dùng phải đo riêng. Luôn từ chối phản hồi tới sau ngân sách.
