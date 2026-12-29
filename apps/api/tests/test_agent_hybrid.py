@@ -784,3 +784,14 @@ def test_demo_unavailable_never_pulls(monkeypatch):
     transport = httpx.MockTransport(missing)
     monkeypatch.setattr(httpx, "Client", lambda **kw: client(transport=transport, **kw))
     assert not agent_provider.warm_demo_model()
+
+
+@pytest.mark.parametrize(("elapsed", "accepted"), [(2.5, True), (8.1, False)])
+def test_ollama_cpu_deadline(monkeypatch, elapsed, accepted):
+    provider = LocalAnalyzer(11434, "qwen2.5:0.5b")
+    assert agent_provider.analysis_budget(LocalAnalyzer(11435, provider.model)) == 2
+    ticks = iter([0, elapsed])
+    monkeypatch.setattr(agent_provider, "monotonic", lambda: next(ticks))
+    reply = '{"intent":"state","mention":"AC 01"}'
+    monkeypatch.setattr(LocalAnalyzer, "analyze", lambda self, q: reply)
+    assert bool(propose("AC 01 giờ ổn chứ?", provider)) is accepted

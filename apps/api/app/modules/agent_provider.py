@@ -51,8 +51,10 @@ class LocalSelector:
 
     def complete(self, payload):
         url = f"http://127.0.0.1:{self.port}/v1/chat/completions"
-        deadline = monotonic() + 2.0
-        with httpx.Client(trust_env=False, follow_redirects=False, timeout=1.0) as client:
+        seconds = analysis_budget(self)
+        deadline = monotonic() + seconds
+        timeout = httpx.Timeout(1.0, read=seconds if seconds > 2 else 1.0)
+        with httpx.Client(trust_env=False, follow_redirects=False, timeout=timeout) as client:
             with client.stream(
                 "POST", url, json=payload, headers={"Accept-Encoding": "identity"}
             ) as r:
@@ -122,6 +124,14 @@ DEMO_MODEL = "qwen2.5:0.5b"
 DEMO_PORT = 11434
 
 
+def analysis_budget(provider: object) -> float:
+    if isinstance(provider, LocalAnalyzer) and (
+        provider.port, provider.model
+    ) == (DEMO_PORT, DEMO_MODEL):
+        return 8.0
+    return 2.0
+
+
 def warm_demo_model() -> bool:
     """Preload an installed model on the owner's local Ollama. Never pull weights."""
     try:
@@ -156,7 +166,7 @@ def analyze_with_status(question: str, provider: Analyzer | None) -> tuple[Hint 
     """Keep diagnostic failures distinct from the answer produced by the rules."""
     if not provider or not 0 < len(question) <= 500:
         return None, "structured"
-    deadline = monotonic() + 2
+    deadline = monotonic() + analysis_budget(provider)
     try:
         raw = provider.analyze(question)
         if monotonic() >= deadline:

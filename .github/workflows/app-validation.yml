@@ -107,6 +107,8 @@ jobs:
         env:
           VITE_TEST_DIAGNOSTICS: '1'
       - name: P507 local language model and voice to PostgreSQL
+        id: model
+        continue-on-error: true
         if: github.event.pull_request.number == 52 && github.event.pull_request.head.repo.full_name == github.repository
         timeout-minutes: 6
         working-directory: apps/api
@@ -117,10 +119,13 @@ jobs:
           P507_TEST_OLLAMA: '1'
         run: |
           set -euo pipefail
-          container="$(docker run --rm -d -p 127.0.0.1:11434:11434 -e OLLAMA_NO_CLOUD=1 ollama/ollama:0.40.16)"
+          container="$(docker run --rm -d -p 127.0.0.1:11434:11434 -e OLLAMA_NO_CLOUD=1 ollama/ollama@sha256:910d0d8107b538fb0894e63163eb195de0cc7aefcbc666dc62d3b18f71124592)"
           trap 'docker stop "$container" >/dev/null' EXIT
-          curl --noproxy '*' --retry 10 --retry-connrefused -fsS http://127.0.0.1:11434/api/version
-          docker exec "$container" ollama pull qwen2.5:0.5b > /dev/null 2>&1
+          curl --noproxy '*' --retry 20 --retry-delay 1 --retry-all-errors --max-time 3 -fsS http://127.0.0.1:11434/api/version
+          docker exec "$container" ollama pull qwen2.5:0.5b > "$RUNNER_TEMP/pull.log" 2>&1 || {
+            tr '\r' '\n' < "$RUNNER_TEMP/pull.log" | tail -5
+            exit 1
+          }
           docker exec "$container" ollama list
           python -m pytest -v tests/test_agents.py::test_p507_agent_chrome_product
       - run: python -m pytest -v -m 'postgres and not guest_fixture' --junitxml=../../.local/m1-b-postgres.xml
@@ -175,3 +180,6 @@ jobs:
           retention-days: 14
           if-no-files-found: error
       - run: git diff --check
+      - name: Enforce the local model result after independent checks
+        if: always() && steps.model.outcome == 'failure'
+        run: exit 1
