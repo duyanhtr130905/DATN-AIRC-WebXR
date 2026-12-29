@@ -180,6 +180,15 @@ try {
     // No permissions or live audio in automation. Use the real React event handlers.
     await page.addInitScript(()=>{
         window.SpeechRecognition=class {
+            static async available(options){
+                if(!options.processLocally || options.langs[0]!=="vi-VN")throw Error("wrong language");
+                return window.installs?"available":"downloadable";
+            }
+            static async install(options){
+                if(!options.processLocally || options.langs[0]!=="vi-VN")throw Error("wrong installation");
+                window.installs=(window.installs??0)+1;
+                return true;
+            }
             get processLocally(){ return this.local??false; }
             set processLocally(value){ this.local=value; }
             start(){ window.capture=this; }
@@ -210,7 +219,15 @@ try {
     await localMode.check();
     assert.equal(await page.evaluate(()=>window.capture.aborted),true);
     assert.equal(await talk.isDisabled(),true);
-    await dock.getByLabel(/Đồng ý dùng micro trên máy/).check();
+    const consentLocal=dock.getByLabel(/Đồng ý dùng micro trên máy/);
+    await button("Cài tiếng Việt").waitFor();
+    assert.equal(await page.evaluate(()=>window.installs??0),0);
+    assert.equal(await consentLocal.isDisabled(),true);
+    await button("Cài tiếng Việt").click();
+    await dock.getByText(/Tiếng Việt đã sẵn sàng/).waitFor();
+    assert.equal(await page.evaluate(()=>window.installs),1);
+    assert.equal(await talk.isDisabled(),true);
+    await consentLocal.check();
     await talk.click();
     assert.equal(await page.evaluate(()=>window.capture.processLocally),true);
     await page.evaluate(()=>window.capture.onerror({error:"language-not-supported"}));

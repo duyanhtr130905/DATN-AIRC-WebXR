@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { api, ask, guide, lecturer, followUp, referenceLifetime, roleSummary, voiceTranscript, voiceCommand, type VoiceResult, type Agent, type Answer } from "./contract.ts";
 import { publishedChoices, selectQuestion, executorSummary, stepDuration, confirmProposal, inputPreference, savePreference, type ProviderMode } from "./contract.ts";
 import { normalizeObjectSearch } from "../rooms/objectSearch.ts";
+import { useSpeechPack, type SpeechPackApi } from "./useSpeechPack.ts";
 import "./agents.css";
 
 function preferred(){
@@ -35,7 +36,7 @@ interface Mic {
   processLocally?:boolean;
   onerror:(e?:{error?:string})=>void; onend:()=>void;
 }
-type Engine = new()=>Mic;
+type Engine = (new()=>Mic) & SpeechPackApi;
 type Turn = Answer & {question:string;requestedMetrics:boolean};
 type Focus = { look: (id: string) => void; canLook: (id: string) => boolean };
 export default function AgentPanel({selected,active,look,canLook}:{selected:string|null;active:boolean} & Focus) {
@@ -181,6 +182,7 @@ function Conversation({agent,active,turns,add,look,canLook,openAgent,available,d
   const browser=window as Window & {SpeechRecognition?:Engine;webkitSpeechRecognition?:Engine};
   const Recognition=browser.SpeechRecognition??browser.webkitSpeechRecognition;
   const supportsLocal=!!Recognition?.prototype && "processLocally" in Recognition.prototype;
+  const pack=useSpeechPack(Recognition,localOnly);
   const last=turns.at(-1);
   const options=publishedChoices(last,available);
   const inputRef=useRef<HTMLInputElement>(null);
@@ -304,7 +306,7 @@ function Conversation({agent,active,turns,add,look,canLook,openAgent,available,d
     }
   }
   function record(){
-    if(!Recognition||!allow||document.hidden||mic.current)return;
+    if(!Recognition||!allow||!pack.ready||document.hidden||mic.current)return;
     cancel();
     try {
       const m=mic.current=new Recognition();
@@ -475,7 +477,11 @@ function Conversation({agent,active,turns,add,look,canLook,openAgent,available,d
         {supportsLocal && <label><input type="checkbox" checked={localOnly} onChange={e=>{
           cancel();setAllow(false);setLocalOnly(e.target.checked);
         }}/> Chỉ nhận dạng trên máy này</label>}
-        <label><input type="checkbox" checked={allow} onChange={e=>{cancel();setAllow(e.target.checked)}}/>
+        {pack.message && <div className="agent-line">
+          <small role="status">{pack.message}</small>
+          {pack.action && <button type="button" onClick={()=>void pack.run()}>{pack.action}</button>}
+        </div>}
+        <label><input type="checkbox" disabled={!pack.ready} checked={allow} onChange={e=>{cancel();setAllow(e.target.checked)}}/>
           {localOnly ? " Đồng ý dùng micro trên máy, không gửi âm thanh đi." :
             " Đồng ý cho trình duyệt gửi âm thanh tới dịch vụ nhận dạng."}
           {!allow && !localOnly && " Chỉ nói nội dung công khai."}</label>
@@ -484,7 +490,7 @@ function Conversation({agent,active,turns,add,look,canLook,openAgent,available,d
       <div className="agent-line agent-mic-controls">
         {Recognition && (mic.current ?
           <button onClick={()=>{setStatus("Đang nhận dạng");mic.current?.stop()}}>Dừng thu</button> :
-          <button className="agent-talk" disabled={!allow} onClick={record}>{direct?"Bấm để hỏi":"Micro"}</button>)}
+          <button className="agent-talk" disabled={!allow || !pack.ready} onClick={record}>{direct?"Bấm để hỏi":"Micro"}</button>)}
         <button onClick={()=>{forget();cancel()}}>Dừng / Hủy</button>
       </div>
       <div role="status">{status}</div>
