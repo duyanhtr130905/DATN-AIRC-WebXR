@@ -110,7 +110,7 @@ jobs:
         id: model
         continue-on-error: true
         if: github.event.pull_request.number == 52 && github.event.pull_request.head.repo.full_name == github.repository
-        timeout-minutes: 6
+        timeout-minutes: 9
         working-directory: apps/api
         env:
           CHROME_BIN: /usr/bin/google-chrome
@@ -128,6 +128,9 @@ jobs:
           }
           docker exec "$container" ollama list
           python -m pytest -v tests/test_agents.py::test_p507_agent_chrome_product
+          AIRC_RUN_APPROVED_ANALYZER=1 AGENT_SEMANTIC_ENABLED=1 \
+            AGENT_LOCAL_PORT=11434 AGENT_LOCAL_MODEL=qwen2.5:0.5b \
+            python -m pytest -q -s tests/test_agent_comparison.py::test_comparison
       - run: python -m pytest -v -m 'postgres and not guest_fixture' --junitxml=../../.local/m1-b-postgres.xml
         working-directory: apps/api
         env:
