@@ -1105,3 +1105,5 @@ Tái lập bằng lệnh ở [D09](../deployment/D09-OPERATIONS.md#hồ-sơ-ch�
 | Diễn đạt lại | Luật và phân loại từ | 22/24 | 0,695 | 1,665 | 2, 10 |
 
 Chưa chạy model sinh văn bản. Không đưa lượt thất bại hay lời từ chối vào số đo LLM. Giữ nguyên HOLDOUT sau lần đánh giá đầu. Cần tập độc lập có nhiều loại vật và người hỏi hơn để kiểm tra giá trị thực tế.
+
+Tại 5cc93f3, [job API](https://github.com/duyanhtr130905/DATN-AIRC-WebXR/actions/runs/52497862632/job/162411946222) xác nhận test_p507_agent_chrome_product chạy với nhãn Phân loại từ và câu hỏi ngầm định về AC-01. CI có 274 ca API không cần PostgreSQL, 110 ca PostgreSQL, một ca Guest riêng và 96 ca web đạt. Sáu ca bỏ qua do thiếu điều kiện gói riêng hoặc pg-dump/restore. Tại a43e345, nội dung không tràn ngang ở 360, 390, 768, 920 và 1280 px. Thử tìm không dấu, kết quả rỗng, đi tới thẻ AC-02, làm rõ, xác nhận nhìn và chuyển vai trên GLB ở 390 × 844 và 1280 × 800 với phản hồi mô phỏng. Kiểm JSON và CSV cùng 101 hàng sau lọc lỗi trên 6 cỡ màn hình. Giá trị fixture không phải chỉ số thực địa.

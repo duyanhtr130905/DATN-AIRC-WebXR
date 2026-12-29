@@ -276,6 +276,8 @@ Hiệu chỉnh hoàn thiện Gói 2 trên Draft #52 xác minh fixture catalog 15
 
 ### Gói 2 và nền tảng Gói 3 · Draft #52 · PARTIAL
 
+**29/12/2026 · P507 và hồ sơ bảo vệ.** Tại 5cc93f3, CI đạt 5/5. Chế độ phân loại từ trong tiến trình là lựa chọn riêng cho thử nghiệm. Với 24 câu diễn đạt lại, luật đạt 18 và cấu hình kết hợp đạt 22. Kết quả giới hạn ở hai máy lạnh và dữ liệu tổng hợp. Tại a43e345 đã sửa tràn ngang của ô phiên trên Tổng quan. [Phương pháp và số đo](testing/D08-TEST-RTM.md#đối-chứng-p507-tại-5cc93f3) · [Phân tích lỗi](m7/THESIS-DRAFT.md#429-phân-tích-lỗi-trên-hai-tập-câu-tiếng-việt). Còn chờ kiểm Product R5 đồng thời với PostgreSQL, thiết bị thật, người tham gia, LLM và thẩm định độc lập. 13 KPI giữ nguyên, 7 một phần và 6 chưa đủ điều kiện.
+
 Ngày 29/12/2026, hoàn thành đối chứng trình duyệt với PostgreSQL tạm và kiểm giao diện riêng với GLB R5. Đã đồng bộ [D08](testing/D08-TEST-RTM.md#đối-chứng-p507-ngày-29-12-2026) và Chương 4. Bước còn lại là chạy cả hai cùng lúc trong môi trường có bundle được duyệt, kiểm thiết bị và đối chiếu độc lập. Giữ phạm vi P507, MT1–MT3 và 13 KPI.
 
 M7 đã bổ sung [truy vết từ màn hình và dữ liệu về MT1–MT3](m7/THESIS-DRAFT.md#427-kiểm-tra-ngược-từ-màn-hình-đến-mục-tiêu). Còn chờ ảnh Product được phép sử dụng và hướng dẫn trình bày của HUS.

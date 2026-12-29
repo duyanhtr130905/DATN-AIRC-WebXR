@@ -2,6 +2,8 @@
 
 ## Draft #52 · Gói 2 và nền tảng Gói 3 · PARTIAL
 
+**29/12/2026 · P507 và hồ sơ bảo vệ.** Tại 5cc93f3, CI đạt 5/5. Chế độ phân loại từ trong tiến trình là lựa chọn riêng cho thử nghiệm. Với 24 câu diễn đạt lại, luật đạt 18 và cấu hình kết hợp đạt 22. Kết quả giới hạn ở hai máy lạnh và dữ liệu tổng hợp. Tại a43e345 đã sửa tràn ngang của ô phiên trên Tổng quan. [Phương pháp và số đo](testing/D08-TEST-RTM.md#đối-chứng-p507-tại-5cc93f3) · [Phân tích lỗi](m7/THESIS-DRAFT.md#429-phân-tích-lỗi-trên-hai-tập-câu-tiếng-việt). Còn chờ kiểm Product R5 đồng thời với PostgreSQL, thiết bị thật, người tham gia, LLM và thẩm định độc lập. 13 KPI giữ nguyên, 7 một phần và 6 chưa đủ điều kiện.
+
 **UC-22/23 · 29/12/2026.** Đã kiểm luồng hỏi, làm rõ, đổi trạng thái và xác nhận lại trên Chrome với PostgreSQL tạm tại e723bc3. Bản 211a58d sửa tiêu điểm trên màn hình hẹp. Trang chủ, danh sách phòng, Viewer và quản trị cùng dùng phạm vi P507. Tách truy vấn thống kê theo phiên bản và giữ nguyên quyền truy cập. [Kết quả, môi trường và giới hạn](testing/D08-TEST-RTM.md#đối-chứng-p507-ngày-29-12-2026). Giữ mặc định tắt Agent, chưa nghiệm thu Product toàn tuyến.
 
 **UC-22 · Đo theo bước, 28/12/2026.** Tại d7c05b2, Viewer phân biệt vai tiếp nhận và vai tạo từng bước. Hành trình giới thiệu phòng rồi gặp giảng viên có hai vai thực thi riêng, yêu cầu khách xác nhận trước khi chuyển. Đóng phiên đo làm mất hiệu lực đề xuất. [Kiểm thử và giới hạn](testing/D08-TEST-RTM.md#đối-chứng-tại-d7c05b2). Chờ đánh giá độc lập, Product R5 toàn tuyến và thiết bị thật. Giữ mức PARTIAL.

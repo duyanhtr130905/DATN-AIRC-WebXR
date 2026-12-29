@@ -123,3 +123,17 @@ Theo [D09](../deployment/D09-OPERATIONS.md#tái-lập-review-240087f-trên-windo
 Đối chiếu cẩm nang trang 62–67 và bố cục khóa luận mẫu 9,2. Mỗi màn hình trong Chương 4 cần ghi rõ lúc sử dụng, hành động, phản hồi, lý do thiết kế và điều kiện thử. Dùng bốn chương, kết luận theo từng mục tiêu, nguồn có thể truy vết và phụ lục thử nhiệm vụ. Giữ dữ liệu thiếu ở trạng thái chưa đo. Không dùng trường, tác giả, lời cam đoan hay kết quả kiểm tra trùng lặp của khóa luận mẫu.
 
 Kịch bản trình diễn đi từ tìm AC-02, kiểm tra mã, hỏi hai điều hòa và xác nhận hướng nhìn tới đọc phiên có đồng ý và đối chiếu thống kê. Nếu phần trình diễn trực tiếp bị gián đoạn, dùng hình có nhãn môi trường. Bộ bảo vệ gồm báo cáo Word/PDF, slide, kịch bản và câu hỏi phản biện. Không công bố tài khoản hoặc dữ liệu riêng.
+
+### Kịch bản bảo vệ và trình diễn P507
+
+| Khoảng thời gian | Việc trình bày | Dấu hiệu cần chỉ ra |
+| --- | --- | --- |
+| 0–1 phút | Nêu tình huống hai máy lạnh cùng loại và giới hạn một phòng | Mã AC-01 và AC-02, dữ liệu mô phỏng |
+| 1–3 phút | Trình bày MT1–MT3, quan hệ giữa cảnh và dữ liệu | UUID, phiên bản gói, sự tách biệt quyền quản trị |
+| 3–5 phút | Tìm “dieu hoa”, mở AC-02, hỏi về vật và kiểm mã | Câu hỏi chưa gửi, nguồn và mã trên thẻ |
+| 5–6 phút | Quay về Guide, hỏi “Điều hòa nằm ở đâu?”, chọn AC-02, xác nhận nhìn rồi chuyển vai | Trước và sau xác nhận, ai là vai nhận |
+| 6–7 phút | Trong phiên thử đã đồng ý, hỏi giới thiệu phòng và gặp giảng viên | Vai thực thi khác nhau, tổng số câu không tăng theo số bước |
+| 7–8 phút | Xem quản trị, lọc lỗi, so lượt và P95, đối chiếu báo cáo phiên | Không suy ra chất lượng từ độ trễ. Kiểm số mẫu. |
+| 8–10 phút | Giải thích bảng kết quả và hai lỗi, kết luận từng mục tiêu | 18/24 và 22/24, phạm vi một phòng, dữ liệu và thiết bị còn thiếu |
+
+Nếu mạng hoặc dịch vụ gián đoạn, chuyển sang Hình 4–9 ở mục 4.1.2, nêu đây là trình duyệt với phản hồi HTTP mô phỏng. Không nhập tài khoản khi đang chiếu. Hỏi đáp dự phòng gồm cơ chế giữ nguyên UUID khi đổi mô hình, lý do không để mô hình tự ghi, điều kiện từ chối đề xuất cũ, sự khác biệt giữa thời gian hàm và độ trễ người dùng, cách thu hồi đồng ý, và giới hạn của phép thử hai máy lạnh.

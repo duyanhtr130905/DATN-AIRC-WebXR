@@ -117,6 +117,12 @@ Trong phạm vi đề tài, một thiết kế agentic cần phân giải mục 
 
 Trong cách phân tích kết hợp, luật nhận dạng tên, số thứ tự và điều kiện có thể kiểm tra trực tiếp. Bộ phân tích ngôn ngữ tùy chọn gợi ý một ý định và đoạn văn bản chỉ đối tượng. [JSON Schema và kiểm kiểu nghiêm ngặt](../research/sources.md#bổ-sung-cho-thiết-kế-bộ-phân-tích-cục-bộ--draft-52) giúp loại khóa lạ và giá trị ngoài miền. Một gợi ý đúng kiểu vẫn có thể chỉ sai vật. Bước đối chiếu với danh mục và quan sát hiện hành mới xác định phần có thể trả lời.
 
+#### 2.5.1. Tách hiểu câu hỏi khỏi quyền truy cập
+
+Phân loại năng lực của Burr và cộng sự [16] gợi ý phải nêu rõ tác tử được phép quyết định điều gì. Trong nghiên cứu của Pan và cộng sự [17], các thành phần xử lý chia nhỏ câu hỏi và đối chiếu câu trả lời với dữ liệu đồ thị. P507 chỉ có một phòng với quan hệ đã xác định giữa mã vật, hồ sơ và phiên bản. Vì vậy, hệ thống giữ các quan hệ này trong PostgreSQL và chỉ cho bộ phân tích đề xuất cách hiểu. Khi không có bản ghi đủ quyền, đề xuất ngôn ngữ không thể tạo ra một trạng thái mới.
+
+Nghiên cứu về hướng dẫn viên hội thoại trong bảo tàng [18] ghi nhận khó khăn khi đặt câu hỏi và sự bất tiện khi phải nói ở nơi công cộng. P507 cung cấp câu gợi ý có thể sửa và đường nhập chữ. Bối cảnh thực nghiệm của công trình đó khác phòng P507. Muốn biết lựa chọn này giúp người sử dụng đến mức nào, cần so sánh kết quả làm nhiệm vụ của những người tham gia thực tế.
+
 ### 2.6. Tiêu chí rút ra cho đề tài
 
 Đơn vị đối chiếu phù hợp với MT1 là bộ gồm phòng, vật, loại trạng thái, phiên bản và nguồn. Với MT2, đơn vị là lượt tác vụ trên một cấu hình thiết bị. Với MT3, đơn vị là sự kiện kỳ vọng gắn đúng lượt ghé. Ba mẫu số khác nhau giải thích vì sao một lần chạy trình duyệt có thể xác nhận thao tác mở bảng, nhưng chưa chứng minh người dùng đọc đúng thông tin hoặc thiết bị ngoài thực địa có trạng thái như hiển thị.
@@ -367,9 +373,21 @@ Sau khi khách bật tùy chọn ghi nhớ, Guide có thể hiểu “Nó ở đ
 
 Hàm `roleSummary` nhóm các lượt đã đồng ý đo và được ghi thành công theo vai tiếp nhận và phiên bản. Một lượt có thể trả lời đúng bằng luật khi bộ phân tích quá hạn. Vì thế bảng tách số lượt có câu trả lời khỏi số lượt phải dùng phương án dự phòng. Thống kê này không xác định được tác tử thực thi từng bước bên trong.
 
-#### 3.3.11. Phương án C sau seminar · thiết kế chờ duyệt
+#### 3.3.11. Ranh giới giữa điều phối trong phiên và ghi nhớ qua phiên
 
 Guide điều phối hành trình, Lecturer giải thích chủ đề, Room tra lịch, Equipment đọc trạng thái và Exhibit trả nội dung có quyền. Mỗi vai có scope và nguồn riêng, có thể dùng chung engine. Trong thiết kế, Planner sắp xếp mục tiêu thành các bước truy vấn, kiểm quyền và version trước khi thực thi, xử lý khi khách đổi ý hoặc khi AC-01 đổi trạng thái. Nhánh thử đã có điều phối xác định trong một lượt và bộ chọn đoạn cục bộ tùy chọn. Chuyển vai qua giao diện do khách xác nhận, còn dữ liệu thực thi theo vai chỉ có trong phép kiểm nội bộ. Ký ức liên phiên hiện được kiểm với adapter tạm và chủ thể giả; lưu qua các tiến trình cần đồng ý riêng và quyền xóa. Các hợp đồng, điều kiện ghép phiên và dependency chờ duyệt. [D04](../design/D04-SDD.md#phương-án-c--thiết-kế-chờ-duyệt) · [D05](../design/D05-DATABASE.md#dữ-liệu-phương-án-c-chờ-duyệt) · [Policy](../closure/VISITOR-POLICY.md#ghi-nhớ-qua-phiên--đề-xuất-chờ-duyệt).
+
+#### 3.3.12. Nhận biết mục đích của câu hỏi ngắn
+
+Khi khách hỏi “AC 01 giờ ổn chứ?”, tên vật xuất hiện trong câu nhưng người hỏi không dùng cụm từ “trạng thái”. Bộ phân tích xác định phần tên đã xuất hiện nguyên văn, sau đó đề xuất một trong ba ý định gồm vị trí, trạng thái hoặc tri thức. Vật đã chọn được phân giải lại theo hồ sơ công khai. Trường hợp này cần đọc trạng thái hiện hành của AC-01. Mô hình ngôn ngữ không cung cấp giá trị sẵn sàng hoặc bảo trì.
+
+Đối chứng cục bộ dùng Naive Bayes đa thức. Với mỗi lớp c, gọi n(w,c) là số lần từ w xuất hiện trong phần ví dụ học của lớp, N(c) là tổng số từ của lớp và V là tập từ đã thấy. Do dùng xác suất tiên nghiệm đều, khi so sánh có thể bỏ hằng số chung. Điểm của lớp là tổng theo các lần xuất hiện của từ trong câu sau khi bỏ từ ngoài từ điển.
+
+S(c) = Σ log[(n(w,c) + 1) / (N(c) + |V|)].
+
+Cộng một ở tử số cho phép so sánh ngay cả khi từ đã xuất hiện ở lớp khác nhưng chưa có ở lớp đang xét. Nếu hai điểm cao nhất cách nhau dưới log(1,4), hệ thống không dùng gợi ý. Đây là lựa chọn thử nghiệm trên tập nhỏ. Ngưỡng chưa được hiệu chỉnh bằng câu hỏi thực địa. Việc xác định đoạn tên mới hỗ trợ AC hoặc máy lạnh đi kèm hai chữ số. Đường tra cứu theo luật vẫn dùng được cho các loại vật khác.
+
+Khi chạy cấu hình p507-words-v1, máy chủ xử lý câu trong cùng tiến trình. Đường thử một mô hình sinh qua loopback dùng cùng bước kiểm gợi ý và chỉ nhận cấu trúc đã định nghĩa. Không đưa nội dung phát sinh tự do vào bản ghi trạng thái, không cấp quyền ghi cho mô hình. Khi dùng bàn phím, trình duyệt chỉ gửi câu hỏi sau khi người dùng nhấn Gửi.
 
 ## Chương 4. Thực nghiệm, đánh giá và thảo luận
 
@@ -391,9 +409,40 @@ Trong AgentPanel, khách chọn Guide và yêu cầu nối sang đại diện m�
 | Hội thoại local · UC-22 | Khách chọn hồ sơ, bấm mic để hỏi trực tiếp hoặc nhập chữ, đọc phụ đề và nguồn. Lệnh “Nhìn tới đó” chỉ xoay camera khi đích hợp lệ. Thiếu quyền mic vẫn dùng chữ. Khi đích mơ hồ cần chọn lại. | Giữ điều hướng do khách xác nhận. TC-18 và TC-20 kiểm API và bảng hỏi riêng. Đã mô phỏng sự kiện giọng nói trên Chrome. Còn thiếu kiểm chứng mic, loa và hành trình Product R5 bật agent. |
 | Quản lý tri thức · UC-23 | Quản trị viên mở tab Agent, tìm theo tên/mã, sửa tri thức và kiểm nguồn, quyền hiển thị cùng version. Khi gặp xung đột, tải lại bản hiện hành trước khi ghi. | Giữ lịch sử version để so sánh cùng hồ sơ. Chỉ số đếm lượt thử, tách báo cáo Product/M4. |
 
-Ảnh đưa vào bản xuất cần lấy từ đúng build đã kiểm và được phép sử dụng, có caption gắn ca sử dụng và ghi rõ trạng thái minh họa. Ưu tiên ảnh của các hành trình trên cùng trạng thái lỗi có bằng chứng, chẳng hạn thiếu gói hoặc hết quyền. Hình Product R5 còn chờ chụp trên Windows gồm hỏi Guide ở desktop, chuyển sang Lecturer tại cảnh 3D, chọn thiết bị và xem nguồn, trạng thái thiếu dữ liệu, Admin xung đột phiên bản và cùng hành trình khi Agent tắt. Dùng sơ đồ và bằng chứng D08 cho đến khi có ảnh đã xác minh.
+Ảnh kiểm tra giao diện với phản hồi mô phỏng được trình bày ở mục 4.1.2. Thử nghiệm tích hợp với dữ liệu thật vẫn cần bằng chứng riêng.
 
 Trong ca liên tục cần chụp bổ sung, khách mở P507, chọn điều hòa trong Viewer và so mã ở bảng thông tin với câu trả lời Guide. Tiếp đó khách nhìn tới giảng viên, nhấn Hỏi tiếp và kiểm tra câu trả lời về WebXR. Quay về Guide rồi chuyển tới thiết bị giúp kiểm tra ranh giới tri thức. Quản trị viên cập nhật trạng thái mô phỏng, khách hỏi lại để đối chiếu nguồn và phiên bản. Cuối cùng người vận hành đối chiếu phiên đủ đồng thuận với bản xuất. Ảnh trước và sau thay đổi cần cùng mã vật. Chỉ số lượt hỏi và sự kiện chọn vật có mẫu số riêng.
+
+
+#### 4.1.2. Quan sát giao diện P507 trong phép thử có kiểm soát
+
+Thí nghiệm ngày 29/12/2026 dùng Chrome ở 1280 × 800 px, tệp GLB và manifest R5 Compact đã đối chiếu SHA-256. Các phản hồi HTTP trong hành trình này được mô phỏng. Câu trả lời trong ca làm rõ lấy từ hàm xử lý hội thoại với bộ dữ liệu thử. Kiểm tra Chrome với FastAPI và PostgreSQL tạm dùng cùng mã vật trong một phép thử khác. Sáu hình sau ghi lại thứ tự thao tác. Không dùng ảnh này để suy ra tốc độ cập nhật thiết bị thật.
+
+Hình 4. Tìm điều hòa trước khi vào phòng.
+
+Khách nhập “dieu hoa” tại trang chủ. Kết quả giữ cả tên và mã AC-01, AC-02. Khách mở đúng thẻ theo mã thay vì phải phân biệt hai hình dạng giống nhau trong không gian 3D. Đây là bước chọn vật của UC-02 và UC-03.
+
+Hình 5. Cảnh P507 và trạng thái đồng bộ.
+
+Sau khi vào phòng, khách có thể di chuyển, chọn một vật trong danh sách hoặc hỏi hướng dẫn viên. Dải cảnh báo phía trên cho biết dữ liệu hiện có có thể đã cũ. Cảnh vẫn xem được khi mất kết nối, nên nhìn thấy hình học không đủ để khẳng định trạng thái thiết bị còn mới.
+
+Hình 6. Thẻ thiết bị liên kết với hồ sơ hội thoại.
+
+Tại AC-02, khách nhấn “Hỏi về” trên thẻ thông tin. Bộ chọn trong bảng hỏi hiển thị cùng mã với thẻ. Nút soạn trạng thái và vị trí giúp bắt đầu bằng chữ mà chưa phải bật micro. Liên kết này chỉ xuất hiện sau khi đối chiếu ánh xạ.
+
+Hình 7. Hướng dẫn viên yêu cầu chọn một trong hai máy.
+
+Câu “Điều hòa nằm ở đâu?” thiếu chi tiết. Thay vì chọn máy đầu tiên, hệ thống trả về hai ứng viên. Khi khách chọn AC-02, câu hỏi mới được điền vào ô soạn để khách kiểm tra. Tại đây hệ thống chưa thực hiện hành động trong cảnh.
+
+Hình 8. Đổi hướng nhìn sau khi khách xác nhận.
+
+Sau khi nhận đúng mã, khách nhấn nút nhìn tới AC-02. Bảng thu gọn, tâm cảnh hiện thiết bị trên trần và quyền trò chuyện vẫn thuộc hướng dẫn viên. Khách có thể chuyển vai bằng thao tác riêng. Cách tách này tránh nhầm thao tác xem với yêu cầu chuyển hội thoại.
+
+Hình 9. So sánh độ trễ theo hồ sơ quản trị.
+
+Sau khi lọc hồ sơ, người vận hành mở bảng hiệu năng. Mỗi hàng ghi tên, mã, số lượt và P95. Nhấn một hàng sẽ đưa tiêu điểm tới trình sửa. Các số trên hình là dữ liệu giả lập để kiểm bố cục và thứ tự. Số đo thực nghiệm nằm trong mục 4.2.9.
+
+Trên màn hình hẹp, mục Tổng quan có một tên cấu hình dài làm khung rộng 461 px ở cửa sổ 390 px. Lỗi chỉ xuất hiện khi tải trạng thái dịch vụ cũ. Sau khi cho phép ngắt dòng trong ô, kiểm lại ở 360, 390, 768, 920 và 1280 px cho thấy chiều rộng nội dung bằng chiều rộng cửa sổ. Kiểm tra này không đo khả năng hoàn thành tác vụ của người dùng.
 
 ### 4.2. Kết quả kỹ thuật
 
@@ -504,6 +553,23 @@ Với câu “Điều hòa nằm ở đâu?”, hướng dẫn viên chưa biế
 
 Về MT3, cùng một câu có thể cần nhiều vai xử lý. Trong phép thử, một câu được đồng ý đo tạo đúng một lượt ở vai tiếp nhận. Đổi hướng nhìn và những câu hỏi sau khi bỏ đồng ý không làm tăng số lượt này. Bảng quản trị cho lọc hồ sơ có lỗi và xem P95 trên các mẫu đã ghi. Cần đọc kèm số mẫu và phiên bản, vì một hồ sơ chưa có lượt đo không thể được xếp là trả lời nhanh nhất. [D08](../testing/D08-TEST-RTM.md#đối-chứng-p507-ngày-29-12-2026) tách kiểm thử cơ sở dữ liệu khỏi kiểm thử mô hình 3D và nêu rõ giới hạn của từng phép thử.
 
+#### 4.2.9. Phân tích lỗi trên hai tập câu tiếng Việt
+
+Mỗi tập có 24 câu về hai máy lạnh, gồm 18 câu hỏi vị trí, tri thức hoặc tình trạng và sáu trường hợp kiểm phân biệt hay từ chối. Tập phát triển dùng khi chỉnh luật. Tập diễn đạt lại được cố định sau khi viết luật và từ điển. Hai tập do cùng người triển khai biên soạn. Chúng có thể chia sẻ từ vựng và cấu trúc câu. Vì vậy đây là phép thử chuyển cách diễn đạt trong phạm vi hẹp.
+
+Bộ chấm kiểm đồng thời trạng thái phản hồi, mã đích nếu cần và đoạn nội dung bắt buộc. Câu cần làm rõ không được cấp đích. Mỗi cấu hình làm nóng một vòng rồi đo ba vòng, mỗi vòng có 24 lượt. Cột đúng chỉ chấm một lần trên từng câu. Hai cột thời gian dùng 72 lần gọi trong bộ nhớ, không gồm mạng, PostgreSQL, dựng hình hay nhận dạng tiếng nói.
+
+| Bộ câu | Cách xử lý | Đúng | Sai | P50 (ms) | P95 (ms) |
+| --- | --- | --- | --- | --- | --- |
+| Phát triển | Luật | 18/24 | 6 | 0,744 | 0,969 |
+| Phát triển | Luật và phân loại | 24/24 | 0 | 0,926 | 1,501 |
+| Diễn đạt lại | Luật | 18/24 | 6 | 0,412 | 0,792 |
+| Diễn đạt lại | Luật và phân loại | 22/24 | 2 | 0,695 | 1,665 |
+
+Nguồn số liệu là phép chạy trên Windows với bộ kiểm thử test_agent_comparison.py tại 5cc93f3. Ở tập diễn đạt lại, bốn gợi ý được áp dụng và số câu đúng tăng bốn. Trong lần đo này, P95 tăng 0,873 ms. Không thể quy toàn bộ chênh lệch cho mô hình do chưa kiểm soát các tiến trình nền và thứ tự chạy.
+
+Hai câu chưa đạt là “Chỉ mình tới máy lạnh 02” và “AC 02 có nhiệm vụ gì?”. Câu thứ nhất dùng cách chỉ đường khác mẫu. Câu thứ hai diễn đạt công dụng bằng từ “nhiệm vụ”. Cả hai đều cho thấy hạn chế của vốn từ và điều kiện nhận dạng. Lần đánh giá kế tiếp cần giữ nguyên hai lỗi, thu câu mới từ người ngoài nhóm phát triển và bổ sung đối tượng khác trước khi kết luận về khả năng khái quát.
+
 ### 4.3. Đối chiếu KPI
 
 Đọc ngược từ [TC-18–20](../testing/D08-TEST-RTM.md#review-240087f) qua UC-22/23 và FR-21/22 cho thấy giới hạn của kết luận. Với MT1, đối chiếu UUID và version kiểm được quan hệ trong một phòng synthetic, còn thiếu kiểm kê thực địa. Với MT2, thao tác xác nhận được kiểm ở browser fixture, còn thiếu trải nghiệm trên thiết bị thật. Với MT3, M4 kiểm được phiên và đối chiếu báo cáo riêng, mới kiểm vai thực thi trên phiên Product thử nghiệm, chưa có mẫu người tham gia. Ba kết luận này bổ sung cho ma trận dưới đây, không thay đổi ngưỡng hoặc protocol.
@@ -550,7 +616,7 @@ Kết quả kỹ thuật cho thấy có thể kiểm tra độc lập ánh xạ 
 - **MT2.** Đã kiểm hành trình Web3D và vòng đời XR trong môi trường kiểm soát. Pilot một phòng và số đo callback chưa trả lời yêu cầu về tải đại diện. Cần đo trên cấu hình đích và theo tác vụ đã duyệt.
 - **MT3.** Đã đối chiếu phiên, sự kiện và bản xuất trong phạm vi synthetic. Phép kiểm PostgreSQL và trình duyệt xác nhận hai workload riêng. Các điều kiện còn thiếu của từng KPI nằm ở mục 4.3 và 4.4.
 
-Phần hội thoại bổ trợ triển khai pilot theo luật và hồ sơ công khai. Fixture UC-22 kiểm chứng ánh xạ 150 mã và phản hồi theo trạng thái, điều kiện loại trừ, ngữ cảnh và chuyển vai. Kết quả bổ trợ các mục tiêu đề tài trong phạm vi dữ liệu synthetic. Đã thử planner theo luật với quan sát thay đổi ở môi trường synthetic. Ký ức chỉ có adapter trong phép kiểm. Chưa có bằng chứng để kết luận chất lượng trên tập độc lập, model hoặc tiếng nói vật lý.
+Phần hội thoại bổ trợ triển khai pilot theo luật và hồ sơ công khai. Fixture UC-22 kiểm chứng ánh xạ 150 mã và phản hồi theo trạng thái, điều kiện loại trừ, ngữ cảnh và chuyển vai. Kết quả bổ trợ các mục tiêu đề tài trong phạm vi dữ liệu synthetic. Đã thử planner theo luật với quan sát thay đổi ở môi trường synthetic. Trong 24 câu diễn đạt lại, cấu hình kết hợp đạt 22 câu và còn hai lỗi. Ký ức xuyên phiên chỉ có bộ mô phỏng trong phép kiểm. Chưa có bằng chứng để kết luận chất lượng của LLM, giọng nói trên thiết bị vật lý hoặc trải nghiệm của người tham gia độc lập.
 
 ## Tài liệu tham khảo
 
@@ -575,6 +641,10 @@ Phần hội thoại bổ trợ triển khai pilot theo luật và hồ sơ côn
 15. Wu, D., Wang, H., Yu, W., Zhang, Y., Chang, K.-W. và Yu, D. (2024). LongMemEval: Benchmarking Chat Assistants on Long-Term Interactive Memory. ICLR 2025. arXiv:2410.10813. [LongMemEval](https://github.com/xiaowu0162/LongMemEval).
 
 16. Burr, C., Enzer, M., Shepherd, J. và Wagg, D. Agentic Digital Twins: A Taxonomy of Capabilities for Understanding Possible Futures. Bản tiền ấn phẩm, 2026. [arXiv:2601.18799](https://arxiv.org/abs/2601.18799).
+
+17. Y. Pan, M. Wang, L. Lu, R. Lamsal, E. Pärn, S. Zlatanova và I. Brilakis (2026). [LLM-enabled multi-agent framework for natural language interaction with graph-based digital twins](https://doi.org/10.1016/j.autcon.2026.106791). Automation in Construction, 106791.
+
+18. [Chatty art labels: Evaluation of a conversational museum guide](https://www.sciencedirect.com/science/article/pii/S2212054826000925). Digital Applications in Archaeology and Cultural Heritage, 2026. Truy cập 29/12/2026.
 
 ## Phụ lục A. Tái lập
 
@@ -632,3 +702,21 @@ Các tài liệu sau hướng dẫn cách tổ chức lập luận. Mã nguồn,
 Phạm vi P507 synthetic opt-in. `plan_journey` áp tập loại trừ trước khi đọc trạng thái, đọc ứng viên bằng `RoomTools.observations` rồi chọn từ trạng thái sẵn sàng có nguồn. Ví dụ, nếu cả AC-01 và AC-02 sẵn sàng nhưng khách loại AC-01, tập hợp lệ chỉ còn AC-02. Nếu lần xác nhận cho thấy AC-02 vừa đổi sang bảo trì, hệ thống lập lại trên cùng tập hợp lệ và kết thúc với thông báo không còn đích. Các điều kiện dừng gồm xác nhận thành công, không còn ứng viên có căn cứ, hai lần replan, tối đa 30 lượt công cụ và deadline 2 giây. Đây là giới hạn kiểm trong tool tại các điểm đọc; câu SQL đang chạy không bị hủy bởi đồng hồ Python. `plan_for_synthetic_subject` đọc sở thích từ adapter tạm trong nghiên cứu, ngoài đường Product. Chi tiết fixture PostgreSQL commit thay đổi từ session thứ hai trong cùng request và lệnh chạy ở D08.
 
 Ví dụ ở fixture seed 507: Guide thấy AC-01 available tại version 1, đọc lại nhận maintenance tại version 2, bỏ bước cũ và lập lại với AC-02 nếu phiên bản hiện hành ghi available. Nếu không có ứng viên có căn cứ, kết thúc ở trạng thái thiếu dữ liệu. Mỗi lượt bị chặn bởi 30 lời gọi công cụ, tối đa 2 lần lập lại và ngân sách hợp tác 2 giây. Đây là điều phối theo luật có giới hạn. Nhiệm vụ qua nhiều request và ghi nhớ bền vững cần quyết định API, consent và schema riêng. [D04](../design/D04-SDD.md#phạm-vi-triển-khai-gói-2) · [D08](../testing/D08-TEST-RTM.md#bằng-chứng-gói-2-trên-cloud)
+
+## Phụ lục C. Phiếu thử hành trình và câu hỏi sau thử
+
+Phiếu bổ trợ cho quy trình thực địa đã xác định. Dùng mã phiên ngẫu nhiên, ghi loại thiết bị, phiên bản gói và thời gian bắt đầu, kết thúc. Trước phép thử, giải thích mục đích và quyền dừng. Chỉ ghi sự kiện hoặc chỉ số hội thoại khi người dùng đã đồng ý với đúng phạm vi. Không nhập họ tên, email, âm thanh hay nội dung riêng tư vào phiếu. Không ép người dùng đồng ý để được tham quan.
+
+| Mã | Việc giao cho người tham gia | Dấu hiệu quan sát cần ghi | Kết quả và thời gian |
+| --- | --- | --- | --- |
+| N1 | Tìm điều hòa số 02 và mở thẻ | Đúng mã AC-02 trên thẻ và trong cảnh | |
+| N2 | Hỏi hướng dẫn viên vị trí điều hòa, chọn máy số 02 rồi nhìn tới vật | Phân biệt được hai mã và chủ động xác nhận hướng nhìn | |
+| N3 | Xem thông tin phòng, tìm giảng viên rồi quay lại hướng dẫn viên | Đổi đúng vai, trở về được và không cần hỗ trợ | |
+
+Ghi từng bước thành công, phải trợ giúp, bỏ cuộc hay lỗi kỹ thuật. Tách sự cố môi trường khỏi lỗi chọn vật. Không đưa phiếu trống vào mẫu số. Phiếu này chưa phải kết quả khảo sát và không thay thế quy trình của MT2-05.
+
+1. Bạn dựa vào chi tiết nào để phân biệt hai điều hòa?
+2. Khi nào bạn biết hệ thống đang dùng thông tin cũ?
+3. Sau khi nhấn nút nhìn tới vật, bạn nghĩ ai đang trả lời?
+4. Lúc nào bạn thích dùng chữ hơn dùng giọng nói?
+5. Thao tác nào cần thay đổi để bạn có thể tự làm lại hành trình?
