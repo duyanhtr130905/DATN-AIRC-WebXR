@@ -270,3 +270,7 @@ Chọn “Chỉ nhận dạng trên máy này” để kiểm tra gói vi-VN n�
 Thanh trên giữ Thu gọn và Kết thúc. Vùng giữa chứa chọn vai, câu trả lời, bằng chứng, gợi ý, quyền riêng tư và thống kê. Đặt trạng thái nghe, thao tác dừng và ô nhập bên dưới vùng cuộn để người dùng có thể ngắt tiếng khi đọc nguồn. Giữ một đường nhập văn bản khi không có nhận dạng. Không cấp quyền micro từ lựa chọn chế độ. Khi thu nhỏ về đích chỉ hiện thanh quay lại và thao tác liên quan.
 
 Sau khi gửi, cho thấy đầu câu trả lời mà không giật camera hay cuộn cả trang. Tab tới điều khiển cuối không bị ô nhập đè lên. Nếu chiều cao quá thấp để duy trì ba vùng thì cuộn cả bảng, không ghim chồng. Người dùng chọn giảm chuyển động vẫn đọc và hỏi được, nhân vật không lắc đầu hoặc mấp máy.
+
+## Quản trị P507 · Xung đột khi lưu (30/12/2026)
+
+Thông báo ngay ở cụm lưu nếu hồ sơ có thay đổi trên máy chủ. Cho phép so sánh mà không phải bỏ nháp. Hiển thị phiên bản, nội dung, nguồn và quyền hiện tại. Trước khi chọn giữ văn bản đã sửa, giải thích quyền sẽ theo máy chủ và cần xem lại rồi bấm lưu riêng. Bỏ thay đổi là một lựa chọn riêng. Nếu không có phiên bản mới phù hợp, giữ nháp, báo lỗi và cho phép thử lại. Hiển thị số liệu theo bộ lọc khi xuất.

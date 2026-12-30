@@ -170,3 +170,7 @@ Reviewer độc lập xác minh nguồn định nghĩa của [Digital Twin Conso
 - [Chatty art labels (2026)](https://www.sciencedirect.com/science/article/pii/S2212054826000925) là nguồn tham khảo cho việc đánh giá hướng dẫn hội thoại. Cần đo việc người dùng hoàn thành tác vụ trong phòng, không suy từ số lượt hỏi.
 - [WCAG 2.2](https://www.w3.org/TR/WCAG22/) mục 2.4.11 và 2.5.8 định hướng tách vùng cuộn khỏi ô nhập và giữ điều khiển có thể tiếp cận. Kiểm riêng bàn phím và màn hình hẹp trước khi kết luận về khả năng tiếp cận.
 - Đối chiếu [pmndrs/xr trên GitHub](https://github.com/pmndrs/xr) và Three.js về [ánh sáng bán cầu](https://threejs.org/docs/pages/HemisphereLight.html), [vật liệu chuẩn](https://threejs.org/docs/pages/MeshStandardMaterial.html). Giữ tích hợp XR hiện có, gom hình học theo khớp và dùng màu đỉnh để giảm số lượt vẽ. Không thêm mô hình tải ngoài hoặc đèn đổ bóng thứ hai.
+
+## P507 · Sửa hồ sơ đồng thời (30/12/2026)
+
+[MDN về HTTP 409](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Status/409) giải thích xung đột với trạng thái tài nguyên. Quản trị hiện khóa làm mới khi đang chỉnh sửa. Cho phép đọc lại để so sánh riêng khi xung đột, không tự ghi đè hoặc bỏ chốt phiên bản.

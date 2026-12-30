@@ -1153,3 +1153,8 @@ Kiểm tra hồi quy đối với bản tải ZIP từ GitHub. Hai tệp khóa t
 | UI-P507-03 | Kiểm hình học hai vai, chụp cùng góc R5 trước và sau, chọn đầu và thân, kiểm bàn, bóng, trần | Mỗi vai ba mesh một vật liệu mỗi mesh, tọa độ hữu hạn và màu đỉnh đầy đủ. Xác minh trực quan riêng trên R5. Không suy ra FPS từ số mesh. |
 
 Giữ các ca kiểm quyền micro, ghi chỉ số, hủy và xác nhận đích. Phân biệt kiểm thử tự động sử dụng sự kiện mô phỏng với thiết bị thật. Ghi phiên bản, nguyên nhân lỗi và cách khắc phục trong kết quả. Không dùng các ca trên để thay đánh giá người tham gia.
+
+## Hồi quy quản trị P507 (30/12/2026)
+
+- UI-P507-04. Dựng hai phiên. Phiên A sửa nội dung, phiên B thay nguồn và chuyển hồ sơ sang nội bộ. A nhận 409, xem bản B rồi giữ phần văn bản đã sửa. Đảm bảo không có PUT ngầm, không tự công khai lại, nguồn chưa sửa theo B, lần lưu chủ động tiếp theo gửi version của B. Thử thêm trường hợp không tìm được phiên bản mới, sai đối tượng và thay đổi liên tiếp. Không gộp với bằng chứng sử dụng đồng thời của người thật.
+- UI-P507-05. Xuất chỉ số của hai hồ sơ có khóa khác thứ tự và thiếu trường. Kiểm tiêu đề, số 0, ô trống, mã có dấu phẩy, loại thông tin hội thoại khỏi bản xuất. Không kết luận chất lượng agent từ số lượt.

@@ -297,3 +297,9 @@ Dành riêng 8 giây cho phân tích với qwen2.5:0.5b trên cổng Ollama chu�
 - motion.ts tách tính toán tư thế khỏi React. Chỉ vai đang nghe, tra cứu hoặc phát được yêu cầu cập nhật theo thời gian. Tối đa 24 lần yêu cầu mỗi giây ngoài khung hình của hệ thống. Tắt khi ẩn trang, ở xa hơn 7 m, giảm chuyển động hoặc tháo vai. Dừng phát phải khép miệng ngay, không dùng tín hiệu biên từ của vai trước. Đo hướng camera theo hệ tọa độ cục bộ, giới hạn xoay cổ. Chuyển động miệng chỉ là minh họa, không phải đồng bộ âm vị.
 - P507Lighting định hướng nguồn chính về tâm mặt bằng, tách màu sáng và sáng hắt, giữ một bản đồ bóng 1024² và ShadowSync. Không thay bố trí, giá trị gốc của vật liệu R5, dữ liệu nghiệp vụ hoặc phép đo.
 - AgentPanel tách phần cuộn .agent-scroll và vùng thao tác .agent-footer. Chỉ cuộn nội dung bên trong khi có trả lời. Giữ cùng một Conversation khi mở tùy chọn, đặt lại theo id khi đổi vai. Không thay đổi API, chế độ đồng ý, thời hạn tham chiếu hoặc điều kiện xác nhận đích.
+
+## P507 · Bảo toàn bản nháp quản trị (30/12/2026)
+
+Phân biệt AgentConflict (HTTP 409) với lỗi quyền hoặc lỗi mạng trong contract.ts. Trong AgentAdmin, khi lưu hồ sơ xung đột, cho phép đọc lại admin/agents?room=P507, chọn đúng id và object_id của phiên bản mới hơn. Giữ nguyên nháp cũ nếu đọc thất bại. Khi người dùng chọn tiếp tục, chỉ mang sang các trường văn bản họ đã thay đổi so với phiên bản nền. Lấy nguồn chưa sửa và hai cờ enabled, visibility theo bản máy chủ, thông báo rõ và cho phép người dùng xem lại. Không tự lưu, không sửa trạng thái mô phỏng. Khi bỏ nháp đã chuyển nền hoặc khi lưu thành công phải nạp lại danh sách. Nếu lại gặp 409 thì lặp lại kiểm tra. Không lưu nháp vào bộ nhớ bền vững.
+
+Khi xuất CSV chỉ số, tạo tập cột từ tất cả các hàng đã lọc. Ánh xạ từng giá trị theo tên cột, ghi ô rỗng cho giá trị thiếu, giữ bộ mã hóa csvCell và không đưa nội dung hỏi đáp vào tệp.
