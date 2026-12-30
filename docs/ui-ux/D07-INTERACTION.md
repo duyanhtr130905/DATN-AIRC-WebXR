@@ -278,3 +278,5 @@ Thông báo ngay ở cụm lưu nếu hồ sơ có thay đổi trên máy chủ.
 ## Tham quan theo mục tiêu · 30/12/2026
 
 Cho biết các vai đã tham gia trả lời bằng tên công khai theo thứ tự, tách khỏi mô tả nguồn chi tiết. Gợi ý câu kế theo loại đích, phân biệt thao tác soạn với gửi. Sau khi chọn Nhìn tới, bảng thu gọn để xem cảnh, Mở lại cho phép kiểm tra vai đang hỏi. Chỉ Hỏi tiếp mới chuyển vai theo đề xuất. Nếu đích thay đổi thì báo không thể xác nhận, cho chọn soạn lại câu hỏi. Giữ văn bản mới gõ khi kết quả của lượt trước về. Không ghi âm tự động.
+
+Khi trả lời hành trình gặp giảng viên, dùng nhãn “Nhìn tới Giảng viên” thay cho mã vai. Chỉ hiện nút này khi Viewer có thể hướng nhìn tới đích. Nút “Hỏi về nghiên cứu” điền câu hỏi vào ô nhập để khách duyệt, không tự gửi. Nếu khách đã nhập câu khác, không cho gợi ý ghi đè lên nội dung đang gõ.

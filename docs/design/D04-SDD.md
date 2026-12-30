@@ -314,3 +314,5 @@ Dùng lại phân rã mục tiêu, kiểm tra đề xuất và phản hồi côn
 - Kiểm tra vòng lặp TCP trên Windows bằng cổng tạm thuộc riêng bộ khởi động trước khi tạo tài nguyên và chạy PostgreSQL. Chỉ thử trên 127.0.0.1, giới hạn thời gian, đóng mọi socket, không sửa quyền mạng hoặc cấu hình máy. Tách lỗi không thể kết nối trong phiên khỏi lỗi dịch vụ chiếm cổng.
 
 Đối chiếu hình học Windows tại 6e19c7e. Mặt bàn A05 có tâm cao 0,875 m và nửa bề dày 0,025 m. Mép gần giảng viên cách gốc nhân vật theo Z khoảng 0,295 m. Lòng bàn tay cũ ở 0,847 m giao mặt bàn. Nâng cẳng tay, cổ tay, ngón và lòng bàn tay để cạnh dưới phần nằm trên bàn không thấp hơn 0,900 m. Chia đường dây thẻ qua vai và ngực để không bị áo che đứt đoạn. Chỉ chỉnh hình học nhân vật sinh tại runtime, giữ nguyên R5.
+
+Sau ảnh cd729d1, hạ khuỷu tay giảng viên và đặt cổ tay gần mép bàn hơn để cẳng tay có độ nghiêng, vẫn kiểm tra khoảng hở bằng phép đo đỉnh. Bổ sung điểm tựa ở ve áo cho dây thẻ. Giữ ba mesh theo mỗi vai. Trên nút hướng nhìn tới nhân vật dùng tên vai đã công bố. Mã đối tượng vật lý tiếp tục giúp phân biệt các thiết bị cùng loại.
