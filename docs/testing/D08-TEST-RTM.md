@@ -1171,3 +1171,5 @@ Giữ các ca kiểm quyền micro, ghi chỉ số, hủy và xác nhận đích
 | VO-P507-04 | Phân biệt quyền bind cổng và kết nối 127.0.0.1. Thử thành công, bị từ chối hoặc timeout. Khi bị chặn phải dừng trước khi khởi động cơ sở dữ liệu. Không hạ cơ chế bảo vệ. |
 
 Trên Windows kiểm checksum tài nguyên, chụp R5, thử giọng đọc cục bộ ở âm lượng 0 và trạng thái gói vi-VN. Khi không thể mở HTTP, dùng dữ liệu thử trong bộ kiểm tra hiển thị riêng. Không dùng ảnh đó để chứng minh đồng thời mô hình ngôn ngữ và PostgreSQL. Không phát tán GLB, câu hỏi cá nhân, mã xác nhận hoặc mật khẩu. Kiểm độc lập bằng người dùng thật, âm thanh vật lý và kính XR vẫn cần thiết.
+
+Bổ sung UI-P507-03 tại 6e19c7e. So sánh ảnh sau khi chọn Hướng nhìn và Nhìn tới giảng viên. Kiểm tra đỉnh phần tay trong vùng bàn A05 (Z cục bộ từ 0,295 m, hai bên thân, phía trên đầu gối) ở cao độ ít nhất 0,900 m, có đủ cả hai bên, kiểm lại dây đeo trên ngực. Không coi kiểm tra đỉnh thay thế cho rà va chạm toàn cảnh.
