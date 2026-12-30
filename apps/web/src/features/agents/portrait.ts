@@ -88,14 +88,14 @@ export function createPortrait(seated: boolean) {
   link([0,hip+.433,0],[0,headHeight-.082,0],.062,.055,skin);
   for (const s of [-1,1]) {
     const top: Point = [s*.186,shoulder,0];
-    const elbow: Point = [s*.234,seated ? .967 : shoulder-.211,seated ? .155 : .052];
-    const wrist: Point = seated ? [s*.147,.942,.386] : [s*.216,.825,.124];
+    const elbow: Point = [s*.234,seated ? .817 : shoulder-.211,seated ? .09 : .052];
+    const wrist: Point = seated ? [s*.147,.969,.319] : [s*.216,.825,.124];
     oval(top,[.068,.068,.073],shirt);
     link(top,elbow,.068,.052,shirt);
     oval(elbow,[.052,.052,.052],shirt);
     link(elbow,wrist,.052,.036,shirt);
     oval(wrist,[.041,.039,.041],white);
-    const palm: Point = seated ? [s*.14,.927,.451] : [s*.213,.765,.136];
+    const palm: Point = seated ? [s*.14,.928,.387] : [s*.213,.765,.136];
     oval(palm,seated ? [.047,.026,.077] : [.038,.073,.036],skin);
     oval([palm[0]-s*.032,palm[1]+.006,palm[2]],[.017,.032,.027],skin);
 
@@ -109,7 +109,9 @@ export function createPortrait(seated: boolean) {
     oval([s*.055,hip+.444,.074],[.058,.024,.039],white,s*.48);
     const strap = seated ? navy : "#f2c571";
     const chest: Point = [s*.058,hip+.381,.136];
-    link([s*.084,hip+.449,.092],chest,.007,.007,strap);
+    const collar: Point = [s*.077,hip+.425,.129];
+    link([s*.084,hip+.449,.097],collar,.007,.007,strap);
+    link(collar,chest,.007,.007,strap);
     link(chest,[0,hip+.257,.142],.007,.007,strap);
   }
   add(new BoxGeometry(.088,.062,.007),white,[0,hip+.23,.142]);

@@ -482,7 +482,7 @@ function Conversation({selector,metrics,agent,active,turns,add,look,canLook,open
       </div>}
       <div className="agent-line agent-actions">
         {canLook(id) && <button onClick={()=>look(id)}>Hướng nhìn</button>}
-        {target && canLook(target.id) && <button onClick={()=>void act("look")}>Nhìn tới {target.id}</button>}
+        {target && canLook(target.id) && <button onClick={()=>void act("look")}>Nhìn tới {target.id===lecturer||target.id===guide ? target.name : target.id}</button>}
         {target && target.id !== id && <button onClick={()=>void act("handoff")}>Hỏi tiếp · {target.name}</button>}
         {follow && <button disabled={!!mic.current || !!query.trim()}
           onClick={()=>compose(follow.text)}>{follow.label}</button>}

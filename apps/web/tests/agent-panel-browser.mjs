@@ -192,7 +192,7 @@ try {
     await dock.getByText("Đoạn có nguồn", {exact:true}).waitFor();
     await dock.getByText(/Bộ chọn phản hồi chậm/).waitFor();
     const handoff = dock.getByRole("button", {name:/Hỏi tiếp · Giảng viên/});
-    assert.equal(await dock.getByRole("button", {name:/Nhìn tới.*LECTURER/}).count(), 0);
+    assert.equal(await dock.getByRole("button", {name:/Nhìn tới.*(?:LECTURER|Giảng viên)/}).count(), 0);
     await handoff.click();
     await handoff.waitFor({state:"detached"});
     assert.equal(await dock.getByLabel("Đối tượng hội thoại").inputValue(), lecturer);
@@ -203,6 +203,25 @@ try {
     await open();
     assert.equal(await dock.getByLabel("Đối tượng hội thoại").inputValue(), guide);
     assert.equal(await dock.getByText("Đoạn có nguồn", {exact:true}).count(), 0);
+    let guidedRequests=0;
+    const guidedRoute=route=>{
+        guidedRequests++;
+        return route.fulfill({json:{...answer("Hỏi giảng viên"),provider_status:"structured"}});
+    };
+    await page.route("**/api/agents/ask",guidedRoute);
+    await submit("Đưa tôi tới giảng viên");
+    const suggest=dock.getByRole("button",{name:"Hỏi về nghiên cứu",exact:true});
+    await suggest.waitFor();
+    const draft=dock.getByLabel("Câu hỏi",{exact:true});
+    await draft.fill("Đang soạn");
+    assert.ok(await suggest.isDisabled());
+    await draft.fill("");
+    await suggest.click();
+    assert.equal(await draft.inputValue(),"Giảng viên nghiên cứu lĩnh vực gì?");
+    assert.equal(guidedRequests,1);
+    assert.equal(await page.getByTestId("looks").innerText(),"0");
+    await page.unroute("**/api/agents/ask",guidedRoute);
+    console.log("PASS: public follow-up only composes a question and never replaces typed content");
     const device = dock.getByRole("button", {name:"Hỏi tiếp · Điều hòa 02"});
     for (const accept of [false, true]) {
         await page.route("**/api/agents/ask", route => route.fulfill({json:{
