@@ -612,6 +612,8 @@ Tình huống đặt ra là khách muốn biết trong hai máy điều hòa, m�
 
 Để kiểm tra một đề xuất đã cũ, người thử thay đổi tình trạng của máy còn lại trong khoảng từ lúc nhận câu trả lời đến lúc xác nhận. Nếu đề xuất vẫn được thực hiện thì việc kiểm tra riêng máy được chọn chưa bảo đảm tính đúng đắn của phép so sánh. Các ca DEC-P507 trong D08 tách trường hợp này khỏi kiểm thử nhận dạng lời nói. Dữ liệu mô phỏng không thể hiện hoạt động thực tế của thiết bị tại AIRC.
 
+Khi kiểm tra giao diện, phép thử không tràn ngang vẫn đạt dù vùng đọc ở 320 × 720 chỉ hiện câu hỏi. Sau khi tách chiều cao bảng hỏi đáp khỏi chiều cao khung cảnh 3D, vùng đọc trên cùng kích thước đạt 445 px. Cả hai dòng trạng thái và lý do đề xuất đều hiển thị trước khi cuộn. Với kích thước 390 × 844, vùng đọc đạt 467 px. Phép đo sử dụng Chrome trên Windows, mô hình R5 và phản hồi thử. Các số đo này phản ánh bố cục, chưa cho biết người tham gia có hoàn thành nhiệm vụ hay không.
+
 ### 4.3. Đối chiếu KPI
 
 Đọc ngược từ [TC-18–20](../testing/D08-TEST-RTM.md#review-240087f) qua UC-22/23 và FR-21/22 cho thấy giới hạn của kết luận. Với MT1, đối chiếu UUID và version kiểm được quan hệ trong một phòng synthetic, còn thiếu kiểm kê thực địa. Với MT2, thao tác xác nhận được kiểm ở browser fixture, còn thiếu trải nghiệm trên thiết bị thật. Với MT3, M4 kiểm được phiên và đối chiếu báo cáo riêng, mới kiểm vai thực thi trên phiên Product thử nghiệm, chưa có mẫu người tham gia. Ba kết luận này bổ sung cho ma trận dưới đây, không thay đổi ngưỡng hoặc protocol.

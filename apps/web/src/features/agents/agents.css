@@ -232,3 +232,17 @@
 .agent-answer .agent-journey li{margin:0}
 .agent-journey li+li::before{content:"→";font-size:14px}
 .agent-actions button{white-space:normal;overflow-wrap:anywhere}
+
+/* The portrait scene can be just 320px tall. Keep the reply and composer together. */
+@media(max-width:620px) and (min-height:541px){
+  .viewer-stage .agent-dock:has(.agent-scroll) {
+    position:fixed;
+    inset:auto 8px max(8px,env(safe-area-inset-bottom));
+    width:auto;
+    z-index:30;
+  }
+  .viewer-stage .agent-dock:has(.agent-scroll) .agent-box {
+    max-height:min(650px,calc(100dvh - 92px - env(safe-area-inset-bottom)));
+    box-shadow:0 8px 32px #0b2e3852;
+  }
+}

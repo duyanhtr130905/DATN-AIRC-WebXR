@@ -2,7 +2,7 @@
 
 ## P507 · Kiểm tra lựa chọn thiết bị · 30/12/2026 · PARTIAL
 
-Mốc [5177677](https://github.com/duyanhtr130905/DATN-AIRC-WebXR/commit/5177677b2c91b41a525b89f5cf666a4bba2feff8) đã qua 5 tác vụ CI, gồm PostgreSQL 18.7 và Qwen với tín hiệu thoại mô phỏng. Trên 24 câu thử, luật đúng 18, phân loại từ đúng 22, cấu hình kết hợp Qwen đúng 21. Duy trì phân loại từ làm mặc định. Đã triển khai trên 65b0eee theo [D08](testing/D08-TEST-RTM.md), mã DEC-P507, gồm so sánh, tìm thiết bị thay thế và phục hồi nhận dạng. Chưa nghiệm thu độc lập, chưa có phiên R5 kết hợp micro thật, suy luận và PostgreSQL trên máy đích. Kiểm tra R5 tại 65b0eee phát hiện vùng đọc hẹp khi có cảnh báo đồng bộ. Theo dõi sửa giao diện và kiểm tra lại tại DEC-P507-07. Các mốc dưới đây là lịch sử.
+Mốc [5177677](https://github.com/duyanhtr130905/DATN-AIRC-WebXR/commit/5177677b2c91b41a525b89f5cf666a4bba2feff8) đã qua 5 tác vụ CI, gồm PostgreSQL 18.7 và Qwen với tín hiệu thoại mô phỏng. Trên 24 câu thử, luật đúng 18, phân loại từ đúng 22, cấu hình kết hợp Qwen đúng 21. Duy trì phân loại từ làm mặc định. Đã triển khai trên 65b0eee theo [D08](testing/D08-TEST-RTM.md), mã DEC-P507, gồm so sánh, tìm thiết bị thay thế và phục hồi nhận dạng. Chưa nghiệm thu độc lập, chưa có phiên R5 kết hợp micro thật, suy luận và PostgreSQL trên máy đích. Kiểm tra R5 tại 65b0eee phát hiện vùng đọc hẹp khi có cảnh báo đồng bộ. Đã kiểm tra lại chiều cao vùng đọc trên ba kích thước bằng bản dựng với mô hình R5 và phản hồi thử, xem DEC-P507-07. Các mốc dưới đây là lịch sử.
 
 ### P507 · Mở rộng lần chạy với PostgreSQL và giọng nói
 

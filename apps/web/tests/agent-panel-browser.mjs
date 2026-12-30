@@ -71,6 +71,29 @@ try {
         });
         assert.deepEqual(bounds, {inside:true, fits:true}, "panel at " + width);
     }
+    // DEC-P507-07: emulate the real short scene, not just a full-height fixture.
+    await dock.evaluate(panel=>{
+        const stage=panel.parentElement;
+        stage.classList.add("viewer-stage");
+        stage.style.cssText="position:relative;height:320px;overflow:hidden";
+    });
+    for (const [width,height] of [[320,720],[390,844]]) {
+        await page.setViewportSize({width,height});
+        const readable=await dock.evaluate(panel=>{
+            const area=panel.querySelector(".agent-scroll");
+            const bounds=area.getBoundingClientRect();
+            return bounds.height>=270 && area.scrollWidth<=area.clientWidth+1 &&
+                panel.getBoundingClientRect().bottom<=innerHeight;
+        });
+        assert.ok(readable,"reading area at "+width);
+    }
+    await dock.getByRole("button",{name:"Thu gọn"}).click();
+    assert.equal(await dock.evaluate(el=>getComputedStyle(el).position),"absolute");
+    await dock.evaluate(panel=>{
+        panel.parentElement.classList.remove("viewer-stage");
+        panel.parentElement.removeAttribute("style");
+    });
+    await dock.getByRole("button",{name:/^Mở ·/}).click();
     await page.setViewportSize({width:390,height:844});
     const picker = dock.getByLabel("Đối tượng hội thoại");
     await picker.selectOption(ac);
