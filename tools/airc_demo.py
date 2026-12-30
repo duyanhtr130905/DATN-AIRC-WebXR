@@ -98,6 +98,21 @@ def read_status():
         return {}
 
 
+def check_loopback():
+    """A successful bind does not guarantee that the local clients can connect."""
+    try:
+        with socket.socket() as listener:
+            listener.bind((HOST, 0))
+            listener.listen(1)
+            with socket.create_connection(listener.getsockname(), timeout=2):
+                return
+    except OSError as error:
+        raise DemoError(
+            f"Local TCP check failed on {HOST} ({error}). "
+            "P507 requires a session with loopback access. No database was started. See D09."
+        ) from error
+
+
 def check_port(service, port):
     try:
         with socket.socket() as listener:
@@ -163,6 +178,7 @@ def prepare_resources():
 
 
 def preflight():
+    check_loopback()
     for service, port in (("PostgreSQL", DB_PORT), ("API", API_PORT), ("Website", WEB_PORT)):
         check_port(service, port)
     prepare_resources()

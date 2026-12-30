@@ -221,3 +221,14 @@
 .agent-compare :is(h4,p){margin:0;white-space:pre-wrap;overflow-wrap:anywhere}
 .agent-compare p:first-of-type{max-height:12rem;overflow:auto}
 .agent-compare button{justify-self:start}
+
+.agent-answer .agent-journey{
+  display:flex;flex-wrap:wrap;gap:5px;list-style:none;padding:0;margin:8px 0;
+}
+.agent-journey li{
+  display:flex;align-items:center;gap:5px;min-width:0;padding:3px 8px;
+  border-radius:8px;background:#d9ece8;color:#164f48;font-size:12px;font-weight:600;
+}
+.agent-answer .agent-journey li{margin:0}
+.agent-journey li+li::before{content:"→";font-size:14px}
+.agent-actions button{white-space:normal;overflow-wrap:anywhere}

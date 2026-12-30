@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { api, ask, guide, lecturer, followUp, referenceLifetime, roleSummary, voiceTranscript, voiceCommand, type VoiceResult, type Agent, type Answer } from "./contract.ts";
-import { publishedChoices, selectQuestion, executorSummary, stepDuration, confirmProposal, inputPreference, savePreference, type ProviderMode } from "./contract.ts";
+import { journeyActors, nextQuestion, publishedChoices, selectQuestion, executorSummary, stepDuration, confirmProposal, inputPreference, savePreference, type ProviderMode } from "./contract.ts";
 import { normalizeObjectSearch } from "../rooms/objectSearch.ts";
 import { useSpeechPack, type SpeechPackApi } from "./useSpeechPack.ts";
 import "./agents.css";
@@ -176,6 +176,7 @@ function Conversation({selector,metrics,agent,active,turns,add,look,canLook,open
   const [actionTurn,setActionTurn]=useState<Turn|null>(null);
   const [status,setStatus]=useState("Sẵn sàng");
   const [peek,setPeek]=useState(false);
+  const [retryQuestion,setRetryQuestion]=useState("");
   const [remember,setRemember]=useState(false);
   const [reference,setReference]=useState<{id:string;version:number;until:number}|null>(null);
   const expires=useRef(0);
@@ -225,6 +226,7 @@ function Conversation({selector,metrics,agent,active,turns,add,look,canLook,open
     if(prior?.task_id)void confirmProposal(prior,conversation,"cancel").catch(()=>{});
   }
   function forget(){
+    setRetryQuestion("");
     setPeek(false);
     release();
     expires.current=0;
@@ -254,7 +256,11 @@ function Conversation({selector,metrics,agent,active,turns,add,look,canLook,open
         openAgent(target.id);
       }
     }catch{
-      if(!controller.signal.aborted){forget();setStatus("Không thể xác nhận đích · Hãy hỏi lại")}
+      if(!controller.signal.aborted){
+        forget();
+        setRetryQuestion(turn.question);
+        setStatus("Không thể xác nhận đích · Hãy hỏi lại");
+      }
     }finally{
       clearTimeout(timer);
       if(request.current===controller)request.current=null;
@@ -270,6 +276,7 @@ function Conversation({selector,metrics,agent,active,turns,add,look,canLook,open
     return ()=>window.clearTimeout(timer);
   },[actionTurn,reference]);
   function cancel(){
+    setRetryQuestion("");
     setPeek(false);
     window.clearTimeout(deadline.current);
     setPreview("");
@@ -391,7 +398,8 @@ function Conversation({selector,metrics,agent,active,turns,add,look,canLook,open
     u.onerror=()=>{if(audio.current===u){audio.current=null;setStatus("Không phát được · Xem phụ đề")}};
     try{synth.speak(u)}catch{audio.current=null;setStatus("Không phát được · Xem phụ đề")}
   }
-  async function send(input=query){
+  async function send(spoken?:string){
+    const input=spoken??query;
     const subject=validSubject();
     const question=followUp(input.trim(),subject);
     if(!question || mic.current || question.length>500)return;
@@ -415,7 +423,7 @@ function Conversation({selector,metrics,agent,active,turns,add,look,canLook,open
         if(result.target_id && result.task_id){pending.current=turn;setActionTurn(turn)}
       }
       add(turn);
-      if(input===query)setQuery("");
+      if(spoken===undefined)setQuery(current=>current===input?"":current);
       speak(result.answer,recognition==null?null:end);
     }catch{if(!c.signal.aborted)setStatus("Lỗi kết nối · Hãy thử lại")}
     finally{clearTimeout(timer)}
@@ -425,6 +433,8 @@ function Conversation({selector,metrics,agent,active,turns,add,look,canLook,open
     {direct && allow && Recognition && <button className="agent-talk" onClick={record}>Bấm để hỏi</button>}
     {target.id!==id && <button onClick={()=>void act("handoff")}>Hỏi tiếp · {target.name}</button>}
   </div>;
+  const actors=journeyActors(last,available);
+  const follow=nextQuestion(id===guide ? target : undefined);
   const suggestions=id===guide?[
     "Tìm hiểu thiết bị phục vụ học tập đang sẵn sàng sử dụng",
     "Giới thiệu phòng, sau đó đưa tôi đến gặp giảng viên nghiên cứu WebXR",
@@ -437,7 +447,11 @@ function Conversation({selector,metrics,agent,active,turns,add,look,canLook,open
   return <>
     <div className="agent-scroll">
       {selector}
-      {last && <div ref={answerBox} className="agent-answer" aria-live="polite"><b>{last.question}</b><p>{last.answer}</p>
+      {last && <div ref={answerBox} className="agent-answer" aria-live="polite"><b>{last.question}</b>
+        {actors.length>1 && <ol className="agent-journey" aria-label="Vai tham gia trả lời">
+          {actors.map((actor,index)=><li key={index}>{actor.name}</li>)}
+        </ol>}
+        <p>{last.answer}</p>
         {last.analysis_path && <small className="agent-analysis">{analysisLabels[last.analysis_path]}</small>}
         <details><summary>Nguồn và các bước xử lý</summary>
         {last.steps?.length ? <ol>{last.steps.map((s,i)=>
@@ -470,6 +484,10 @@ function Conversation({selector,metrics,agent,active,turns,add,look,canLook,open
         {canLook(id) && <button onClick={()=>look(id)}>Hướng nhìn</button>}
         {target && canLook(target.id) && <button onClick={()=>void act("look")}>Nhìn tới {target.id}</button>}
         {target && target.id !== id && <button onClick={()=>void act("handoff")}>Hỏi tiếp · {target.name}</button>}
+        {follow && <button disabled={!!mic.current || !!query.trim()}
+          onClick={()=>compose(follow.text)}>{follow.label}</button>}
+        {retryQuestion && <button disabled={!!mic.current || !!query.trim()}
+          onClick={()=>compose(retryQuestion)}>Soạn lại câu vừa hỏi</button>}
         {id !== guide && available.some(item => item.id === guide) &&
           <button onClick={()=>openAgent(guide)}>Quay về hướng dẫn viên</button>}
         {turns.length>1 && <details><summary>Lịch sử</summary>{turns.slice(0,-1).map((t,i)=><p key={i}><b>{t.question}</b> {t.answer}</p>)}</details>}

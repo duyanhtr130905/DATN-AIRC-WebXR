@@ -55,3 +55,20 @@ def test_github_archive_matches_windows_line_endings_only(launcher, tmp_path):
         release.write_bytes(changed)
         assert not launcher["same_lockfile"](source, release)
     assert source.read_bytes() == original
+
+
+def test_loopback_probe(launcher):
+    launcher["check_loopback"]()
+    assert not launcher["DATA"].exists()
+
+
+@pytest.mark.parametrize("failure", [PermissionError(10013, "Denied"), TimeoutError()])
+def test_blocked_loopback_stops_before_resources(launcher, monkeypatch, failure):
+    def blocked(address, timeout):
+        assert address[0] == "127.0.0.1" and address[1] > 0 and timeout == 2
+        raise failure
+
+    monkeypatch.setattr(launcher["socket"], "create_connection", blocked)
+    with pytest.raises(launcher["DemoError"], match="Local TCP check failed"):
+        launcher["preflight"]()
+    assert not launcher["DEMO"].exists()

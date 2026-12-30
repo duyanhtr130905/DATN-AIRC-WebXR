@@ -124,6 +124,19 @@ try {
     assert.match(await dock.getByLabel("Câu hỏi",{exact:true}).inputValue(), /giảng viên/);
     assert.equal(await dock.locator(".agent-answer").count(),0);
     await dock.getByLabel("Câu hỏi",{exact:true}).fill("");
+    let releaseDraft;
+    const heldDraft = new Promise(resolve => {releaseDraft=resolve});
+    await page.route("**/api/agents/ask", async route=>{
+        await heldDraft;
+        await route.fulfill({json:{...answer("Đã trả lời câu đầu"),target_id:null,task_id:null}});
+    },{times:1});
+    const submitted=page.waitForRequest(r=>r.url().endsWith("/api/agents/ask"));
+    await submit("Câu đầu");
+    await submitted;
+    await dock.getByLabel("Câu hỏi",{exact:true}).fill("Câu tiếp theo");
+    releaseDraft();
+    await dock.getByText("Đã trả lời câu đầu",{exact:true}).waitFor();
+    assert.equal(await dock.getByLabel("Câu hỏi",{exact:true}).inputValue(),"Câu tiếp theo");
     await pending("/api/agents/ask", () =>
         page.getByRole("button", {name:"Đổi revision"}).click());
     await open();
@@ -273,6 +286,7 @@ try {
         m.onresult({results:[Object.assign([{transcript:text}],{isFinal:final})]});
         if(finish){m.onend();m.onend()}
     },{text,final,finish});
+    await dock.getByLabel("Câu hỏi",{exact:true}).fill("Tìm điều hòa 02");
     await talk.click();
     assert.equal(await page.evaluate(()=>window.capture.lang),"vi-VN");
     await heard("đang nghe",false,false);
@@ -282,6 +296,9 @@ try {
     await dock.getByText("Đang phát",{exact:true}).waitFor();
     assert.deepEqual(posts,[{agent_id:guide,room:"P507",consent:false,question:"Tìm điều hòa 02"}]);
     assert.equal(await page.evaluate(()=>window.playback.text),"Thiết bị đang sẵn sàng");
+    assert.equal(await dock.getByLabel("Câu hỏi",{exact:true}).inputValue(),"Tìm điều hòa 02");
+    await dock.getByLabel("Câu hỏi",{exact:true}).fill("");
+    console.log("PASS: unsent drafts survive late responses and direct speech");
     assert.equal(await page.getByTestId("looks").innerText(),"0");
     await talk.click();
     assert.equal(await page.evaluate(()=>window.playback.stopped),true);
@@ -289,10 +306,11 @@ try {
     await page.waitForFunction(()=>document.querySelector('[data-testid="looks"]').textContent==="1");
     const peek=dock.getByRole("button",{name:"Mở lại",exact:true});
     await peek.waitFor();
+    assert.equal(await dock.getByLabel("Đối tượng hội thoại").count(),0);
     assert.ok(await dock.locator(".agent-box").evaluate(el=>el.getBoundingClientRect().bottom<innerHeight/2));
     await talk.click();
     await heard("Hỏi tiếp đối tượng này");
-    await page.waitForFunction(id=>document.querySelector('[aria-label="Đối tượng hội thoại"]').value===id,ac);
+    await page.waitForFunction(id=>document.querySelector('[aria-label="Đối tượng hội thoại"]')?.value===id,ac);
     assert.equal(await permission.isChecked(),false);
     await permission.check();
     await talk.click();

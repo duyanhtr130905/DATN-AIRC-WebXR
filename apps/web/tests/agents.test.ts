@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { profileCsv, newerProfile, carryText, type Knowledge, performanceSummary, orderedProfiles, publishedChoices, selectQuestion, executorSummary, stepDuration, inputPreference, confirmProposal, type Answer, agentConversationKey, followUp, roleSummary, api, AgentUnauthorized, ask, normalizeVoice, voiceCommand, voiceTranscript, csvCell, reserved, obstacle } from "../src/features/agents/contract.ts";
+import { journeyActors, nextQuestion, profileCsv, newerProfile, carryText, type Knowledge, performanceSummary, orderedProfiles, publishedChoices, selectQuestion, executorSummary, stepDuration, inputPreference, confirmProposal, type Answer, agentConversationKey, followUp, roleSummary, api, AgentUnauthorized, ask, normalizeVoice, voiceCommand, voiceTranscript, csvCell, reserved, obstacle } from "../src/features/agents/contract.ts";
 import { createPortrait } from "../src/features/agents/portrait.ts";
 import { canAnimate, headPose } from "../src/features/agents/motion.ts";
 import { ChairRoom, type Layout } from "../src/runtime/p507/chairs.ts";
@@ -241,4 +241,38 @@ test("P507 carries only changed text to a newer matching profile and keeps serve
   const newer={...current,version:3,source:"C"};
   assert.deepEqual(carryText(current,next,newer),{...newer,knowledge:"my edit"});
   assert.equal(item.knowledge,"initial");
+});
+
+test("P507 public steps collapse adjacent duplicates and skip hidden roles",()=>{
+  const ac={id:"P507-AC-01",kind:"equipment",name:"Điều hòa",object_id:"ac",version:1};
+  const room={...ac,id:"P507-ROOM",kind:"room",name:"Phòng"};
+  const step=(executor:string)=>({executor,subject:executor,receiver:"P507-GUIDE",source:"fixture",action:"visit"});
+  const answer:Answer={
+    status:"ok",answer:"ok",agent_id:"P507-GUIDE",version:1,metrics_recorded:false,elapsed_ms:1,
+    target_id:ac.id,source:"fixture",provider_status:"structured",
+    steps:[room.id,room.id,"hidden",ac.id,ac.id,room.id,ac.id].map(step),
+  };
+  assert.deepEqual(journeyActors(answer,[room,ac]),[room,ac,room]);
+  assert.deepEqual(journeyActors({...answer,status:"unknown"},[ac]),[]);
+  assert.deepEqual(journeyActors(answer,[]),[]);
+  assert.equal(nextQuestion(ac)?.text,"Trạng thái của P507-AC-01 là gì?");
+  assert.equal(nextQuestion(undefined),undefined);
+  assert.equal(nextQuestion({...room,kind:"furniture"}),undefined);
+});
+
+test("seated hands clear the top of desk A05 in R5",()=>{
+  const rig=createPortrait(true);
+  try{
+    const positions=rig.body.getAttribute("position");
+    const sides=new Set<number>();
+    for(let i=0;i<positions.count;i++){
+      const x=positions.getX(i), y=positions.getY(i), z=positions.getZ(i);
+      if(z<.295 || y<.7)continue;
+      assert.ok(y>=.9,"arm below the desk surface at "+y);
+      sides.add(Math.sign(x));
+    }
+    assert.ok(sides.has(-1) && sides.has(1));
+  }finally{
+    rig.body.dispose();rig.head.dispose();rig.mouth.dispose();
+  }
 });

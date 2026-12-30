@@ -214,3 +214,24 @@ export function carryText(base: Knowledge, draft: Knowledge, latest: Knowledge):
     source: draft.source === base.source ? latest.source : draft.source,
   };
 }
+
+export function journeyActors(answer:Answer|undefined, available:readonly Agent[]):Agent[] {
+  if(answer?.status!=="ok" || !answer.steps?.length)return [];
+  const actors:Agent[]=[];
+  for(const step of answer.steps.slice(0,6)){
+    const actor=available.find(a=>a.id===step.executor);
+    if(actor && actor.id!==actors.at(-1)?.id)actors.push(actor);
+  }
+  return actors;
+}
+
+export function nextQuestion(target:Agent|undefined) {
+  if(!target)return;
+  if(target.kind==="equipment")return {
+    label:"Hỏi trạng thái", text:"Trạng thái của "+target.id+" là gì?",
+  };
+  if(target.id===lecturer)return {
+    label:"Hỏi về nghiên cứu", text:"Giảng viên nghiên cứu lĩnh vực gì?",
+  };
+  if(target.kind==="room")return {label:"Hỏi lịch phòng", text:"Lịch phòng P507 hôm nay?"};
+}

@@ -113,10 +113,18 @@ try {
   await stale;
   await dock.getByText(/Không thể xác nhận đích/).waitFor();
   assert.equal(await select.inputValue(),"P507-GUIDE");
+  const restore=dock.getByRole("button",{name:"Soạn lại câu vừa hỏi"});
+  await restore.click();
+  assert.equal(await field.inputValue(),q);
+  assert.equal(await dock.getByRole("button",{name:/Hỏi tiếp ·/}).count(),0);
+  assert.equal(await page.getByTestId("looks").textContent(),"1");
   await dock.getByLabel(/Đồng ý lưu chỉ số/).uncheck();
   assert.match((await ask("Điều hòa 01 có đang hoạt động không?")).answer,/bảo trì/);
   const tour=await ask("Giới thiệu phòng, sau đó đưa tôi đến gặp giảng viên nghiên cứu WebXR");
   assert.deepEqual(tour.steps.map(s=>s.executor),["P507-ROOM","P507-LECTURER"]);
+  const route=dock.getByRole("list",{name:"Vai tham gia trả lời"});
+  await route.waitFor();
+  assert.equal(await route.getByRole("listitem").count(),2);
   await dock.getByRole("button",{name:/Hỏi tiếp · Giảng viên/}).click();
   await page.waitForFunction(()=>document.querySelector('[aria-label="Đối tượng hội thoại"]')?.value==="P507-LECTURER");
   assert.equal((await profiles()).find(a=>a.id==="P507-GUIDE").metrics.count,1);
