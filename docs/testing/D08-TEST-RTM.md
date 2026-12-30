@@ -1158,3 +1158,5 @@ Giữ các ca kiểm quyền micro, ghi chỉ số, hủy và xác nhận đích
 
 - UI-P507-04. Dựng hai phiên. Phiên A sửa nội dung, phiên B thay nguồn và chuyển hồ sơ sang nội bộ. A nhận 409, xem bản B rồi giữ phần văn bản đã sửa. Đảm bảo không có PUT ngầm, không tự công khai lại, nguồn chưa sửa theo B, lần lưu chủ động tiếp theo gửi version của B. Thử thêm trường hợp không tìm được phiên bản mới, sai đối tượng và thay đổi liên tiếp. Không gộp với bằng chứng sử dụng đồng thời của người thật.
 - UI-P507-05. Xuất chỉ số của hai hồ sơ có khóa khác thứ tự và thiếu trường. Kiểm tiêu đề, số 0, ô trống, mã có dấu phẩy, loại thông tin hội thoại khỏi bản xuất. Không kết luận chất lượng agent từ số lượt.
+
+Để đưa UI-P507-01 và UI-P507-04 vào kiểm tra định kỳ, lệnh npm run test:browser trong apps/web chạy bộ kiểm thử trình duyệt hiện hành và agent-panel-browser.mjs. Dùng Chrome với API và tín hiệu tiếng nói mô phỏng. Cả hai phải đạt, không thay workflow hoặc hạ điều kiện kiểm tra. Xác nhận có các dòng PASS riêng trong nhật ký trước khi báo kết quả.
