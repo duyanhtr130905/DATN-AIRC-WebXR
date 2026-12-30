@@ -163,3 +163,10 @@ Reviewer độc lập xác minh nguồn định nghĩa của [Digital Twin Conso
 [MDN](https://developer.mozilla.org/en-US/docs/Web/API/SpeechRecognition/processLocally) mô tả yêu cầu xử lý tại máy. Khả năng hỗ trợ phụ thuộc trình duyệt và gói tiếng Việt. [whisper.cpp trên WebAssembly](https://github.com/ggml-org/whisper.cpp/blob/master/examples/whisper.wasm/README.md) là hướng so sánh khi cần tự mang mô hình nhận dạng. Chưa đưa thêm trọng số vào tải trang 3D trước khi đo bộ nhớ và tốc độ.
 
 [SpeechRecognition.available](https://developer.mozilla.org/en-US/docs/Web/API/SpeechRecognition/available_static) và [SpeechRecognition.install](https://developer.mozilla.org/en-US/docs/Web/API/SpeechRecognition/install_static) cung cấp cách kiểm và cài gói nhận dạng riêng cho trình duyệt hỗ trợ. Giữ thao tác tải tách khỏi yêu cầu thu âm, không tự bật dịch vụ thay thế nếu cài thất bại.
+
+## P507 · Đối thoại và hiển thị 3D (30/12/2026)
+
+- [Graph-GT-GPT, Automation in Construction (2026)](https://www.sciencedirect.com/science/article/pii/S0926580526000324) gợi ý truy xuất theo quan hệ trong công trình. P507 giữ liên kết hồ sơ và đối tượng hiện có, không suy ra dữ liệu cảm biến. So sánh hai thiết bị theo bằng chứng thuộc thử nghiệm riêng.
+- [Chatty art labels (2026)](https://www.sciencedirect.com/science/article/pii/S2212054826000925) là nguồn tham khảo cho việc đánh giá hướng dẫn hội thoại. Cần đo việc người dùng hoàn thành tác vụ trong phòng, không suy từ số lượt hỏi.
+- [WCAG 2.2](https://www.w3.org/TR/WCAG22/) mục 2.4.11 và 2.5.8 định hướng tách vùng cuộn khỏi ô nhập và giữ điều khiển có thể tiếp cận. Kiểm riêng bàn phím và màn hình hẹp trước khi kết luận về khả năng tiếp cận.
+- Đối chiếu [pmndrs/xr trên GitHub](https://github.com/pmndrs/xr) và Three.js về [ánh sáng bán cầu](https://threejs.org/docs/pages/HemisphereLight.html), [vật liệu chuẩn](https://threejs.org/docs/pages/MeshStandardMaterial.html). Giữ tích hợp XR hiện có, gom hình học theo khớp và dùng màu đỉnh để giảm số lượt vẽ. Không thêm mô hình tải ngoài hoặc đèn đổ bóng thứ hai.

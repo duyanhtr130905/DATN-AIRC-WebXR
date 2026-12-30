@@ -1143,3 +1143,13 @@ Tại Windows, Chrome trong hồ sơ kiểm thử phát hiện Microsoft An (vi-
 [Đo tại 1c623b4](https://github.com/duyanhtr130905/DATN-AIRC-WebXR/actions/runs/52532527786/job/162529498422). Đúng trên tập phát triển, tập diễn đạt lại và P95 tập diễn đạt lại lần lượt là 18/24, 18/24, 0,921 ms cho luật, 24/24, 22/24, 1,211 ms cho bộ phân loại từ và 22/24, 21/24, 432,284 ms cho Qwen. Mô hình được gọi 6 và 4 lần trong vòng chấm hai tập, áp dụng 4 và 3 lần. Kết quả phụ thuộc runner, không được dùng làm số đo âm thanh hay HTTP toàn tuyến. Kiểm tra riêng ở bc3352e trên R5 với Chrome nhận đúng trạng thái cần tải gói tiếng Việt, hiện lựa chọn cài đặt và giữ micro đóng. Không tải gói hoặc ghi âm thật trong phép kiểm.
 
 Kiểm tra hồi quy đối với bản tải ZIP từ GitHub. Hai tệp khóa trên GitHub dùng LF, hai tệp tương ứng ở thư mục nguồn Windows dùng CRLF. Tạo bản thử tái lập với LF, xác nhận bộ mở chấp nhận cùng nội dung, vẫn từ chối khác phiên bản và không sửa dữ liệu gốc. Kiểm lại nhận dạng vi-VN ở giao diện hẹp và rộng.
+
+## Hồi quy hiển thị và hội thoại P507 (30/12/2026)
+
+| Ca | Thao tác | Kết quả cần quan sát |
+| --- | --- | --- |
+| UI-P507-01 | Mở hỏi đáp rộng và hẹp, cuộn cuối, quay lại đầu, soạn nhanh, mở nguồn, thu gọn và trở lại | Không tràn ngang, không chồng ô nhập, đầu phụ đề đọc được, phím Tab tới được nút dừng. Thử riêng bàn phím ảo thật. |
+| UI-P507-02 | Đổi vai khi phát, thử nghe, tra cứu, phát, dùng chế độ giảm chuyển động, ẩn trang và vượt 7 m | Khép miệng khi dừng, góc xoay có giới hạn, không hẹn vẽ khi nghỉ. Kiểm hàm thuần và quan sát trên trình duyệt. |
+| UI-P507-03 | Kiểm hình học hai vai, chụp cùng góc R5 trước và sau, chọn đầu và thân, kiểm bàn, bóng, trần | Mỗi vai ba mesh một vật liệu mỗi mesh, tọa độ hữu hạn và màu đỉnh đầy đủ. Xác minh trực quan riêng trên R5. Không suy ra FPS từ số mesh. |
+
+Giữ các ca kiểm quyền micro, ghi chỉ số, hủy và xác nhận đích. Phân biệt kiểm thử tự động sử dụng sự kiện mô phỏng với thiết bị thật. Ghi phiên bản, nguyên nhân lỗi và cách khắc phục trong kết quả. Không dùng các ca trên để thay đánh giá người tham gia.

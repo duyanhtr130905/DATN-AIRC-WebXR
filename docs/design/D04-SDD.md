@@ -290,3 +290,10 @@ LocalAnalyzer chỉ xử lý câu đọc ngầm định sau parser_skip_reason. 
 ### Thời gian chờ khi chạy Qwen trên CPU
 
 Dành riêng 8 giây cho phân tích với qwen2.5:0.5b trên cổng Ollama chuẩn, bên trong hạn giao diện 15 giây. Giữ hạn kết nối 1 giây. Các bộ phân tích khác vẫn có ngân sách 2 giây. Chi phí khởi động và thời gian phản hồi của lượt người dùng phải đo riêng. Luôn từ chối phản hồi tới sau ngân sách.
+
+## P507 · Hiển thị hội thoại theo nhu cầu (30/12/2026)
+
+- Tại Characters.tsx giữ nguyên vị trí hai vai, agentId, sự kiện agent-motion, agent-word và cơ chế chọn qua cha. portrait.ts tạo hình theo trục Y, nối các khớp tay và chân, tách thân, đầu và miệng thành ba mesh mỗi vai. Gộp theo khớp một lần khi dựng vai, màu đỉnh tuyến tính, vật liệu vải mờ. Không ghi vào GLB, không tải tài sản bên ngoài. R3F quản lý vòng đời các geometry gắn trên mesh.
+- motion.ts tách tính toán tư thế khỏi React. Chỉ vai đang nghe, tra cứu hoặc phát được yêu cầu cập nhật theo thời gian. Tối đa 24 lần yêu cầu mỗi giây ngoài khung hình của hệ thống. Tắt khi ẩn trang, ở xa hơn 7 m, giảm chuyển động hoặc tháo vai. Dừng phát phải khép miệng ngay, không dùng tín hiệu biên từ của vai trước. Đo hướng camera theo hệ tọa độ cục bộ, giới hạn xoay cổ. Chuyển động miệng chỉ là minh họa, không phải đồng bộ âm vị.
+- P507Lighting định hướng nguồn chính về tâm mặt bằng, tách màu sáng và sáng hắt, giữ một bản đồ bóng 1024² và ShadowSync. Không thay bố trí, giá trị gốc của vật liệu R5, dữ liệu nghiệp vụ hoặc phép đo.
+- AgentPanel tách phần cuộn .agent-scroll và vùng thao tác .agent-footer. Chỉ cuộn nội dung bên trong khi có trả lời. Giữ cùng một Conversation khi mở tùy chọn, đặt lại theo id khi đổi vai. Không thay đổi API, chế độ đồng ý, thời hạn tham chiếu hoặc điều kiện xác nhận đích.

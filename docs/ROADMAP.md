@@ -291,3 +291,7 @@ Review 240087f đã kiểm loại trừ khi commit đồng thời, chỉ đườ
 Ưu tiên chạy PostgreSQL và đối chiếu từng lượt có dùng LLM cục bộ, tiếp theo là kiểm luồng thoại trên trình duyệt. Giữ một phòng R5, giữ các mục tiêu và tiêu chí thực địa đã duyệt. Đối chứng giữa luật, bộ phân loại và mô hình có trọng số phải tách riêng.
 
 **29/12/2026 · 5a90656**. Đã chạy [tác tử với trọng số và PostgreSQL](https://github.com/duyanhtr130905/DATN-AIRC-WebXR/actions/runs/52523327702/job/162498036950) trên CI bằng đầu vào tiếng nói mô phỏng. Tiếp theo cần đo sai số bản chép và độ trễ trên thiết bị thật, dùng câu hỏi ngoài bộ phát triển và đối chiếu GLB riêng trên cùng máy chủ. Chưa thay đổi nghiệm thu 13 KPI.
+
+## Tiếp nối kiểm thử P507 (30/12/2026)
+
+Đối chiếu D08 UI-P507-01 đến UI-P507-03 trên bản có nhân vật mới với mốc 07f9f8b cùng thiết bị và góc nhìn. Đo thời gian tìm thiết bị, số lần cuộn, lỗi chọn nhầm và khả năng dừng phát. Đánh giá quyết định so sánh và thay thế thiết bị ở nhánh riêng trước khi ghép vào Viewer. Không coi đề xuất là chức năng đã nghiệm thu.

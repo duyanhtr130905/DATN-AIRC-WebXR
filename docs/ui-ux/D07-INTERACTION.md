@@ -264,3 +264,9 @@ Khi chuyển lời nói thành văn bản, chuẩn hóa “a c không một”, 
 ### Chuẩn bị tiếng Việt ngoại tuyến
 
 Chọn “Chỉ nhận dạng trên máy này” để kiểm tra gói vi-VN nếu trình duyệt hỗ trợ. Với trạng thái cần tải, hiển thị “Cài tiếng Việt” và cho biết thao tác cần mạng. Chỉ gọi SpeechRecognition.install sau khi người dùng bấm nút. Trong lúc kiểm tra hoặc tải, không bật thu cục bộ. Cài xong phải kiểm tra lại. Cho phép thử lại khi bị chặn hoặc gói đang tải. Nếu không có giao diện quản lý gói thì giữ cơ chế kiểm khi bật thu. Chuyển chế độ luôn hủy lượt thu và xóa đồng ý. Kết quả kiểm tra muộn không được kích hoạt micro.
+
+## Hỏi đáp P507 trên màn hình hẹp (30/12/2026)
+
+Thanh trên giữ Thu gọn và Kết thúc. Vùng giữa chứa chọn vai, câu trả lời, bằng chứng, gợi ý, quyền riêng tư và thống kê. Đặt trạng thái nghe, thao tác dừng và ô nhập bên dưới vùng cuộn để người dùng có thể ngắt tiếng khi đọc nguồn. Giữ một đường nhập văn bản khi không có nhận dạng. Không cấp quyền micro từ lựa chọn chế độ. Khi thu nhỏ về đích chỉ hiện thanh quay lại và thao tác liên quan.
+
+Sau khi gửi, cho thấy đầu câu trả lời mà không giật camera hay cuộn cả trang. Tab tới điều khiển cuối không bị ô nhập đè lên. Nếu chiều cao quá thấp để duy trì ba vùng thì cuộn cả bảng, không ghim chồng. Người dùng chọn giảm chuyển động vẫn đọc và hỏi được, nhân vật không lắc đầu hoặc mấp máy.

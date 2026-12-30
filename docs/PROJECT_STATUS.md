@@ -146,3 +146,7 @@ Từ đặc tả 9179075 đến triển khai 8e4ffce, Visitor có xác nhận đ
 ### Kết quả đối chứng trên 1c623b4
 
 [Đối chứng 48 câu](https://github.com/duyanhtr130905/DATN-AIRC-WebXR/actions/runs/52532527786/job/162529498422) cho thấy bộ phân loại từ đạt 22/24 và cấu hình kết hợp Qwen đạt 21/24 ở tập diễn đạt lại. Bản chạy nhanh giữ bộ phân loại từ, P507-LLM.cmd dành cho thử mô hình. Xem [Chương 4](m7/THESIS-DRAFT.md#4211-đối-chứng-với-mô-hình-ngôn-ngữ-cục-bộ). Chưa có đánh giá khách độc lập.
+
+## Phạm vi kiểm chứng 30/12/2026
+
+Từ 07f9f8b, ưu tiên thao tác hỏi đáp trong không gian hẹp, chuyển động theo lời thoại và chi phí dựng hai vai. D04, D07 và D08 định nghĩa thay đổi và các ca UI-P507-01 đến UI-P507-03. Tách kiểm thử tự động khỏi quan sát R5, giọng thật và XR. Chưa thay đổi kết luận KPI.
