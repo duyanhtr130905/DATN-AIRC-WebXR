@@ -13,6 +13,7 @@ import pytest
 from app.modules.agent_planner import (
     Observation,
     RoomTools,
+    plan_decision,
     plan_for_synthetic_subject,
     plan_journey,
 )
@@ -1081,3 +1082,89 @@ def test_tour_keeps_other_instructions_and_fails_closed_without_lecturer(catalog
     assert ask("Giới thiệu phòng rồi đừng đưa tôi đến gặp giảng viên").target is None
     extra = ask(B + " Sau đó điều hòa 02 ở đâu?")
     assert AC2 in extra.answer and extra.target != LECTURER
+
+
+@pytest.mark.parametrize(
+    "question,subjects,target",
+    [
+        ("So sánh AC-02 và AC-01", [AC2, AC1], AC1),
+        ("So sánh điều hòa 01 với máy lạnh 02", [AC1, AC2], AC1),
+        ("So sanh P507-AC-01 va P507-AC-02?", [AC1, AC2], AC1),
+        ("Tìm thiết bị thay thế AC-02", [AC2, AC1], AC1),
+        ("Gợi ý máy thay thế cho AC 01", [AC1], None),
+        ("Tìm thiết bị thay thế COMPUTER-02", ["P507-COMPUTER-02", COMPUTER], COMPUTER),
+    ],
+)
+def test_device_decision(catalog, question, subjects, target):
+    tools = tools_for(catalog)
+    result = plan_decision(GUIDE, question, tools)
+    assert result.reason is None and result.summary and result.target == target
+    assert [s.executor for s in result.steps] == subjects
+    assert [k for k, _ in result.evidence] == subjects
+    assert all(s.subject in s.text and "equipment_status v1" in s.source for s in result.steps)
+    assert tools.calls <= 3
+
+
+@pytest.mark.parametrize("question", [
+    "So sánh AC 01 và AC 01",
+    "So sánh AC 01 và AC 99",
+    "So sánh AC 01 và P508-AC-02",
+    "So sánh AC 01 và COMPUTER 01",
+    "So sánh AC 01 và AC 02 rồi bật AC 02",
+    "So sánh AC 01 và AC 02 và AC 03",
+    "Tìm thiết bị thay thế TV-LARGE-MOUNT",
+    "Tìm thiết bị thay thế GHẾ",
+    "Đừng tìm thiết bị thay thế AC-02",
+])
+def test_device_decision_rejects_invalid_scope(catalog, question):
+    tools = tools_for(catalog)
+    result = plan_decision(GUIDE, question, tools)
+    assert result.reason and not result.steps and not result.target
+    assert tools.calls == 0
+
+
+def test_decision_scope_missing_and_same_identity(catalog):
+    q = "So sánh AC-01 và AC-02"
+    tools = tools_for(catalog)
+    assert plan_decision(LECTURER, q, tools).reason
+    tools.placement -= {AC2}
+    assert plan_decision(GUIDE, q, tools).reason
+    tools = tools_for(catalog)
+    directory = dict(tools.directory)
+    tools.directory = directory
+    directory[AC2] = replace(directory[AC2], object_id=directory[AC1].object_id)
+    assert plan_decision(GUIDE, q, tools).reason
+    del directory[AC2]
+    assert plan_decision(GUIDE, q, tools).reason
+    missing = tools_for(catalog, lambda profile, read: None if profile.id == AC2 else read(profile))
+    assert plan_decision(GUIDE, q, missing).reason
+    assert plan_decision(GUIDE, "Tìm máy thay thế AC-02", missing).reason
+
+
+@pytest.mark.parametrize("status", ["available", "offline", "maintenance"])
+def test_no_decision_when_tied(catalog, status):
+    def same(profile, read):
+        return replace(read(profile), value={"status": status})
+
+    tools = tools_for(catalog, same)
+    comparison = plan_decision(GUIDE, "So sánh AC-01 và AC-02", tools)
+    assert len(comparison.steps) == 2 and comparison.target is None
+    other = plan_decision(GUIDE, "Tìm máy thay thế AC-02", tools)
+    assert other.target is None and other.summary
+
+
+def test_decision_revalidates_both_and_bounds_retries(catalog):
+    version = 0
+
+    def changing(profile, read):
+        nonlocal version
+        if profile.id == AC2:
+            version += 1
+            return replace(read(profile), version=version)
+        return read(profile)
+
+    tools = tools_for(catalog, changing)
+    result = plan_decision(GUIDE, "So sánh AC-01 và AC-02", tools)
+    assert result.reason and result.target is None and tools.replans == 2 and version == 6
+    tools.deadline = tools.clock()
+    assert plan_decision(GUIDE, "Tìm máy thay thế AC-02", tools).reason

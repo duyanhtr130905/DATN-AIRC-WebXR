@@ -64,6 +64,7 @@ class Journey:
     replans: int = 0
     reason: str | None = None
     evidence: tuple[tuple[str, Observation], ...] = ()
+    summary: str = ""
 
     @property
     def target(self) -> str | None:
@@ -181,6 +182,129 @@ class RoomTools:
             key,
             (perf_counter() - start) * 1000,
         )
+
+
+DECISION = re.compile(r"\b(?:so sanh|thay the)\b")
+_COMPARE = re.compile(
+    r"(?:hay |giup toi )?so sanh (?:trang thai )?(.+?) (?:va|voi) (.+)"
+)
+_REPLACE = re.compile(
+    r"(?:hay )?(?:tim|goi y|de xuat) (?:mot )?(?:thiet bi |may )?thay the (?:cho )?(.+)"
+)
+
+
+def _device(text: str, tools: RoomTools) -> str | None:
+    code = re.sub(r"^(?:may lanh|dieu hoa|a c) ", "ac ", text.removeprefix("p507 "))
+    key = "P507-" + code.replace(" ", "-").upper()
+    row = tools.directory.get(key)
+    if (
+        row and row.kind == "equipment" and row.object_id and key in tools.placement
+        and key not in UNPLACED and not key.endswith("-MOUNT")
+    ):
+        return key
+    return None
+
+
+def _status(state: Observation | None) -> str | None:
+    if state and state.state_type == "equipment_status":
+        value = state.value.get("status")
+        if value in STATE_LABELS:
+            return value
+    return None
+
+
+def _decision_snapshot(
+    receiver: str, keys: list[str], replacing: bool, rows: Mapping[str, Observation]
+) -> Journey:
+    origin = keys[0]
+    status = _status(rows.get(origin))
+    if not status or (not replacing and not _status(rows.get(keys[1]))):
+        return Journey(reason="Thiếu trạng thái công khai để đối chiếu hai thiết bị.")
+    selected = None
+    compared = [origin]
+    if replacing:
+        if status == "available":
+            summary = "Máy đang sẵn sàng nên chưa cần đề xuất máy thay thế."
+        else:
+            selected = next(
+                (k for k in keys[1:] if _status(rows.get(k)) == "available"), None
+            )
+            if selected:
+                compared.append(selected)
+                summary = f"Có thể xem {selected}, thiết bị cùng loại đang sẵn sàng."
+            elif any(not _status(rows.get(k)) for k in keys[1:]):
+                summary = "Chưa đủ dữ liệu để xác nhận máy thay thế."
+            else:
+                summary = "Chưa tìm thấy máy cùng loại sẵn sàng trong danh mục công khai."
+    else:
+        compared.append(keys[1])
+        ready = [k for k in compared if _status(rows[k]) == "available"]
+        if len(ready) == 1:
+            selected = ready[0]
+            summary = f"Chỉ {selected} được ghi nhận sẵn sàng."
+        elif ready:
+            summary = "Cả hai đều sẵn sàng. Bạn muốn xem máy nào?"
+        else:
+            summary = "Cả hai đều chưa sẵn sàng."
+
+    steps = []
+    for key in compared:
+        start = perf_counter()
+        row = rows[key]
+        steps.append(Step(
+            receiver, key, key, "equipment_status",
+            f"{key} · {STATE_LABELS[row.value['status']]}",
+            row.source, key if key == selected else None, (perf_counter() - start) * 1000,
+        ))
+    return Journey(
+        tuple(steps), evidence=tuple((k, rows[k]) for k in compared), summary=summary
+    )
+
+
+def plan_decision(receiver: str, question: str, tools: RoomTools) -> Journey:
+    """Exact, read-only requests. Never expand an unresolved code to an entire family."""
+    q = fold(question)
+    pair = _COMPARE.fullmatch(q)
+    replacement = _REPLACE.fullmatch(q)
+    invalid = Journey(reason=(
+        "Hãy hỏi hướng dẫn viên với hai mã cùng loại để so sánh "
+        "hoặc một mã để tìm thiết bị thay thế."
+    ))
+    request = pair or replacement
+    if receiver != "P507-GUIDE" or not request or is_write_request(q):
+        return invalid
+    keys = []
+    for name in request.groups():
+        key = _device(name, tools)
+        if key is None:
+            return invalid
+        keys.append(key)
+    family = family_of(keys[0])
+    devices = tools.directory
+    if pair and (
+        family_of(keys[1]) != family
+        or devices[keys[0]].object_id == devices[keys[1]].object_id
+    ):
+        return invalid
+    try:
+        if replacement:
+            others = tools.candidates([], frozenset({family}), frozenset(keys))
+            keys.extend(
+                k for k in others if k.startswith("P507-") and k not in UNPLACED
+                and devices[k].object_id != devices[keys[0]].object_id
+            )
+        while True:
+            rows = tools.observations(keys)
+            decision = _decision_snapshot(receiver, keys, bool(replacement), rows)
+            if decision.reason:
+                return decision
+            if tools.observations(keys) == rows:
+                return decision
+            if tools.replans >= 2:
+                return Journey(reason="Trạng thái vừa đổi. Vui lòng hỏi lại.")
+            tools.replans += 1
+    except ToolLimit:
+        return Journey(reason="Đã hết ngân sách kiểm tra. Vui lòng hỏi lại.")
 
 
 LEARNING = frozenset({"COMPUTER", "PROJECTOR", "DISPLAY", "TV", "CAMERA"})
