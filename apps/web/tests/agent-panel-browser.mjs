@@ -50,6 +50,32 @@ try {
     });
     await dock.getByRole("button",{name:"Kết thúc"}).click();
     await dock.evaluate(panel=>{panel.removeAttribute("style");window.scrollTo(0,0)});
+    // UI-P507-01: neither the composer nor the header may cover the scrollport.
+    await open();
+    for (const width of [320, 390, 1366]) {
+        await page.setViewportSize({width, height: 844});
+        await dock.getByLabel("Câu hỏi").waitFor();
+        const bounds = await dock.evaluate(panel => {
+            const scroll = panel.querySelector(".agent-scroll");
+            const form = panel.querySelector(".agent-footer");
+            const header = panel.querySelector(".agent-toolbar");
+            scroll.scrollTop = scroll.scrollHeight;
+            const box = scroll.getBoundingClientRect();
+            const bottom = form.getBoundingClientRect();
+            const inside = box.top >= header.getBoundingClientRect().bottom - 1 &&
+                box.height > 80 && box.bottom <= bottom.top + 1 && bottom.bottom <= innerHeight;
+            const fits = form.scrollWidth <= form.clientWidth + 1 &&
+                scroll.scrollWidth <= scroll.clientWidth + 1;
+            scroll.scrollTop = 0;
+            return {inside, fits};
+        });
+        assert.deepEqual(bounds, {inside:true, fits:true}, "panel at " + width);
+    }
+    await page.setViewportSize({width:390,height:844});
+    const picker = dock.getByLabel("Đối tượng hội thoại");
+    await picker.selectOption(ac);
+    await page.waitForFunction(() => document.activeElement?.getAttribute("aria-label") === "Đối tượng hội thoại");
+    await dock.getByRole("button",{name:"Kết thúc"}).click();
     const consent = dock.getByRole("checkbox", { name:/Đồng ý lưu chỉ số/ });
     const submit = async (question = "Giới thiệu phòng") => {
         await dock.getByLabel("Câu hỏi").fill(question);

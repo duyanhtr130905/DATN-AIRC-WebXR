@@ -1,6 +1,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { performanceSummary, orderedProfiles, publishedChoices, selectQuestion, executorSummary, stepDuration, inputPreference, confirmProposal, type Answer, agentConversationKey, followUp, roleSummary, api, AgentUnauthorized, ask, normalizeVoice, voiceCommand, voiceTranscript, csvCell, reserved, obstacle } from "../src/features/agents/contract.ts";
+import { createPortrait } from "../src/features/agents/portrait.ts";
+import { canAnimate, headPose } from "../src/features/agents/motion.ts";
 import { ChairRoom, type Layout } from "../src/runtime/p507/chairs.ts";
 
 test("voice transcript normalizes P507 identifiers without switching AC",()=>{
@@ -170,4 +172,45 @@ test("performance ranks current samples, preserves zero and does not double-coun
   assert.equal(result.measured,3);
   assert.equal(performanceSummary([]).ranked.length,0);
   assert.equal(rows[0].id,"old");
+});
+
+test("P507 characters have three finite, vertex-coloured batches per role", () => {
+  for (const seated of [true, false]) {
+    const rig = createPortrait(seated);
+    for (const geometry of [rig.body, rig.head, rig.mouth]) {
+      try {
+        assert.equal(geometry.groups.length, 0);
+        const count = geometry.getAttribute("position").count;
+        assert.ok(count > 0);
+        for (const key of ["position", "normal", "color"]) {
+          const attribute = geometry.getAttribute(key);
+          assert.equal(attribute.count, count);
+          assert.ok(attribute.array.every(Number.isFinite));
+        }
+        assert.ok(geometry.index && geometry.index.count > 0);
+        geometry.computeBoundingSphere();
+        assert.ok(geometry.boundingSphere!.radius > 0);
+      } finally {
+        geometry.dispose();
+      }
+    }
+    assert.ok(rig.headHeight > (seated ? 1.1 : 1.5));
+  }
+});
+
+test("P507 stops poses at rest, out of range, hidden or with reduced motion", () => {
+  for (const phase of ["Đang lắng nghe", "Đang tra cứu", "Đang phát"]) {
+    assert.equal(canAnimate(phase,49,false,false),true);
+    assert.equal(canAnimate(phase,49.1,false,false),false);
+    assert.equal(canAnimate(phase,1,true,false),false);
+    assert.equal(canAnimate(phase,1,false,true),false);
+  }
+  assert.equal(canAnimate("Sẵn sàng",1,false,false),false);
+  for (const x of [-5,0,5]) {
+    const talking = headPose(true,"Đang phát",x,-1,1000,998);
+    assert.ok(Math.abs(talking.yaw) <= 1.02);
+    assert.ok(talking.mouth > 1);
+    assert.equal(headPose(false,"Đang lắng nghe",x,1,1000,998).mouth,1);
+    assert.equal(headPose(false,"",x,1,1000,null).mouth,1);
+  }
 });

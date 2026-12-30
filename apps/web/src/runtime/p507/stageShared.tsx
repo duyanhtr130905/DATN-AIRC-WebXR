@@ -1,7 +1,7 @@
 import { useFrame, useThree } from "@react-three/fiber";
 import { useXR } from "@react-three/xr";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Box3, Group, Vector3 } from "three";
+import { Box3, Group, Object3D, Vector3 } from "three";
 import { logicalId, type Point } from "./navigation.ts";
 import { ChairRoom } from "./chairs.ts";
 import { bindChairMeshes, loadR5 } from "./load.ts";
@@ -238,12 +238,21 @@ export function P507Lighting({
   footprint?: Point;
   chairRoom?: ChairRoom;
 }) {
+  const x = (footprint?.[0] ?? 7.26) / 2;
+  const z = -(footprint?.[1] ?? 10.76) / 2;
+  const centre = useMemo(() => {
+    const target = new Object3D();
+    target.position.set(x, .85, z);
+    return target;
+  }, [x, z]);
   return (
     <>
-      <hemisphereLight args={[0xf5f8ff, 0xede6da, 1.35]} />
+      <primitive object={centre} />
+      <hemisphereLight args={[0xe9f4ff, 0xf1dfcb, 1.28]} />
       <directionalLight
-        position={[(footprint?.[0] ?? 7.26) + 3.0, 5.0, -(footprint?.[1] ?? 10.76) * 0.48]}
-        intensity={1.65}
+        target={centre}
+        position={[x + 7, 5.4, z + 2.8]}
+        intensity={1.58}
         color={0xfff6e8}
         castShadow
         shadow-mapSize={[1024, 1024]}
@@ -257,12 +266,14 @@ export function P507Lighting({
         shadow-camera-far={24}
       />
       <directionalLight
-        position={[-2.5, 1.1, -(footprint?.[1] ?? 10.76) * 0.25]}
+        target={centre}
+        position={[x - 5.5, 2.8, z + 4]}
         intensity={0.68}
-        color={0xf3f6ff}
+        color={0xe5f2ff}
       />
       <directionalLight
-        position={[(footprint?.[0] ?? 7.26) * 0.5, 1.2, -(footprint?.[1] ?? 10.76) - 2.0]}
+        target={centre}
+        position={[x - 1, 3, z - 7]}
         intensity={0.48}
         color={0xfff9f0}
       />
