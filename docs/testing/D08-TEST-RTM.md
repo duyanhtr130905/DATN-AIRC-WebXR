@@ -1177,3 +1177,20 @@ Bổ sung UI-P507-03 tại 6e19c7e. So sánh ảnh sau khi chọn Hướng nhìn
 Kiểm lại VO-P507-02 sau cd729d1. Soạn gợi ý về nghiên cứu, xác nhận ô câu hỏi được điền mà số yêu cầu hỏi và số lần đổi camera không tăng. Khi không có tọa độ đích, cả nhãn cũ và nhãn theo tên đều phải vắng mặt. Kiểm tra lại UI-P507-03 và độ liền mạch của dây thẻ ở cổ áo qua ảnh R5.
 
 Giao thức chẩn đoán riêng tại 6c7fe70. Dùng startTiming("web", 120000) trong Viewer p507-local với evidence=1. Mở toàn màn hình 1440 × 900, gửi phím xoay trong lúc đo trên Chrome headless và ghi nhận renderer, khoảng khung hình, trạng thái complete hoặc interrupted. Chỉ báo nhịp của môi trường kiểm thử, không thay chuỗi P507-MOVE-v1 trên GPU. Tách khỏi phép đo 153 vai ở D08. Với mỗi vai, thực hiện một lượt làm nóng và 30 lượt “Giới thiệu”, kiểm vai thực thi và phiên bản, không gộp thời gian tạo bước vào độ trễ cảm nhận.
+
+## Kết quả VO-P507 và hiển thị R5 · 30/12/2026
+
+Bản 6c7fe70 kế thừa cd729d1. So khớp mã của các tệp giao diện sửa lần cuối, trình khởi động và ca trình duyệt với kho mã. Trên Windows chạy 102/102 kiểm thử web, build p507-local và Chrome với tệp P507_R5_PROPOSAL.glb, SHA-256 0fab4225ea5b965798a4c345b5f78f0ca80e6da70be7bcf6f254119c62663c92. Giữ nguyên mô hình gốc.
+
+| Ca | Quan sát | Giới hạn |
+| --- | --- | --- |
+| VO-P507-01 | Phản hồi chậm và câu nói trùng văn bản đang gõ đều giữ được bản nháp. | Dùng sự kiện trình duyệt mô phỏng. |
+| VO-P507-02 | Ở 390 × 844 và 1440 × 900, thấy hai vai, xem giảng viên, mở lại để kiểm tra hướng dẫn viên, sau đó chuyển vai đúng. Gợi ý chỉ soạn câu. Đã rà lại hai tay giảng viên trên bàn A05 và dây thẻ hướng dẫn viên. | Chrome nạp R5 thật và phản hồi HTTP thử. Lần đầu kiểm tra bộ chọn khi bảng đang thu gọn đã hết hạn. Kiểm lại sau thao tác Mở lại. |
+| VO-P507-03 | [CI tại cd729d1](https://github.com/duyanhtr130905/DATN-AIRC-WebXR/actions/runs/52690196450/job/163064872446) chạy Chrome với FastAPI, PostgreSQL 18.7 và Ollama Qwen2.5 0.5B. Kiểm thay trạng thái, từ chối đề xuất cũ, phục hồi câu hỏi và giữ số lượt đã ghi. | Danh mục mô phỏng thay cho GLB trên CI. Cả hai đầu âm thanh được mô phỏng. |
+| VO-P507-04 | PostgreSQL 18.6 thử trên Windows, kết nối TCP bị từ chối với mã 10013. Đã dừng máy chủ thử. Bộ mở mới báo nguyên nhân trước khi tạo cơ sở dữ liệu. | Chưa chạy được toàn bộ chuỗi trên cùng máy. |
+
+Chrome Windows tại 390 và 1440 px thấy Microsoft An. Khi âm lượng câu đọc bằng 0, nhận đủ sự kiện bắt đầu và kết thúc. Gói nhận dạng vi-VN báo downloadable. Micro bị khóa khi chọn nhận dạng trên máy và gói chưa sẵn sàng. Chưa có số đo sai từ hay xác nhận bằng tai.
+
+Đo 153 vai trên danh mục thử trong bộ nhớ. 4.590 lượt tạo bước sau làm nóng, kiểm đúng vai và phiên bản cho câu “Giới thiệu”. Trung vị 51,5 µs và P95 252,9 µs. P95 của hướng dẫn viên, giảng viên, AC-01 và AC-02 lần lượt là 238,8, 120,6, 334,4 và 285,0 µs với 30 mẫu mỗi vai. Không đo đường truyền, truy vấn PostgreSQL, suy luận mô hình hoặc tổng hợp giọng nói.
+
+Trên 6c7fe70, Chrome 159.0.8154.113 headless, ANGLE Direct3D 11 với NVIDIA GeForce RTX 3050 6 GB Laptop, bộ đệm 1440 × 900, cảnh R5 và dữ liệu thử. Xoay tại vị trí vào phòng bằng 133 lần nhấn phím, đảo hướng sau mỗi 24 lần. Đo 7.458 khoảng khung hình trong 120.001,3 ms, tương đương 62,15 khung hình/giây. Trung vị 14,3 ms, P95 27,7 ms và cực đại 210,3 ms. Bộ đo báo complete, không ghi nhận lỗi trang. Đây là nhịp vòng vẽ tại một vị trí trong một phòng, chưa chứng minh hiệu năng với tải ba phòng hoặc thiết bị XR.

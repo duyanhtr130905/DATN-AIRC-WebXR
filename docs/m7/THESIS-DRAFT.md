@@ -594,6 +594,18 @@ Trong vòng chấm tập diễn đạt lại, chỉ 4 trong 24 câu cần gọi 
 
 Với hai thiết bị và vốn từ đã khảo sát, bộ phân loại từ cho kết quả tốt hơn với chi phí thời gian thấp hơn. Bản chạy nhanh dùng phương án này. Chế độ Qwen được giữ để thử nghiệm trên cách diễn đạt mới. Hai bộ câu do cùng nhóm xây dựng, chưa có đối chứng với người hỏi độc lập. Số liệu không bao gồm nhận dạng tiếng nói, truy vấn PostgreSQL, hiển thị hay phát âm, nên không dùng để kết luận KPI độ trễ của sản phẩm.
 
+#### 4.2.12. Quan sát hành trình hỏi đáp trong phòng P507
+
+Kịch bản bắt đầu bằng yêu cầu giới thiệu phòng và gặp giảng viên. Hướng dẫn viên nhận câu hỏi, hồ sơ phòng cung cấp phần giới thiệu và giảng viên trả lời về chủ đề nghiên cứu. Ở cả hai kích thước 390 × 844 và 1440 × 900, sau khi người dùng chọn nhìn tới giảng viên, camera đổi hướng nhưng người tiếp nhận câu hỏi vẫn là hướng dẫn viên. Vai chỉ đổi khi người dùng xác nhận hỏi tiếp. Cách tách hai thao tác giúp khách có thể quan sát trước khi chuyển cuộc hội thoại.
+
+Khi thiết bị chuyển sang bảo trì giữa lúc đề xuất và lúc xác nhận, máy chủ từ chối tác vụ cũ. Giao diện giữ nguyên vai và cho phép soạn lại câu hỏi để kiểm tra trạng thái mới. Đây là [kiểm thử tích hợp trên cd729d1](https://github.com/duyanhtr130905/DATN-AIRC-WebXR/actions/runs/52690196450/job/163064872446) với Chrome, FastAPI, PostgreSQL 18.7 và Qwen2.5 0.5B. Câu nói và tín hiệu phát âm được giả lập. Môi trường này dùng danh mục thử của P507, không nạp tệp hình học riêng.
+
+Quan sát trên mô hình R5 cho thấy tay giảng viên ban đầu giao với mặt bàn. Đối chiếu cao độ cho thấy tâm bàn tay ở 0,847 m trong khi mặt bàn A05 cao 0,900 m. Sau khi chỉnh tư thế, các đỉnh được kiểm tra của hai tay đều ở trên hoặc ngang mặt bàn. Phép thử dùng dữ liệu phản hồi dựng sẵn, tách biệt với phép thử cơ sở dữ liệu.
+
+Trên 6c7fe70, Chrome 159.0.8154.113 headless, ANGLE Direct3D 11 với NVIDIA GeForce RTX 3050 6 GB Laptop, bộ đệm 1440 × 900, cảnh R5 và dữ liệu thử. Xoay tại vị trí vào phòng bằng 133 lần nhấn phím, đảo hướng sau mỗi 24 lần. Đo 7.458 khoảng khung hình trong 120.001,3 ms, tương đương 62,15 khung hình/giây. Trung vị 14,3 ms, P95 27,7 ms và cực đại 210,3 ms. Bộ đo báo complete, không ghi nhận lỗi trang. Đây là nhịp vòng vẽ tại một vị trí trong một phòng, chưa chứng minh hiệu năng với tải ba phòng hoặc thiết bị XR.
+
+Kết quả trung bình không phản ánh hết các khoảng gián đoạn. Khoảng dài nhất gấp gần 15 lần trung vị. Chưa có dấu vết đủ chi tiết để quy nguyên nhân cho mô hình hay trình duyệt. Cần đo lặp lại trên tuyến di chuyển chuẩn. Gói nhận dạng tiếng Việt chưa được cài trong trình duyệt thử và phiên Windows chặn kết nối TCP nội bộ. Do đó, chưa thể kết luận về độ trễ từ câu nói thực đến lúc nghe câu trả lời. Chi tiết từng ca nằm trong [D08](../testing/D08-TEST-RTM.md).
+
 ### 4.3. Đối chiếu KPI
 
 Đọc ngược từ [TC-18–20](../testing/D08-TEST-RTM.md#review-240087f) qua UC-22/23 và FR-21/22 cho thấy giới hạn của kết luận. Với MT1, đối chiếu UUID và version kiểm được quan hệ trong một phòng synthetic, còn thiếu kiểm kê thực địa. Với MT2, thao tác xác nhận được kiểm ở browser fixture, còn thiếu trải nghiệm trên thiết bị thật. Với MT3, M4 kiểm được phiên và đối chiếu báo cáo riêng, mới kiểm vai thực thi trên phiên Product thử nghiệm, chưa có mẫu người tham gia. Ba kết luận này bổ sung cho ma trận dưới đây, không thay đổi ngưỡng hoặc protocol.

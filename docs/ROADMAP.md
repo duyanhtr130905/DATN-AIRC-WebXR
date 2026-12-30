@@ -299,3 +299,7 @@ Review 240087f đã kiểm loại trừ khi commit đồng thời, chỉ đườ
 ## Luồng tham quan có hướng dẫn · 30/12/2026
 
 Kiểm tra từ yêu cầu giới thiệu phòng đến chuyển sang giảng viên, rồi thử tình huống thiết bị đổi trạng thái trước xác nhận. So sánh và đề xuất thiết bị thay thế vẫn là luồng độc lập. Xác nhận mức sẵn sàng của từng thành phần trên máy chạy. Chỉ kết luận demo chung khi cùng một phiên sử dụng cả R5, dữ liệu từ PostgreSQL, Qwen và giọng thật.
+
+## Sau phép đo 6c7fe70 · 30/12/2026
+
+Đã kiểm tra đường xoay tại chỗ, hiển thị hai vai và bản nháp. Cần chạy lại cùng bản R5 trên Windows có TCP nội bộ, PostgreSQL và Ollama, ghi nhận câu nói thực và kiểm tra loa. Đo riêng thời gian từ hết lời đến phụ đề và đến bắt đầu đọc. Không dùng ảnh của phiên dữ liệu thử làm minh chứng cho phiên trực tuyến. Còn thiếu người dùng độc lập và thiết bị XR.

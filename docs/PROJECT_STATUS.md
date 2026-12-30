@@ -154,3 +154,7 @@ Từ 07f9f8b, ưu tiên thao tác hỏi đáp trong không gian hẹp, chuyển 
 ## Vòng kiểm chứng trực tiếp P507 · 30/12/2026
 
 Điểm xuất phát 6e19c7e. Thực hiện D08 UI-P507-01 đến 05 và VO-P507-01 đến 04. Ưu tiên kiểm tra PostgreSQL, phân tích cục bộ và hội thoại tiếng Việt trên CI, đối chiếu riêng mô hình R5, giọng đọc và giao diện trên Windows. Giữ nguyên mục tiêu và trạng thái nghiệm thu cho đến khi có kết quả đúng phạm vi.
+
+## Kết quả kiểm chứng P507 · 30/12/2026
+
+Đã kiểm tra luồng hỏi, xem và chuyển sang giảng viên trên R5 với dữ liệu thử, kiểm tra tay trên bàn A05, bảo toàn bản nháp và nhận diện lỗi kết nối Windows. Xem [VO-P507 và hiển thị R5](testing/D08-TEST-RTM.md#kết-quả-vo-p507-và-hiển-thị-r5--30122026) và mục 4.2.12 bản thảo. PostgreSQL cùng Qwen được kiểm tra trên CI. Gói vi-VN chưa cài và phiên Windows từ chối TCP nội bộ nên chưa nghiệm thu nói và nghe thật trong cùng phiên. Giữ nguyên 13 KPI.
