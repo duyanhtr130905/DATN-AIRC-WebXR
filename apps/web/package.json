@@ -12,7 +12,7 @@
     "preview": "vite preview --host 127.0.0.1",
     "preview:p507-local": "vite preview --mode p507-local --outDir dist-p507-local --host 127.0.0.1 --port 4173 --strictPort",
     "test": "node --experimental-strip-types --test tests/*.test.ts",
-    "test:browser": "node tests/browser.mjs"
+    "test:browser": "node tests/browser.mjs && node tests/agent-panel-browser.mjs"
   },
   "engines": {
     "node": ">=22.12 <23"

@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { performanceSummary, orderedProfiles, publishedChoices, selectQuestion, executorSummary, stepDuration, inputPreference, confirmProposal, type Answer, agentConversationKey, followUp, roleSummary, api, AgentUnauthorized, ask, normalizeVoice, voiceCommand, voiceTranscript, csvCell, reserved, obstacle } from "../src/features/agents/contract.ts";
+import { profileCsv, newerProfile, carryText, type Knowledge, performanceSummary, orderedProfiles, publishedChoices, selectQuestion, executorSummary, stepDuration, inputPreference, confirmProposal, type Answer, agentConversationKey, followUp, roleSummary, api, AgentUnauthorized, ask, normalizeVoice, voiceCommand, voiceTranscript, csvCell, reserved, obstacle } from "../src/features/agents/contract.ts";
 import { createPortrait } from "../src/features/agents/portrait.ts";
 import { canAnimate, headPose } from "../src/features/agents/motion.ts";
 import { ChairRoom, type Layout } from "../src/runtime/p507/chairs.ts";
@@ -213,4 +213,32 @@ test("P507 stops poses at rest, out of range, hidden or with reduced motion", ()
     assert.equal(headPose(false,"Đang lắng nghe",x,1,1000,998).mouth,1);
     assert.equal(headPose(false,"",x,1,1000,null).mouth,1);
   }
+});
+
+test("P507 CSV maps each filtered row by column name, retaining zero and empty values",()=>{
+  const data=profileCsv([
+    {id:"a,b",version:2,metrics:{count:0,p95_ms:null}},
+    {id:"b",version:1,metrics:{errors:2,count:4}},
+  ]);
+  assert.equal(data,[
+    '"id","version","count","p95_ms","errors"',
+    '"a,b","2","0","",""',
+    '"b","1","4","","2"',
+  ].join("\r\n"));
+});
+
+test("P507 carries only changed text to a newer matching profile and keeps server permissions",()=>{
+  const item:Knowledge={
+    id:"P507-AC-02",name:"Test",kind:"equipment",object_id:"object-2",version:1,
+    knowledge:"initial",source:"A",enabled:true,visibility:"public",history:[],metrics:{},
+  };
+  const current:Knowledge={...item,version:2,source:"B",visibility:"internal",enabled:false};
+  assert.equal(newerProfile(item,[item,{...current,id:"other"},{...current,object_id:"other"},
+    {...current,kind:"room"},{...current,version:2.5}]),undefined);
+  assert.equal(newerProfile(item,[item,current]),current);
+  const next=carryText(item,{...item,knowledge:"my edit"},current);
+  assert.deepEqual(next,{...current,knowledge:"my edit"});
+  const newer={...current,version:3,source:"C"};
+  assert.deepEqual(carryText(current,next,newer),{...newer,knowledge:"my edit"});
+  assert.equal(item.knowledge,"initial");
 });

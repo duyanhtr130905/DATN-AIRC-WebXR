@@ -28,9 +28,11 @@ export interface Answer {
   agent_id:string; answer:string; status:string; target_id:string|null; source:string; version:number; elapsed_ms:number; metrics_recorded:boolean;
 }
 export class AgentUnauthorized extends Error {}
+export class AgentConflict extends Error {}
 export async function api<T>(path:string, options:RequestInit = {}):Promise<T> {
   const response = await fetch("/api/"+path,{ cache:"no-store", ...options });
   if (response.status===401) throw new AgentUnauthorized("HTTP 401");
+  if (response.status===409) throw new AgentConflict("HTTP 409");
   if (!response.ok) throw new Error("HTTP "+response.status);
   return response.json();
 }
@@ -190,4 +192,25 @@ export function performanceSummary<T extends Pick<Knowledge, "id" | "metrics">>(
   const ranked = orderedProfiles(measured.filter(({ metrics }) =>
     Number.isFinite(metrics.p95_ms) && (metrics.p95_ms ?? -1) >= 0), "p95_ms").slice(0, 5);
   return { ...totals, measured: measured.length, ranked };
+}
+
+export function profileCsv(rows: readonly Pick<Knowledge,"id"|"version"|"metrics">[]) {
+  const keys = [...new Set(rows.flatMap(row => Object.keys(row.metrics)))].filter(k => k !== "id" && k !== "version");
+  const records = rows.map(({id, version, metrics}) => [
+    id, version, ...keys.map(key => Object.hasOwn(metrics,key) ? metrics[key] : null),
+  ]);
+  return [["id","version",...keys],...records].map(row => row.map(csvCell).join(",")).join("\r\n");
+}
+
+export function newerProfile(base: Knowledge, rows: readonly Knowledge[]) {
+  return rows.find(row => row.id === base.id && row.object_id === base.object_id &&
+    row.kind === base.kind && Number.isSafeInteger(row.version) && row.version > base.version);
+}
+
+export function carryText(base: Knowledge, draft: Knowledge, latest: Knowledge): Knowledge {
+  return {
+    ...latest,
+    knowledge: draft.knowledge === base.knowledge ? latest.knowledge : draft.knowledge,
+    source: draft.source === base.source ? latest.source : draft.source,
+  };
 }

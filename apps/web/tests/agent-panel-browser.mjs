@@ -76,6 +76,7 @@ try {
     await picker.selectOption(ac);
     await page.waitForFunction(() => document.activeElement?.getAttribute("aria-label") === "Đối tượng hội thoại");
     await dock.getByRole("button",{name:"Kết thúc"}).click();
+    console.log("PASS: panel at 320, 390 and 1366 px, no overlap, keyboard focus after role switch");
     const consent = dock.getByRole("checkbox", { name:/Đồng ý lưu chỉ số/ });
     const submit = async (question = "Giới thiệu phòng") => {
         await dock.getByLabel("Câu hỏi").fill(question);
@@ -377,7 +378,9 @@ try {
     await page.route("**/api/admin/agents?room=P507",r=>r.fulfill({json:{agents:[
         row,{...row,id:lecturer,name:"Giảng viên",kind:"human",visibility:"internal"}
     ]}}));
+    const writes=[];
     await page.route("**/api/admin/agents/"+ac,r=>{
+        writes.push(r.request().postDataJSON());
         if(r.request().headers()["x-admin-csrf"]!=="fixture")return r.fulfill({status:403});
         if(conflict)return r.fulfill({status:409});
         row.knowledge=r.request().postDataJSON().knowledge;
@@ -402,11 +405,26 @@ try {
     await page.getByText("Lưu phiên bản").click();
     await page.getByText(/Không lưu được/).waitFor();
     assert.equal(await content.inputValue(),"Hiệu chỉnh");
+    await page.getByRole("button",{name:"So sánh với máy chủ"}).click();
+    await page.getByText(/Chưa tìm thấy phiên bản mới/).waitFor();
+    assert.equal(await content.inputValue(),"Hiệu chỉnh");
+    Object.assign(row,{version:3,knowledge:"Bản khác",source:"Nguồn mới",visibility:"internal",enabled:false});
+    await page.getByRole("button",{name:"So sánh với máy chủ"}).click();
+    await page.getByText("Bản khác",{exact:true}).waitFor();
+    await page.getByRole("button",{name:"Giữ văn bản đã sửa trên v3"}).click();
+    assert.equal(writes.length,1);
+    assert.equal(await content.inputValue(),"Hiệu chỉnh");
+    assert.equal(await page.getByLabel("Nguồn",{exact:true}).inputValue(),"Nguồn mới");
+    assert.ok(await search.isDisabled());
     conflict=false;
-    await page.getByText("Lưu phiên bản").click();
-    await page.getByText(/PHIÊN BẢN 3/).waitFor();
+    await page.getByRole("button",{name:"Lưu phiên bản",exact:true}).click();
+    await page.getByText(/PHIÊN BẢN 4/).waitFor();
+    assert.equal(writes.length,2);
+    assert.deepEqual(writes[1],{knowledge:"Hiệu chỉnh",source:"Nguồn mới",version:3,
+        visibility:"internal",enabled:false,room:"P507"});
     assert.equal(await content.inputValue(),"Hiệu chỉnh");
     assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+    console.log("PASS: 409 recovery with no implicit PUT, fresh source and internal visibility");
     console.log("PASS: confirmation conflict, preference removal, narrow admin, filters, dirty draft and version update");
     console.log("PASS: optional spoken follow-up, forget and expiry");
     console.log("PASS: direct voice, captions, local playback, interruption, look, handoff, late events and manual editing");

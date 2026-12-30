@@ -213,3 +213,11 @@
   .agent-performance button {grid-template-columns:minmax(0,1fr) auto;gap:4px}
   .agent-performance meter {grid-area:2/1/3/3}
 }
+
+.agent-compare{
+  display:grid;gap:8px;min-width:0;grid-template-columns:minmax(0,1fr);
+  background:#fff8ea;color:#543813;border:1px solid #e5ca92;padding:12px;border-radius:12px;
+}
+.agent-compare :is(h4,p){margin:0;white-space:pre-wrap;overflow-wrap:anywhere}
+.agent-compare p:first-of-type{max-height:12rem;overflow:auto}
+.agent-compare button{justify-self:start}

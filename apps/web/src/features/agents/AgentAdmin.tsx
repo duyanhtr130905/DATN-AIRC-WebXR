@@ -1,14 +1,13 @@
 import "./agents.css";
 import { normalizeObjectSearch } from "../rooms/objectSearch.ts";
 import { useEffect, useState, useRef } from "react";
-import { performanceSummary, orderedProfiles, AgentUnauthorized, api, ask, csvCell, type Knowledge } from "./contract.ts";
+import { performanceSummary, orderedProfiles, AgentUnauthorized, AgentConflict, api, ask, profileCsv, newerProfile, carryText, type Knowledge } from "./contract.ts";
 
 const states:Record<string,string>={available:"Sẵn sàng",maintenance:"Bảo trì",offline:"Ngoại tuyến"};
 const kinds:Record<string,string>={guide:"Hướng dẫn viên",human:"Giảng viên",room:"Phòng",equipment:"Thiết bị",exhibit:"Trưng bày",furniture:"Nội thất"};
 function download(rows:Knowledge[],csv:boolean){
-  const stats=rows.map(({id,version,metrics})=>({id,version,...metrics}));
-  const data=csv ? [Object.keys(stats[0]),...stats.map(r=>Object.values(r))]
-    .map(r=>r.map(csvCell).join(",")).join("\r\n") : JSON.stringify(stats,null,2);
+  const data=csv ? profileCsv(rows) : JSON.stringify(
+    rows.map(({id,version,metrics})=>({id,version,...metrics})), null, 2);
   const a=document.createElement("a");
   a.href=URL.createObjectURL(new Blob([data],{type:csv?"text/csv":"application/json"}));
   a.download="P507-agents."+(csv?"csv":"json");a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
@@ -82,6 +81,7 @@ export default function AgentAdmin({csrf,onSignedOut,onLock}:{csrf:string;onSign
       <div><small>P507 · DỮ LIỆU MÔ PHỎNG</small><h2>Hồ sơ hội thoại</h2></div>
       <div className="agent-line">
         <button disabled={locked||loading} onClick={reload}>Làm mới</button>
+        <small>{filtered.length} hồ sơ trong bản xuất</small>
         <button disabled={!agent} onClick={()=>download(filtered,true)}>CSV</button>
         <button disabled={!agent} onClick={()=>download(filtered,false)}>JSON</button>
       </div>
@@ -147,11 +147,23 @@ export default function AgentAdmin({csrf,onSignedOut,onLock}:{csrf:string;onSign
     </>}
   </section>
 }
-function Editor({item,csrf,reload,onSignedOut,dirty,setDirty,busy,setBusy}:{
+function Editor({item:initial,csrf,reload,onSignedOut,dirty,setDirty,busy,setBusy}:{
   onSignedOut:()=>void;item:Knowledge;csrf:string;reload:()=>void;
   dirty:boolean;busy:boolean;setDirty:(v:boolean)=>void;setBusy:(v:boolean)=>void;
 }){
-  const [draft,setDraft]=useState(item);
+  const [item,setItem]=useState(initial);
+  const [draft,setDraft]=useState(initial);
+  const [conflict,setConflict]=useState(false);
+  const [latest,setLatest]=useState<Knowledge|null>(null);
+  const rebased=item.version!==initial.version;
+  function changed(next:Knowledge, base:Knowledge) {
+    return next.knowledge!==base.knowledge || next.source!==base.source ||
+      next.enabled!==base.enabled || next.visibility!==base.visibility;
+  }
+  function discard(){
+    if(rebased){reload();return}
+    setDraft(item);setDirty(false);setConflict(false);setLatest(null);setNote("");
+  }
   const [note,setNote]=useState("");
   const [question,setQuestion]=useState("");
   const request=useRef<AbortController|null>(null);
@@ -159,8 +171,9 @@ function Editor({item,csrf,reload,onSignedOut,dirty,setDirty,busy,setBusy}:{
   function change(patch:Partial<Knowledge>){
     const next={...draft,...patch};
     setDraft(next);
-    setDirty(next.knowledge!==item.knowledge||next.source!==item.source||
-      next.enabled!==item.enabled||next.visibility!==item.visibility);
+    const edited=changed(next,item);
+    setDirty(rebased||edited);
+    if(!edited){setConflict(false);setLatest(null)}
     setNote("");
   }
   useEffect(()=>{
@@ -190,6 +203,28 @@ function Editor({item,csrf,reload,onSignedOut,dirty,setDirty,busy,setBusy}:{
       if(!signal.aborted){setBusy(false);setNote(result.answer)}
     }catch(error){failed(signal,error,"Không hỏi được")}
   }
+  async function compare(){
+    const signal=begin();
+    setLatest(null);
+    try{
+      const result=await api<{agents:Knowledge[]}>("admin/agents?room=P507",{
+        signal:AbortSignal.any([signal,AbortSignal.timeout(15000)]),
+      });
+      if(signal.aborted)return;
+      const candidate=newerProfile(item,result.agents);
+      setBusy(false);
+      if(candidate)setLatest(candidate);
+      else setNote("Chưa tìm thấy phiên bản mới của đúng hồ sơ. Bản nháp vẫn được giữ.");
+    }catch(error){failed(signal,error,"Không thể đối chiếu. Bản nháp vẫn được giữ.")}
+  }
+  function adopt(){
+    if(!latest)return;
+    const next=carryText(item,draft,latest);
+    if(!changed(next,latest)){reload();return}
+    setItem(latest);setDraft(next);setDirty(true);
+    setLatest(null);setConflict(false);
+    setNote("Đã chuyển bản nháp sang phiên bản "+latest.version+". Kiểm tra nguồn và quyền trước khi lưu.");
+  }
   async function save(){
     const signal=begin();
     const {knowledge,source,visibility,enabled,version}=draft;
@@ -198,7 +233,12 @@ function Editor({item,csrf,reload,onSignedOut,dirty,setDirty,busy,setBusy}:{
         headers:{"Content-Type":"application/json","X-Admin-CSRF":csrf},
         body:JSON.stringify({knowledge,source,visibility,enabled,version,room:"P507"})});
       if(!signal.aborted)reload();
-    }catch(error){failed(signal,error,"Không lưu được. Kiểm tra quyền và tải lại phiên bản mới.")}
+    }catch(error){
+      if(!signal.aborted && error instanceof AgentConflict){
+        setConflict(true);setLatest(null);
+        failed(signal,error,"Không lưu được do xung đột phiên bản. Bản nháp vẫn được giữ.");
+      }else failed(signal,error,"Không lưu được. Kiểm tra quyền và kết nối.");
+    }
   }
   const m = item.metrics;
   const count = m.count ?? 0;
@@ -247,15 +287,28 @@ function Editor({item,csrf,reload,onSignedOut,dirty,setDirty,busy,setBusy}:{
     <div className="agent-line">
       <label><input disabled={busy} type="checkbox" checked={draft.enabled} onChange={e=>change({enabled:e.target.checked})}/> Cho hội thoại</label>
       <label><input disabled={busy} type="checkbox" checked={draft.visibility==="public"} onChange={e=>change({visibility:e.target.checked?"public":"internal"})}/> Công khai</label>
-      {dirty && <button disabled={busy} onClick={()=>change(item)}>Bỏ thay đổi</button>}
-      <button className="agent-save" disabled={busy||!dirty||!draft.source.trim()} onClick={save}>Lưu phiên bản</button>
+      {dirty && <button disabled={busy} onClick={discard}>Bỏ thay đổi</button>}
+      <button className="agent-save" disabled={busy||!!latest||!dirty||!changed(draft,item)||!draft.source.trim()} onClick={save}>Lưu phiên bản</button>
     </div>
+    {dirty && <div role="status">{busy?"Đang xử lý…":note}</div>}
+    {conflict && <section className="agent-compare" aria-label="Đối chiếu phiên bản">
+      <button disabled={busy} onClick={compare}>So sánh với máy chủ</button>
+      {latest && <>
+        <h4>Bản trên máy chủ · v{latest.version}</h4>
+        <p>{latest.knowledge}</p>
+        <p>Nguồn · {latest.source}</p>
+        <p>{latest.enabled?"Cho hội thoại":"Đã tắt"} · {latest.visibility==="public"?"Công khai":"Nội bộ"}</p>
+        <small>Chỉ mang sang nội dung và nguồn bạn đã sửa. Các trường còn lại và quyền sẽ theo máy chủ.
+          Kiểm tra lại rồi bấm Lưu phiên bản. Nếu không còn khác biệt, danh sách sẽ được làm mới.</small>
+        <button disabled={busy} onClick={adopt}>Giữ văn bản đã sửa trên v{latest.version}</button>
+      </>}
+    </section>}
     {dirty && <small>Lưu hoặc bỏ thay đổi trước khi chuyển hồ sơ hay cập nhật trạng thái.</small>}
     <details><summary>Lịch sử</summary>{item.history.map(v=><p key={v.version}>v{v.version} · {v.knowledge} · {v.source}</p>)}</details>
     <div className="agent-line">
       <input aria-label="Hỏi thử" placeholder="Thử câu hỏi công khai…" maxLength={500} value={question} onChange={e=>setQuestion(e.target.value)}/>
       <button disabled={busy||dirty||!question.trim()||!item.enabled||item.visibility!=="public"} onClick={preview}>Hỏi thử bản công khai</button>
     </div>
-    <div role="status">{busy?"Đang xử lý…":note}</div>
+    {!dirty && <div role="status">{busy?"Đang xử lý…":note}</div>}
   </>
 }
