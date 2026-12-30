@@ -284,3 +284,7 @@ Khi trả lời hành trình gặp giảng viên, dùng nhãn “Nhìn tới Gi�
 ## So sánh và phục hồi hội thoại · DEC-P507
 
 Chỉ gợi ý so sánh và thay thế khi có cặp thiết bị cùng loại được công bố. Dùng **So sánh** để soạn, kiểm tra rồi gửi. Gợi ý nhanh, câu mẫu, lựa chọn làm rõ không ghi đè bản nháp hoặc chen vào khi thu. Khách xem trạng thái từng máy và có thể mở nguồn chi tiết. Khi gói tiếng Việt đang tải, trình duyệt tự kiểm tra lại có giới hạn và cho kiểm tra bằng tay. Khi gói không còn dùng được, bỏ chọn quyền thu trong ứng dụng, kiểm tra lại gói, giữ chế độ trên máy và cho phép nhập chữ. Không tự thu, cài đặt hay chuyển sang dịch vụ ngoài.
+
+### Đọc kết quả trên điện thoại
+
+Ở màn hình dọc hẹp tối đa 620 px, cao trên 540 px, khi bảng hội thoại mở trong Viewer thì bố trí bảng theo chiều cao khả dụng của màn hình. Cố định thanh tiêu đề và ô nhập quanh vùng đọc có thể cuộn, chừa khoảng an toàn ở đáy. Khi thu gọn, kết thúc hoặc chọn Nhìn tới, trả lại vùng tương tác với mô hình. Không thay kích thước canvas. Nội dung so sánh phải đọc được cả hai dòng trạng thái và lý do ngay sau khi nhận trả lời ở 320 × 720 và 390 × 844, kể cả khi có cảnh báo phía trên cảnh.

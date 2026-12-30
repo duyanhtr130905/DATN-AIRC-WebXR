@@ -1207,3 +1207,7 @@ Trên 6c7fe70, Chrome 159.0.8154.113 headless, ANGLE Direct3D 11 với NVIDIA Ge
 | DEC-P507-06 | Mở lại demo đang chạy, thử phản hồi không thành công | Đọc lại kết quả thăm dò, không báo LLM thành công dựa vào trạng thái cũ. Không ghi chỉ số. |
 
 Các ca dùng dữ liệu tổng hợp và kỳ vọng định trước. Báo cáo riêng từng môi trường. Chưa dùng để kết luận độ chính xác trên người dùng độc lập.
+
+### DEC-P507-07 · Kích thước vùng đọc
+
+Tại 65b0eee, thử R5 với dữ liệu mô phỏng trên Chrome cho thấy bảng hội thoại phụ thuộc vào khung cảnh chỉ cao 52% màn hình. Ở 320 × 720, sau khi hiển thị câu hỏi, hai dòng trạng thái nằm ngoài vùng đọc ban đầu dù phép thử chiều ngang đạt. Gắn bảng vào vùng cảnh cao 320 px trong kiểm thử giao diện. Với hai cỡ màn hình dọc 320 × 720 và 390 × 844, đo vùng đọc cao ít nhất 270 px, nội dung phản hồi so sánh nằm trong vùng đọc, không tràn ngang, vẫn thu gọn được để xem cảnh. Kiểm tra hồi quy trên màn hình rộng. Phép thử kích thước trình duyệt không thay cho sử dụng điện thoại vật lý.
