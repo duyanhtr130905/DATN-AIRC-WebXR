@@ -688,3 +688,9 @@ Quản trị viên lọc theo tên, loại, khả năng hội thoại hoặc tì
 2. Khách tự nhập, dùng gợi ý hoặc cho phép micro. Khi có nhiều vật phù hợp, Guide đưa danh sách tên kèm mã để phân biệt. Khách chọn một mã, kiểm tra câu đã soạn rồi gửi. Chỉ yêu cầu gửi mới truy vấn trạng thái.
 3. Hệ thống minh họa nguồn và các bước của kết quả. Khách xác nhận riêng việc nhìn hoặc chuyển vai. Khi không thể xác nhận, hủy yêu cầu cũ và mời hỏi lại. Thao tác kết thúc xóa lịch sử cục bộ.
 4. Người vận hành kiểm tra hồ sơ, số lượt lỗi và P95 trong mục Agent. Họ có thể xếp lại danh sách và xuất CSV/JSON theo thứ tự đang thấy. Phiên Product và M4 vẫn tách biệt.
+
+## Luồng chọn thiết bị theo trạng thái · P507
+
+1. Khách gõ hoặc đọc “So sánh AC-01 và AC-02” cho hướng dẫn viên. Khách cũng có thể yêu cầu “Tìm thiết bị thay thế AC-02”.
+2. Hướng dẫn viên đối chiếu các trạng thái công khai. Khi so sánh, nếu cả hai cùng sẵn sàng hoặc không máy nào sẵn sàng thì trả kết quả mà không chọn đích. Khi tìm máy thay thế, giữ nguyên nếu máy ban đầu sẵn sàng. Nếu cần thay, lấy máy sẵn sàng cùng loại đầu tiên theo thứ tự mã của danh mục. Nêu rõ giới hạn khi thiếu dữ liệu.
+3. Khách xem nguồn và tự xác nhận. Đổi phiên bản của một trong hai thiết bị sẽ làm đề xuất cũ mất hiệu lực. Khách có thể soạn lại yêu cầu để tra cứu mới.

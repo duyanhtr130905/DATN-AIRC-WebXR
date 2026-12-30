@@ -1194,3 +1194,16 @@ Chrome Windows tại 390 và 1440 px thấy Microsoft An. Khi âm lượng câu 
 Đo 153 vai trên danh mục thử trong bộ nhớ. 4.590 lượt tạo bước sau làm nóng, kiểm đúng vai và phiên bản cho câu “Giới thiệu”. Trung vị 51,5 µs và P95 252,9 µs. P95 của hướng dẫn viên, giảng viên, AC-01 và AC-02 lần lượt là 238,8, 120,6, 334,4 và 285,0 µs với 30 mẫu mỗi vai. Không đo đường truyền, truy vấn PostgreSQL, suy luận mô hình hoặc tổng hợp giọng nói.
 
 Trên 6c7fe70, Chrome 159.0.8154.113 headless, ANGLE Direct3D 11 với NVIDIA GeForce RTX 3050 6 GB Laptop, bộ đệm 1440 × 900, cảnh R5 và dữ liệu thử. Xoay tại vị trí vào phòng bằng 133 lần nhấn phím, đảo hướng sau mỗi 24 lần. Đo 7.458 khoảng khung hình trong 120.001,3 ms, tương đương 62,15 khung hình/giây. Trung vị 14,3 ms, P95 27,7 ms và cực đại 210,3 ms. Bộ đo báo complete, không ghi nhận lỗi trang. Đây là nhịp vòng vẽ tại một vị trí trong một phòng, chưa chứng minh hiệu năng với tải ba phòng hoặc thiết bị XR.
+
+## DEC-P507 · Tiêu chí thử bổ sung ngày 30/12/2026
+
+| Mã | Điều kiện và thao tác | Kết quả cần quan sát |
+| --- | --- | --- |
+| DEC-P507-01 | So sánh AC-01 sẵn sàng với AC-02 ngoại tuyến, đảo thứ tự, thử bằng giọng mô phỏng | Trả đủ hai trạng thái, nguồn và vai đúng thứ tự, chỉ đề xuất AC-01. Đồng hạng không chọn đích. |
+| DEC-P507-02 | Hỏi thay AC-02, thử máy gốc sẵn sàng và khi không có máy thay | Cùng loại, khác UUID, không khẳng định chất lượng tương đương. Không đề xuất nếu thiếu căn cứ. |
+| DEC-P507-03 | Mã sai, khác phòng, khác loại, thiết bị ẩn, không có vị trí, yêu cầu điều khiển hoặc thêm mệnh đề | Không tạo đích. Kiểm tra giới hạn đọc và trạng thái dao động. |
+| DEC-P507-04 | Thay đổi máy không được chọn sau khi nhận đề xuất, xác nhận qua Chrome và PostgreSQL | Từ chối 409, không chuyển vai. Không tăng bộ đếm khi khách không đồng ý. |
+| DEC-P507-05 | Thử soạn nhanh, có bản nháp, gói đang tải, lỗi language-not-supported | Không tự gửi hay ghi đè, kiểm lại trạng thái tải, không tự cấp quyền thu. |
+| DEC-P507-06 | Mở lại demo đang chạy, thử phản hồi không thành công | Đọc lại kết quả thăm dò, không báo LLM thành công dựa vào trạng thái cũ. Không ghi chỉ số. |
+
+Các ca dùng dữ liệu tổng hợp và kỳ vọng định trước. Báo cáo riêng từng môi trường. Chưa dùng để kết luận độ chính xác trên người dùng độc lập.

@@ -303,3 +303,7 @@ Kiểm tra từ yêu cầu giới thiệu phòng đến chuyển sang giảng vi
 ## Sau phép đo 6c7fe70 · 30/12/2026
 
 Đã kiểm tra đường xoay tại chỗ, hiển thị hai vai và bản nháp. Cần chạy lại cùng bản R5 trên Windows có TCP nội bộ, PostgreSQL và Ollama, ghi nhận câu nói thực và kiểm tra loa. Đo riêng thời gian từ hết lời đến phụ đề và đến bắt đầu đọc. Không dùng ảnh của phiên dữ liệu thử làm minh chứng cho phiên trực tuyến. Còn thiếu người dùng độc lập và thiết bị XR.
+
+## Quyết định triển khai P507 · 30/12/2026
+
+Theo yêu cầu tiếp tục phần còn thiếu, giữ FR-21 và FR-22 trong pilot tự nguyện. Tại 5177677 chưa tìm thấy nhánh feat/p507-agent-decisions trên kho nguồn. Tách chính sách đọc trạng thái và phép thử khỏi phần tích hợp Viewer, sau đó ghép trên Draft #52. Không nhập mã từ tài khoản khác. Phụ thuộc vào hồ sơ công khai trong cùng phiên bản phòng, trạng thái hiện hành và bước xác nhận. Giữ nguyên các mốc, workload và cả 13 KPI. Đối chiếu DEC-P507 trong D08 trước khi trình diễn, chỉ chủ dự án quyết định nghiệm thu.

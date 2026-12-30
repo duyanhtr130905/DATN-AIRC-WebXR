@@ -179,3 +179,7 @@ Trong demo opt-in, khách hỏi bằng mic hoặc chữ, xem căn cứ, chọn n
 ### FR-21, FR-22 · P507 trong hành trình tham quan
 
 Khách có thể hỏi từ đối tượng được chọn trong phòng, nhập chữ không cần mic, chọn một gợi ý phù hợp với loại hồ sơ, thu gọn và kết thúc. Khi câu trả lời cần làm rõ, khách chọn đích trong các hồ sơ công khai do máy chủ đã phân giải. Chọn đích để soạn câu hỏi không tự di chuyển hoặc thay vai. Khi thu hồi hồ sơ, khách không được tiếp tục dùng đích đã mất quyền. Người quản trị cần tìm nhanh lượt lỗi và so sánh độ trễ giữa các vai nhận. Không lưu nội dung thoại, không tăng số lần ghi trong Product.
+
+## FR-21 và FR-22 · Lựa chọn thiết bị trong P507
+
+Khách hỏi hướng dẫn viên để so sánh tình trạng hai thiết bị có mã cụ thể cùng loại, hoặc tìm một thiết bị khác cùng loại khi thiết bị ban đầu chưa sẵn sàng. Hệ thống nêu từng mã, trạng thái và nguồn. Không xếp hạng chất lượng, đặt chỗ hay điều khiển thiết bị. Chỉ gợi ý hướng nhìn hoặc chuyển vai khi đủ căn cứ. Tôn trọng bản nháp và quyền micro kể cả khi trình duyệt báo lỗi gói tiếng Việt.

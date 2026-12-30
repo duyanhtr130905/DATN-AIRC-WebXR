@@ -180,3 +180,9 @@ Reviewer độc lập xác minh nguồn định nghĩa của [Digital Twin Conso
 - [Graph-GT-GPT, 2026](https://doi.org/10.1016/j.autcon.2026.106791) và [Chatty art labels, 2026](https://www.sciencedirect.com/science/article/pii/S2212054826000925). Áp dụng cách biểu diễn vai chịu trách nhiệm theo từng bước, giữ lựa chọn gõ và soạn sẵn khi khách không muốn nói. Không áp số đo từ nghiên cứu khác cho P507.
 - [SpeechRecognition trên MDN](https://developer.mozilla.org/en-US/docs/Web/API/SpeechRecognition) và [hướng dẫn Windows của Ollama](https://github.com/ollama/ollama/blob/main/docs/windows.mdx). Tách khả năng nhận dạng tại máy, quyền thu, tổng hợp tiếng Việt, tình trạng mô hình và khả năng kết nối. Đọc được phụ đề không chứng minh đã nhận âm thanh.
 - [React Three Fiber trên GitHub](https://github.com/pmndrs/react-three-fiber). Kiểm tra trên canvas thực khi thay góc nhìn, chưa quy đổi số lần render hoặc tốc độ phần mềm thành FPS trên kính.
+
+## Đối chiếu cho lựa chọn thiết bị · 30/12/2026
+
+- [Eclipse Ditto, tổng quan trên GitHub](https://github.com/eclipse-ditto/ditto-website/blob/master/intro-overview.html.md) mô tả trạng thái gần nhất và quyền truy cập cho từng vật. P507 dùng lại hình thức đối chiếu trạng thái theo từng mã, giữ PostgreSQL và cơ chế công khai riêng.
+- [Agentic Neuro-Symbolic Planning and Commissioning for Human-in-the-Loop Industrial Robotics with Digital Twins](https://arxiv.org/abs/2606.08214), bản tiền công bố năm 2026. Tham khảo nguyên tắc kiểm tra tính khả thi và cho con người quyết định bước tiếp. Không áp dụng điều khiển robot hoặc suy rộng số đo.
+- [MDN, SpeechRecognition.install](https://developer.mozilla.org/en-US/docs/Web/API/SpeechRecognition/install_static) phân biệt tải gói nhận dạng với việc bắt đầu thu. P507 tách cài gói, kiểm tra khả dụng và đồng ý dùng micro.

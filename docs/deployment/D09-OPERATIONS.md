@@ -385,3 +385,9 @@ Với bản ZIP lấy trực tiếp từ GitHub, giải nén toàn bộ thư m�
 ## Phân biệt lỗi máy chủ và lỗi phiên Windows (30/12/2026)
 
 Mở P507-LLM.cmd khi máy đã có mô hình qwen2.5:0.5b trong Ollama. Kiểm tra nhãn ngay ở câu trả lời, vì khi không nạp được mô hình, chương trình dùng phân loại từ. Dùng P507-Stop.cmd trước khi đổi chế độ. Bộ mở kiểm tra khả năng tự kết nối TCP ở 127.0.0.1 trước khi tạo dữ liệu. Nếu gặp WinError 10013 khi kết nối, không liên tục khởi động lại hoặc xóa dữ liệu. Phiên chạy phải cho phép giao tiếp nội bộ. Kiểm tra riêng quyền dùng gói tiếng Việt, micro và giọng đọc. Bấm Hỏi để dùng bàn phím nếu nhận dạng chưa sẵn sàng.
+
+## Thử lựa chọn thiết bị và nhận dạng tiếng Việt
+
+Mở P507-LLM.cmd trong Windows có quyền kết nối nội bộ. Khi mở lại một phiên, kiểm tra mới câu AC 01 không lưu chỉ số. Chỉ nhận nhãn llm nếu câu trả lời thành công và thực sự dùng phân tích đó. Nếu đường hỏi chưa xác nhận, xem lại hồ sơ và trạng thái công khai. Không tự đặt lại dữ liệu đã chỉnh.
+
+Trong vai hướng dẫn viên, chọn **So sánh** rồi **Gửi**. Với dữ liệu ban đầu, thử “Tìm thiết bị thay thế AC-02”. Mở nguồn và chỉ chuyển vai khi muốn. Nếu tình trạng đã đổi, hỏi lại. Chọn nhận dạng trên máy và cài gói vi-VN khi cần. Khi gói đang tải, tự kiểm tra tối đa mười lần cách nhau ba giây, sau đó dùng **Kiểm tra lại**. Sau lỗi ngôn ngữ cần chủ động đồng ý thu lại. Có thể nhập chữ bất kỳ lúc nào khi không thu.

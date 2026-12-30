@@ -1,5 +1,9 @@
 # Trạng thái dự án
 
+## P507 · Kiểm tra lựa chọn thiết bị · 30/12/2026 · PARTIAL
+
+Mốc [5177677](https://github.com/duyanhtr130905/DATN-AIRC-WebXR/commit/5177677b2c91b41a525b89f5cf666a4bba2feff8) đã qua 5 tác vụ CI, gồm PostgreSQL 18.7 và Qwen với tín hiệu thoại mô phỏng. Trên 24 câu thử, luật đúng 18, phân loại từ đúng 22, cấu hình kết hợp Qwen đúng 21. Duy trì phân loại từ làm mặc định. Phần bổ sung sau mốc này theo [D08](testing/D08-TEST-RTM.md), mã DEC-P507, gồm so sánh, tìm thiết bị thay thế và phục hồi nhận dạng. Chưa nghiệm thu độc lập, chưa có phiên R5 kết hợp micro thật, suy luận và PostgreSQL trên máy đích. Các mốc dưới đây là lịch sử.
+
 ### P507 · Mở rộng lần chạy với PostgreSQL và giọng nói
 
 **29/12/2026 · 5a90656 · PARTIAL**. [CI ứng dụng](https://github.com/duyanhtr130905/DATN-AIRC-WebXR/actions/runs/52523327702/job/162498036950) đã chạy Chrome, FastAPI, PostgreSQL 18.7 và Ollama 0.40.16 với qwen2.5:0.5b. Ca AC 01 đạt cả ở chế độ LLM và chế độ phân loại từ độc lập. Bản chép và giọng phát được mô phỏng. Đã kiểm GLB R5 riêng ở hai độ rộng với HTTP mô phỏng. Cần chạy đồng thời GLB riêng, PostgreSQL và micro, loa thật trên máy Windows. Chưa có kết quả chất lượng độc lập hoặc KPI mới. Xem [RTM](testing/D08-TEST-RTM.md) và [vận hành](deployment/D09-OPERATIONS.md).

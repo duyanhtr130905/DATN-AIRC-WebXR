@@ -316,3 +316,9 @@ Dùng lại phân rã mục tiêu, kiểm tra đề xuất và phản hồi côn
 Đối chiếu hình học Windows tại 6e19c7e. Mặt bàn A05 có tâm cao 0,875 m và nửa bề dày 0,025 m. Mép gần giảng viên cách gốc nhân vật theo Z khoảng 0,295 m. Lòng bàn tay cũ ở 0,847 m giao mặt bàn. Nâng cẳng tay, cổ tay, ngón và lòng bàn tay để cạnh dưới phần nằm trên bàn không thấp hơn 0,900 m. Chia đường dây thẻ qua vai và ngực để không bị áo che đứt đoạn. Chỉ chỉnh hình học nhân vật sinh tại runtime, giữ nguyên R5.
 
 Sau ảnh cd729d1, hạ khuỷu tay giảng viên và đặt cổ tay gần mép bàn hơn để cẳng tay có độ nghiêng, vẫn kiểm tra khoảng hở bằng phép đo đỉnh. Bổ sung điểm tựa ở ve áo cho dây thẻ. Giữ ba mesh theo mỗi vai. Trên nút hướng nhìn tới nhân vật dùng tên vai đã công bố. Mã đối tượng vật lý tiếp tục giúp phân biệt các thiết bị cùng loại.
+
+## Bộ lập kế hoạch · DEC-P507
+
+Trong agent_planner.py, plan_decision dùng RoomTools và Observation. Chỉ xử lý một yêu cầu có mẫu rõ ràng từ hướng dẫn viên của P507 trước khi tách câu theo từ “và”. Chuẩn hóa mã từ danh mục công khai, cho phép bỏ tiền tố P507 và cách gọi điều hòa. Đòi hỏi hai mã khác nhau cùng loại khi so sánh. Chỉ dùng thiết bị có UUID và vị trí hợp lệ, loại giá đỡ và mục chưa đặt. Bỏ qua suy luận ngôn ngữ cho hai dạng yêu cầu này. Không tự sửa mã lạ hay bỏ qua phần yêu cầu thừa.
+
+Đọc theo lô, chọn theo trạng thái và kiểm lại bằng chứng trước khi trả lời. Giới hạn chung 30 lượt công cụ, hai giây, tối đa hai lần lập lại. Lưu trong đề xuất cả phiên bản hồ sơ và quan sát của máy gốc lẫn máy được chọn. Thiếu trạng thái của máy gốc hoặc một vế so sánh thì không kết luận. Mỗi bước nêu mã, trạng thái và nguồn. Các kết quả không có đích không tạo tác vụ. Không thêm bảng, dịch vụ, bộ nhớ dài hạn hoặc phụ thuộc.

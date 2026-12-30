@@ -280,3 +280,7 @@ Thông báo ngay ở cụm lưu nếu hồ sơ có thay đổi trên máy chủ.
 Cho biết các vai đã tham gia trả lời bằng tên công khai theo thứ tự, tách khỏi mô tả nguồn chi tiết. Gợi ý câu kế theo loại đích, phân biệt thao tác soạn với gửi. Sau khi chọn Nhìn tới, bảng thu gọn để xem cảnh, Mở lại cho phép kiểm tra vai đang hỏi. Chỉ Hỏi tiếp mới chuyển vai theo đề xuất. Nếu đích thay đổi thì báo không thể xác nhận, cho chọn soạn lại câu hỏi. Giữ văn bản mới gõ khi kết quả của lượt trước về. Không ghi âm tự động.
 
 Khi trả lời hành trình gặp giảng viên, dùng nhãn “Nhìn tới Giảng viên” thay cho mã vai. Chỉ hiện nút này khi Viewer có thể hướng nhìn tới đích. Nút “Hỏi về nghiên cứu” điền câu hỏi vào ô nhập để khách duyệt, không tự gửi. Nếu khách đã nhập câu khác, không cho gợi ý ghi đè lên nội dung đang gõ.
+
+## So sánh và phục hồi hội thoại · DEC-P507
+
+Chỉ gợi ý so sánh và thay thế khi có cặp thiết bị cùng loại được công bố. Dùng **So sánh** để soạn, kiểm tra rồi gửi. Gợi ý nhanh, câu mẫu, lựa chọn làm rõ không ghi đè bản nháp hoặc chen vào khi thu. Khách xem trạng thái từng máy và có thể mở nguồn chi tiết. Khi gói tiếng Việt đang tải, trình duyệt tự kiểm tra lại có giới hạn và cho kiểm tra bằng tay. Khi gói không còn dùng được, bỏ chọn quyền thu trong ứng dụng, kiểm tra lại gói, giữ chế độ trên máy và cho phép nhập chữ. Không tự thu, cài đặt hay chuyển sang dịch vụ ngoài.

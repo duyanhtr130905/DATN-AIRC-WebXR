@@ -622,3 +622,7 @@ Với P507, provider_mode nhận thêm words khi AGENT_SEMANTIC_ENABLED bật, A
 GET /api/agents vẫn trả provider_mode cho cấu hình. Hai đường POST agents/ask bổ sung trường analysis_path, không thay đổi provider_status. Giá trị rules khi không dùng gợi ý, words cho gợi ý từ vựng, llm khi gợi ý của LocalAnalyzer đã được đối chiếu và thay đổi cách hiểu câu hỏi, fallback khi dùng phân loại dự phòng sau lỗi hoặc quá hạn. Không gán llm chỉ dựa trên cấu hình. Không lưu câu hoặc chẩn đoán mới vào CSDL.
 
 Ollama cục bộ dùng POST /api/generate với prompt rỗng để nạp trước, stream=false và keep_alive=15m. Suy luận đi qua /v1/chat/completions, nhiệt độ 0, giới hạn 96 token cho gợi ý JSON. Không chấp nhận chuyển hướng hoặc proxy môi trường. Mô hình cố định của bản demo là qwen2.5:0.5b, không dùng model cloud. Nhận dạng giọng nói và phát âm thuộc trình duyệt, máy chủ chỉ nhận chữ.
+
+## DEC-P507 · Hai tuyến hỏi hiện có
+
+Giữ nguyên kiểu phản hồi. Với câu quyết định hợp lệ, analysis_path là rules, steps dùng equipment_status theo thứ tự máy được hỏi rồi máy đối chiếu. target_id và task_id rỗng khi không có lựa chọn duy nhất phù hợp hoặc cần hỏi lại. unknown dùng cho mã sai, yêu cầu ghép không hỗ trợ hay thiếu căn cứ. Bằng chứng nội bộ của cả hai máy được kiểm lại khi xác nhận, sai khác trả 409. Chỉ trả execution_ms và executor_version khi được phép ghi chỉ số như trước.

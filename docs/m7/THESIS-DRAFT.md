@@ -606,6 +606,12 @@ Trên 6c7fe70, Chrome 159.0.8154.113 headless, ANGLE Direct3D 11 với NVIDIA Ge
 
 Kết quả trung bình không phản ánh hết các khoảng gián đoạn. Khoảng dài nhất gấp gần 15 lần trung vị. Chưa có dấu vết đủ chi tiết để quy nguyên nhân cho mô hình hay trình duyệt. Cần đo lặp lại trên tuyến di chuyển chuẩn. Gói nhận dạng tiếng Việt chưa được cài trong trình duyệt thử và phiên Windows chặn kết nối TCP nội bộ. Do đó, chưa thể kết luận về độ trễ từ câu nói thực đến lúc nghe câu trả lời. Chi tiết từng ca nằm trong [D08](../testing/D08-TEST-RTM.md).
 
+#### 4.2.13. Thiết kế phép thử lựa chọn thiết bị
+
+Tình huống đặt ra là khách muốn biết trong hai máy điều hòa, máy nào được ghi nhận sẵn sàng tại thời điểm hỏi. Câu trả lời cần giải thích được bằng trạng thái của từng máy. Nếu cả hai cùng sẵn sàng thì dữ liệu hiện có chưa đủ để ưu tiên một máy theo chất lượng. Nếu chỉ một máy sẵn sàng, hệ thống có thể đề xuất máy đó và để khách quyết định có xem vị trí hay không.
+
+Để kiểm tra một đề xuất đã cũ, người thử thay đổi tình trạng của máy còn lại trong khoảng từ lúc nhận câu trả lời đến lúc xác nhận. Nếu đề xuất vẫn được thực hiện thì việc kiểm tra riêng máy được chọn chưa bảo đảm tính đúng đắn của phép so sánh. Các ca DEC-P507 trong D08 tách trường hợp này khỏi kiểm thử nhận dạng lời nói. Dữ liệu mô phỏng không thể hiện hoạt động thực tế của thiết bị tại AIRC.
+
 ### 4.3. Đối chiếu KPI
 
 Đọc ngược từ [TC-18–20](../testing/D08-TEST-RTM.md#review-240087f) qua UC-22/23 và FR-21/22 cho thấy giới hạn của kết luận. Với MT1, đối chiếu UUID và version kiểm được quan hệ trong một phòng synthetic, còn thiếu kiểm kê thực địa. Với MT2, thao tác xác nhận được kiểm ở browser fixture, còn thiếu trải nghiệm trên thiết bị thật. Với MT3, M4 kiểm được phiên và đối chiếu báo cáo riêng, mới kiểm vai thực thi trên phiên Product thử nghiệm, chưa có mẫu người tham gia. Ba kết luận này bổ sung cho ma trận dưới đây, không thay đổi ngưỡng hoặc protocol.
