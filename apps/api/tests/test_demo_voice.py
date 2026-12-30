@@ -36,7 +36,10 @@ def test_untracked_probe(launcher, monkeypatch):
     def open_probe(req, timeout):
         assert req.full_url == "http://127.0.0.1:4174/api/agents/ask"
         assert json.loads(req.data)["consent"] is False
-        return BytesIO(b'{"metrics_recorded":false,"answer":"ok","analysis_path":"llm"}')
+        return BytesIO(json.dumps(dict(
+            agent_id="P507-GUIDE", status="ok", metrics_recorded=False,
+            answer="ok", analysis_path="llm",
+        )).encode())
 
     monkeypatch.setattr(launcher["HTTP"], "open", open_probe)
     check = launcher["check_voice_route"]
@@ -72,3 +75,22 @@ def test_blocked_loopback_stops_before_resources(launcher, monkeypatch, failure)
     with pytest.raises(launcher["DemoError"], match="Local TCP check failed"):
         launcher["preflight"]()
     assert not launcher["DEMO"].exists()
+
+
+def test_reopened_demo_does_not_report_old_inference(launcher, monkeypatch, capsys):
+    show = launcher["show_site"]
+    monkeypatch.setitem(show.__globals__, "read_status", lambda: {"mode": "hybrid", "probe": "llm"})
+    registry = {"agents": [{"id": "P507-GUIDE"}], "provider_mode": "hybrid"}
+    monkeypatch.setitem(show.__globals__, "request_json", lambda _: registry)
+
+    def unavailable(req, timeout):
+        assert json.loads(req.data)["consent"] is False
+        return BytesIO(json.dumps(dict(
+            agent_id="P507-GUIDE", status="unknown", metrics_recorded=False,
+            answer="unknown", analysis_path="llm",
+        )).encode())
+
+    monkeypatch.setattr(launcher["HTTP"], "open", unavailable)
+    show(False, refresh=True)
+    output = capsys.readouterr().out
+    assert "probe: unconfirmed" in output and "probe: llm" not in output

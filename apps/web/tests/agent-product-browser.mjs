@@ -64,6 +64,11 @@ try {
     assert.equal(result.metrics_recorded,measured);
     return result;
   };
+  const field=dock.getByLabel("Câu hỏi",{exact:true});
+  await dock.getByRole("button",{name:"So sánh",exact:true}).click();
+  assert.equal(await field.inputValue(),"So sánh AC-01 và AC-02");
+  assert.equal(await dock.locator(".agent-answer").count(),0);
+  await field.fill("");
   const llm=process.env.P507_TEST_OLLAMA==="1";
   await dock.getByText(llm?/Phân tích cục bộ/:/Phân loại từ/).waitFor();
   await dock.getByRole("button",{name:"Nói trực tiếp"}).click();
@@ -81,6 +86,21 @@ try {
   assert.equal(implicit.metrics_recorded,false);
   await page.waitForFunction(answer=>window.spoken===answer,implicit.answer);
   await dock.locator(".agent-analysis").getByText(llm?/LLM cục bộ/:/Phân loại từ/).waitFor();
+  await dock.getByRole("button",{name:"Bấm để hỏi",exact:true}).click();
+  const voiceCompare=page.waitForResponse(r=>r.url().endsWith("/api/agents/ask"));
+  await page.evaluate(()=>{
+    const m=window.voiceInput;
+    m.onspeechend();
+    m.onresult({results:[Object.assign([{transcript:"So sánh A C không một và A C không hai"}],{isFinal:true})]});
+    m.onend();
+  });
+  const comparison=await (await voiceCompare).json();
+  assert.equal(comparison.metrics_recorded,false);
+  assert.equal(comparison.analysis_path,"rules");
+  assert.deepEqual(comparison.steps.map(s=>s.executor),["P507-AC-01","P507-AC-02"]);
+  assert.equal(comparison.target_id,"P507-AC-01");
+  assert.match(comparison.answer,/ngoại tuyến/);
+  await page.waitForFunction(answer=>window.spoken===answer,comparison.answer);
   await dock.getByRole("button",{name:"Sửa trước khi gửi"}).click();
   assert.equal(implicit.status,"ok");
   assert.match(implicit.answer,/sẵn sàng/);
@@ -88,7 +108,6 @@ try {
   assert.equal(ambiguous.status,"clarify");
   assert.equal(ambiguous.task_id,null);
   assert.ok(ambiguous.choices.includes("P507-AC-01") && ambiguous.choices.includes("P507-AC-02"));
-  const field=dock.getByLabel("Câu hỏi",{exact:true});
   await dock.getByRole("button",{name:"Chọn P507-AC-02",exact:true}).click();
   assert.match(await field.inputValue(),/P507-AC-02/);
   const q="Tìm điều hòa đang sẵn sàng và giải thích chức năng";
@@ -120,6 +139,27 @@ try {
   assert.equal(await page.getByTestId("looks").textContent(),"1");
   await dock.getByLabel(/Đồng ý lưu chỉ số/).uncheck();
   assert.match((await ask("Điều hòa 01 có đang hoạt động không?")).answer,/bảo trì/);
+  const updateDevice=async (id,status)=>{
+    const item=(await profiles()).find(a=>a.id===id);
+    await call(admin+"/"+id+"/simulation",
+      {room:"P507",status,version:item.simulation.version},{"X-Admin-CSRF":login.csrf},"PUT");
+  };
+  await updateDevice("P507-AC-01","available");
+  const alternative=await ask("Tìm thiết bị thay thế AC-02");
+  assert.equal(alternative.target_id,"P507-AC-01");
+  assert.deepEqual(alternative.steps.map(s=>s.executor),["P507-AC-02","P507-AC-01"]);
+  await dock.getByRole("button",{name:"Nhìn tới P507-AC-01"}).waitFor();
+  // Change only the origin, leaving the suggested replacement untouched.
+  await updateDevice("P507-AC-02","available");
+  const outdated=page.waitForResponse(r=>r.url().endsWith("/api/agents/task") && r.status()===409);
+  await dock.getByRole("button",{name:"Nhìn tới P507-AC-01"}).click();
+  await outdated;
+  await dock.getByText(/Không thể xác nhận đích/).waitFor();
+  assert.equal(await page.getByTestId("looks").textContent(),"1");
+  const tie=await ask("So sánh AC-01 và AC-02");
+  assert.equal(tie.target_id,null);
+  assert.equal(tie.task_id,null);
+  assert.match(tie.answer,/Cả hai đều sẵn sàng/);
   const tour=await ask("Giới thiệu phòng, sau đó đưa tôi đến gặp giảng viên nghiên cứu WebXR");
   assert.deepEqual(tour.steps.map(s=>s.executor),["P507-ROOM","P507-LECTURER"]);
   const route=dock.getByRole("list",{name:"Vai tham gia trả lời"});

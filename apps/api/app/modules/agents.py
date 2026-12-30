@@ -23,7 +23,14 @@ from app.database.state_models import CurrentState
 from app.modules import product_visitor
 from app.modules.admin_auth import admin_db, operator
 from app.modules.agent_metrics import current_metrics
-from app.modules.agent_planner import Observation, RoomTools, ToolLimit, plan_journey
+from app.modules.agent_planner import (
+    DECISION,
+    Observation,
+    RoomTools,
+    ToolLimit,
+    plan_decision,
+    plan_journey,
+)
 from app.modules.agent_provider import (
     WORD_ANALYZER,
     Hint,
@@ -558,6 +565,8 @@ def parser_skip_reason(question):
         or re.search(r"\b(?:khong|chua|dung lay)\b", q)
     ):
         return "negative"
+    if DECISION.search(fold(question)):
+        return "explicit"
     if HANDOFF.search(q):
         return "handoff"
     if len([part for part in SEQUENTIAL.split(question) if fold(part)]) > 1 or COORDINATED.search(
@@ -600,6 +609,36 @@ def ground_hint(agent, question, directory, hint: Hint | None):
     return question
 
 
+def journey_turn(agent, journey, tools):
+    if journey.reason:
+        return Turn("unknown", journey.reason, None, agent.source)
+    answer = "\n".join(f"{i}. {step.text}" for i, step in enumerate(journey.steps, 1))
+    visiting = journey.steps[-1].tool == "visit"
+    if journey.summary:
+        answer += "\n" + journey.summary
+    if visiting:
+        answer += "\nBạn có thể chọn hỏi tiếp với giảng viên."
+    if journey.replans:
+        answer = "Đã kiểm lại trạng thái trước khi đề xuất.\n" + answer
+    source = " · ".join(dict.fromkeys(step.source for step in journey.steps))
+    return Turn(
+        "ok",
+        answer,
+        journey.target,
+        source,
+        evidence=journey.evidence,
+        subject_id=journey.target,
+        handoff=visiting,
+        actions=tuple(step.tool for step in journey.steps),
+        steps=tuple(
+            dict(receiver=s.receiver, subject=s.subject, executor=s.executor,
+                 action=s.tool, source=s.source, execution_ms=s.execution_ms,
+                 executor_version=tools.directory[s.executor].version)
+            for s in journey.steps
+        ),
+    )
+
+
 def single_turn(agent, question, tools, *, plan=False, inherited=None):
     q = intent_text(question)
     if is_write_request(q):
@@ -613,31 +652,7 @@ def single_turn(agent, question, tools, *, plan=False, inherited=None):
     if plan and not excluded:
         journey = plan_journey(agent.id, question, tools)
         if journey is not None:
-            if journey.reason:
-                return Turn("unknown", journey.reason, None, agent.source)
-            answer = "\n".join(f"{i}. {step.text}" for i, step in enumerate(journey.steps, 1))
-            visiting = journey.steps[-1].tool == "visit"
-            if visiting:
-                answer += "\nBạn có thể chọn hỏi tiếp với giảng viên."
-            if journey.replans:
-                answer = "Đã kiểm lại trạng thái trước khi đề xuất.\n" + answer
-            source = " · ".join(dict.fromkeys(step.source for step in journey.steps))
-            return Turn(
-                "ok",
-                answer,
-                journey.target,
-                source,
-                evidence=journey.evidence,
-                subject_id=journey.target,
-                handoff=visiting,
-                actions=tuple(step.tool for step in journey.steps),
-                steps=tuple(
-                    dict(receiver=s.receiver, subject=s.subject, executor=s.executor,
-                         action=s.tool, source=s.source, execution_ms=s.execution_ms,
-                         executor_version=tools.directory[s.executor].version)
-                    for s in journey.steps
-                ),
-            )
+            return journey_turn(agent, journey, tools)
 
     goal = parse_goal(agent, question, tools.directory, inherited)
     matches = None if goal.candidates is None else [tools.directory[k] for k in goal.candidates]
@@ -744,6 +759,10 @@ def answer_turn(agent, question, tools, *, plan=False, hint=None):
             None,
             agent.source,
         )
+    if plan and DECISION.search(fold(question)):
+        if agent.kind != "guide":
+            return Turn("unknown", "Bạn hãy hỏi hướng dẫn viên.", None, agent.source)
+        return journey_turn(agent, plan_decision(agent.id, question, tools), tools)
     steps = goals(question, tools.directory)
     # Preserve the planner's two-role tour without swallowing other instructions.
     if (

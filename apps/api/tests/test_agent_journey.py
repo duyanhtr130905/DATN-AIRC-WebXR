@@ -1168,3 +1168,21 @@ def test_decision_revalidates_both_and_bounds_retries(catalog):
     assert result.reason and result.target is None and tools.replans == 2 and version == 6
     tools.deadline = tools.clock()
     assert plan_decision(GUIDE, "Tìm máy thay thế AC-02", tools).reason
+
+
+def test_decision_uses_planner_before_splitting_and_prevents_partial_actions(catalog):
+    question = "So sánh AC 02 và AC 01"
+    directory, _ = catalog
+    result = answer_turn(directory[GUIDE], question, tools_for(catalog), plan=True)
+    assert result.status == "ok" and result.target == AC1 and not result.handoff
+    assert "ngoại tuyến" in result.answer and "sẵn sàng" in result.answer
+    assert result.answer.index(AC2) < result.answer.index(AC1)
+    assert [s["executor"] for s in result.steps] == [AC2, AC1]
+    assert [key for key, _ in result.evidence] == [AC2, AC1]
+    for receiver, prompt in (
+        (GUIDE, question + " rồi gặp giảng viên"),
+        (GUIDE, "Tìm thiết bị thay thế AC-02, rồi bật máy"),
+        (LECTURER, question),
+    ):
+        denied = answer_turn(directory[receiver], prompt, tools_for(catalog), plan=True)
+        assert denied.status == "unknown" and denied.target is None and not denied.steps

@@ -1,6 +1,6 @@
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { api, ask, guide, lecturer, followUp, referenceLifetime, roleSummary, voiceTranscript, voiceCommand, type VoiceResult, type Agent, type Answer } from "./contract.ts";
-import { journeyActors, nextQuestion, publishedChoices, selectQuestion, executorSummary, stepDuration, confirmProposal, inputPreference, savePreference, type ProviderMode } from "./contract.ts";
+import { decisionExamples, journeyActors, nextQuestion, publishedChoices, selectQuestion, executorSummary, stepDuration, confirmProposal, inputPreference, savePreference, type ProviderMode } from "./contract.ts";
 import { normalizeObjectSearch } from "../rooms/objectSearch.ts";
 import { useSpeechPack, type SpeechPackApi } from "./useSpeechPack.ts";
 import "./agents.css";
@@ -203,7 +203,10 @@ function Conversation({selector,metrics,agent,active,turns,add,look,canLook,open
   const last=turns.at(-1);
   const options=publishedChoices(last,available);
   const inputRef=useRef<HTMLInputElement>(null);
+  const examples=useMemo(()=>id===guide ? decisionExamples(available) : [],[id,available]);
+  const draftBusy=!!mic.current || !!query.trim();
   function compose(text:string){
+    if(mic.current || query.trim())return;
     cancel();forget();setQuery(text);
     inputRef.current?.focus();
   }
@@ -354,6 +357,10 @@ function Conversation({selector,metrics,agent,active,turns,add,look,canLook,open
       m.onerror=event=>{
         if(mic.current!==m)return;
         cancel();
+        if(localOnly && event?.error==="language-not-supported"){
+          setAllow(false);
+          void pack.refresh();
+        }
         setStatus(micError(event?.error));
       };
       m.onend=()=>{
@@ -438,6 +445,7 @@ function Conversation({selector,metrics,agent,active,turns,add,look,canLook,open
   const suggestions=id===guide?[
     "Tìm hiểu thiết bị phục vụ học tập đang sẵn sàng sử dụng",
     "Giới thiệu phòng, sau đó đưa tôi đến gặp giảng viên nghiên cứu WebXR",
+    ...examples,
     "Tìm điều hòa đang sẵn sàng, cho tôi xem vị trí và giải thích chức năng",
   ]:
     id===lecturer?["Lĩnh vực nghiên cứu của thầy là gì?","Thầy ở đâu?"]:
@@ -472,7 +480,7 @@ function Conversation({selector,metrics,agent,active,turns,add,look,canLook,open
         {last.status==="clarify" && (options.length ?
           <div className="agent-alternatives" role="group" aria-label="Chọn để soạn lại câu hỏi">
             <small>Chọn một đối tượng, kiểm tra câu hỏi rồi bấm Gửi.</small>
-            {options.map(a=><button key={a.id} aria-label={"Chọn "+a.id}
+            {options.map(a=><button key={a.id} disabled={draftBusy} aria-label={"Chọn "+a.id}
               onClick={()=>compose(selectQuestion(last.question,a.id))}>
               {a.name}<small>{a.id}</small>
             </button>)}
@@ -484,24 +492,24 @@ function Conversation({selector,metrics,agent,active,turns,add,look,canLook,open
         {canLook(id) && <button onClick={()=>look(id)}>Hướng nhìn</button>}
         {target && canLook(target.id) && <button onClick={()=>void act("look")}>Nhìn tới {target.id===lecturer||target.id===guide ? target.name : target.id}</button>}
         {target && target.id !== id && <button onClick={()=>void act("handoff")}>Hỏi tiếp · {target.name}</button>}
-        {follow && <button disabled={!!mic.current || !!query.trim()}
+        {follow && <button disabled={draftBusy}
           onClick={()=>compose(follow.text)}>{follow.label}</button>}
-        {retryQuestion && <button disabled={!!mic.current || !!query.trim()}
+        {retryQuestion && <button disabled={draftBusy}
           onClick={()=>compose(retryQuestion)}>Soạn lại câu vừa hỏi</button>}
         {id !== guide && available.some(item => item.id === guide) &&
           <button onClick={()=>openAgent(guide)}>Quay về hướng dẫn viên</button>}
         {turns.length>1 && <details><summary>Lịch sử</summary>{turns.slice(0,-1).map((t,i)=><p key={i}><b>{t.question}</b> {t.answer}</p>)}</details>}
       </div>
       {!last && <div className="agent-quick" role="group" aria-label="Soạn nhanh">
-        {suggestions.slice(0,2).map((question, index) =>
-          <button type="button" key={question} disabled={!!mic.current} onClick={()=>compose(question)}>
-            {id===guide ? ["Tìm thiết bị","Gặp giảng viên"][index] :
+        {suggestions.slice(0,examples.length?3:2).map((question, index) =>
+          <button type="button" key={question} disabled={draftBusy} onClick={()=>compose(question)}>
+            {id===guide ? ["Tìm thiết bị","Gặp giảng viên","So sánh"][index] :
               id===lecturer ? ["Nghiên cứu","Vị trí"][index] :
               agent.kind==="room" ? ["Giới thiệu","Lịch phòng"][index] :
               [agent.kind==="equipment"?"Trạng thái":"Giới thiệu","Vị trí"][index]}
           </button>)}
       </div>}
-      <details className="agent-prompts"><summary>Gợi ý câu hỏi</summary><div className="agent-line">{suggestions.map(s=><button key={s} onClick={()=>compose(s)}>{s}</button>)}</div></details>
+      <details className="agent-prompts"><summary>Gợi ý câu hỏi</summary><div className="agent-line">{suggestions.map(s=><button key={s} disabled={draftBusy} onClick={()=>compose(s)}>{s}</button>)}</div></details>
       <section className="agent-voice" aria-label="Hội thoại bằng giọng nói">
         {Recognition ? <>
           <div className="agent-modes">

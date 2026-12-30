@@ -225,6 +225,18 @@ export function journeyActors(answer:Answer|undefined, available:readonly Agent[
   return actors;
 }
 
+export function decisionExamples(agents:readonly Agent[]) {
+  const eligible=agents.filter(a=>a.kind==="equipment" && a.object_id &&
+    /^P507-[A-Z]+-\d+$/.test(a.id)).sort((a,b)=>a.id.localeCompare(b.id));
+  for(let i=1;i<eligible.length;i++){
+    const first=eligible[i-1], second=eligible[i];
+    if(first.object_id===second.object_id || first.id.split("-")[1]!==second.id.split("-")[1])continue;
+    const a=first.id.slice(5), b=second.id.slice(5);
+    return ["So sánh "+a+" và "+b, "Tìm thiết bị thay thế "+b];
+  }
+  return [];
+}
+
 export function nextQuestion(target:Agent|undefined) {
   if(!target)return;
   if(target.kind==="equipment")return {

@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { journeyActors, nextQuestion, profileCsv, newerProfile, carryText, type Knowledge, performanceSummary, orderedProfiles, publishedChoices, selectQuestion, executorSummary, stepDuration, inputPreference, confirmProposal, type Answer, agentConversationKey, followUp, roleSummary, api, AgentUnauthorized, ask, normalizeVoice, voiceCommand, voiceTranscript, csvCell, reserved, obstacle } from "../src/features/agents/contract.ts";
+import { decisionExamples, journeyActors, nextQuestion, profileCsv, newerProfile, carryText, type Knowledge, performanceSummary, orderedProfiles, publishedChoices, selectQuestion, executorSummary, stepDuration, inputPreference, confirmProposal, type Answer, agentConversationKey, followUp, roleSummary, api, AgentUnauthorized, ask, normalizeVoice, voiceCommand, voiceTranscript, csvCell, reserved, obstacle } from "../src/features/agents/contract.ts";
 import { createPortrait } from "../src/features/agents/portrait.ts";
 import { canAnimate, headPose } from "../src/features/agents/motion.ts";
 import { ChairRoom, type Layout } from "../src/runtime/p507/chairs.ts";
@@ -275,4 +275,15 @@ test("seated hands clear the top of desk A05 in R5",()=>{
   }finally{
     rig.body.dispose();rig.head.dispose();rig.mouth.dispose();
   }
+});
+
+test("guide examples require two published devices with distinct object identities",()=>{
+  const first={id:"P507-AC-01",kind:"equipment",object_id:"a",name:"Máy",version:1};
+  const second={...first,id:"P507-AC-02",object_id:"b"};
+  assert.deepEqual(decisionExamples([second,first]),["So sánh AC-01 và AC-02","Tìm thiết bị thay thế AC-02"]);
+  for(const invalid of [{kind:"room"},{object_id:null},{object_id:"a"},{id:"P508-AC-02"},
+    {id:"P507-TV-02"},{id:"P507-AC-02-MOUNT"}]){
+    assert.deepEqual(decisionExamples([first,{...second,...invalid}]),[]);
+  }
+  assert.equal(normalizeVoice("So sánh A C không một và máy lạnh không hai"),"So sánh AC 01 và AC 02");
 });

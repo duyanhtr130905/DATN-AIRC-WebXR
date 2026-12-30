@@ -402,6 +402,8 @@ def check_voice_route(registry):
         turn = json.load(response)
     if turn.get("metrics_recorded") is not False or not turn.get("answer"):
         raise DemoError("Invalid untracked answer from P507.")
+    if turn.get("status") != "ok" or turn.get("agent_id") != "P507-GUIDE":
+        return "unconfirmed"
     return turn.get("analysis_path", "rules")
 
 
@@ -573,12 +575,18 @@ def supervise():
             write_json(STATUS, {"phase": "error", "message": failure} if failure else {"phase": "stopped"})
 
 
-def show_site(open_browser):
+def show_site(open_browser, *, refresh=False):
     target = URL + "/visit/p507" if PROVIDER else URL
     if PROVIDER:
         status = read_status()
-        print(f"PostgreSQL + R5 ready. Mode: {status['mode']}. AC 01 probe: {status['probe']}.")
-        if PROVIDER == "ollama" and status["probe"] != "llm":
+        mode, probe = status["mode"], status["probe"]
+        if refresh:
+            registry = request_json(URL + "/api/agents?room=P507")
+            mode, probe = registry["provider_mode"], check_voice_route(registry)
+        print(f"PostgreSQL + R5 ready. Mode: {mode}. AC 01 probe: {probe}.")
+        if probe == "unconfirmed":
+            print("Check the published AC 01 profile and its current status before the demo.")
+        elif PROVIDER == "ollama" and probe != "llm":
             print("LLM not confirmed. Check local Ollama, run ollama pull qwen2.5:0.5b and restart.")
     print(f"AIRC: {target}\nAdmin: {URL}/admin")
     if open_browser:
@@ -594,7 +602,7 @@ def start(open_browser):
             raise DemoError("Stop the previous P507 voice preview before changing provider.")
         if read_status().get("phase") != "ready" or not product_ready():
             raise DemoError("The managed demo is not ready. Check the logs or run stop before retrying.")
-        show_site(open_browser)
+        show_site(open_browser, refresh=True)
         return
     if not API_PYTHON.is_file():
         raise DemoError("API Python missing at .local/api-venv/Scripts/python.exe. Set up Python 3.13 per D09.")

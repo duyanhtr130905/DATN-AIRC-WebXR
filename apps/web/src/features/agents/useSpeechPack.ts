@@ -21,10 +21,12 @@ export function useSpeechPack(engine: SpeechPackApi | undefined, localOnly: bool
   const generation = useRef(0);
   const [phase,setPhase] = useState<Phase>("checking");
 
-  async function check(install = false) {
+  const timer = useRef<number|undefined>(undefined);
+  async function check(install = false, remaining = 10) {
     if (!managed || !engine?.available) return;
+    window.clearTimeout(timer.current);
     const token = ++generation.current;
-    setPhase(install ? "installing" : "checking");
+    if(remaining===10)setPhase(install ? "installing" : "checking");
     try {
       if (install) {
         const installed = await engine.install?.(options);
@@ -33,7 +35,14 @@ export function useSpeechPack(engine: SpeechPackApi | undefined, localOnly: bool
       }
       const status = await engine.available(options);
       if (generation.current !== token) return;
-      if (status === "available" || status === "downloading") setPhase(status);
+      if (status === "downloading") {
+        setPhase(status);
+        if (remaining > 0) {
+          timer.current = window.setTimeout(()=>{
+            if(generation.current===token)void check(false,remaining-1);
+          },3000);
+        }
+      } else if (status === "available") setPhase(status);
       else if (status === "downloadable" && engine.install) setPhase("downloadable");
       else setPhase("blocked");
     } catch {
@@ -44,7 +53,7 @@ export function useSpeechPack(engine: SpeechPackApi | undefined, localOnly: bool
   useEffect(() => {
     if (managed) void check();
     else setPhase("checking");
-    return () => { generation.current++; };
+    return () => { generation.current++; window.clearTimeout(timer.current); };
   }, [engine,managed]);
 
   const action = phase === "downloadable" ? "Cài tiếng Việt" :
@@ -53,6 +62,7 @@ export function useSpeechPack(engine: SpeechPackApi | undefined, localOnly: bool
     ready: !managed || phase === "available",
     message: managed ? labels[phase] : null,
     action: managed ? action : null,
+    refresh: () => check(),
     run: () => check(phase === "downloadable"),
   };
 }

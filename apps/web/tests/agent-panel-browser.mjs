@@ -122,6 +122,9 @@ try {
     await open();
     await dock.getByRole("group",{name:"Soạn nhanh"}).getByRole("button",{name:"Gặp giảng viên"}).click();
     assert.match(await dock.getByLabel("Câu hỏi",{exact:true}).inputValue(), /giảng viên/);
+    const quick=dock.getByRole("group",{name:"Soạn nhanh"});
+    assert.equal(await quick.getByRole("button",{name:"Tìm thiết bị"}).isDisabled(),true);
+    assert.equal(await quick.getByRole("button",{name:"So sánh"}).count(),0);
     assert.equal(await dock.locator(".agent-answer").count(),0);
     await dock.getByLabel("Câu hỏi",{exact:true}).fill("");
     let releaseDraft;
@@ -241,10 +244,13 @@ try {
         window.SpeechRecognition=class {
             static async available(options){
                 if(!options.processLocally || options.langs[0]!=="vi-VN")throw Error("wrong language");
-                return window.installs?"available":"downloadable";
+                if(!window.installs)return "downloadable";
+                if(!window.checks++)return "downloading";
+                return "available";
             }
             static async install(options){
                 if(!options.processLocally || options.langs[0]!=="vi-VN")throw Error("wrong installation");
+                window.checks=0;
                 window.installs=(window.installs??0)+1;
                 return true;
             }
@@ -283,6 +289,9 @@ try {
     assert.equal(await page.evaluate(()=>window.installs??0),0);
     assert.equal(await consentLocal.isDisabled(),true);
     await button("Cài tiếng Việt").click();
+    await dock.getByText(/Trình duyệt đang tải/).waitFor();
+    assert.equal(await consentLocal.isDisabled(),true);
+    await page.clock.fastForward(3100);
     await dock.getByText(/Tiếng Việt đã sẵn sàng/).waitFor();
     assert.equal(await page.evaluate(()=>window.installs),1);
     assert.equal(await talk.isDisabled(),true);
@@ -291,6 +300,10 @@ try {
     assert.equal(await page.evaluate(()=>window.capture.processLocally),true);
     await page.evaluate(()=>window.capture.onerror({error:"language-not-supported"}));
     await dock.getByText(/Thiếu gói nhận dạng/).waitFor();
+    assert.equal(await consentLocal.isChecked(),false);
+    assert.equal(await talk.isDisabled(),true);
+    assert.equal(await localMode.isChecked(),true);
+    assert.equal(await page.evaluate(()=>window.installs),1);
     await localMode.uncheck();
     assert.equal(await talk.isDisabled(),true);
     await permission.check();
