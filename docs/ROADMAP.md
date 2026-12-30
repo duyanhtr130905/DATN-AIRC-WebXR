@@ -295,3 +295,7 @@ Review 240087f đã kiểm loại trừ khi commit đồng thời, chỉ đườ
 ## Tiếp nối kiểm thử P507 (30/12/2026)
 
 Đối chiếu D08 UI-P507-01 đến UI-P507-03 trên bản có nhân vật mới với mốc 07f9f8b cùng thiết bị và góc nhìn. Đo thời gian tìm thiết bị, số lần cuộn, lỗi chọn nhầm và khả năng dừng phát. Đánh giá quyết định so sánh và thay thế thiết bị ở nhánh riêng trước khi ghép vào Viewer. Không coi đề xuất là chức năng đã nghiệm thu.
+
+## Luồng tham quan có hướng dẫn · 30/12/2026
+
+Kiểm tra từ yêu cầu giới thiệu phòng đến chuyển sang giảng viên, rồi thử tình huống thiết bị đổi trạng thái trước xác nhận. So sánh và đề xuất thiết bị thay thế vẫn là luồng độc lập. Xác nhận mức sẵn sàng của từng thành phần trên máy chạy. Chỉ kết luận demo chung khi cùng một phiên sử dụng cả R5, dữ liệu từ PostgreSQL, Qwen và giọng thật.

@@ -150,3 +150,7 @@ Từ đặc tả 9179075 đến triển khai 8e4ffce, Visitor có xác nhận đ
 ## Phạm vi kiểm chứng 30/12/2026
 
 Từ 07f9f8b, ưu tiên thao tác hỏi đáp trong không gian hẹp, chuyển động theo lời thoại và chi phí dựng hai vai. D04, D07 và D08 định nghĩa thay đổi và các ca UI-P507-01 đến UI-P507-03. Tách kiểm thử tự động khỏi quan sát R5, giọng thật và XR. Chưa thay đổi kết luận KPI.
+
+## Vòng kiểm chứng trực tiếp P507 · 30/12/2026
+
+Điểm xuất phát 6e19c7e. Thực hiện D08 UI-P507-01 đến 05 và VO-P507-01 đến 04. Ưu tiên kiểm tra PostgreSQL, phân tích cục bộ và hội thoại tiếng Việt trên CI, đối chiếu riêng mô hình R5, giọng đọc và giao diện trên Windows. Giữ nguyên mục tiêu và trạng thái nghiệm thu cho đến khi có kết quả đúng phạm vi.

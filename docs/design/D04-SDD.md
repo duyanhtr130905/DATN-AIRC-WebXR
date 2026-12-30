@@ -303,3 +303,12 @@ Dành riêng 8 giây cho phân tích với qwen2.5:0.5b trên cổng Ollama chu�
 Phân biệt AgentConflict (HTTP 409) với lỗi quyền hoặc lỗi mạng trong contract.ts. Trong AgentAdmin, khi lưu hồ sơ xung đột, cho phép đọc lại admin/agents?room=P507, chọn đúng id và object_id của phiên bản mới hơn. Giữ nguyên nháp cũ nếu đọc thất bại. Khi người dùng chọn tiếp tục, chỉ mang sang các trường văn bản họ đã thay đổi so với phiên bản nền. Lấy nguồn chưa sửa và hai cờ enabled, visibility theo bản máy chủ, thông báo rõ và cho phép người dùng xem lại. Không tự lưu, không sửa trạng thái mô phỏng. Khi bỏ nháp đã chuyển nền hoặc khi lưu thành công phải nạp lại danh sách. Nếu lại gặp 409 thì lặp lại kiểm tra. Không lưu nháp vào bộ nhớ bền vững.
 
 Khi xuất CSV chỉ số, tạo tập cột từ tất cả các hàng đã lọc. Ánh xạ từng giá trị theo tên cột, ghi ô rỗng cho giá trị thiếu, giữ bộ mã hóa csvCell và không đưa nội dung hỏi đáp vào tệp.
+
+## P507 · Từ câu hỏi đến đích và câu hỏi kế tiếp (30/12/2026)
+
+Dùng lại phân rã mục tiêu, kiểm tra đề xuất và phản hồi công khai hiện có. Không thêm endpoint, dữ liệu theo dõi, agent hoặc quyền mới.
+
+- Trong contract.ts, journeyActors nhận câu trả lời thành công cùng danh sách hồ sơ đã công bố. Chỉ hiển thị các vai thực thi trong steps khớp danh sách, giữ thứ tự, gộp vai kề nhau, tối đa sáu bước. Không hiển thị ghi chú kỹ thuật hoặc suy đoán đường đi hình học.
+- Sau khi chuyển vai, gợi ý theo hồ sơ và loại đối tượng. Khi có đề xuất hợp lệ, phù hợp để hỏi thêm, người dùng có thể soạn câu về vai đích bằng mã tường minh. Nút soạn không tự gửi, không cấp quyền micro, không xác nhận thay người dùng. Không tiếp tục dùng đề xuất sau khi hủy hoặc hết hạn.
+- AgentPanel gửi văn bản và nhận giọng trực tiếp qua cùng send nhưng phân biệt nguồn. Khi yêu cầu gõ hoàn thành, chỉ xóa giá trị vẫn khớp với bản đã gửi. Câu nói trực tiếp không xóa bản nháp bàn phím. Nếu xác nhận bị từ chối, nút hỏi lại chỉ khôi phục văn bản để kiểm tra, không sử dụng lại mã tác vụ. Dừng, đổi vai hoặc đóng phiên phải bỏ trạng thái hỏi lại. Không lưu nội dung ngoài phiên.
+- Kiểm tra vòng lặp TCP trên Windows bằng cổng tạm thuộc riêng bộ khởi động trước khi tạo tài nguyên và chạy PostgreSQL. Chỉ thử trên 127.0.0.1, giới hạn thời gian, đóng mọi socket, không sửa quyền mạng hoặc cấu hình máy. Tách lỗi không thể kết nối trong phiên khỏi lỗi dịch vụ chiếm cổng.

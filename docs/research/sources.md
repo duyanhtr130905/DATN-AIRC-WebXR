@@ -174,3 +174,9 @@ Reviewer độc lập xác minh nguồn định nghĩa của [Digital Twin Conso
 ## P507 · Sửa hồ sơ đồng thời (30/12/2026)
 
 [MDN về HTTP 409](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Status/409) giải thích xung đột với trạng thái tài nguyên. Quản trị hiện khóa làm mới khi đang chỉnh sửa. Cho phép đọc lại để so sánh riêng khi xung đột, không tự ghi đè hoặc bỏ chốt phiên bản.
+
+## Đối chiếu vận hành và dẫn đường hội thoại (30/12/2026)
+
+- [Graph-GT-GPT, 2026](https://doi.org/10.1016/j.autcon.2026.106791) và [Chatty art labels, 2026](https://www.sciencedirect.com/science/article/pii/S2212054826000925). Áp dụng cách biểu diễn vai chịu trách nhiệm theo từng bước, giữ lựa chọn gõ và soạn sẵn khi khách không muốn nói. Không áp số đo từ nghiên cứu khác cho P507.
+- [SpeechRecognition trên MDN](https://developer.mozilla.org/en-US/docs/Web/API/SpeechRecognition) và [hướng dẫn Windows của Ollama](https://github.com/ollama/ollama/blob/main/docs/windows.mdx). Tách khả năng nhận dạng tại máy, quyền thu, tổng hợp tiếng Việt, tình trạng mô hình và khả năng kết nối. Đọc được phụ đề không chứng minh đã nhận âm thanh.
+- [React Three Fiber trên GitHub](https://github.com/pmndrs/react-three-fiber). Kiểm tra trên canvas thực khi thay góc nhìn, chưa quy đổi số lần render hoặc tốc độ phần mềm thành FPS trên kính.

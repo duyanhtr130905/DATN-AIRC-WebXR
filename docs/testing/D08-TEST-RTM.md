@@ -1160,3 +1160,14 @@ Giữ các ca kiểm quyền micro, ghi chỉ số, hủy và xác nhận đích
 - UI-P507-05. Xuất chỉ số của hai hồ sơ có khóa khác thứ tự và thiếu trường. Kiểm tiêu đề, số 0, ô trống, mã có dấu phẩy, loại thông tin hội thoại khỏi bản xuất. Không kết luận chất lượng agent từ số lượt.
 
 Để đưa UI-P507-01 và UI-P507-04 vào kiểm tra định kỳ, lệnh npm run test:browser trong apps/web chạy bộ kiểm thử trình duyệt hiện hành và agent-panel-browser.mjs. Dùng Chrome với API và tín hiệu tiếng nói mô phỏng. Cả hai phải đạt, không thay workflow hoặc hạ điều kiện kiểm tra. Xác nhận có các dòng PASS riêng trong nhật ký trước khi báo kết quả.
+
+## VO-P507 · Thử nghiệm hội thoại và kiểm tra trước khi mở (30/12/2026)
+
+| Ca | Thao tác và chuẩn đối chiếu |
+| --- | --- |
+| VO-P507-01 | Nhập câu thứ hai khi máy chủ chưa trả lời câu trước. Nhận kết quả rồi đối chiếu toàn văn bản nháp. Với nói trực tiếp, kiểm tra cả trường hợp bản chép trùng văn bản đang gõ. |
+| VO-P507-02 | Hỏi giới thiệu phòng và gặp giảng viên. Hiển thị theo thứ tự Phòng, Giảng viên, bỏ vai không công bố. Soạn câu tiếp, kiểm tra không gửi hoặc xoay tự động. Xem đích rồi Mở lại mới kiểm tra vai hiện tại. Thử chuyển vai khi bảng thu gọn. |
+| VO-P507-03 | Dùng trình duyệt và FastAPI với PostgreSQL riêng, thử hai chế độ words và Qwen. Xác nhận đường phân tích, đúng câu trả lời AC-01, thay trạng thái sang bảo trì, kiểm HTTP 409 khi chuyển vai. Chỉ phục hồi câu hỏi, đợi bấm gửi, không tự tạo thêm lượt đo. |
+| VO-P507-04 | Phân biệt quyền bind cổng và kết nối 127.0.0.1. Thử thành công, bị từ chối hoặc timeout. Khi bị chặn phải dừng trước khi khởi động cơ sở dữ liệu. Không hạ cơ chế bảo vệ. |
+
+Trên Windows kiểm checksum tài nguyên, chụp R5, thử giọng đọc cục bộ ở âm lượng 0 và trạng thái gói vi-VN. Khi không thể mở HTTP, dùng dữ liệu thử trong bộ kiểm tra hiển thị riêng. Không dùng ảnh đó để chứng minh đồng thời mô hình ngôn ngữ và PostgreSQL. Không phát tán GLB, câu hỏi cá nhân, mã xác nhận hoặc mật khẩu. Kiểm độc lập bằng người dùng thật, âm thanh vật lý và kính XR vẫn cần thiết.

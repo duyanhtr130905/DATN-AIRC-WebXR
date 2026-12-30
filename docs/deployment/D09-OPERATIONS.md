@@ -381,3 +381,7 @@ Kết quả khởi động ở 34aa200 cho thấy cổng Docker có thể nhận
 Trong Chrome hỗ trợ quản lý gói tiếng nói, bật “Chỉ nhận dạng trên máy này”. Nếu hiện nút “Cài tiếng Việt”, bấm để trình duyệt tải gói vi-VN. Chờ báo sẵn sàng, xác nhận đồng ý rồi thử micro. Chỉ bật chế độ có thể gửi âm thanh đi khi chủ động chấp nhận dịch vụ nhận dạng của trình duyệt. Không cần cài thêm giọng đọc nếu Chrome đã thấy Microsoft An và nút thử loa hoạt động.
 
 Với bản ZIP lấy trực tiếp từ GitHub, giải nén toàn bộ thư mục rồi chạy P507.cmd trong thư mục chứa tools. GitHub dùng LF, còn bản nguồn Windows có thể dùng CRLF. Khi đối chiếu requirements.lock và package-lock.json, quy đổi duy nhất cặp CRLF thành LF ở cả hai phía trong bộ nhớ. Dừng khi khác bất kỳ byte nội dung nào sau bước đó. Không ghi lại tệp khóa, không bỏ qua bước kiểm tra phiên bản hoặc kiểm tra hash lúc cài gói.
+
+## Phân biệt lỗi máy chủ và lỗi phiên Windows (30/12/2026)
+
+Mở P507-LLM.cmd khi máy đã có mô hình qwen2.5:0.5b trong Ollama. Kiểm tra nhãn ngay ở câu trả lời, vì khi không nạp được mô hình, chương trình dùng phân loại từ. Dùng P507-Stop.cmd trước khi đổi chế độ. Bộ mở kiểm tra khả năng tự kết nối TCP ở 127.0.0.1 trước khi tạo dữ liệu. Nếu gặp WinError 10013 khi kết nối, không liên tục khởi động lại hoặc xóa dữ liệu. Phiên chạy phải cho phép giao tiếp nội bộ. Kiểm tra riêng quyền dùng gói tiếng Việt, micro và giọng đọc. Bấm Hỏi để dùng bàn phím nếu nhận dạng chưa sẵn sàng.
