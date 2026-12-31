@@ -4,6 +4,7 @@ import { createHash } from "node:crypto";
 import { pathToFileURL } from "node:url";
 import assert from "node:assert/strict";
 
+const present = value => typeof value === "string" && value.trim().length > 0;
 const finite = Number.isFinite;
 const ratio = (n, d) => d ? 100 * n / d : null;
 const pairs = { total: [4, 0], waiting: [1, 0], entry: [2, 1], distribution: [4, 2] };
@@ -12,7 +13,8 @@ function trace(s, i) {
   const invalid = reason => ({ sample: i, invalid: reason });
   if (s.error) return invalid("collection error");
   const j = s.join;
-  if (!s.network || !s.capture || !j?.message_id || !j.state_id || !j.auditHistoryAndSnapshotEqual ||
+  if (!s.network || !s.capture || !present(j?.message_id) || !present(j.state_id) || j.auditHistoryAndSnapshotEqual !== true
+    || !Number.isSafeInteger(j.sequence) || j.sequence < 0 ||
     !(j.version > 0 && j.version === s.expected?.version) ||
     !s.received?.some(e => e.type === "admin.invalidate" && e.sequence === j.sequence && e.t === s.t3))
     return invalid("missing join or evidence");
@@ -59,14 +61,17 @@ export function summarize(data) {
       && devices.some(d => d.device_id && d.device_id === a.device_id), "Unknown task or device");
     assert.ok([null, "success", "fail", "abandoned"].includes(a.actual), "Unknown outcome");
     ids.add(a.assignment_id);
-    if (a.consent_ref && a.study_code) people.add(a.study_code);
+    const consent = present(a.consent_ref) && present(a.study_code);
+    if (consent) people.add(a.study_code.trim());
+    const complete = consent && present(a.evidence_ref) && finite(a.elapsed_seconds)
+      && a.elapsed_seconds >= 0 && a.actual !== null;
     for (const [task, device] of [[null, null], [a.task_id, null], [null, a.device_id], [a.task_id, a.device_id]]) {
       const key = JSON.stringify([task, device]);
-      const g = groups.get(key) ?? { task, device, assigned: 0, success: 0, fail: 0, abandoned: 0, pending: 0, incomplete: 0 };
+      const g = groups.get(key) ?? { task, device, assigned: 0, success: 0, fail: 0, abandoned: 0, pending: 0, incomplete: 0, documented_success: 0 };
       g.assigned++;
       g[a.actual ?? "pending"]++;
-      if (!a.study_code || !a.consent_ref || !a.evidence_ref || !finite(a.elapsed_seconds)
-        || a.elapsed_seconds < 0 || !a.actual) g.incomplete++;
+      if (!complete) g.incomplete++;
+      if (complete && a.actual === "success") g.documented_success++;
       g.percent = ratio(g.success, g.assigned);
       groups.set(key, g);
     }

@@ -1186,3 +1186,42 @@ def test_decision_uses_planner_before_splitting_and_prevents_partial_actions(cat
     ):
         denied = answer_turn(directory[receiver], prompt, tools_for(catalog), plan=True)
         assert denied.status == "unknown" and denied.target is None and not denied.steps
+
+
+@pytest.mark.parametrize("q", [
+    "So sánh hai máy lạnh, máy nào dùng được?",
+    "So sánh cả hai điều hòa",
+    "So sánh điều hòa số 1 với máy lạnh số 2",
+    "Máy nào thay thế AC 02?",
+])
+def test_spoken_decision(catalog, q):
+    turn = answer_turn(catalog[0][GUIDE], q, tools_for(catalog), plan=True)
+    assert turn.status == "ok" and turn.target == AC1
+    assert AC1 in turn.answer and AC2 in turn.answer
+
+
+def test_spoken_pair_is_unambiguous(catalog):
+    tools = tools_for(catalog)
+    question = "So sánh hai máy lạnh"
+    assert plan_decision(GUIDE, "Đừng " + question, tools).reason
+    assert plan_decision(GUIDE, question + " rồi bật AC 01", tools).reason
+    tools.placement -= {AC2}
+    assert plan_decision(GUIDE, question, tools).reason
+    tools = tools_for(catalog)
+    third = replace(tools.directory[AC2], id="P507-AC-03", object_id=UUID(int=3))
+    tools.directory = {**tools.directory, third.id: third}
+    tools.placement |= {third.id}
+    assert plan_decision(GUIDE, question, tools).reason
+    assert tools.calls == 0
+
+
+@pytest.mark.parametrize("bad", [
+    {"value": {"status": []}}, {"value": None}, {"committed_at": " "},
+    {"version": 0}, {"version": True},
+])
+def test_invalid_decision_source(catalog, bad):
+    def corrupt(profile, read):
+        return replace(read(profile), **bad) if profile.id == AC1 else read(profile)
+
+    result = plan_decision(GUIDE, "So sánh hai máy lạnh", tools_for(catalog, corrupt))
+    assert result.reason and not result.steps and not result.target

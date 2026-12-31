@@ -7,7 +7,7 @@ from statistics import median
 from time import perf_counter
 from types import SimpleNamespace
 
-from test_agent_journey import AC1, AC2, GUIDE, build_catalog, tools_for
+from test_agent_journey import AC1, AC2, GUIDE, LECTURER, build_catalog, tools_for
 
 from app.modules.agent_provider import (
     WORD_ANALYZER,
@@ -143,3 +143,28 @@ def test_local_mode_is_explicit_and_room_scoped():
     for q in ("Đừng tìm AC 02", "Bật AC 01", "AC 02 ở đâu?", "Mật khẩu AC 02"):
         assert parser_skip_reason(q) is not None
     assert analyze_with_status("AC 01 còn ổn chứ?", WORD_ANALYZER)[0].intent == "state"
+
+
+def test_receiver_profiles(catalog):
+    """Synthetic regression only. Measure answer_turn without database or voice."""
+    cases = {
+        GUIDE: (("So sánh hai máy lạnh", AC1, AC2), ("Cho tôi gặp giảng viên", LECTURER, "hỏi tiếp")),
+        LECTURER: (("Lĩnh vực nghiên cứu của thầy là gì?", None, "WebXR"),
+                   ("Nói chuyện với hướng dẫn viên", GUIDE, "hỏi tiếp")),
+        AC1: (("Điều hoà này ở đâu?", AC1, AC1), ("Cái này có khả dụng không?", None, "sẵn sàng")),
+        AC2: (("Điều hoà này ở đâu?", AC2, AC2), ("Cái này có khả dụng không?", None, "ngoại tuyến")),
+    }
+    for key, probes in cases.items():
+        samples = []
+        receiver = catalog[0][key]
+        for repeat in range(31):
+            for question, target, fragment in probes:
+                tools = tools_for(catalog)
+                start = perf_counter()
+                turn = answer_turn(receiver, question, tools, plan=True)
+                elapsed = (perf_counter() - start) * 1000
+                assert turn.status == "ok" and turn.target == target and fragment in turn.answer, key
+                if repeat:
+                    samples.append(elapsed)
+        print(key, len(samples), "median_ms", round(median(samples), 4),
+              "p95_ms", round(sorted(samples)[ceil(.95 * len(samples)) - 1], 4))

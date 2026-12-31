@@ -39,3 +39,29 @@ test("synthetic failures, abandonment and pending stay assigned, by task and dev
   assert.equal(result.runs[0].counts.FAIL, 1);
   assert.throws(() => summarize({ ...data, assignments: [...data.assignments, data.assignments[0]] }));
 });
+
+test("a missing cursor on both sides cannot prove a join", () => {
+  const broken = { ...sample, join: { ...sample.join, sequence: undefined },
+    received: [{ ...sample.received[0], sequence: undefined }] };
+  const result = summarize({ kind: "synthetic", observations: [broken, sample] });
+  assert.equal(result["MT1-04"].invalid, 1);
+  assert.equal(result["MT1-04"].valid, 1);
+});
+
+test("distinguish reported success from documented success without changing the denominator", () => {
+  const assignments = [{}, { study_code: " X " }, { consent_ref: " " }, { evidence_ref: " " },
+    { elapsed_seconds: -1 }, { study_code: " " }].map((override, i) => ({
+    task_id: "T1", device_id: "A", assignment_id: String(i), actual: "success",
+    study_code: "X", consent_ref: "ref", evidence_ref: "run", elapsed_seconds: 0, ...override,
+  }));
+  const summary = summarize({ kind: "synthetic", tasks: [{ task_id: "T1" }],
+    devices: [{ device_id: "A" }], assignments });
+  assert.equal(summary.acceptance, "NOT_EVALUATED");
+  assert.equal(summary["MT2-05"].distinct_codes_with_consent_ref, 1);
+  for (const g of summary["MT2-05"].groups) {
+    assert.equal(g.assigned, 6);
+    assert.equal(g.success, 6);
+    assert.equal(g.documented_success, 2);
+    assert.equal(g.incomplete, 4);
+  }
+});

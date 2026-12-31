@@ -189,12 +189,16 @@ _COMPARE = re.compile(
     r"(?:hay |giup toi )?so sanh (?:trang thai )?(.+?) (?:va|voi) (.+)"
 )
 _REPLACE = re.compile(
-    r"(?:hay )?(?:tim|goi y|de xuat) (?:mot )?(?:thiet bi |may )?thay the (?:cho )?(.+)"
+    r"(?:hay )?(?:(?:tim|goi y|de xuat) (?:mot )?(?:thiet bi |may )?|may nao )"
+    r"thay the (?:cho )?(.+)"
 )
 
 
 def _device(text: str, tools: RoomTools) -> str | None:
     code = re.sub(r"^(?:may lanh|dieu hoa|a c) ", "ac ", text.removeprefix("p507 "))
+    spoken = re.fullmatch(r"ac (?:so )?([0-9]{1,2})", code)
+    if spoken:
+        code = "ac " + spoken[1].zfill(2)
     key = "P507-" + code.replace(" ", "-").upper()
     row = tools.directory.get(key)
     if (
@@ -206,9 +210,14 @@ def _device(text: str, tools: RoomTools) -> str | None:
 
 
 def _status(state: Observation | None) -> str | None:
-    if state and state.state_type == "equipment_status":
+    if (
+        state and state.state_type == "equipment_status"
+        and isinstance(state.value, Mapping)
+        and type(state.version) is int and state.version > 0
+        and isinstance(state.committed_at, str) and state.committed_at.strip()
+    ):
         value = state.value.get("status")
-        if value in STATE_LABELS:
+        if isinstance(value, str) and value in STATE_LABELS:
             return value
     return None
 
@@ -270,18 +279,31 @@ def plan_decision(receiver: str, question: str, tools: RoomTools) -> Journey:
         "Hãy hỏi hướng dẫn viên với hai mã cùng loại để so sánh "
         "hoặc một mã để tìm thiết bị thay thế."
     ))
+    if receiver != "P507-GUIDE" or is_write_request(q):
+        return invalid
     request = pair or replacement
-    if receiver != "P507-GUIDE" or not request or is_write_request(q):
+    if request:
+        names = request.groups()
+    elif re.fullmatch(
+        r"(?:hay )?so sanh (?:ca )?(?:hai|2) (?:may lanh|dieu hoa)(?: may nao dung duoc)?", q
+    ):
+        names = tuple(sorted(
+            fold(k) for k, profile in tools.directory.items()
+            if re.fullmatch(r"P507-AC-[0-9]{2}", k) and profile.kind == "equipment"
+        ))
+        if len(names) != 2:
+            return invalid
+    else:
         return invalid
     keys = []
-    for name in request.groups():
+    for name in names:
         key = _device(name, tools)
         if key is None:
             return invalid
         keys.append(key)
     family = family_of(keys[0])
     devices = tools.directory
-    if pair and (
+    if not replacement and (
         family_of(keys[1]) != family
         or devices[keys[0]].object_id == devices[keys[1]].object_id
     ):
