@@ -148,11 +148,13 @@ def test_local_mode_is_explicit_and_room_scoped():
 def test_receiver_profiles(catalog):
     """Synthetic regression only. Measure answer_turn without database or voice."""
     cases = {
-        GUIDE: (("So sánh hai máy lạnh", AC1, AC2), ("Cho tôi gặp giảng viên", LECTURER, "hỏi tiếp")),
+        GUIDE: (("So sánh hai máy lạnh", AC1, AC2),
+                ("Cho tôi gặp giảng viên", LECTURER, "hỏi tiếp")),
         LECTURER: (("Lĩnh vực nghiên cứu của thầy là gì?", None, "WebXR"),
                    ("Nói chuyện với hướng dẫn viên", GUIDE, "hỏi tiếp")),
         AC1: (("Điều hoà này ở đâu?", AC1, AC1), ("Cái này có khả dụng không?", None, "sẵn sàng")),
-        AC2: (("Điều hoà này ở đâu?", AC2, AC2), ("Cái này có khả dụng không?", None, "ngoại tuyến")),
+        AC2: (("Điều hoà này ở đâu?", AC2, AC2),
+              ("Cái này có khả dụng không?", None, "ngoại tuyến")),
     }
     for key, probes in cases.items():
         samples = []
@@ -163,7 +165,8 @@ def test_receiver_profiles(catalog):
                 start = perf_counter()
                 turn = answer_turn(receiver, question, tools, plan=True)
                 elapsed = (perf_counter() - start) * 1000
-                assert turn.status == "ok" and turn.target == target and fragment in turn.answer, key
+                assert (turn.status, turn.target) == ("ok", target), key
+                assert fragment in turn.answer, key
                 if repeat:
                     samples.append(elapsed)
         print(key, len(samples), "median_ms", round(median(samples), 4),

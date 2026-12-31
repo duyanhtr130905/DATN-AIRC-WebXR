@@ -1,5 +1,9 @@
 # Trạng thái dự án
 
+## P507 · 31/12/2026 · PARTIAL
+
+Trên nền e02103a, đặc tả 8b2fca1 và triển khai 8bc943c bổ sung câu hỏi nói tự nhiên, kiểm tra nguồn, đo theo bốn vai và phân biệt kết quả có minh chứng. Hai tệp R5 tại máy kiểm tra khớp SHA-256 trong Room Package. Kết nối thử tới chính cổng đang lắng nghe trên loopback Windows bị từ chối với mã 10013. Không có căn cứ xác nhận phiên chạy chung R5, PostgreSQL, Qwen và âm thanh thật. Xem [số liệu theo vai](m7/THESIS-DRAFT.md) và [điều kiện demo](m7/THESIS-AND-DEMO.md). Các mốc bên dưới là lịch sử.
+
 ## P507 · Kiểm tra lựa chọn thiết bị · 30/12/2026 · PARTIAL
 
 Mốc [5177677](https://github.com/duyanhtr130905/DATN-AIRC-WebXR/commit/5177677b2c91b41a525b89f5cf666a4bba2feff8) đã qua 5 tác vụ CI, gồm PostgreSQL 18.7 và Qwen với tín hiệu thoại mô phỏng. Trên 24 câu thử, luật đúng 18, phân loại từ đúng 22, cấu hình kết hợp Qwen đúng 21. Duy trì phân loại từ làm mặc định. Đã triển khai trên 65b0eee theo [D08](testing/D08-TEST-RTM.md), mã DEC-P507, gồm so sánh, tìm thiết bị thay thế và phục hồi nhận dạng. Chưa nghiệm thu độc lập, chưa có phiên R5 kết hợp micro thật, suy luận và PostgreSQL trên máy đích. Kiểm tra R5 tại 65b0eee phát hiện vùng đọc hẹp khi có cảnh báo đồng bộ. Đã kiểm tra lại chiều cao vùng đọc trên ba kích thước bằng bản dựng với mô hình R5 và phản hồi thử, xem DEC-P507-07. Các mốc dưới đây là lịch sử.

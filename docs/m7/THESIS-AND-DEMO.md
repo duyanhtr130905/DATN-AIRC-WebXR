@@ -1,5 +1,15 @@
 # Chuẩn bị luận văn và demo M7
 
+## Kịch bản trình diễn P507 trong năm phút
+
+1. **0–1 phút.** Mở phòng P507, nói rõ dữ liệu mô phỏng. Tìm điều hòa, chọn hàng rồi dùng chức năng hướng nhìn. Người xem kiểm tra camera giữ nguyên vị trí.
+2. **1–2 phút.** Hỏi hướng dẫn viên “So sánh hai máy lạnh, máy nào dùng được?”. Đọc mã, phiên bản và thời điểm của cả hai bản ghi. Với dữ liệu ban đầu, AC-01 sẵn sàng và AC-02 ngoại tuyến.
+3. **2–3 phút.** Hỏi “Máy nào thay thế AC 02?”. Trong cơ sở dữ liệu thử, đổi trạng thái trước khi xác nhận. Kiểm tra hệ thống từ chối hướng nhìn cũ. Nếu không có micro, ghi rõ thao tác nhập chữ.
+4. **3–4 phút.** Chuyển sang giảng viên, hỏi lĩnh vực nghiên cứu, rồi quay về hướng dẫn viên. Phân biệt vai mô phỏng với thông tin của người thật.
+5. **4–5 phút.** Với phiên Product đã đồng thuận, đối chiếu mã phiên trong Admin, xem báo cáo và xuất CSV. Giải thích cột P95 theo vai và giới hạn của phép đo trong bộ nhớ. Kết thúc phiên.
+
+Chỉ công bố kết quả đã quan sát. Khi dịch vụ không sẵn sàng, dùng số liệu Chương 4 và ghi nhận phần demo chưa chạy.
+
 [Bản thảo bốn chương, kết luận, đối chiếu 13 KPI và phụ lục](THESIS-DRAFT.md) đã có kết quả kỹ thuật ban đầu. Bảng sau dùng để chuẩn bị đánh giá và demo. Cần bổ sung dữ liệu được phép, thẩm định và hướng dẫn trình bày của trường.
 
 | Nội dung dự kiến | Nguồn | Implementation hoặc bằng chứng | Có thể viết | Điều kiện còn thiếu |

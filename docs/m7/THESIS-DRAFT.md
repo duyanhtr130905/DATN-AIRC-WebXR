@@ -614,6 +614,21 @@ Tình huống đặt ra là khách muốn biết trong hai máy điều hòa, m�
 
 Khi kiểm tra giao diện, phép thử không tràn ngang vẫn đạt dù vùng đọc ở 320 × 720 chỉ hiện câu hỏi. Sau khi tách chiều cao bảng hỏi đáp khỏi chiều cao khung cảnh 3D, vùng đọc trên cùng kích thước đạt 445 px. Cả hai dòng trạng thái và lý do đề xuất đều hiển thị trước khi cuộn. Với kích thước 390 × 844, vùng đọc đạt 467 px. Phép đo sử dụng Chrome trên Windows, mô hình R5 và phản hồi thử. Các số đo này phản ánh bố cục, chưa cho biết người tham gia có hoàn thành nhiệm vụ hay không.
 
+#### 4.2.14. Chi phí trả lời theo vai trong bộ nhớ
+
+Ngày 31/12/2026, phép thử test_receiver_profiles trên Windows, Python 3.11.11, bản 8bc943c, dùng cùng một danh mục mô phỏng P507. Hướng dẫn viên so sánh hai máy lạnh và chuyển sang giảng viên. Giảng viên trả lời về WebXR và chuyển lại hướng dẫn viên. Hai máy lạnh trả lời về vị trí và trạng thái của chính mình. Mỗi câu được chạy một lần làm nóng, sau đó 30 lần. Cả tám tình huống đều khớp trạng thái lượt, đích và đoạn trả lời dự kiến.
+
+| Vai nhận câu hỏi | Mẫu sau làm nóng | Trung vị (ms) | P95 (ms) |
+|---|---:|---:|---:|
+| Hướng dẫn viên | 60 | 0,2227 | 0,4025 |
+| Giảng viên | 60 | 0,2573 | 0,3811 |
+| Điều hòa 01 | 60 | 0,2402 | 0,4299 |
+| Điều hòa 02 | 60 | 0,2188 | 0,3377 |
+
+Khoảng đo bắt đầu ngay trước khi gọi answer_turn và kết thúc khi nhận giá trị trả về. P95 là giá trị thứ 57 trong 60 mẫu đã sắp tăng dần. Các phép đo không bao gồm truy vấn PostgreSQL, đường truyền, suy luận Qwen, nhận dạng hay phát tiếng. Mỗi vai chỉ có hai câu khác nhau. Việc lặp lại phản ánh biến thiên thời gian xử lý trên máy thử và không làm tăng số câu độc lập. Chưa thể xếp hạng chất lượng giữa các vai từ bảng này.
+
+Để đánh giá độc lập, người chấm cần giữ kín tập câu hỏi đến khi khóa phiên bản, ghi trước mã đối tượng, trạng thái, nguồn và hành động hợp lệ. Chấm riêng câu trả lời đúng, từ chối đúng, yêu cầu làm rõ và chọn sai đích. Với MT2-05, báo cả số lượt được giao, số thành công khai báo và số thành công có mã nghiên cứu, đồng thuận, thời lượng cùng tham chiếu bằng chứng. Giữ các lượt thiếu hồ sơ trong mẫu số.
+
 ### 4.3. Đối chiếu KPI
 
 Đọc ngược từ [TC-18–20](../testing/D08-TEST-RTM.md#review-240087f) qua UC-22/23 và FR-21/22 cho thấy giới hạn của kết luận. Với MT1, đối chiếu UUID và version kiểm được quan hệ trong một phòng synthetic, còn thiếu kiểm kê thực địa. Với MT2, thao tác xác nhận được kiểm ở browser fixture, còn thiếu trải nghiệm trên thiết bị thật. Với MT3, M4 kiểm được phiên và đối chiếu báo cáo riêng, mới kiểm vai thực thi trên phiên Product thử nghiệm, chưa có mẫu người tham gia. Ba kết luận này bổ sung cho ma trận dưới đây, không thay đổi ngưỡng hoặc protocol.

@@ -1,5 +1,7 @@
 # Roadmap 2.0 — DATN-AIRC-WebXR
 
+**Cập nhật 31/12/2026.** M3–M5 và M7 vẫn PARTIAL. M6 còn BLOCKED. Đối chứng DEC-P507-08 bổ sung kiểm tra theo vai và số lượt thành công có hồ sơ. Giữ 13 KPI, cần đo thực địa riêng cho ba phòng và thiết bị đại diện. [Trạng thái](PROJECT_STATUS.md).
+
 **Roadmap 2.0 · APPROVED.** Chủ dự án phê duyệt kế hoạch M0–M7 ngày 18/11/2026 qua trao đổi ChatGPT. Phạm vi phê duyệt là kế hoạch và quy tắc quản lý tiến độ. Các task và feature vẫn cần quyền tương ứng. Roadmap đã được nghiệm thu và tích hợp qua [PR #16](https://github.com/duyanhtr130905/DATN-AIRC-WebXR/pull/16). Đọc [PROJECT_STATUS](PROJECT_STATUS.md) để biết trạng thái triển khai, baseline P507 synthetic đã tích hợp qua PR #39 và các điều kiện nghiệm thu.
 
 Ưu tiên P507 và MT1–MT3. Xem [hiện trạng](PROJECT_STATUS.md) và điều kiện nghiệm thu từng mốc bên dưới.
