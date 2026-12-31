@@ -182,4 +182,6 @@ Khách có thể hỏi từ đối tượng được chọn trong phòng, nhập
 
 ## FR-21 và FR-22 · Lựa chọn thiết bị trong P507
 
+Khi khách nói “so sánh hai máy lạnh”, hướng dẫn viên chỉ suy ra cặp khi danh mục có đúng hai máy lạnh công khai, có vị trí và định danh vật lý khác nhau. Nếu mơ hồ, yêu cầu nêu mã. Chấp nhận “máy nào thay thế AC 02” và cách đọc “điều hòa số 2” khi mã tương ứng tồn tại. Không suy diễn câu phủ định hay yêu cầu điều khiển. Bản ghi sai kiểu, không có phiên bản dương hoặc thiếu thời điểm ghi nhận không đủ căn cứ đề xuất.
+
 Khách hỏi hướng dẫn viên để so sánh tình trạng hai thiết bị có mã cụ thể cùng loại, hoặc tìm một thiết bị khác cùng loại khi thiết bị ban đầu chưa sẵn sàng. Hệ thống nêu từng mã, trạng thái và nguồn. Không xếp hạng chất lượng, đặt chỗ hay điều khiển thiết bị. Chỉ gợi ý hướng nhìn hoặc chuyển vai khi đủ căn cứ. Tôn trọng bản nháp và quyền micro kể cả khi trình duyệt báo lỗi gói tiếng Việt.
