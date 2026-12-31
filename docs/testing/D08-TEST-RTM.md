@@ -637,6 +637,12 @@ Thiết kế và ca hồi quy trong `apps/web/tests/product-ui-real-e2e.mjs`. Tr
 
 ## Thử nghiệm hội thoại P507
 
+**TC-18 · Tích hợp chọn lọc sau 23b293e.** Kiểm `test_v3_scoped_turns` và các biến thể “trong phòng này”, “tại phòng này”, “trong phòng P507”, đầu hoặc cuối câu, có từ lịch sự. Hỏi công dụng trực tiếp phải giữ mã thiết bị, không đổi camera. Kiểm đối chứng sai mã phòng, hỏi về phòng, khác đối tượng, lệnh ghi, phủ định và chỉ chỗ đặt máy lạnh thứ hai. Tập này là hồi quy. Không đưa vào 180 câu độc lập.
+
+**Product · UC-18 và UC-22.** Chạy `node apps/web/tests/product-ui-real-e2e.mjs --product-visitor --product-reports --agents` với R5 và PostgreSQL tạm. Xác minh thư mục cụm, tài khoản, DB, host và cổng trước tạo DB. Chỉ chấp nhận GET 404 đúng danh mục P507 trước kích hoạt, sau đó yêu cầu 200 và danh sách trống trước đăng ký. Dùng đúng nhãn ô mật khẩu. Với ngày sai, chặn cả hai nút xuất, hoàn tác và đối soát mã phiên, số sự kiện JSON cùng ID trong CSV.
+
+**Bằng chứng ngoài kho, chưa tái chạy đầy đủ.** Bên bàn giao báo 334 ca API ngoài PostgreSQL và 8/8 Product trên a29543c với 153 hồ sơ mô phỏng. Ca báo cáo dùng `webgl=off`, Viewer chạy riêng. M4 từng thiếu một trong hai sự kiện chờ, lần sau API chưa sẵn sàng trong 15 giây, chạy riêng mới đạt. Chưa xác định nguyên nhân. Không tính là bằng chứng một phiên WebGL tích hợp, micro thật, Qwen hay nghiệm thu KPI.
+
 TC-18 ↔ UC-22 ↔ FR-21 kiểm tra 25 câu cho từng vai hướng dẫn, giảng viên, AC-01 và AC-02. Mỗi nhóm cơ bản, chuyên biệt, vị trí, ngoài phạm vi và dễ nhầm có năm câu. So sánh A (kho chung), B (tách theo ID), C (cấp trạng thái fixture và bật nhánh trả đích vị trí) trên cùng fixture có phiên bản. Đo riêng thời gian xử lý cục bộ, không suy ra thời gian giọng nói. TC-19 ↔ UC-23 ↔ FR-22 đổi tri thức và kiểm tra cách ly, quyền, số mẫu và phiên bản. TC-20 ↔ NFR-07 thử từ chối mic, mất mạng, đổi agent khi đang chờ, không đồng ý ghi và tắt cờ.
 
 Trong test_agent_benchmark.py, fixture v1 dùng initial("P507"), hai hồ sơ điều hòa theo D04 và trạng thái khởi tạo. A nối các đoạn văn công khai dưới định danh phòng, B dùng hồ sơ riêng, C bật nhánh vị trí và cấp trực tiếp trạng thái fixture cho resolver. Phép thử này không thực thi truy vấn DB, tool registry hoặc suy luận không gian. Cờ allow_location của resolve chỉ dùng để tắt tra cứu vị trí trong phép đối chứng A/B. Cả ba dùng cùng tiêu chí theo status, định danh, từ khóa, đích điều hướng và cách ly. Mỗi câu là một cặp mã và lời hỏi, có lặp lời hỏi giữa các mã để kiểm soát biến. Không dùng tên nhóm câu hỏi để định tuyến.

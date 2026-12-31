@@ -1,5 +1,7 @@
 # Roadmap 2.0 — DATN-AIRC-WebXR
 
+**Tiếp sau 23b293e.** Tách hai việc có thể kiểm độc lập. UC-22 cần kiểm tra cách hỏi cùng nghĩa, đúng đối tượng và phòng. M4 cần tái hiện hai tab ngoại tuyến, phân biệt thời gian sẵn sàng của API với thiếu sự kiện, đối chiếu từng ID sau gửi lại. Giữ M3–M5 và M7 PARTIAL, M6 BLOCKED. Dùng một phiên Product có WebGL để đối soát tiếp, sau đó đánh giá trên tập độc lập. Giữ nguyên 13 KPI.
+
 **31/12/2026 · Sau 3904347.** M3–M5 và M7 tiếp tục PARTIAL, M6 BLOCKED. Đã có kiểm tra phụ thuộc của đề xuất UC-22, thử giao diện hẹp và kiểm sơ bộ phiếu khảo sát. Ưu tiên đối soát luồng Product, kiểm chứng trên thiết bị đích, xin quyền và kiểm kê hai phòng tiếp theo. [Điều kiện thực địa](m6/README.md) · [Hồ sơ hiện tại](PROJECT_STATUS.md).
 
 **Cập nhật 31/12/2026.** M3–M5 và M7 vẫn PARTIAL. M6 còn BLOCKED. Đối chứng DEC-P507-08 bổ sung kiểm tra theo vai và số lượt thành công có hồ sơ. Giữ 13 KPI, cần đo thực địa riêng cho ba phòng và thiết bị đại diện. [Trạng thái](PROJECT_STATUS.md).

@@ -1,5 +1,9 @@
 # Trạng thái dự án
 
+## P507 · Tích hợp chọn lọc bản vá Windows trên 23b293e · PARTIAL
+
+Bản vá ngoài kho có sáu tệp. Đối chiếu mã băm trước và sau áp dụng, tái hiện ba lỗi trong sáu ca bổ sung và kiểm lại 185 ca hội thoại, so sánh trên bản vá gốc. Chọn giữ các kiểm tra Product và mở rộng xử lý ngữ cảnh theo [D08](testing/D08-TEST-RTM.md#thử-nghiệm-hội-thoại-p507). Chưa xác minh lịch sử commit ngoài kho. Các số liệu Windows bên dưới và trong D08 gắn với từng bản chạy, không tự chuyển sang bản tích hợp. M4 còn lỗi chưa ổn định. Không nâng trạng thái KPI.
+
 ## P507 · Rà soát cuối ngày 31/12/2026 · PARTIAL
 
 Sau 7a3b17f, [đặc tả 8a2fcf9](https://github.com/duyanhtr130905/DATN-AIRC-WebXR/commit/8a2fcf9705e074c556a1058a337a8e32ff6d3fe5) đi trước [thay đổi 3904347](https://github.com/duyanhtr130905/DATN-AIRC-WebXR/commit/390434746648507fe05cbc8e98afd26243369c3c). Windows kiểm tra Web 104 ca, API 215 ca chọn lọc và tóm tắt thực địa 5 ca. Ba chế độ dựng đạt. Kiểm tra giao diện ở 320, 390, 1440 px dùng Chrome, GLB và manifest khớp mã băm, phản hồi API mô phỏng. TCP loopback bị chặn 10013. Không công nhận kết quả thiết bị thật, khảo sát, phiên tích hợp Windows hoặc đánh giá độc lập. Mục [4.2.15](m7/THESIS-DRAFT.md) giải thích việc chuyển tập 24 câu sang hồi quy. Các mốc bên dưới là lịch sử.

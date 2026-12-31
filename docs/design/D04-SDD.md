@@ -2,6 +2,9 @@
 
 **Phiên bản 1.8 · 13/12/2026 · APPROVED**
 
+
+**UC-22 · Ngữ cảnh phòng của đối tượng.** Trong `reference_candidates`, khi không có đích tường minh, chỉ coi cụm phòng là bổ nghĩa nếu người nhận là đối tượng thuộc danh mục, câu hỏi trực tiếp về công dụng của chính đối tượng và phạm vi là “phòng này” hoặc đúng mã phòng người nhận. Tách cụm phạm vi đầu hoặc cuối câu và từ lịch sự để nhận diện ý định, giữ nguyên câu gốc cho kiểm tra quyền. Không suy đoán phòng khác, không chuyển vai hay tự di chuyển. Câu hỏi về chính phòng, lệnh ghi và phủ định giữ quy tắc cũ. Không sửa hợp đồng API hay mô hình dữ liệu.
+
 ## Bối cảnh và ranh giới hệ thống
 
 Khách và quản trị viên truy cập AIRC WebXR từ trình duyệt. Trang tham quan hiển thị cảnh P507 và dữ liệu được công bố. Trang quản trị xác thực người dùng trước khi đọc hoặc ghi dữ liệu riêng. Người bảo trì chuẩn bị gói phòng, kiểm tra tính toàn vẹn và đưa phiên bản được chọn vào hoạt động. Đại diện AIRC chịu trách nhiệm xác nhận dữ liệu và quyền sử dụng ngoài hệ thống.
