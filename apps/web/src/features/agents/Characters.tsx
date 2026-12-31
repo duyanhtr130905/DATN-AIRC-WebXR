@@ -2,7 +2,7 @@ import { useFrame, useThree } from "@react-three/fiber";
 import { useEffect, useMemo, useRef } from "react";
 import { Group, Mesh, Vector3 } from "three";
 import { guide, lecturer } from "./contract.ts";
-import { canAnimate, headPose } from "./motion.ts";
+import { canAnimate, headPose, restPose } from "./motion.ts";
 import { createPortrait } from "./portrait.ts";
 
 function Person({seated = false}: {seated?: boolean}) {
@@ -56,7 +56,7 @@ function Person({seated = false}: {seated?: boolean}) {
     };
   }, [id]);
 
-  useFrame(({camera}) => {
+  useFrame(({camera},delta) => {
     const node = root.current, face = head.current, lips = mouth.current;
     if (!node || !face || !lips) return;
     const active = canAnimate(phase.current, 0, reduced.current, document.hidden);
@@ -71,9 +71,11 @@ function Person({seated = false}: {seated?: boolean}) {
     }
     if (!active || eye.lengthSq() > 49) {
       if (!resting.current) {
-        face.rotation.set(restPitch, restYaw, 0);
+        const pose=restPose(face.rotation.y,face.rotation.x,restYaw,restPitch,delta);
+        const snap=reduced.current || document.hidden || eye.lengthSq()>49;
+        face.rotation.set(snap?restPitch:pose.pitch,snap?restYaw:pose.yaw,0);
         lips.scale.y = 1;
-        resting.current = true;
+        resting.current = snap || pose.done;
       }
       return;
     }

@@ -491,6 +491,11 @@ def reference_candidates(
         tail = q[match.end() :]
         length = len(match.group().split())
         spelling = [original for original, _ in tokens[word : word + length]]
+        # Unaccented "den" may mean a lamp or the preposition in "chi em den AC".
+        if spelling == ["den"] and re.search(
+            r"\bchi (?:em|toi|minh) $", q[: match.start()]
+        ) and re.match(r" (?:ac|may lanh|dieu hoa|mahang)\b", tail):
+            continue
         if not valid_spelling(spelling, match.group()) or (
             spelling == ["tu"] and re.match(r" (?:cua|phia|gia|may|day|phong)\b", tail)
         ):
@@ -599,7 +604,8 @@ class Goal:
 
 LOCATION = re.compile(
     r"\b(?:o dau|vi tri|thuoc phong|phong nao|cho nao|khu vuc|nam o|gan dau|ngoi dau|"
-    r"tim|chi (?:toi )?(?:(?:toi|den) )?cho|dua (?:toi|den)|dan den|huong nhin|nhin ve|"
+    r"tim|chi (?:minh|em|toi) (?:toi|den)|"
+    r"chi (?:toi )?(?:(?:toi|den) )?cho|dua (?:toi|den)|dan den|huong nhin|nhin ve|"
     r"huong toi|dan toi|nhin toi|xem|quan sat)\b"
 )
 STATE_INTENT = re.compile(
@@ -611,7 +617,7 @@ KNOWLEDGE_INTENT = re.compile(
     r"\b(?:gioi thieu|thong tin|chuc nang|ban la|la gi|co the lam|"
     r"dung de|lam gi|mo ta|vai tro|linh vuc|nghien cuu|ho so|chuyen mon|"
     r"ten gi|ten cua|dinh danh|ma cua|ma thiet bi|xin chao|chao ban|huong dan|"
-    r"tri thuc|noi dung|dac diem|cong dung)\b"
+    r"tri thuc|noi dung|dac diem|cong dung|nhiem vu)\b"
 )
 
 

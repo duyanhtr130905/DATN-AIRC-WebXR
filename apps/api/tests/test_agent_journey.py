@@ -1225,3 +1225,44 @@ def test_invalid_decision_source(catalog, bad):
 
     result = plan_decision(GUIDE, "So sánh hai máy lạnh", tools_for(catalog, corrupt))
     assert result.reason and not result.steps and not result.target
+
+
+def test_confirmation_depends_on_source_and_destination_only(catalog):
+    from app.modules.agents import proposal_mapping_matches
+
+    directory, ids = catalog
+    profiles = {key: directory[key] for key in (GUIDE, AC1, AC2)}
+    mapped = {key: (value, "equipment") for key, value in ids.items()}
+    assert proposal_mapping_matches(profiles, mapped)
+    mapped.pop(COMPUTER)
+    assert proposal_mapping_matches(profiles, mapped)
+    for code in (AC2, AC1):
+        changed = {**mapped, code: (UUID(int=3), "equipment")}
+        assert not proposal_mapping_matches(profiles, changed)
+        changed.pop(code)
+        assert not proposal_mapping_matches(profiles, changed)
+
+
+@pytest.mark.parametrize("question,subject,target,fragment", [
+    ("Chỉ mình tới máy lạnh 02", AC2, AC2, AC2),
+    ("Chi em den AC 01", AC1, AC1, AC1),
+    ("AC 02 có nhiệm vụ gì?", AC2, None, "điều chỉnh nhiệt độ"),
+    ("Nhiệm vụ của điều hòa 01 là gì?", AC1, None, "điều chỉnh nhiệt độ"),
+])
+def test_guided_answer_evidence(catalog, question, subject, target, fragment):
+    turn = answer_turn(catalog[0][GUIDE], question, tools_for(catalog), plan=True)
+    assert (turn.status, turn.target) == ("ok", target)
+    assert fragment in turn.answer
+    assert turn.source and subject in turn.answer
+
+
+@pytest.mark.parametrize("question", [
+    "Đừng chỉ mình tới máy lạnh 02",
+    "Chỉ mình tới máy lạnh 01 rồi bật AC 02",
+    "Chỉ mình tới máy lạnh 99",
+    "Chỉ mình tới máy lạnh",
+    "Chỉ mình tới P508-AC-02",
+])
+def test_spoken_location_must_not_guess(catalog, question):
+    turn = answer_turn(catalog[0][GUIDE], question, tools_for(catalog), plan=True)
+    assert turn.target is None

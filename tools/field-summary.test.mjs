@@ -65,3 +65,20 @@ test("distinguish reported success from documented success without changing the 
     assert.equal(g.incomplete, 4);
   }
 });
+
+test("survey preflight reports gaps without exposing values or granting rights", () => {
+  const room = { survey_input_version: 1, room_id: "private-value", room_code: "A",
+    observed_at_with_offset: "2026-12-01T10:30:00", inventory: [{}],
+    rights: { modeling: "APPROVED", demo: "PENDING" }, dimensions_m: { height_z: -1 } };
+  const report = summarize([room, { ...room, room_code: " a " }]);
+  assert.equal(report.acceptance, "NOT_EVALUATED");
+  assert.ok(!JSON.stringify(report).includes("private-value"));
+  for (const row of report.rooms) {
+    for (const key of ["duplicate.room_id", "duplicate.room_code", "observed_at_with_offset",
+      "dimensions_m.height_z", "inventory", "sources.room_schedule", "rights.approval_ref"])
+      assert.ok(row.missing.includes(key));
+    assert.ok(row.rights_review.includes("demo") && !row.rights_review.includes("modeling"));
+  }
+  assert.throws(() => summarize([]));
+  assert.throws(() => summarize([room, { kind: "synthetic" }]));
+});

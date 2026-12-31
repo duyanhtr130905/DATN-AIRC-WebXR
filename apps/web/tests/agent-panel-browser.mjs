@@ -388,6 +388,12 @@ try {
     await dock.getByText(/Kiểm tra quyền micro/).waitFor();
     await heard("Lỗi quyền");
     await button("Sửa trước khi gửi").click();
+    const draftInput=dock.getByLabel("Câu hỏi",{exact:true});
+    await draftInput.fill("Câu chưa gửi");
+    await button("Micro").click();
+    await dock.getByText(/Hãy gửi hoặc xóa bản nháp/).waitFor();
+    assert.equal(await draftInput.inputValue(),"Câu chưa gửi");
+    await draftInput.fill("");
     await button("Micro").click();
     await heard("Sửa câu này",true,false);
     await button("Dừng thu").click();

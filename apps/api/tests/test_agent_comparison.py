@@ -47,7 +47,7 @@ CASES = (
 )
 
 
-# Second list fixed after development. Never used for training or routing adjustments.
+# Second list fixed after development. Historical transfer set, now regression.
 HOLDOUT = (
     ("Chỗ đặt AC 01 là ở đâu?", "ok", AC1, AC1),
     ("Chỉ mình tới máy lạnh 02", "ok", AC2, AC2),
@@ -118,7 +118,7 @@ def test_comparison():
         cfg = Settings(_env_file=None)
         assert cfg.agent_semantic_enabled and cfg.agent_local_port and cfg.agent_local_model
         providers["loopback"] = LocalAnalyzer(cfg.agent_local_port, cfg.agent_local_model)
-    for split, cases in (("development", CASES), ("transfer", HOLDOUT)):
+    for split, cases in (("development", CASES), ("transfer-regression", HOLDOUT)):
         assert len({q for q, *_ in cases}) == len(cases)
         for name, provider in providers.items():
             stats = evaluate(provider, catalog, cases)

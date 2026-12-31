@@ -16,3 +16,11 @@ export function headPose(seated: boolean, phase: string, x: number, z: number, n
     mouth: phase === "Đang phát" ? 1 + pulse : 1,
   };
 }
+
+/** Damped head return with a bounded frame interval after tab suspension. */
+export function restPose(yaw:number,pitch:number,restYaw:number,restPitch:number,dt:number) {
+  const decay=Math.exp(-11*Math.max(0,Math.min(dt,.08)));
+  const x=(yaw-restYaw)*decay, y=(pitch-restPitch)*decay;
+  const done=Math.abs(x)+Math.abs(y)<.002;
+  return {yaw:done?restYaw:restYaw+x,pitch:done?restPitch:restPitch+y,done};
+}

@@ -301,6 +301,7 @@ export function ViewerPage<T extends ViewerRuntime>({
   const filteredEntries = useMemo(() => {
     const q = objQuery.trim().toLowerCase();
     const displayQuery = normalizeObjectSearch(q);
+    const codeQuery = displayQuery.replace(/\s+/g, "-");
     return allEntries.filter((entry) => {
       if (catFilter !== "all" && entry.category !== catFilter) return false;
       if (statusFilter !== "all") {
@@ -326,7 +327,7 @@ export function ViewerPage<T extends ViewerRuntime>({
           normalizeObjectSearch(entry.label).includes(displayQuery) ||
           normalizeObjectSearch(entry.groupName ?? "").includes(displayQuery)
         )) ||
-        (entry.logicalId ?? "").toLowerCase().includes(q) ||
+        (entry.logicalId ?? "").toLowerCase().includes(codeQuery) ||
         (entry.catalogUuid ?? "").toLowerCase().includes(q)
       );
     });
@@ -731,7 +732,7 @@ export function ViewerPage<T extends ViewerRuntime>({
           >
             <div style={{ padding: "12px 14px", borderBottom: "1px solid var(--border-hairline)", display: "flex", flexDirection: "column", gap: "8px" }}>
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-                <strong style={{ fontSize: "0.9rem" }}>Đối tượng {name} ({filteredEntries.length})</strong>
+                <strong role="status" style={{ fontSize: "0.9rem" }}>Đối tượng {name} ({filteredEntries.length})</strong>
                 <span className="mono" style={{ fontSize: "0.72rem", color: "var(--ink-muted)" }}>
                   {runtime.revision} · {allEntries.length} {isAdminViewer ? "mục" : "ID"}
                 </span>
@@ -750,11 +751,13 @@ export function ViewerPage<T extends ViewerRuntime>({
                   id="object-search-input"
                   type="search"
                   className="input"
-                  style={{ minHeight: "38px", paddingLeft: "32px", fontSize: "0.86rem" }}
-                  placeholder={isAdminViewer ? "Tìm tên, Logical ID, UUID…" : "Tìm tên, Logical ID…"}
+                  style={{ minHeight: "40px", paddingLeft: "32px", paddingRight: objQuery ? "54px" : "8px", fontSize: "0.9rem" }}
+                  placeholder={isAdminViewer ? "Tên, mã vật hoặc UUID…" : "Tên hoặc mã, ví dụ AC-02"}
                   value={objQuery}
                   onChange={(e) => setObjQuery(e.target.value)}
                 />
+                {objQuery && <button type="button" className="search-reset" aria-label="Xóa từ khóa đối tượng"
+                  onClick={()=>{setObjQuery("");document.getElementById("object-search-input")?.focus()}}>Xóa</button>}
               </div>
 
               <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr) minmax(0, 1fr)", gap: "6px" }}>

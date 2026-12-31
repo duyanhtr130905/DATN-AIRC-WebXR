@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { decisionExamples, journeyActors, nextQuestion, profileCsv, newerProfile, carryText, type Knowledge, performanceSummary, orderedProfiles, publishedChoices, selectQuestion, executorSummary, stepDuration, inputPreference, confirmProposal, type Answer, agentConversationKey, followUp, roleSummary, api, AgentUnauthorized, ask, normalizeVoice, voiceCommand, voiceTranscript, csvCell, reserved, obstacle } from "../src/features/agents/contract.ts";
 import { createPortrait } from "../src/features/agents/portrait.ts";
-import { canAnimate, headPose } from "../src/features/agents/motion.ts";
+import { canAnimate, headPose, restPose } from "../src/features/agents/motion.ts";
 import { ChairRoom, type Layout } from "../src/runtime/p507/chairs.ts";
 
 test("voice transcript normalizes P507 identifiers without switching AC",()=>{
@@ -286,4 +286,12 @@ test("guide examples require two published devices with distinct object identiti
     assert.deepEqual(decisionExamples([first,{...second,...invalid}]),[]);
   }
   assert.equal(normalizeVoice("So sánh A C không một và máy lạnh không hai"),"So sánh AC 01 và AC 02");
+});
+
+test("resting gaze converges without overshoot after speech",()=>{
+  let pose=restPose(-.9,.5,.16,0,1/60);
+  assert.ok(pose.yaw>-.9 && pose.yaw<.16 && !pose.done);
+  for(let frame=0;frame<60;frame++)pose=restPose(pose.yaw,pose.pitch,.16,0,1/60);
+  assert.deepEqual(pose,{yaw:.16,pitch:0,done:true});
+  assert.deepEqual(restPose(1,0,0,0,20),restPose(1,0,0,0,.08));
 });

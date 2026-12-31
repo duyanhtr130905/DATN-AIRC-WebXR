@@ -44,23 +44,36 @@ const destinations = P507_PLACED_IDS.map(id => {
 
 function ObjectFinder({ onNavigate }: HomePageProps) {
   const [value, setValue] = useState("");
+  const [limit, setLimit] = useState(5);
   const term = normalizeObjectSearch(value.trim());
   const results = term ? destinations.filter(item => item.text.includes(term)) : [];
   return <div className="home-finder" role="search" aria-label="Tìm trong mô hình P507">
     <label htmlFor="p507-destination">Đi thẳng tới đối tượng</label>
     <input id="p507-destination" type="search" className="input" autoComplete="off"
       placeholder="Thử “điều hòa” hoặc “AC-02”" value={value}
-      onChange={event => setValue(event.target.value)}
+      onChange={event => {setLimit(5); setValue(event.target.value)}}
       onKeyDown={event => { if (event.key === "Escape") setValue(""); }} />
+    {!term && <div className="finder-shortcuts" role="group" aria-label="Tìm nhanh">
+      {["Điều hòa", "Máy chiếu", "Bàn"].map(label =>
+        <button key={label} type="button" onClick={()=>{
+          setValue(label);setLimit(5);document.getElementById("p507-destination")?.focus();
+        }}>{label}</button>)}
+    </div>}
     {term && <>
       <div className="finder-count" role="status">
-        {results.length ? (results.length > 5 ? "Hiện 5 trong " : "") + results.length + " kết quả" : "Không tìm thấy. Thử tên ngắn hơn hoặc mã trên thẻ."}
+        {results.length ? (results.length > limit ? "Hiện " + limit + " trong " : "") + results.length + " kết quả" : "Không tìm thấy. Thử tên ngắn hơn hoặc mã trên thẻ."}
         <button type="button" onClick={() => {setValue("");document.getElementById("p507-destination")?.focus()}}>Xóa</button>
       </div>
-      {results.slice(0, 5).map(item => <a key={item.id} href={item.href}
+      {results.slice(0, limit).map(item => <a key={item.id} href={item.href}
         onClick={event => onNavigate(event, item.href)}>
         <span>{item.label}<small>{item.id}</small></span><ArrowRight size={16} aria-hidden="true"/>
       </a>)}
+      {results.length>5 && <button type="button" className="btn btn-secondary finder-more"
+        onClick={()=>{
+          if(limit>=results.length){setLimit(5);document.getElementById("p507-destination")?.focus();return}
+          setLimit(limit+5);
+          requestAnimationFrame(()=>document.querySelectorAll<HTMLAnchorElement>(".home-finder a")[limit]?.focus());
+        }}>{limit>=results.length?"Thu gọn kết quả":"Xem thêm "+Math.min(5,results.length-limit)+" kết quả"}</button>}
     </>}
   </div>;
 }

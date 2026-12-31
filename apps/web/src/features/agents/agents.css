@@ -246,3 +246,17 @@
     box-shadow:0 8px 32px #0b2e3852;
   }
 }
+
+.agent-box .agent-orientation {margin:0;color:#395561;font-size:.86rem;line-height:1.45}
+.agent-box .answer-kind {display:block;margin:0 0 5px;font-size:.8rem;font-weight:650;color:#126052;overflow-wrap:anywhere}
+.agent-box .answer-kind:not([data-result="ok"]) {color:#814103}
+.agent-box .observation-note {display:block;margin:6px 0;line-height:1.45;color:#304f62}
+.agent-outcomes {display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
+.agent-outcomes span {display:flex;gap:8px;padding:7px 10px;background:#edf6f4;color:#124e46;border-radius:8px}
+.agent-outcomes strong {font-variant-numeric:tabular-nums}
+.agent-box summary {cursor:pointer;line-height:1.45}
+.agent-box :is(button,summary):focus-visible {outline:3px solid #216495;outline-offset:2px}
+@media(max-width:600px){
+  .agent-admin .agent-outcomes span {width:100%;justify-content:space-between}
+  .agent-box .agent-compose input {font-size:16px}
+}

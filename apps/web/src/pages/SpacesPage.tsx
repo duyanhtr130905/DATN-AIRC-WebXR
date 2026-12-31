@@ -182,16 +182,20 @@ export function SpacesPage({ onNavigate }: SpacesPageProps) {
                 id="spaces-search"
                 type="search"
                 className="input"
-                style={{ paddingLeft: "36px" }}
+                style={{ paddingLeft: "36px", paddingRight: query ? "56px" : "12px" }}
                 placeholder="Tìm mã phòng hoặc mô tả…"
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
               />
+              {query && <button type="button" className="search-reset" aria-label="Xóa từ khóa phòng"
+                onClick={()=>{setQuery("");document.getElementById("spaces-search")?.focus()}}>Xóa</button>}
             </div>
           </div>
         </div>
 
-        <p className="space-count" role="status">{filteredRooms.length} / {spaces.length} không gian</p>
+        <p className="space-count" role="status">{filteredRooms.length} / {spaces.length} không gian
+          <span> · Có thể mở {filteredRooms.filter(room=>room.available).length} phòng trong danh sách này</span>
+        </p>
         {filteredRooms.length === 0 ? (
           <div className="panel" style={{ padding: "32px", textAlign: "center" }}>
             <p style={{ fontWeight: 600, color: "var(--ink-primary)" }}>

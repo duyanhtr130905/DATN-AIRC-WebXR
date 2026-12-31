@@ -16,11 +16,19 @@ function PerformancePanel({rows, locked, select}: {
   rows: Knowledge[]; locked: boolean; select: (id: string) => void;
 }) {
   const {turns, errors, measured, ranked} = performanceSummary(rows);
+  const totalFor = (key:"unknown"|"clarify"|"timeouts") =>
+    measured && rows.some(a=>a.metrics.count && a.metrics[key]==null) ? "—" :
+      rows.reduce((n,a)=>n+(a.metrics[key]??0),0);
   const peak = ranked[0]?.metrics.p95_ms || 1;
   return <details className="agent-performance">
     <summary>Hiệu năng theo bộ lọc · {turns} lượt hỏi · {errors} lỗi</summary>
+    {measured>0 && <div className="agent-outcomes">
+      <span>Hỏi lại <strong>{totalFor("clarify")}</strong></span>
+      <span>Thiếu dữ liệu <strong>{totalFor("unknown")}</strong></span>
+      <span>Hết hạn trong số lỗi <strong>{totalFor("timeouts")}</strong></span>
+    </div>}
     {ranked.length ? <>
-      <p>{measured} hồ sơ có lượt đo. Hiện tối đa 5 hồ sơ có P95 cao nhất. So sánh kèm số lượt vì mẫu nhỏ dễ dao động.</p>
+      <p>{measured} hồ sơ có lượt đo. Hiện tối đa 5 hồ sơ có P95 cao nhất. P95 là mốc thời gian xử lý mà khoảng 95% lượt không vượt quá. Mẫu nhỏ dễ dao động.</p>
       {ranked.map(({id, name, metrics}) => <button key={id} type="button" disabled={locked}
         aria-label={"Xem hiệu năng " + id} onClick={() => select(id)}>
         <span>{name} <small>{id} · {metrics.count} lượt</small></span>

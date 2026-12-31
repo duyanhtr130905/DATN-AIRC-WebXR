@@ -857,6 +857,14 @@ def conversation(request: Request) -> str | None:
         raise HTTPException(422) from None
 
 
+def proposal_mapping_matches(profiles, mapped):
+    """Every participating physical object must still resolve to its original UUID."""
+    return all(
+        row.object_id is None or mapped.get(key, (None,))[0] == row.object_id
+        for key, row in profiles.items()
+    )
+
+
 def profile_stamps(directory, keys):
     return tuple(
         (key, directory[key].version, str(directory[key].object_id)) for key in sorted(keys)
@@ -906,7 +914,9 @@ def confirm_task(body: Confirm, request: Request, db: DB):
         store.cancel(owner, token)
         raise HTTPException(409)
     target = live[proposal.target]
-    if target.object_id and room_mapping(db, ctx).get(target.id, (None,))[0] != target.object_id:
+    if any(a.object_id for a in live.values()) and not proposal_mapping_matches(
+        live, room_mapping(db, ctx)
+    ):
         store.cancel(owner, token)
         raise HTTPException(409)
     stamps = []

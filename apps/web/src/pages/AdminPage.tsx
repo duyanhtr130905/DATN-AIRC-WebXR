@@ -61,6 +61,20 @@ import { AdminStatesTab } from "./admin/AdminStatesTab.tsx";
 
 type AdminTab = "agents" | "overview" | "viewer" | "rooms" | "objects" | "states" | "history" | "legacy" | "sessions" | "feedback" | "reports";
 
+const TASK_HELP: Record<AdminTab,string> = {
+  overview: "Chọn tác vụ bên dưới để xem phòng, cập nhật thiết bị hoặc kiểm tra một phiên tham quan.",
+  viewer: "Chọn vật để xem hồ sơ. Dùng Hướng về đối tượng khi muốn xoay góc nhìn.",
+  rooms: "Kiểm tra mã phòng và gói dữ liệu trước khi sửa thông tin.",
+  objects: "Tìm theo mã vật và đối chiếu vị trí trước khi cập nhật hồ sơ.",
+  states: "Đối chiếu nguồn và thời điểm quan sát. Lưu trạng thái ở đây không điều khiển thiết bị.",
+  history: "Chọn đúng vật rồi đối chiếu phiên bản trước và sau thay đổi.",
+  agents: "Chọn hồ sơ để sửa tri thức hoặc xem hiệu năng. Thời gian phản hồi không cho biết câu trả lời đúng hay sai.",
+  sessions: "Tìm phiên tham quan Product theo thời gian. Khách cần đồng ý ghi phiên. Phiên M4 được xem riêng.",
+  legacy: "Đây là dữ liệu thử nghiệm M4. Để tìm khách vừa tham quan, chọn Phiên & Báo cáo.",
+  feedback: "Xác định đúng phòng và đối tượng trước khi xử lý câu hỏi.",
+  reports: "Kiểm tra khoảng thời gian và phạm vi phiên Product trước khi đọc số liệu.",
+};
+
 const ADMIN_TABS: { id: AdminTab; label: string; icon: typeof LayoutDashboard }[] = [
   { id: "overview", label: "Tổng quan", icon: LayoutDashboard },
   { id: "viewer", label: "Không gian 3D P507", icon: Compass },
@@ -98,6 +112,7 @@ export function AdminPage({
   const [sessionCheckError, setSessionCheckError] = useState("");
   const [sessionEndedNotice, setSessionEndedNotice] = useState("");
   const [username, setUsername] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
   const [password, setPassword] = useState("");
   const [loginError, setLoginError] = useState("");
   const [loggingIn, setLoggingIn] = useState(false);
@@ -145,6 +160,7 @@ export function AdminPage({
       setLoginError("Vui lòng nhập đầy đủ tên đăng nhập và mật khẩu.");
       return;
     }
+    setShowPassword(false);
     setLoggingIn(true);
     try {
       const res = await adminLogin(username.trim(), password);
@@ -179,8 +195,7 @@ export function AdminPage({
 
           <div className="notice-bar info">
             <div style={{ fontSize: "0.84rem" }}>
-              Cổng quản trị cục bộ (DEV / Loopback). Xác thực bằng tài khoản đã khởi tạo qua{" "}
-              <code>admin_bootstrap</code> (scrypt + cookie HttpOnly + CSRF).
+              Dùng tài khoản quản trị đã cấp trên máy này. Nếu chỉ muốn tham quan, chọn “Tham quan P507” trên thanh điều hướng.
             </div>
           </div>
 
@@ -217,7 +232,7 @@ export function AdminPage({
               <input
                 id="admin-pass"
                 name="password"
-                type="password"
+                type={showPassword ? "text" : "password"}
                 className="input"
                 autoComplete="current-password"
                 maxLength={256}
@@ -225,6 +240,8 @@ export function AdminPage({
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
               />
+              <label className="login-reveal"><input type="checkbox" checked={showPassword}
+                disabled={loggingIn} onChange={e=>setShowPassword(e.target.checked)}/>Hiện mật khẩu</label>
             </div>
 
             {loginError && (
@@ -718,6 +735,7 @@ function AdminWorkspace({
           </div>
         </div>
 
+        <p className="task-context" role="status">{TASK_HELP[activeTab]}</p>
         {snapshotStatus === "error" && (
           <div className="notice-bar danger" role="alert" data-testid="admin-snapshot-error">
             <span>

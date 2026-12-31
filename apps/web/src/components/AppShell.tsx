@@ -75,7 +75,7 @@ export function AppShell({ pathname, onNavigate, children, hideFooter = false }:
 
           <div className="header-right">
             <span className="badge badge-info header-env-badge">
-              {guest ? "Tham quan đọc thông tin mô phỏng" : "Provisional · Synthetic DEV"}
+              {guest ? "Tham quan đọc thông tin mô phỏng" : "Bản thử · Dữ liệu mô phỏng"}
             </span>
             <button
               type="button"

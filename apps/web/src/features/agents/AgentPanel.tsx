@@ -238,7 +238,8 @@ function Conversation({selector,metrics,agent,active,turns,add,look,canLook,open
   }
   async function act(action:"look"|"handoff"){
     const turn=pending.current;
-    if(!target || !turn || turn!==last || Date.now()>=expires.current)return;
+    if(!target || !turn || turn!==last)return;
+    if(Date.now()>=expires.current){expireProposal();return}
     cancel();
     const controller=request.current=new AbortController();
     const timer=window.setTimeout(()=>{
@@ -269,13 +270,21 @@ function Conversation({selector,metrics,agent,active,turns,add,look,canLook,open
       if(request.current===controller)request.current=null;
     }
   }
+  function expireProposal(){
+    const question=pending.current?.question;
+    forget();
+    if(question){
+      setRetryQuestion(question);
+      if(!mic.current && !audio.current)setStatus("Đề xuất hết hạn · Hãy hỏi lại");
+    }
+  }
   function validSubject(){
     if(!remember || !reference || Date.now()>=reference.until)return;
     return available.find(a=>a.id===reference.id && a.version===reference.version)?.id;
   }
   useEffect(()=>{
     if(!actionTurn && !reference)return;
-    const timer=window.setTimeout(forget,Math.max(0,expires.current-Date.now()));
+    const timer=window.setTimeout(expireProposal,Math.max(0,expires.current-Date.now()));
     return ()=>window.clearTimeout(timer);
   },[actionTurn,reference]);
   function cancel(){
@@ -334,6 +343,11 @@ function Conversation({selector,metrics,agent,active,turns,add,look,canLook,open
   }
   function record(){
     if(!Recognition||!allow||!pack.ready||document.hidden||mic.current)return;
+    if(!direct && query.trim()){
+      setStatus("Hãy gửi hoặc xóa bản nháp trước khi thu");
+      inputRef.current?.focus();
+      return;
+    }
     cancel();
     try {
       const m=mic.current=new Recognition();
@@ -432,7 +446,12 @@ function Conversation({selector,metrics,agent,active,turns,add,look,canLook,open
       add(turn);
       if(spoken===undefined)setQuery(current=>current===input?"":current);
       speak(result.answer,recognition==null?null:end);
-    }catch{if(!c.signal.aborted)setStatus("Lỗi kết nối · Hãy thử lại")}
+    }catch{
+      if(!c.signal.aborted){
+        setStatus("Lỗi kết nối · Hãy thử lại");
+        if(spoken!==undefined)setQuery(current=>current.trim()?current:input);
+      }
+    }
     finally{clearTimeout(timer)}
   }
   if(peek && target)return <div className="agent-peek">
@@ -455,11 +474,23 @@ function Conversation({selector,metrics,agent,active,turns,add,look,canLook,open
   return <>
     <div className="agent-scroll">
       {selector}
-      {last && <div ref={answerBox} className="agent-answer" aria-live="polite"><b>{last.question}</b>
+      {!last && <p className="agent-orientation">
+        {id===guide?"Tìm thiết bị, so sánh trạng thái hoặc gặp giảng viên.":
+          id===lecturer?"Hỏi về hướng nghiên cứu WebXR của giảng viên mô phỏng.":
+          agent.kind==="equipment"?"Hỏi vị trí, chức năng hoặc tình trạng được ghi nhận.":"Hỏi thông tin về đối tượng đang chọn."}
+      </p>}
+      {last && <div ref={answerBox} className="agent-answer" aria-live="polite">
+        <span className="answer-kind" data-result={last.status}>
+          {last.status==="ok"?"Đã trả lời":last.status==="clarify"?"Cần làm rõ":"Chưa đủ căn cứ"}
+          {" · "}{agent.name}
+        </span>
+        <b>{last.question}</b>
         {actors.length>1 && <ol className="agent-journey" aria-label="Vai tham gia trả lời">
           {actors.map((actor,index)=><li key={index}>{actor.name}</li>)}
         </ol>}
         <p>{last.answer}</p>
+        {last.steps?.some(step=>step.action==="equipment_status") &&
+          <small className="observation-note">Theo bản ghi mô phỏng. {target?"Hệ thống sẽ kiểm tra lại khi bạn xác nhận.":"Không có thao tác điều khiển thiết bị."}</small>}
         {last.analysis_path && <small className="agent-analysis">{analysisLabels[last.analysis_path]}</small>}
         <details><summary>Nguồn và các bước xử lý</summary>
         {last.steps?.length ? <ol>{last.steps.map((s,i)=>

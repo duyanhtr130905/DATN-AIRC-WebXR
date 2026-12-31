@@ -48,7 +48,48 @@ function stats(samples) {
   return { rows, valid: valid.length, invalid: rows.length - valid.length, metrics_ms: metrics };
 }
 
+// Intake is an offline completeness check. Never emit field values or grant rights.
+export function inspectIntake(input) {
+  const rooms = Array.isArray(input) ? input : [input];
+  assert.ok(rooms.length > 0, "Empty intake");
+  const keys = ["room_id", "room_code"];
+  const normalized = v => present(v) ? v.trim().toLowerCase() : null;
+  const rows = rooms.map((room, index) => {
+    assert.equal(room?.survey_input_version, 1, "Unsupported intake");
+    const missing = [];
+    for (const field of [...keys, "room_name", "room_function", "observer_role", "field_revision",
+      "coordinate_origin_description"]) if (!present(room[field])) missing.push(field);
+    for (const field of keys) {
+      const value = normalized(room[field]);
+      if (value && rooms.some((other, i) => i !== index && normalized(other?.[field]) === value))
+        missing.push("duplicate." + field);
+    }
+    const stamp = room.observed_at_with_offset;
+    if (!present(stamp) || !/(?:Z|[+-]\d\d:\d\d)$/.test(stamp) || !finite(Date.parse(stamp)))
+      missing.push("observed_at_with_offset");
+    for (const dim of ["width_x", "length_y", "height_z", "tolerance_m"]) {
+      const value = room.dimensions_m?.[dim];
+      if (!finite(value) || value <= 0) missing.push("dimensions_m." + dim);
+    }
+    for (const field of ["openings", "approved_photo_refs", "inventory"]) {
+      const list = room[field];
+      if (!Array.isArray(list) || !list.length || list.some(item => !present(item)
+        && !(item && typeof item === "object" && !Array.isArray(item) && Object.keys(item).length)))
+        missing.push(field);
+    }
+    for (const source of ["room_schedule", "equipment_status", "exhibit_info"])
+      if (!present(room.sources?.[source])) missing.push("sources." + source);
+    if (!present(room.rights?.approval_ref)) missing.push("rights.approval_ref");
+    const rights_review = ["local_storage", "modeling", "demo", "thesis", "website", "github"]
+      .filter(scope => room.rights?.[scope] !== "APPROVED");
+    return { ordinal: index + 1, missing, rights_review,
+      pending_conditions: Array.isArray(room.pending_conditions) ? room.pending_conditions.length : null };
+  });
+  return { kind: "survey", acceptance: "NOT_EVALUATED", rooms: rows };
+}
+
 export function summarize(data) {
+  if (Array.isArray(data) || Object.hasOwn(data, "survey_input_version")) return inspectIntake(data);
   // Only the synthetic E2E runner supplies report.observations without an intake kind.
   const { observations = [], assignments = [], runs = [], tasks = [], devices = [] } = data;
   const kind = data.kind ?? (data.chrome && observations.length ? "synthetic" : null);
