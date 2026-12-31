@@ -186,3 +186,16 @@ Reviewer độc lập xác minh nguồn định nghĩa của [Digital Twin Conso
 - [Eclipse Ditto, tổng quan trên GitHub](https://github.com/eclipse-ditto/ditto-website/blob/master/intro-overview.html.md) mô tả trạng thái gần nhất và quyền truy cập cho từng vật. P507 dùng lại hình thức đối chiếu trạng thái theo từng mã, giữ PostgreSQL và cơ chế công khai riêng.
 - [Agentic Neuro-Symbolic Planning and Commissioning for Human-in-the-Loop Industrial Robotics with Digital Twins](https://arxiv.org/abs/2606.08214), bản tiền công bố năm 2026. Tham khảo nguyên tắc kiểm tra tính khả thi và cho con người quyết định bước tiếp. Không áp dụng điều khiển robot hoặc suy rộng số đo.
 - [MDN, SpeechRecognition.install](https://developer.mozilla.org/en-US/docs/Web/API/SpeechRecognition/install_static) phân biệt tải gói nhận dạng với việc bắt đầu thu. P507 tách cài gói, kiểm tra khả dụng và đồng ý dùng micro.
+
+## Đối chiếu ngày 31/12/2026 · P507
+
+Số thứ tự theo Chương 2 và danh mục tài liệu tham khảo của bản thảo. Các tiền ấn phẩm cung cấp giả thuyết thiết kế. Hai kho mã cung cấp ví dụ kỹ thuật. Không chuyển số đo của tác giả sang AIRC.
+
+19. J. Pang, Z. Xie, H. Han, Y. He, J. Wang và G. Liu (2026). [DNative-Twin: Decision Graphs and Digital Twins for Reconstructable Agentic Decisions](https://arxiv.org/abs/2609.03787). Tiền ấn phẩm, 03/09.
+20. Y. Kim, J. Kim, G. Ryu và T. Woo (2026). [Design and Field Validation of a VR-Based RAG Historical NPC: Knowledge Grounding and Persona Grounding Can Fail Independently](https://doi.org/10.3390/app162110707). Applied Sciences 16(21), 10707.
+21. J. Roy (2026). [SCOPE-DT: Dependency-Aware Authority Containment and Recovery for Agentic Digital Twins](https://arxiv.org/abs/2611.38064). Tiền ấn phẩm, 26/11.
+22. E. Guiffo Kaigom (2026). [From AI/machine learning to governed action: a datadriven microservice-based architecture for cognitive agentic digital twins](https://arxiv.org/abs/2612.35342). Tiền ấn phẩm, 21/12.
+23. Eclipse Ditto. [Twin và live trong giao thức Ditto](https://github.com/eclipse-ditto/ditto-website/blob/master/intro-overview.html.md) và [phân biệt kênh](https://github.com/eclipse-ditto/ditto-website/blob/master/protocol-twinlive.html.md). Tài liệu triển khai, truy cập 31/12/2026.
+24. Sierra Research. [τ²-bench, Evaluation](https://github.com/sierra-research/tau2-bench/blob/main/docs/evaluation.md). Tài liệu mã nguồn mở, truy cập 31/12/2026.
+
+Đọc cùng Burr và cộng sự [16] về vị trí năng lực tác tử, mức gắn kết, sự tiến hóa và Pan và cộng sự [17] về phân rã truy vấn đồ thị. Sự phụ thuộc vào trạng thái của cả máy gốc và máy thay thế là căn cứ chọn phép thử đổi ánh xạ giữa hai lượt. Phân biệt lỗi sai vai, sai thông tin và sai đích theo [20,24]. Không thêm nền tảng IoT, kho đồ thị hoặc dịch vụ bên ngoài.

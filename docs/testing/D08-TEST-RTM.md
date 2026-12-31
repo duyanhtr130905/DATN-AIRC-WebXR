@@ -1219,3 +1219,10 @@ Tại 65b0eee, thử R5 với dữ liệu mô phỏng trên Chrome cho thấy b�
 - Với hai máy lạnh, đối chiếu câu nêu họ thiết bị và câu nêu mã. Thêm máy thứ ba, thiếu vị trí, trùng UUID, thiếu thời điểm hoặc trạng thái dạng danh sách đều phải ngăn lựa chọn thiếu căn cứ. Kiểm cả phủ định và câu ghép.
 - Đo riêng hướng dẫn viên, giảng viên và hai điều hòa trên dữ liệu mô phỏng. Kiểm trạng thái lượt, đích và nội dung. Tách lần làm nóng, báo mẫu, trung vị và P95 theo vai. Không dùng làm tập đánh giá độc lập.
 - M6 chỉ đối chiếu sự kiện có số thứ tự nguyên hợp lệ và cùng dấu thời gian nhận. Không tính mã nghiên cứu hoặc tham chiếu đồng thuận chỉ gồm khoảng trắng. Giữ mọi lượt được giao trong mẫu số và báo riêng số thành công có đủ hồ sơ. Kết quả luôn là NOT_EVALUATED.
+
+### DEC-P507-09 · Tiêu chí trước triển khai
+
+1. Xác nhận so sánh khi ánh xạ máy gốc đổi, đích đổi, vai không có UUID và vật không liên quan đổi. Chỉ hai trường hợp đầu phải bị chặn do ánh xạ. Kiểm cả câu phủ định, nhiều đích và hỏi công dụng.
+2. Thử trên từng hồ sơ bằng câu hỏi cố định với trạng thái, chủ thể, nguồn và đích khai báo trước. Báo riêng biến thể nhập chữ và phát âm mô phỏng. Hai câu lỗi số 2 và 10 đã lộ, đánh dấu là hồi quy khi điều chỉnh. Không gọi bộ này là đánh giá độc lập.
+3. Kiểm trang chủ, phòng, Viewer và Admin ở màn hình hẹp và rộng. Thử xóa lọc, chuyển vai, hạn vé, ngăn micro ghi đè, giảm chuyển động, ngắt mạng, đăng nhập và phân biệt M4 với Product. Phân loại rõ fixture, CI và thiết bị thật.
+4. Kiểm phiếu khảo sát thiếu quyền, nguồn, kích thước, phòng trùng, kiểm kê và danh sách rỗng. Công cụ chỉ báo dữ liệu cần bổ sung. Giữ riêng tham chiếu nội bộ.

@@ -123,6 +123,20 @@ Phân loại năng lực của Burr và cộng sự [16] gợi ý phải nêu r�
 
 Nghiên cứu về hướng dẫn viên hội thoại trong bảo tàng [18] ghi nhận khó khăn khi đặt câu hỏi và sự bất tiện khi phải nói ở nơi công cộng. P507 cung cấp câu gợi ý có thể sửa và đường nhập chữ. Bối cảnh thực nghiệm của công trình đó khác phòng P507. Muốn biết lựa chọn này giúp người sử dụng đến mức nào, cần so sánh kết quả làm nhiệm vụ của những người tham gia thực tế.
 
+#### 2.5.2. Từ câu trả lời tới một đề xuất có thể kiểm tra
+
+Theo ba trục của Burr và cộng sự [16], P507 đặt bộ điều phối ở máy chủ, dùng hồ sơ tách theo đối tượng và đọc lại trạng thái khi cần. Tương tác với vật thể thật còn phụ thuộc vào người quan sát. Hồ sơ thay đổi theo phiên bản do người quản lý cập nhật. Bởi vậy 153 hồ sơ mô phỏng chỉ cho biết độ phủ của danh mục, chưa chứng minh có 153 mô hình tự học độc lập.
+
+Pan và cộng sự [17] tách truy vấn, thực thi trên đồ thị và tổng hợp câu trả lời. Với bài toán tìm thiết bị cùng loại trong một phòng, các khóa phòng, phiên bản gói và định danh thiết bị đã đủ để giới hạn tập ứng viên. PostgreSQL cho phép dùng lại ràng buộc và quyền đọc hiện có. Chi phí của lựa chọn này là chưa có đồ thị đường đi giữa các phòng. Chức năng hướng nhìn chỉ xoay camera. Không suy ra một tuyến đi an toàn từ tọa độ đích.
+
+Pang và cộng sự [19] nghiên cứu khả năng dựng lại quyết định từ đường đi và bằng chứng. Roy [21] xét sự cố theo quan hệ phụ thuộc. Guiffo Kaigom [22] tách diễn giải ngữ cảnh, xây dựng quyết định và quyền thực hiện. Áp dụng vào P507, khi máy 02 ngoại tuyến và máy 01 còn dùng được, kết luận phụ thuộc vào cả hai máy. Nếu mã 02 chuyển sang một vật khác sau khi trả lời, kiểm tra riêng máy 01 sẽ bỏ sót thay đổi. Thiết kế yêu cầu đối chiếu các ánh xạ tham gia cùng hồ sơ và phiên bản quan sát khi khách xác nhận. Một thay đổi ngoài tập phụ thuộc không nên làm mất đề xuất. Vé ngắn hạn trong tiến trình chỉ phục vụ xác nhận, chưa đủ để phát lại toàn bộ quyết định sau khi máy chủ khởi động lại.
+
+Eclipse Ditto [23] phân biệt trạng thái lưu ở máy chủ với thông điệp trực tiếp tới thiết bị. Vì P507 nhập thủ công, thao tác cập nhật gần nhất cho biết thời điểm có bản ghi. Không thể dùng thời điểm này để khẳng định thiết bị đang chạy. Tra cứu có thể dẫn tới xem hoặc hỏi tiếp, không cấp quyền điều khiển thiết bị.
+
+#### 2.5.3. Đúng vai, đúng dữ kiện và đúng hành động
+
+Kim và cộng sự [20] quan sát đối thoại trong VR với 42 người và phát hiện những phát biểu thiếu căn cứ dù nhân vật vẫn giữ đúng vai. Với P507, việc giảng viên nói đúng phong cách không đủ xác minh thông tin cá nhân. Hồ sơ giảng viên là mô phỏng. Khi chấm, cần kiểm tra riêng người nhận câu hỏi, nguồn của từng câu trả lời và đối tượng cuối cùng được chọn. Từ cách τ²-bench [24] tách kết quả môi trường và nội dung trao đổi, một ca P507 có thể chấp nhận nhiều diễn đạt nếu cùng chỉ đúng vật và không thực hiện hành động ngoài yêu cầu. Thử nghiệm được thiết kế cho giao diện chỉ đọc, chưa sử dụng bộ dữ liệu hay thang điểm của τ²-bench.
+
 ### 2.6. Tiêu chí rút ra cho đề tài
 
 Đơn vị đối chiếu phù hợp với MT1 là bộ gồm phòng, vật, loại trạng thái, phiên bản và nguồn. Với MT2, đơn vị là lượt tác vụ trên một cấu hình thiết bị. Với MT3, đơn vị là sự kiện kỳ vọng gắn đúng lượt ghé. Ba mẫu số khác nhau giải thích vì sao một lần chạy trình duyệt có thể xác nhận thao tác mở bảng, nhưng chưa chứng minh người dùng đọc đúng thông tin hoặc thiết bị ngoài thực địa có trạng thái như hiển thị.
@@ -132,6 +146,18 @@ Nghiên cứu về hướng dẫn viên hội thoại trong bảo tàng [18] ghi
 ### 3.1. Yêu cầu hệ thống
 
 Yêu cầu chức năng bao gồm chọn phòng và kiểm tra gói, điều hướng, tra cứu đối tượng, đọc thông tin công khai, cập nhật quan sát theo quyền, lưu phiên theo đồng thuận và xuất báo cáo. Yêu cầu dữ liệu quy định mỗi sự kiện đối tượng phải gắn với vật thuộc đúng revision của lượt ghé. Yêu cầu phi chức năng gồm khả năng mở rộng bằng Room Package, bảo vệ hồ sơ riêng, xử lý mất kết nối và các phép đo MT1–MT3. [D02](../requirements/D02-SRS.md) liên kết yêu cầu với đặc tả sử dụng, còn phương pháp và ngưỡng đo được giữ tại [hồ sơ KPI](../02-requirements-kpi.md).
+
+#### 3.1.1. Yêu cầu chức năng theo hành trình
+
+| Tác nhân và mục đích | Điều kiện thành công | Ngoại lệ cần quan sát |
+|---|---|---|
+| Khách tìm vật, hỏi và xác nhận hướng nhìn | Mã trên thẻ khớp đích, có căn cứ khi so sánh, khách quyết định bước tiếp | Thiếu vị trí, mơ hồ hoặc đổi nguồn thì không xoay tới đích cũ |
+| Quản trị viên cập nhật quan sát | Đọc lại đúng phiên bản và đúng phòng theo quyền | Xung đột buộc đọc lại, không ghi đè im lặng |
+| Khách đồng thuận và người quản lý đối soát | Phiên Product và bản xuất khớp từng mã sự kiện | Không ghi ngoài phạm vi đồng thuận, tải lại không nhân đôi |
+
+#### 3.1.2. Yêu cầu phi chức năng và phép đo
+
+Đo MT1-04 từ nguồn tới khung hình, giữ mọi mẫu hợp lệ trong giới hạn 5 giây. Đo MT2-03 trên tải đại diện từ ba phòng và hai mươi vật với ngưỡng 30 FPS. MT2-04 cần kính đã chọn ở mục tiêu 72 FPS. MT2-05 yêu cầu ít nhất 15 người đồng thuận và 90% lượt giao thành công. MT3-03 đối chiếu ít nhất 99% sự kiện theo tập ID độc lập, MT3-04 đối soát ít nhất 50 phiên mẫu. Phụ lục C chỉ dùng thử hành trình. Chương 4 tách riêng các phép đo xử lý câu hỏi khỏi các chỉ tiêu trên.
 
 ### 3.2. Phân tích và thiết kế
 
@@ -704,6 +730,13 @@ Phần hội thoại bổ trợ triển khai pilot theo luật và hồ sơ côn
 17. Y. Pan, M. Wang, L. Lu, R. Lamsal, E. Pärn, S. Zlatanova và I. Brilakis (2026). [LLM-enabled multi-agent framework for natural language interaction with graph-based digital twins](https://doi.org/10.1016/j.autcon.2026.106791). Automation in Construction, 106791.
 
 18. [Chatty art labels: Evaluation of a conversational museum guide](https://www.sciencedirect.com/science/article/pii/S2212054826000925). Digital Applications in Archaeology and Cultural Heritage, 2026. Truy cập 29/12/2026.
+
+19. J. Pang, Z. Xie, H. Han, Y. He, J. Wang và G. Liu (2026). [DNative-Twin: Decision Graphs and Digital Twins for Reconstructable Agentic Decisions](https://arxiv.org/abs/2609.03787). Tiền ấn phẩm, 03/09.
+20. Y. Kim, J. Kim, G. Ryu và T. Woo (2026). [Design and Field Validation of a VR-Based RAG Historical NPC: Knowledge Grounding and Persona Grounding Can Fail Independently](https://doi.org/10.3390/app162110707). Applied Sciences 16(21), 10707.
+21. J. Roy (2026). [SCOPE-DT: Dependency-Aware Authority Containment and Recovery for Agentic Digital Twins](https://arxiv.org/abs/2611.38064). Tiền ấn phẩm, 26/11.
+22. E. Guiffo Kaigom (2026). [From AI/machine learning to governed action: a datadriven microservice-based architecture for cognitive agentic digital twins](https://arxiv.org/abs/2612.35342). Tiền ấn phẩm, 21/12.
+23. Eclipse Ditto. [Twin và live trong giao thức Ditto](https://github.com/eclipse-ditto/ditto-website/blob/master/intro-overview.html.md) và [phân biệt kênh](https://github.com/eclipse-ditto/ditto-website/blob/master/protocol-twinlive.html.md). Tài liệu triển khai, truy cập 31/12/2026.
+24. Sierra Research. [τ²-bench, Evaluation](https://github.com/sierra-research/tau2-bench/blob/main/docs/evaluation.md). Tài liệu mã nguồn mở, truy cập 31/12/2026.
 
 ## Phụ lục A. Tái lập
 

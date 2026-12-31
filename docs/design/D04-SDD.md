@@ -322,3 +322,7 @@ Sau ảnh cd729d1, hạ khuỷu tay giảng viên và đặt cổ tay gần mép
 Trong agent_planner.py, plan_decision dùng RoomTools và Observation. Chỉ xử lý một yêu cầu có mẫu rõ ràng từ hướng dẫn viên của P507 trước khi tách câu theo từ “và”. Chuẩn hóa mã từ danh mục công khai, cho phép bỏ tiền tố P507 và cách gọi điều hòa. Đòi hỏi hai mã khác nhau cùng loại khi so sánh. Chỉ dùng thiết bị có UUID và vị trí hợp lệ, loại giá đỡ và mục chưa đặt. Bỏ qua suy luận ngôn ngữ cho hai dạng yêu cầu này. Không tự sửa mã lạ hay bỏ qua phần yêu cầu thừa.
 
 Đọc theo lô, chọn theo trạng thái và kiểm lại bằng chứng trước khi trả lời. Giới hạn chung 30 lượt công cụ, hai giây, tối đa hai lần lập lại. Lưu trong đề xuất cả phiên bản hồ sơ và quan sát của máy gốc lẫn máy được chọn. Thiếu trạng thái của máy gốc hoặc một vế so sánh thì không kết luận. Mỗi bước nêu mã, trạng thái và nguồn. Các kết quả không có đích không tạo tác vụ. Không thêm bảng, dịch vụ, bộ nhớ dài hạn hoặc phụ thuộc.
+
+### P507 · Phụ thuộc khi xác nhận UC-22
+
+Từ Proposal.profiles dựng tập hồ sơ đang công khai. Đối chiếu room_mapping một lần cho các hồ sơ có object_id, bỏ qua vai không gắn vật. Kiểm nguồn và đích trong cùng phạm vi, sau đó dùng lại so sánh phiên bản quan sát và TaskStore. Sai lệch trả 409 như hợp đồng hiện có. Không thêm bảng, endpoint hoặc mẫu âm thanh. Lựa chọn phân loại từ giữ mặc định. Câu đã dùng sửa định tuyến chuyển thành hồi quy, tách khỏi đánh giá mù.

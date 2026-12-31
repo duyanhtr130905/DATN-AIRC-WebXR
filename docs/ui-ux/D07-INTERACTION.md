@@ -288,3 +288,9 @@ Chỉ gợi ý so sánh và thay thế khi có cặp thiết bị cùng loại �
 ### Đọc kết quả trên điện thoại
 
 Ở màn hình dọc hẹp tối đa 620 px, cao trên 540 px, khi bảng hội thoại mở trong Viewer thì bố trí bảng theo chiều cao khả dụng của màn hình. Cố định thanh tiêu đề và ô nhập quanh vùng đọc có thể cuộn, chừa khoảng an toàn ở đáy. Khi thu gọn, kết thúc hoặc chọn Nhìn tới, trả lại vùng tương tác với mô hình. Không thay kích thước canvas. Nội dung so sánh phải đọc được cả hai dòng trạng thái và lý do ngay sau khi nhận trả lời ở 320 × 720 và 390 × 844, kể cả khi có cảnh báo phía trên cảnh.
+
+### P507 · Điều hướng và khả năng tiếp cận ngày 31/12/2026
+
+- Trang chủ cho tìm theo tên và mã, hiện thêm kết quả theo yêu cầu. Không tự chọn khi trùng. Danh sách phòng và Viewer cho xóa truy vấn, hiển thị số khớp, giữ bộ lọc khi xóa chữ. Tách trạng thái dữ liệu khỏi vị trí và thao tác xem.
+- Hội thoại có chỉ dẫn ngắn theo vai, nhãn kết quả và căn cứ. Bảo vệ bản nháp khi bật micro. Khi hết hạn, có đường hỏi lại và không còn nút thực hiện cũ. Nhân vật chuyển về tư thế nghỉ nhẹ nhàng, tôn trọng giảm chuyển động và trang ẩn.
+- Quản trị cho kiểm tra mật khẩu có chủ đích, trả về che khi gửi. Mỗi mục giải thích công việc đang thực hiện. Phân biệt phiên Product cần đồng thuận với M4. Bảng hiệu năng tách lỗi và độ trễ khỏi chất lượng nội dung. Thống nhất trạng thái bàn phím, ngắt dòng nhãn dài và vùng chạm trên màn hình nhỏ. Giữ nguyên điều kiện Guest, khóa sửa và quyền xem.

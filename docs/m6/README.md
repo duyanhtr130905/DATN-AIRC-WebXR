@@ -67,3 +67,9 @@ python tools/room_packages/registry.py --room docs/m6/p507-r5-room-package.json 
 4. Chạy `test_product_oracle.py` với PostgreSQL thử nghiệm đã kiểm tra định danh. Nếu cần bằng chứng, đặt `AIRC_PRODUCT_ORACLE_OUT` tới thư mục riêng trống. Chỉ so sánh các ID cùng phạm vi. Không dùng kết quả M4 để kết luận cho Product.
 
 Bước chuẩn bị TC-17 dùng [Field Protocol](../closure/FIELD-AND-KPI-PROTOCOL.md#nghiệm-thu-m6) và điều kiện gốc. Candidate nhiều phòng synthetic chỉ kiểm registry, Room Context, huỷ WS cũ và ràng buộc RoomVisit. Bộ ca agent bắt đầu từ P507, tra cứu source/version và placement qua cùng context. Hai ghế UNPLACED giữ trong inventory lịch sử ngoài `catalog` của sidecar. Tách báo cáo kỹ thuật về frames/traces/oracle khỏi chỉ số agent và nghiệm thu phòng thật. [Synthetic fixture](../design/D05-DATABASE.md#dữ-liệu-phương-án-c-chờ-duyệt) · [D08](../testing/D08-TEST-RTM.md).
+
+### Chuẩn bị hai phòng tiếp theo ngày 31/12/2026
+
+Dùng cùng field-intake.template.json cho từng phòng được AIRC xác nhận. Không tạo phòng thật từ mã dự kiến. Trước khi dựng, kiểm người quan sát, thời điểm có múi giờ, gốc tọa độ, ba kích thước, dung sai, cửa, ảnh có quyền và mã kiểm kê. Tham chiếu riêng lịch, trạng thái và trưng bày. Quyền lưu nội bộ, dựng hình, demo, luận văn, web và GitHub tách biệt. Thiếu quyền giữ PENDING, không xuất bản.
+
+Dùng tools/field-summary.mjs với phiếu survey_input_version 1 để kiểm tra thiếu dữ liệu theo trường trước khi đối chiếu thủ công. Đầu ra chỉ thống kê và tên trường, không xuất tên phòng, ảnh, người quan sát hoặc giá trị nguồn. Không dùng kết quả này để kích hoạt phòng. Sau xác minh thủ công, kiểm registry, ánh xạ UUID và đi từng phòng, chuyển qua lại khi đang có phiên, bảo đảm bỏ kết nối cũ. Tổng kiểm kê phải đối chiếu vật thật duy nhất trên toàn bộ tập phòng.
