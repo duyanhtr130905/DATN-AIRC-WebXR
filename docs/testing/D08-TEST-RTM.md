@@ -637,7 +637,7 @@ Thiết kế và ca hồi quy trong `apps/web/tests/product-ui-real-e2e.mjs`. Tr
 
 ## Thử nghiệm hội thoại P507
 
-**TC-18 · Tích hợp chọn lọc sau 23b293e.** Kiểm `test_v3_scoped_turns` và các biến thể “trong phòng này”, “tại phòng này”, “trong phòng P507”, đầu hoặc cuối câu, có từ lịch sự. Hỏi công dụng trực tiếp phải giữ mã thiết bị, không đổi camera. Kiểm đối chứng sai mã phòng, hỏi về phòng, khác đối tượng, lệnh ghi, phủ định và chỉ chỗ đặt máy lạnh thứ hai. Tập này là hồi quy. Không đưa vào 180 câu độc lập.
+**TC-18 · Tích hợp chọn lọc sau 23b293e.** Kiểm `test_v3_scoped_turns` và các biến thể “trong phòng này”, “tại phòng này”, “trong phòng P507”, đầu hoặc cuối câu, có từ lịch sự. Hỏi công dụng trực tiếp phải giữ mã thiết bị, không đổi camera. Kiểm đối chứng sai mã phòng, hỏi về phòng, khác đối tượng, lệnh ghi, phủ định và chỉ chỗ đặt máy lạnh thứ hai. Nếu nêu AC 02 hoặc hỏi hướng dẫn viên chỉ chỗ đặt AC 02 trong phòng P508, trả unknown và không chọn đích P507. Chặn cả trường hợp trộn hai phòng. Tập này là hồi quy. Không đưa vào 180 câu độc lập.
 
 **Product · UC-18 và UC-22.** Chạy `node apps/web/tests/product-ui-real-e2e.mjs --product-visitor --product-reports --agents` với R5 và PostgreSQL tạm. Xác minh thư mục cụm, tài khoản, DB, host và cổng trước tạo DB. Chỉ chấp nhận GET 404 đúng danh mục P507 trước kích hoạt, sau đó yêu cầu 200 và danh sách trống trước đăng ký. Dùng đúng nhãn ô mật khẩu. Với ngày sai, chặn cả hai nút xuất, hoàn tác và đối soát mã phiên, số sự kiện JSON cùng ID trong CSV.
 
