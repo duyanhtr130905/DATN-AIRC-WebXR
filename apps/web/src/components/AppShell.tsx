@@ -154,23 +154,21 @@ export function AppShell({ pathname, onNavigate, children, hideFooter = false }:
           <div className="container site-footer-grid">
             <div>
               <strong style={{ color: "var(--ink-primary)" }}>
-                {guest ? "AIRC WebXR Digital Twin · Tham quan P507" : "AIRC WebXR Digital Twin — Phiên bản tích hợp giao diện (DEV / Loopback)"}
+                {guest ? "AIRC WebXR Digital Twin · Tham quan P507" : "AIRC WebXR Digital Twin · Bản thử trên máy"}
               </strong>
               <p style={{ marginTop: "4px", maxWidth: "66ch" }}>
-                Phòng P507 sử dụng baseline R5 Compact (7,26 × 10,76 × 3,50 m) với dữ liệu
-                synthetic / provisional chờ xác nhận khảo sát thực địa và quyền dữ liệu từ AIRC.
-                Chưa công bố sản phẩm hoặc bật thu thập khách thật.
+                Mô hình P507 R5 Compact (7,26 × 10,76 × 3,50 m) dùng dữ liệu mô phỏng. Thông tin chờ AIRC xác minh. Bản thử chưa mở thu thập dữ liệu khách thật.
               </p>
             </div>
             <div style={{ textAlign: "left" }}>
               <div>Ký hiệu hình học chỉ là biểu trưng giao diện, không phải logo chính thức của AIRC.</div>
               {!guest && <div style={{ marginTop: "4px" }}>
                 <a href="/?mode=offline" style={{ textDecoration: "underline" }}>
-                  DEMO offline &amp; phiên M4 mẫu
+                  Demo ngoại tuyến và phiên mẫu M4
                 </a>
                 {" · "}
                 <a href="/?mode=live" style={{ textDecoration: "underline" }}>
-                  M1-C Vertical Slice
+                  Kiểm tra kết nối M1-C
                 </a>
               </div>}
             </div>

@@ -4,11 +4,14 @@ import AgentAdmin from "../src/features/agents/AgentAdmin.tsx";
 import AgentPanel from "../src/features/agents/AgentPanel.tsx";
 import { agentConversationKey } from "../src/features/agents/contract.ts";
 
+import { AdminProductReports } from "../src/pages/admin/AdminProductReports.tsx";
+
 function Harness() {
     const [session, setSession] = useState({id: "synthetic-a", status: "active"});
     const [revision,setRevision] = useState("fixture-v2");
     const [looks,setLooks] = useState(0);
     const [admin,setAdmin]=useState(false);
+    if(location.search==="?reports")return <AdminProductReports csrf="fixture" initialMode="sessions" onAuthExpired={()=>{}}/>;
     if(admin)return <AgentAdmin csrf="fixture" onSignedOut={()=>setAdmin(false)}/>;
     return <>
         <button onClick={() => setRevision("fixture-v3")}>Đổi revision</button>

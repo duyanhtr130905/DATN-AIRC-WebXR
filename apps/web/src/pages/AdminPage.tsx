@@ -756,9 +756,8 @@ function AdminWorkspace({
             </nav>
             <div className="notice-bar info" data-testid="admin-private-boundary">
               <div>
-                <strong>Kênh dữ liệu nội bộ Admin (audience=&quot;admin&quot;):</strong> Thay đổi tại
-                Admin được lưu vào PostgreSQL riêng tư và kiểm tra lịch sử phiên bản. Dữ liệu chỉ
-                xuất hiện trên Viewer công khai khi có hợp đồng công bố hợp lệ.
+                <strong>Dữ liệu nội bộ.</strong> Mỗi lần cập nhật đều có lịch sử phiên bản.
+                Khách chỉ thấy thông tin được phép công bố.
               </div>
             </div>
             <div className="kpi-strip">
@@ -780,7 +779,7 @@ function AdminWorkspace({
                 <span style={{ fontSize: "0.8rem" }}>Đã lưu trữ: {kpis.archivedObjects} đối tượng</span>
               </div>
               <div className="kpi-box">
-                <span style={{ fontSize: "0.8rem", color: "var(--ink-muted)", fontWeight: 600 }}>Phiên M4 (30 ngày UTC)</span>
+                <span style={{ fontSize: "0.8rem", color: "var(--ink-muted)", fontWeight: 600 }}>Phiên thử M4 · 30 ngày UTC</span>
                 <span className="kpi-value">
                   {visitorTotals.status === "loading"
                     ? "…"
@@ -792,8 +791,10 @@ function AdminWorkspace({
                 </span>
                 <span style={{ fontSize: "0.8rem" }}>
                   {visitorTotals.status === "loading"
-                    ? "Đang kiểm tra Visitor API…"
-                    : visitorTotals.note || "VISITOR_SYNTHETIC_ENABLED=false"}
+                    ? "Đang kiểm tra phiên mẫu…"
+                    : visitorTotals.status === "enabled"
+                      ? `${visitorTotals.events} sự kiện mẫu · Tách riêng khỏi Product`
+                      : visitorTotals.status === "disabled" ? "Theo dõi M4 đang tắt" : "Chưa tải được số liệu M4"}
                 </span>
               </div>
             </div>

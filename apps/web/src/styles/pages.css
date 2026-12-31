@@ -967,3 +967,17 @@
   .admin-main .task-context {padding:8px 10px}
   .admin-main .input,.admin-login-card .input,#spaces-search {font-size:1rem}
 }
+
+[data-testid="admin-product-reports"] {min-width:0;grid-template-columns:minmax(0,1fr)}
+[data-testid="admin-product-reports"] .spaces-toolbar {margin:0;justify-content:flex-start;align-items:end}
+[data-testid="admin-product-reports"] .spaces-toolbar .field {min-width:0;max-width:100%}
+[data-testid="admin-product-reports"] .table-wrap {overflow:auto;max-width:100%}
+[data-testid="admin-product-reports"] tr[aria-current="true"] {background:#e0f1ed}
+[data-testid="admin-product-reports"] [role="group"],.scope-hint {display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.report-period span {font-size:.86rem;color:var(--ink-secondary)}
+.scope-hint {padding:10px 14px;background:#fff5df;color:#6a4306;border-left:3px solid #a46a15}
+@media(max-width:600px){
+  [data-testid="admin-product-reports"] .spaces-toolbar .field {flex:1 1 100%}
+  [data-testid="admin-product-reports"] .spaces-toolbar :is(.input,.select) {width:100%;max-width:100%}
+  [data-testid="admin-product-reports"] button {min-height:44px}
+}

@@ -14,7 +14,7 @@ export function RoomAvailabilityBadge({ available }: { available: boolean }) {
     return (
       <span className="badge badge-ok">
         <CheckCircle2 size={13} aria-hidden="true" />
-        Khả dụng (Prototype R5)
+        Có thể tham quan · R5
       </span>
     );
   }
@@ -105,7 +105,7 @@ export function SyncStatusBadge({ status, roomName, revision, channel = "public"
         <Wifi size={13} aria-hidden="true" />
         {channel === "admin"
           ? "Kênh Admin · Đã kết nối"
-          : `Realtime WS · Đã kết nối (synthetic ${revision})`}
+          : `Đã kết nối · Mô phỏng ${revision}`}
       </span>
     );
   }
@@ -114,10 +114,10 @@ export function SyncStatusBadge({ status, roomName, revision, channel = "public"
       <span className="badge badge-info" data-testid="sync-badge" data-status={status}>
         <Clock size={13} aria-hidden="true" />
         {channel === "admin"
-          ? "Kênh Admin · Đang đồng bộ snapshot…"
+          ? "Kênh Admin · Đang cập nhật dữ liệu…"
           : status === "synchronizing"
-            ? "Đang đồng bộ snapshot…"
-            : "Đang kết nối WS…"}
+            ? "Đang cập nhật dữ liệu…"
+            : "Đang kết nối…"}
       </span>
     );
   }
@@ -127,7 +127,7 @@ export function SyncStatusBadge({ status, roomName, revision, channel = "public"
         <AlertTriangle size={13} aria-hidden="true" />
         {channel === "admin"
           ? "Mất kết nối kênh Admin · Đang kết nối lại (STALE)"
-          : `STALE · ${status === "reconnecting" ? "Đang kết nối lại" : "Dữ liệu có thể cũ"}`}
+          : `${status === "reconnecting" ? "Đang kết nối lại" : "Dữ liệu có thể cũ"}`}
       </span>
     );
   }
@@ -135,7 +135,7 @@ export function SyncStatusBadge({ status, roomName, revision, channel = "public"
     return (
       <span className="badge badge-neutral" data-testid="sync-badge" data-status="unseeded">
         <Info size={13} aria-hidden="true" />
-        Chưa seed Catalog {roomName}
+        Chưa có danh mục {roomName}
       </span>
     );
   }
@@ -143,7 +143,7 @@ export function SyncStatusBadge({ status, roomName, revision, channel = "public"
     return (
       <span className="badge badge-danger" data-testid="sync-badge" data-status="invalid-mapping">
         <AlertTriangle size={13} aria-hidden="true" />
-        Mapping Catalog {revision} không hợp lệ
+        Danh mục chưa khớp mô hình {revision}
       </span>
     );
   }
@@ -153,14 +153,14 @@ export function SyncStatusBadge({ status, roomName, revision, channel = "public"
         <WifiOff size={13} aria-hidden="true" />
         {channel === "admin"
           ? "Mất kết nối kênh Admin · Chế độ 3D cục bộ"
-          : "Chỉ 3D cục bộ · Backend không khả dụng"}
+          : "Xem 3D ngoại tuyến · Chưa có dữ liệu mới"}
       </span>
     );
   }
   return (
     <span className="badge badge-danger" data-testid="sync-badge" data-status="error">
       <WifiOff size={13} aria-hidden="true" />
-      {channel === "admin" ? "Mất kết nối kênh Admin · Lỗi đồng bộ" : "Lỗi đồng bộ Backend"}
+      {channel === "admin" ? "Mất kết nối kênh Admin · Lỗi đồng bộ" : "Chưa đồng bộ được dữ liệu"}
     </span>
   );
 }

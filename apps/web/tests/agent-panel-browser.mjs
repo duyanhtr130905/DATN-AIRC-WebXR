@@ -508,6 +508,40 @@ try {
     console.log("PASS: optional spoken follow-up, forget and expiry");
     console.log("PASS: direct voice, captions, local playback, interruption, look, handoff, late events and manual editing");
     console.log("PASS: session ID/status, agent switch, minimize, offline, goal replacement, timeout fallback, follow-up without camera, reset on finish");
+    const reports=await browser.newPage({viewport:{width:390,height:844}});
+    await reports.route("**/__agent-panel-fixture?reports",r=>r.fulfill({contentType:"text/html",body:awaitFixtureHtml()}));
+    await reports.route("**/api/v1/rooms*",r=>r.fulfill({json:{data:[],meta:{schema_version:1,next_cursor:null}}}));
+    const ranges=[];
+    await reports.route("**/api/v1/admin/product-reports/sessions?*",r=>{
+        ranges.push(new URL(r.request().url()).searchParams);
+        return r.fulfill({json:{items:[],session_count:0,next_page:null}});
+    });
+    await reports.goto(origin+"/__agent-panel-fixture?reports");
+    const csv=reports.getByRole("button",{name:"Xuất CSV"});
+    const json=reports.getByRole("button",{name:"Xuất JSON"});
+    await csv.waitFor();
+    await reports.getByLabel("Trạng thái phiên").selectOption("active");
+    assert.ok(await csv.isDisabled() && await json.isDisabled());
+    await reports.getByText("Hoàn tác bộ lọc").click();
+    assert.ok(await csv.isEnabled());
+    await reports.getByLabel("Trạng thái phiên").selectOption("active");
+    await reports.getByText("Áp dụng",{exact:true}).click();
+    await reports.getByText("Bỏ lọc trạng thái",{exact:true}).waitFor();
+    await csv.waitFor();
+    assert.ok(await csv.isDisabled() && await json.isDisabled());
+    await reports.getByText("Bỏ lọc trạng thái",{exact:true}).click();
+    await reports.waitForSelector('button:enabled:has-text("Xuất CSV")');
+    for(const [label,days] of [["Hôm nay",1],["7 ngày gần nhất",7]]){
+        const response=reports.waitForResponse(r=>r.url().includes("/product-reports/sessions?"));
+        await reports.getByText(label,{exact:true}).click();
+        await response;
+        const range=ranges.at(-1);
+        assert.equal(range.has("status"),false);
+        assert.equal(range.get("page"),"1");
+        assert.equal(Date.parse(range.get("until"))-Date.parse(range.get("start")),days*86400000);
+    }
+    await reports.close();
+    console.log("PASS: report export scope, undo and UTC periods");
 } finally {
     await browser?.close();
     await server.close();
