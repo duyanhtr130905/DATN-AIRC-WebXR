@@ -445,6 +445,25 @@ def ordinal_filter(tail: str, original: Sequence[str]) -> str | None:
     return str(NUMBERS[candidate]).zfill(2)
 
 
+ROOM_CONTEXT = re.compile(r"\b(?:trong|tai) phong (nay|[a-z]+\d+)\b")
+
+
+def direct_object_question(q: str) -> str:
+    """Resolve a room modifier only for a direct question about this object's purpose."""
+    scope = ROOM_CONTEXT.search(q)
+    if not scope:
+        return q
+    core = " ".join((q[: scope.start()] + q[scope.end() :]).split())
+    core = re.sub(r"(?: (?:vay|the|a|nhe))+$", "", core)
+    if re.fullmatch(
+        r"ban (?:dung de lam gi|co (?:chuc nang|cong dung|nhiem vu|vai tro) gi)"
+        r"|(?:chuc nang|cong dung|nhiem vu|vai tro) cua ban(?: la gi)?",
+        core,
+    ):
+        return core
+    return q
+
+
 def reference_candidates(
     question: str, directory: Mapping[str, T], *, current: str | None = None
 ) -> list[T] | None:
@@ -560,6 +579,17 @@ def reference_candidates(
         ):
             candidates = [current]
         hits.update((key, directory[key]) for key in candidates)
+    # A matching local alias cannot authorize a destination in another room.
+    room_codes = {code for code in ROOM_CONTEXT.findall(q) if code != "nay"}
+    if room_codes:
+        subjects = set(hits)
+        if current:
+            subjects.add(current)
+        subject_rooms = {fold(key.partition("-")[0]) for key in subjects}
+        if len(room_codes) != 1 or subject_rooms != room_codes:
+            return None
+    if not hits and current and current in directory and family_of(current) in PROFILES:
+        q = direct_object_question(q)
     if hits:
         # A room qualifier restricts the named object, not a second conversation.
         q = re.sub(r"\b(?:trong|tai|cua|thuoc) phong (?:p507|nay)\b", "", q)
@@ -603,6 +633,7 @@ class Goal:
 
 
 LOCATION = re.compile(
+    r"\bchi (?:(?:ho |giup )?(?:minh|em|toi) )?cho dat\b|"
     r"\b(?:o dau|vi tri|thuoc phong|phong nao|cho nao|khu vuc|nam o|gan dau|ngoi dau|"
     r"tim|chi (?:minh|em|toi) (?:toi|den)|"
     r"chi (?:toi )?(?:(?:toi|den) )?cho|dua (?:toi|den)|dan den|huong nhin|nhin ve|"

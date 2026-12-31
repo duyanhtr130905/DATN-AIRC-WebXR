@@ -349,7 +349,20 @@ try {
     python,
     [
       "-c",
-      `import psycopg; conn = psycopg.connect(${JSON.stringify(adminDbUrl.replace("postgresql+psycopg://", "postgresql://"))}, autocommit=True); conn.execute('CREATE DATABASE "${dbName}"'); conn.close()`,
+      `
+from pathlib import Path
+import psycopg
+
+with psycopg.connect(${JSON.stringify(adminDbUrl.replace("postgresql+psycopg://", "postgresql://"))}, autocommit=True) as conn:
+    directory, user, database, host, port = conn.execute(
+        "SELECT current_setting('data_directory'), current_user, current_database(), "
+        "host(inet_server_addr()), inet_server_port()"
+    ).fetchone()
+    if (Path(directory).resolve() != Path(${JSON.stringify(pgClusterDir)}).resolve()
+            or (user, database, host, port) != ('${pgUser}', 'postgres', '127.0.0.1', ${pgPort})):
+        raise RuntimeError("Unexpected PostgreSQL cluster for Product E2E")
+    conn.execute('CREATE DATABASE "${dbName}"')
+      `,
     ],
     { cwd: root, env: baseEnv, stdio: "pipe" },
   );
@@ -463,7 +476,11 @@ with create_engine(${JSON.stringify(targetDbUrl)}).connect() as connection:
   // Check 1: Unseeded -> Invalid R4-only 121-ID Mapping -> Authoritative R5 150-ID Onboarding -> Connected & Verified!
   await runCheck("Real PG Catalog gates: unseeded -> invalid 121-ID mapping -> verified 150-ID R5 onboarding", async () => {
     const twinPage = await ctx.newPage();
-    const expectActiveContext = attachListeners(twinPage, "twin-gates");
+    const agentCatalogUrl = `${origin}/api/agents?room=P507`;
+    let beforeOnboarding = true;
+    const expectActiveContext = attachListeners(twinPage, "twin-gates", response =>
+      agents && beforeOnboarding && response.request().method() === "GET"
+        && response.url() === agentCatalogUrl && response.status() === 404);
     await twinPage.goto(`${origin}/visit/p507?obj=P507-COMPUTER-03`, { waitUntil: "domcontentloaded" });
     await twinPage.locator('[data-testid="sync-badge"][data-status="unseeded"]').waitFor({ timeout: 25000 });
     await twinPage.getByTestId("unseeded-mapping-badge").waitFor();
@@ -514,6 +531,9 @@ db.close()
     const beforeActivation = await fetch(roomContextUrl);
     assert.equal(beforeActivation.status, 404);
     assert.equal((await beforeActivation.json()).error.code, "ROOM_PACKAGE_UNAVAILABLE");
+    // Agent scope also requires an active package with a ready mapping.
+    if (agents) assert.equal((await fetch(agentCatalogUrl)).status, 404);
+    beforeOnboarding = false;
     // Register and explicitly activate R5 before verifying the Viewer mapping.
     execFileSync(
       python,
@@ -543,6 +563,11 @@ db.close()
     assert.equal(roomContext.questions_enabled, productSubmissions);
     assert.equal(roomContext.feedback_enabled, productSubmissions);
     expectActiveContext();
+    if (agents) {
+      const catalog = await fetch(agentCatalogUrl);
+      assert.equal(catalog.status, 200);
+      assert.deepEqual((await catalog.json()).agents, []);
+    }
 
     await twinPage.getByTestId("twin-status-banner").getByRole("button", { name: "Thử đồng bộ lại" }).click();
     await twinPage.locator('[data-testid="sync-badge"][data-status="connected"]').waitFor({ timeout: 25000 });
@@ -574,13 +599,13 @@ db.close()
       async () => {
         await adminPage.goto(`${origin}/admin`, { waitUntil: "networkidle" });
         await adminPage.getByLabel("Tên đăng nhập").fill(adminUser);
-        await adminPage.getByLabel("Mật khẩu").fill("wrong-password-123");
+        await adminPage.getByLabel("Mật khẩu", { exact: true }).fill("wrong-password-123");
         await adminPage.getByTestId("admin-login-submit").click();
         await adminPage.getByRole("alert").filter({ hasText: /401/ }).waitFor();
       },
     );
 
-    await adminPage.getByLabel("Mật khẩu").fill(adminPassword);
+    await adminPage.getByLabel("Mật khẩu", { exact: true }).fill(adminPassword);
     await adminPage.getByTestId("admin-login-submit").click();
     await adminPage.getByTestId("admin-sync").filter({ hasText: "CONNECTED" }).waitFor();
 
@@ -1134,6 +1159,11 @@ db.close()
     await reports.getByRole("alert").filter({ hasText: "31 ngày" }).waitFor();
     adminPage.off("request", onFilterRequest);
     assert.deepEqual(invalidCalls, []);
+    const exportButtons = ["Xuất JSON", "Xuất CSV"].map(name =>
+      reports.getByRole("button", { name, exact: true }));
+    for (const button of exportButtons) assert.ok(await button.isDisabled());
+    await reports.getByRole("button", { name: "Hoàn tác bộ lọc", exact: true }).click();
+    for (const button of exportButtons) assert.ok(await button.isEnabled());
     const accessibility = await auditPanel(adminPage, '[data-testid="admin-product-reports"]');
     await adminPage.screenshot({ path: resolve(out, "admin-product-analytics.png") });
     await reports.getByRole("button", { name: "Phiên tham quan", exact: true }).click();
@@ -1444,7 +1474,7 @@ room_package_cli.main()
     );
 
     await adminPage.getByLabel("Tên đăng nhập").fill(adminUser);
-    await adminPage.getByLabel("Mật khẩu").fill(adminPassword);
+    await adminPage.getByLabel("Mật khẩu", { exact: true }).fill(adminPassword);
     await adminPage.getByTestId("admin-login-submit").click();
     await adminPage.getByTestId("admin-sync").filter({ hasText: "CONNECTED" }).waitFor();
     await adminPage.getByRole("button", { name: "Đăng xuất" }).first().click();
