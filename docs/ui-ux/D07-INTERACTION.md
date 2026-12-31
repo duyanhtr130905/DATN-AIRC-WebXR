@@ -294,3 +294,7 @@ Chỉ gợi ý so sánh và thay thế khi có cặp thiết bị cùng loại �
 - Trang chủ cho tìm theo tên và mã, hiện thêm kết quả theo yêu cầu. Không tự chọn khi trùng. Danh sách phòng và Viewer cho xóa truy vấn, hiển thị số khớp, giữ bộ lọc khi xóa chữ. Tách trạng thái dữ liệu khỏi vị trí và thao tác xem.
 - Hội thoại có chỉ dẫn ngắn theo vai, nhãn kết quả và căn cứ. Bảo vệ bản nháp khi bật micro. Khi hết hạn, có đường hỏi lại và không còn nút thực hiện cũ. Nhân vật chuyển về tư thế nghỉ nhẹ nhàng, tôn trọng giảm chuyển động và trang ẩn.
 - Quản trị cho kiểm tra mật khẩu có chủ đích, trả về che khi gửi. Mỗi mục giải thích công việc đang thực hiện. Phân biệt phiên Product cần đồng thuận với M4. Bảng hiệu năng tách lỗi và độ trễ khỏi chất lượng nội dung. Thống nhất trạng thái bàn phím, ngắt dòng nhãn dài và vùng chạm trên màn hình nhỏ. Giữ nguyên điều kiện Guest, khóa sửa và quyền xem.
+
+#### UC-18 · Xem phiên và xuất báo cáo
+
+Bảng điều khiển ưu tiên lối vào Phiên & Báo cáo cho khách Product. Giữ số liệu M4 riêng và ghi rõ nguồn thử. Trên bảng Product, ngày bắt đầu được tính, ngày cuối không được tính. Chọn nhanh hôm nay hoặc bảy ngày tính theo UTC, đặt lại trang và chi tiết. Thay đổi chưa áp dụng cần chỉ báo và cách khôi phục. Khi lọc trạng thái, không cho xuất tập rộng hơn danh sách đã lọc vì hợp đồng xuất chỉ nhận phòng và thời gian. Muốn xuất, người vận hành chủ động bỏ lọc trạng thái. Giữ nguyên thông báo thiếu quyền hoặc dịch vụ tắt.

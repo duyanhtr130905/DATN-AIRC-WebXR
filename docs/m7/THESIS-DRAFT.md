@@ -209,7 +209,16 @@ Dòng nghiệp vụ có một chiều thời gian khác. current_states lưu gi�
 
 **Điều kiện sau.** Lượt hỏi giữ nguyên trạng thái, lịch sử và hàng đợi thông báo. Khi có phiên hợp lệ và đồng thuận đo riêng, hệ thống có thể ghi chỉ số của vai nhận. Nếu bước 5 phát hiện AC-02 chuyển sang bảo trì, khách nhận thông báo không còn máy phù hợp và không có nút dẫn tới AC-01. Xem [đối chứng hai kết nối](../testing/D08-TEST-RTM.md#review-240087f).
 
-#### 3.2.5. Lớp và dữ liệu liên quan
+##### Đối chiếu UC-16 và UC-18 khi người vận hành không tìm thấy phiên
+
+| Thời điểm | Điều kiện và hành động | Dấu hiệu phân biệt lỗi |
+|---|---|---|
+| Khách mở phòng | Khách có thể tham quan khi chưa tham gia lưu vết. | Mở URL thành công không chứng minh đã tạo phiên. |
+| Khách bắt đầu lưu vết | Hệ thống cần phiên Product hợp lệ và ngữ cảnh phòng khớp. | Đối chiếu mã lượt ghé và mã phiên. Không dùng chỉ số hội thoại để suy ra đồng thuận lưu phiên. |
+| Người quản lý xem danh sách | Chọn Phiên và Báo cáo, ngày theo UTC, đúng phòng và trạng thái. | Loại trừ ngày cuối khoảng, lọc sai phòng và dữ liệu M4 trước khi kết luận mất phiên. |
+| Xuất bản đối soát | Chọn phạm vi thời gian, phòng và mức chi tiết. | Trạng thái chỉ áp dụng cho danh sách. Từ chối thao tác xuất khi bộ lọc trên màn hình chưa tương thích. |
+
+### 3.2.5. Lớp và dữ liệu liên quan
 
 Ở bước 3, `RoomPackageObject` nối mã logic với UUID theo phòng và revision. `Agent` cung cấp tri thức, phiên bản và quyền. Ở bước 5, `CurrentState` cung cấp quan sát, `Observation` giữ giá trị và phiên bản trong lượt đọc. `Turn` tổng hợp phản hồi trong bộ nhớ. Chỉ số được phép ghi vào `AgentInteraction` theo vai nhận và điều kiện đồng thuận riêng. [D05](../design/D05-DATABASE.md) mô tả quan hệ lưu bền.
 
@@ -654,6 +663,18 @@ Ngày 31/12/2026, phép thử test_receiver_profiles trên Windows, Python 3.11.
 Khoảng đo bắt đầu ngay trước khi gọi answer_turn và kết thúc khi nhận giá trị trả về. P95 là giá trị thứ 57 trong 60 mẫu đã sắp tăng dần. Các phép đo không bao gồm truy vấn PostgreSQL, đường truyền, suy luận Qwen, nhận dạng hay phát tiếng. Mỗi vai chỉ có hai câu khác nhau. Việc lặp lại phản ánh biến thiên thời gian xử lý trên máy thử và không làm tăng số câu độc lập. Chưa thể xếp hạng chất lượng giữa các vai từ bảng này.
 
 Để đánh giá độc lập, người chấm cần giữ kín tập câu hỏi đến khi khóa phiên bản, ghi trước mã đối tượng, trạng thái, nguồn và hành động hợp lệ. Chấm riêng câu trả lời đúng, từ chối đúng, yêu cầu làm rõ và chọn sai đích. Với MT2-05, báo cả số lượt được giao, số thành công khai báo và số thành công có mã nghiên cứu, đồng thuận, thời lượng cùng tham chiếu bằng chứng. Giữ các lượt thiếu hồ sơ trong mẫu số.
+
+#### 4.2.15. Từ lỗi diễn đạt đến ca hồi quy
+
+Trên bản 7a3b17f, phân loại từ và cấu hình có Qwen đều sai hai câu trong tập chuyển giao. “Chỉ mình tới máy lạnh 02” cần đích AC-02. “AC 02 có nhiệm vụ gì?” cần nội dung về chức năng, không cần đích nhìn. Khi sửa hai mẫu ý định, thử thêm dạng không dấu “chi em den AC 01” phát hiện từ “den” có thể bị hiểu là vật chiếu sáng. Bộ phân giải chỉ bỏ qua nghĩa này khi có cấu trúc chỉ đường kèm mã hoặc tên điều hòa phù hợp.
+
+Trên Windows với Python 3.11.11 và danh mục mô phỏng tại 3904347, cùng 24 câu cho 20 câu đúng theo luật và 24 câu đúng khi kết hợp phân loại từ. Hai ví dụ sai đã tham gia sửa thuật toán nên kết quả mới chỉ đo khả năng tránh tái phát lỗi. Không suy ra độ chính xác trên cách diễn đạt chưa gặp. Những bảng trước giữ nguyên số liệu của từng mốc.
+
+#### 4.2.16. Đánh giá có đối chứng cần thực hiện
+
+Đề xuất khóa 180 câu trước thử độc lập, gồm hướng dẫn 25, công dụng 25, trạng thái 25, nhân vật 20, nhiều lượt 20, thay thế 20, mơ hồ hoặc ngoài phạm vi 25 và giọng nói 20. Người chấm độc lập giữ đáp án, loại câu trùng bộ phát triển, lưu mã kịch bản, phiên bản nguồn, vai nhận, đích cho phép và kết quả mong đợi. Đổi trạng thái của máy gốc giữa đề xuất và xác nhận để kiểm tra phản ứng khi mất căn cứ. Chấm riêng đúng vai, đúng dữ kiện, đúng đích, yêu cầu làm rõ, từ chối hợp lệ và độ trễ. Câu sai do nhận dạng cần thử lại bằng chữ để tách lỗi âm thanh khỏi lỗi lập kế hoạch.
+
+So sánh luật, phân loại từ và cấu hình Qwen trên cùng ảnh chụp dữ liệu và thứ tự câu được cân bằng. Để đo lợi ích cho người dùng, so sánh tìm kiếm thủ công với trợ lý, hoán đổi thứ tự giữa người tham gia và dùng cặp nhiệm vụ tương đương. Báo số thành công, mẫu số, thời gian và số lần cần trợ giúp cho từng điều kiện. Đây là thiết kế bổ sung, chưa phải kết quả và không thay đổi protocol MT2-05.
 
 ### 4.3. Đối chiếu KPI
 

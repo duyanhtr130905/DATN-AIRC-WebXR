@@ -1226,3 +1226,7 @@ Tại 65b0eee, thử R5 với dữ liệu mô phỏng trên Chrome cho thấy b�
 2. Thử trên từng hồ sơ bằng câu hỏi cố định với trạng thái, chủ thể, nguồn và đích khai báo trước. Báo riêng biến thể nhập chữ và phát âm mô phỏng. Hai câu lỗi số 2 và 10 đã lộ, đánh dấu là hồi quy khi điều chỉnh. Không gọi bộ này là đánh giá độc lập.
 3. Kiểm trang chủ, phòng, Viewer và Admin ở màn hình hẹp và rộng. Thử xóa lọc, chuyển vai, hạn vé, ngăn micro ghi đè, giảm chuyển động, ngắt mạng, đăng nhập và phân biệt M4 với Product. Phân loại rõ fixture, CI và thiết bị thật.
 4. Kiểm phiếu khảo sát thiếu quyền, nguồn, kích thước, phòng trùng, kiểm kê và danh sách rỗng. Công cụ chỉ báo dữ liệu cần bổ sung. Giữ riêng tham chiếu nội bộ.
+
+### UC-18 · Kiểm tra phạm vi xuất
+
+Với máy chủ thử, mở phiên Product, đổi ngày chưa áp dụng và kiểm cả CSV, JSON bị khóa. Khôi phục, áp dụng trạng thái đang mở, không được gửi yêu cầu xuất toàn bộ trong khi danh sách chỉ có một trạng thái. Bỏ lọc chủ động, thử khoảng UTC một và bảy ngày, kiểm hai đầu khoảng, đúng phòng, trang đầu và không còn chi tiết cũ. Phân biệt trạng thái rỗng, lỗi và dịch vụ tắt.

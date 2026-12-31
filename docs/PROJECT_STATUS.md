@@ -1,5 +1,9 @@
 # Trạng thái dự án
 
+## P507 · Rà soát cuối ngày 31/12/2026 · PARTIAL
+
+Sau 7a3b17f, [đặc tả 8a2fcf9](https://github.com/duyanhtr130905/DATN-AIRC-WebXR/commit/8a2fcf9705e074c556a1058a337a8e32ff6d3fe5) đi trước [thay đổi 3904347](https://github.com/duyanhtr130905/DATN-AIRC-WebXR/commit/390434746648507fe05cbc8e98afd26243369c3c). Windows kiểm tra Web 104 ca, API 215 ca chọn lọc và tóm tắt thực địa 5 ca. Ba chế độ dựng đạt. Kiểm tra giao diện ở 320, 390, 1440 px dùng Chrome, GLB và manifest khớp mã băm, phản hồi API mô phỏng. TCP loopback bị chặn 10013. Không công nhận kết quả thiết bị thật, khảo sát, phiên tích hợp Windows hoặc đánh giá độc lập. Mục [4.2.15](m7/THESIS-DRAFT.md) giải thích việc chuyển tập 24 câu sang hồi quy. Các mốc bên dưới là lịch sử.
+
 ## P507 · 31/12/2026 · PARTIAL
 
 Trên nền e02103a, đặc tả 8b2fca1 và triển khai 8bc943c bổ sung câu hỏi nói tự nhiên, kiểm tra nguồn, đo theo bốn vai và phân biệt kết quả có minh chứng. Hai tệp R5 tại máy kiểm tra khớp SHA-256 trong Room Package. Kết nối thử tới chính cổng đang lắng nghe trên loopback Windows bị từ chối với mã 10013. Không có căn cứ xác nhận phiên chạy chung R5, PostgreSQL, Qwen và âm thanh thật. Xem [số liệu theo vai](m7/THESIS-DRAFT.md) và [điều kiện demo](m7/THESIS-AND-DEMO.md). Các mốc bên dưới là lịch sử.
