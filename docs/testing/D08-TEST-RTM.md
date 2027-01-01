@@ -2,6 +2,14 @@
 
 **Phiên bản 1.8 · 13/12/2026 · APPROVED**
 
+## Kiểm chứng ngày 01/01/2027 trên c93b12e
+
+[CI ứng dụng](https://github.com/duyanhtr130905/DATN-AIRC-WebXR/actions/runs/53114191561) đạt 106 ca web, 355 ca API ngoài PostgreSQL, 110 ca PostgreSQL và một ca Guest riêng. Sáu ca bỏ qua trong nhóm PostgreSQL đã chạy trong bộ Windows 116/116. Kiểm trên bản sao với tệp mã tương ứng, Chrome 159, SwiftShader, PostgreSQL 18.6 cục bộ tách biệt, R5 đã kiểm tra và bộ nạp cấu hình Vite điều chỉnh cho môi trường Windows giới hạn. Cụm thử nghiệm của bộ đầy đủ vượt 15 giây dừng nhanh, đã xác minh danh tính và dừng ngay sau kiểm thử.
+
+- TC-12 đạt 10/10 lượt liên tiếp. Mỗi lượt đối soát hai phiên 7 và 5 sự kiện, sau đó thêm phiên cũ 131 sự kiện giữa DB, JSON và CSV. 128 ID cố định của bộ thử được dùng lại giữa các lượt. Khởi động lại API mất 2.851–9.916 ms. Ca riêng đóng tab ghi và đọc trễ 80 ms giữ hai sự kiện đúng thứ tự khi tab còn mở đã nhận mốc ghi. Chưa chứng minh trường hợp tab chưa từng nhận mốc.
+- Một lượt riêng khi chạy đồng thời vượt 10 giây ở lần cập nhật phiên bản 16 dù đã nhận phản hồi CLI, trước bước ngắt DB. Bộ đầy đủ đạt cả ngắt DB, 503, hiển thị dữ liệu cũ và khôi phục. Với 20 mẫu update_to_render_ms, p50 đạt 2 236 ms, p95 đạt 2 443 ms, lớn nhất 2 919 ms. Chưa xác định nguyên nhân quá hạn, chưa dùng kết quả này để chốt KPI thực địa.
+- Product R5 trên eb09948 đạt 8/8 với WebGL phần mềm, gồm sáu sự kiện cùng phiên và hai định dạng xuất. TC-18 đạt 192/192 tổ hợp kiểm tra tổng hợp từ 64 bộ trạng thái và ba cách hỏi. Có 21 đề xuất và 171 lần giữ lại do thiếu căn cứ. Bộ hồi quy chuyển miền đạt 21/24 với rules, 24/24 với words và 24/24 với loopback. Chưa có đánh giá độc lập, giọng nói hay XR vật lý.
+
 **M4 · Đối chiếu Windows.** Đã quan sát token_expires_at của lượt đầu bằng started_at của lượt tiếp theo khi hai lần đọc UTC trùng nhau. Thử đồng hồ lặp, đứng và lùi. Giữ phép so sánh nghiêm ngặt trong test_chrome_fixture_uses_real_api_and_postgres, không nới timeout hoặc đổi số sự kiện.
 
 **UC-18 · Kiểm tra chuyển pha.** Trong product-ui-real-e2e.mjs, đăng ký và kích hoạt gói bằng tiến trình bất đồng bộ để Chrome tiếp tục phát sự kiện. Gắn trạng thái đăng ký với từng GET đúng URL tại thời điểm gửi. Yêu cầu trước kích hoạt được phép nhận 404 khi chưa có gói. Yêu cầu gửi sau xác nhận kích hoạt vẫn phải thành công. Kiểm riêng 404 trước, 200 sau, mã phòng, bản sửa đổi, manifest và ánh xạ. Không bỏ kiểm tra lỗi toàn phiên.
