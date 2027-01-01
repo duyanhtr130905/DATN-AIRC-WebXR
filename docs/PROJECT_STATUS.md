@@ -1,5 +1,7 @@
 # Trạng thái dự án
 
+**01/01/2027 · Review sau daf054f · PARTIAL.** Kiểm lại cửa sổ ghi M4 khi chờ Web Lock và phân biệt tiến trình CLI thoát với đóng luồng chẩn đoán. Giữ các mốc kiểm tra bên dưới theo đúng SHA. Chưa có review độc lập hay kết quả thiết bị thật.
+
 **01/01/2027 · P507 c93b12e · PARTIAL.** [Kết quả và giới hạn](testing/D08-TEST-RTM.md) gồm CI 5/5, Windows PostgreSQL 116/116, M4 10/10 liên tiếp, Product 8/8 trên eb09948 và kiểm tra tư vấn thiết bị nhóm. Đã kiểm lại ca ngắt PostgreSQL. Còn rủi ro quá hạn khi chạy đồng thời. Chờ review độc lập trên bản bàn giao. Các kết quả trước đây bên dưới là lịch sử.
 
 **01/01/2027 · Tích hợp trên 8280bf6 · PARTIAL.** Bản vá Windows 30ef02b có 10/10 lượt M4 với 120 ID và 8/8 Product có WebGL phần mềm theo hồ sơ bàn giao. PostgreSQL 115 đạt, 1 lỗi khi mô phỏng ngắt DB. Tái hiện nguy cơ ghi đè khi đóng tab ghi và cho tab còn mở đọc dữ liệu cũ 80 ms. Đối chiếu lại theo D08 sau sửa. Các mốc bên dưới là lịch sử.

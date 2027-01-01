@@ -1,5 +1,7 @@
 # Roadmap 2.0 — DATN-AIRC-WebXR
 
+**01/01/2027 · Nghiệm thu #52.** Kiểm lại thao tác nhiều tab và ca cập nhật CLI theo [D08](testing/D08-TEST-RTM.md). Giữ mốc 10 giây, 13 KPI, yêu cầu đánh giá độc lập và phạm vi P507.
+
 **01/01/2027 · Sau c93b12e.** [D08](testing/D08-TEST-RTM.md) ghi nhận M4 đạt 10 lượt liên tiếp, ngắt và phục hồi PostgreSQL đạt trong bộ đầy đủ. M4 vẫn PARTIAL vì phạm vi kiểm tra nhiều tab có giới hạn. Luồng cập nhật riêng còn gặp quá hạn khi chạy đồng thời. Ưu tiên review độc lập, bộ câu hỏi độc lập và thực nghiệm trên thiết bị thật. Giữ nguyên 13 KPI, M6 BLOCKED. Các mốc dưới đây dùng để truy vết.
 
 **01/01/2027 · Sau 30ef02b.** Hoàn thiện bảo vệ hàng đợi M4 khi đóng tab, kiểm tra gián đoạn PostgreSQL, Product R5 có WebGL và tư vấn thiết bị P507 theo trạng thái. Giữ M4 PARTIAL và M6 BLOCKED cho đến khi có bằng chứng tương ứng. Giữ 13 KPI và tách các thử nghiệm mô phỏng khỏi khảo sát độc lập.

@@ -2,6 +2,8 @@
 
 **Phiên bản 1.8 · 13/12/2026 · APPROVED**
 
+**Review sau daf054f.** TC-12 kiểm bản mới xuất hiện khi chờ publishClock, thay đổi cùng clock, hủy, đổi phiên, thu hồi và không có thông báo storage thứ hai. Kiểm giới hạn thử lại và nhả khóa tạm khi lưu lỗi. Trong vertical-slice.mjs, giữ giới hạn 10 giây cho cả exit thành công và stdout kết thúc đủ JSON. Không dùng riêng biên nhận làm kết quả. Khi quá hạn ghi trạng thái exit, stdout và biên nhận, không lưu nội dung luồng lỗi. Kiểm riêng tình huống thoát lỗi sau biên nhận. Giữ 20 mẫu và phép đo từ lúc gọi CLI.
+
 ## Kiểm chứng ngày 01/01/2027 trên c93b12e
 
 [CI ứng dụng](https://github.com/duyanhtr130905/DATN-AIRC-WebXR/actions/runs/53114191561) đạt 106 ca web, 355 ca API ngoài PostgreSQL, 110 ca PostgreSQL và một ca Guest riêng. Sáu ca bỏ qua trong nhóm PostgreSQL đã chạy trong bộ Windows 116/116. Kiểm trên bản sao với tệp mã tương ứng, Chrome 159, SwiftShader, PostgreSQL 18.6 cục bộ tách biệt, R5 đã kiểm tra và bộ nạp cấu hình Vite điều chỉnh cho môi trường Windows giới hạn. Cụm thử nghiệm của bộ đầy đủ vượt 15 giây dừng nhanh, đã xác minh danh tính và dừng ngay sau kiểm thử.
