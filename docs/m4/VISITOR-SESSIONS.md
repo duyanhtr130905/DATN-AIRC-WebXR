@@ -1,6 +1,12 @@
 # M4 — Phiên tham quan và báo cáo synthetic/local
 
+**Đóng tab vừa ghi.** Trong useVisitor, giữ trong bộ nhớ của tab còn mở cặp mã phiên và clock lớn nhất đã quan sát từ bản lưu hợp lệ hoặc storage.newValue. Trước khi sửa, waitForQueueClock kết hợp mốc này với các khóa còn sống và đọc lại sau thông báo. Hết 3,5 giây hoặc hủy thì từ chối ghi từ bản cũ. Không khôi phục dữ liệu sau khi xóa, không ghi thêm khóa bền vững. Mốc bộ nhớ không bảo vệ một tab chưa từng nhận bản mới và không thay thế xác nhận từ máy chủ.
+
 **HISTORICAL / COMPATIBILITY** · Issue #27, migration 0007 tại `9406e3e` (20/11/2026). Các lệnh bên dưới dành cho checkout tương ứng với schema 0007. Từ revision 0008, chuỗi hiện hành yêu cầu DB disposable `airc_test_catalog_<32 hex>` đã xác minh. Dùng [D09](../deployment/D09-OPERATIONS.md) cho Visitor sản phẩm và [D08](../testing/D08-TEST-RTM.md) cho phạm vi fixture TC-12.
+
+Khi kiểm tra lại fixture trên Windows từ 8280bf6, dùng [TC-12 trong D08](../testing/D08-TEST-RTM.md) và [điều kiện chạy D09](../deployment/D09-OPERATIONS.md). Đối chiếu danh sách ID ở cả hai tab trước khi nối mạng. Ghi riêng lỗi phục vụ trang, lỗi API và lỗi đối chiếu hàng đợi.
+
+Khi ghi nhiều tab, Web Locks tuần tự hóa callback nhưng tab tiếp theo có thể chưa thấy lần ghi trước trong localStorage. Dùng chính clock của sự kiện vừa lưu làm mốc tạm trong Web Locks theo phiên, không ghi thêm dữ liệu bền vững. Trước khi sửa, tab đọc cũ đợi thông báo storage và đọc lại trong khóa. Khi hủy, lỗi bộ nhớ hoặc hết ngân sách chờ, không ghi đè từ bản cũ. Giải phóng mốc khi không còn hàng đợi, đổi phiên hoặc rời trang. Giữ thứ tự khóa mạng trước khóa ghi.
 
 [Issue #27](https://github.com/duyanhtr130905/DATN-AIRC-WebXR/issues/27) · [Quyết định phạm vi](../decisions/0002-m4-synthetic-visitor-scope.md) · [Roadmap](../ROADMAP.md)
 

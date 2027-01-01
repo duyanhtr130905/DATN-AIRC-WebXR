@@ -1,5 +1,15 @@
 # Trạng thái dự án
 
+**01/01/2027 · Tích hợp trên 8280bf6 · PARTIAL.** Bản vá Windows 30ef02b có 10/10 lượt M4 với 120 ID và 8/8 Product có WebGL phần mềm theo hồ sơ bàn giao. PostgreSQL 115 đạt, 1 lỗi khi mô phỏng ngắt DB. Tái hiện nguy cơ ghi đè khi đóng tab ghi và cho tab còn mở đọc dữ liệu cũ 80 ms. Đối chiếu lại theo D08 sau sửa. Các mốc bên dưới là lịch sử.
+
+## M4 · Ghi hàng đợi từ nhiều tab · PARTIAL
+
+[Đo trên 5fcf9d3](testing/D08-TEST-RTM.md) xác nhận hai tab có thể đọc cùng bản cũ dù đã dùng Web Locks. Cần kiểm chứng lại trên SHA bàn giao và review độc lập. Không nâng KPI hoặc thay đổi quyền dữ liệu.
+
+## P507 · Windows từ 8280bf6 · PARTIAL
+
+Ngày 01/01/2027, Product có WebGL đạt 8/8 ở `f772164`. Chrome dựng R5 bằng SwiftShader. Admin tìm đúng phiên và xuất sáu sự kiện. Xem [D08](testing/D08-TEST-RTM.md) để phân biệt chỉ số Agent, lỗi môi trường và ca M4. Chưa kết luận nguyên nhân lỗi khởi động lại API hay mất ID. Giữ Draft #52 và chờ review độc lập.
+
 ## P507 · Tích hợp chọn lọc bản vá Windows trên 23b293e · PARTIAL
 
 Bản vá ngoài kho có sáu tệp. Đối chiếu mã băm trước và sau áp dụng, tái hiện ba lỗi trong sáu ca bổ sung và kiểm lại 185 ca hội thoại, so sánh trên bản vá gốc. Chọn giữ các kiểm tra Product và mở rộng xử lý ngữ cảnh theo [D08](testing/D08-TEST-RTM.md#thử-nghiệm-hội-thoại-p507). Chưa xác minh lịch sử commit ngoài kho. Các số liệu Windows bên dưới và trong D08 gắn với từng bản chạy, không tự chuyển sang bản tích hợp. M4 còn lỗi chưa ổn định. Không nâng trạng thái KPI.

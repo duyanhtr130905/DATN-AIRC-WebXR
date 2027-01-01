@@ -1,6 +1,21 @@
 # D08 — Kế hoạch, kịch bản và kết quả kiểm thử
 
+**TC-12 · Sau 30ef02b.** Với hai tab, ghi A rồi đóng tab đó. Mô phỏng 80 ms đọc giá trị trước A ở tab đã nhận storage. Khi ghi B phải còn hai ID theo thứ tự. Kiểm riêng hủy, đổi phiên và hết hạn chờ. Phân biệt phép thử có tiêm độ trễ với tần suất ngoài thực tế. Chạy lại kịch bản hai tab ngoại tuyến, mất ACK và khởi động API. Đối soát JSON và CSV trên cùng phiên R5 bằng --report-webgl. Giữ giới hạn 10 giây của databaseFault và phân biệt lỗi khởi tạo, kết nối và thực thi khi block hoặc restore. Không ghi URL kết nối.
+
+**TC-18 · Tư vấn thiết bị cho nhóm.** Kiểm câu có và không dấu, vai người nhận, trạng thái đổi giữa hai lần đọc, thiếu thiết bị, khác phòng, sai UUID, yêu cầu ghi, số chỗ và khoảng cách. Chỉ đề xuất đích khi đủ căn cứ cho cả hai thiết bị. Kiểm thêm cách hỏi ý nghĩa thiết bị. Câu phát triển không được tính vào bộ chấm độc lập.
+
 **Phiên bản 1.8 · 13/12/2026 · APPROVED**
+
+## Đối chiếu trên Windows từ 8280bf6
+
+**Hồi quy ghi đồng thời ngày 01/01/2027.** Trên 5fcf9d3, 8/10 lượt đầy đủ đạt. Lượt 5 và 9 hết thời gian chờ biên nhận đóng thông tin sau khi đã đối chiếu hai ID. Bộ PostgreSQL riêng tái hiện hàng đợi một ID. Đo bổ sung 24 lượt đến bước ngoại tuyến cho thấy hai lần cả hai tab nhận click nhưng đều đọc hàng đợi rỗng trước khi nhận thông báo ghi của tab kia. Kiểm thử phải tạo lại cửa sổ đọc cũ một cách xác định, chặn ghi đè đến khi thấy đồng hồ mới của cùng phiên, bỏ qua phiên khác, hủy khi rời trang. Kiểm lại hai hướng ghi, kết thúc, thu hồi, 128 và 500/501. Không suy nguyên nhân lỗi đóng thông tin hoặc lỗi sẵn sàng chỉ từ kết quả này.
+
+**Kết quả cục bộ ngày 01/01/2027.** Trên 8280bf6, ba lượt đặt checkout trong thư mục bị Vite chặn không đi tới Visitor. Sau khi chuyển thư mục, hai trong bốn lượt đạt. Một lượt hết 120 giây ở tiến trình kiểm thử. Một lượt đã giữ đủ hai ID nhưng API sau khởi động lại chưa sẵn sàng trong 15 giây. Chưa xác định nguyên nhân sâu hơn. Không thay đổi logic hàng đợi hoặc thời hạn. Một lượt chẩn đoán trên 4e60622 đạt với API khởi động lại trong 4.477 ms.
+
+Product trên 8280bf6 có một lượt hết thời gian mở Viewer và một lượt đạt 8/8 với báo cáo tắt WebGL. Trên f772164, ca `--report-webgl` đạt 8/8 và dọn cụm. Chrome dùng SwiftShader. Sáu hàng lần lượt là `session_start`, `room_enter`, `object_select`, `info_open`, `info_close`, `session_end`. Chuyển sang thẻ phiên đóng thông tin AC-01. Đối chiếu hai bản xuất theo ID phiên, ID sự kiện, ordinal, loại và đối tượng. Kiểm tra câu trả lời sau cập nhật trạng thái mô phỏng độc lập với kiểm tra WebSocket. Phép thử không đo micro, XR vật lý hoặc người dùng thật.
+
+- TC-12, FR-13 và FR-14. Tách Vite, API lần đầu và API sau khởi động lại trong log. Giữ ngân sách 15 giây mỗi lần chờ. Hai tab cùng phiên phải thấy cùng hai ID khác nhau theo thứ tự hàng đợi, mỗi đối tượng mẫu được chọn một lần. Kiểm tra cả hai ID ở phản hồi đã commit nhưng bị chặn, sau tải lại và ở biên nhận duplicate. Đối chiếu đúng 7 và 5 hàng với PostgreSQL, JSON và CSV. Giữ các ca thu hồi, đổi phiên, hàng đợi 128 và ordinal 500/501. Ghi riêng từng lượt trong chuỗi 10 lần trên một SHA. Đây là kiểm tra kỹ thuật, không thay thế MT3.
+- Product. Chạy lệnh trong [D09](../deployment/D09-OPERATIONS.md) cả với và không có cờ WebGL cho phần báo cáo. Trước consent, kiểm tra R5, canvas WebGL2 và lượt vẽ. Sau consent, chọn AC-01, mở thông tin, hỏi hướng dẫn viên và thiết bị, đổi trạng thái mô phỏng qua Admin rồi xác nhận câu trả lời cập nhật. Tra đúng phiên đã kết thúc, đối chiếu ID, loại và thứ tự sự kiện trong hai định dạng. Chỉ số hội thoại có đồng ý được kiểm riêng. Khi đổi vai và khi quay lại hướng dẫn viên, kiểm tra ô lưu chỉ số chưa được chọn, sau đó đồng ý cho vai hiện tại. Đối chiếu ba lượt hướng dẫn viên, một lượt thiết bị và một lượt không lưu chỉ số. Giữ kiểm tra khóa xuất khi bộ lọc sai.
 
 ## Mục đích và phạm vi
 

@@ -1,5 +1,7 @@
 # D04 — Kiến trúc và thiết kế hệ thống
 
+**UC-22 · Hỗ trợ thảo luận nhóm ở P507.** Trong answer_turn, sau kiểm quyền, plan_group nhận yêu cầu nhóm từ hướng dẫn viên. Dùng RoomTools.candidates, observations và recommendation cho máy chiếu và điều hòa đang sẵn sàng. Chỉ trả về hai thiết bị khác nhau có vị trí và trạng thái khớp UUID, xác minh lại cả hai trước trả lời và khi xác nhận theo luồng cũ. Nếu thiếu một nhóm, sai phòng hoặc yêu cầu ngoài phạm vi thì không chọn đích. Không cam kết chỗ trống, sức chứa, khoảng cách hay đặt chỗ. Không đổi schema, giao thức hoặc trọng số bộ phân loại. Mở rộng READ_CUES cho câu hỏi ý nghĩa và công dụng, giữ kiểm tra phủ định, vai, dữ kiện và quyền.
+
 **Phiên bản 1.8 · 13/12/2026 · APPROVED**
 
 

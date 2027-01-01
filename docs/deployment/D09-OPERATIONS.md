@@ -1,6 +1,14 @@
 # D09 — Triển khai, sử dụng và vận hành
 
+**Kiểm thử Windows cô lập.** Khi pg_ctl không thể khởi động tiến trình trên Windows, có thể chạy postgres.exe trực tiếp trong cụm tạm riêng, chỉ lắng nghe 127.0.0.1. Kiểm tra tiến trình và postmaster.pid trước kết nối, giữ đối chiếu đường dẫn, tài khoản, DB, IP và cổng. Chỉ dọn cụm của lượt chạy sau khi xác minh marker, dừng và kiểm tra hết PID. Khi kiểm tra gián đoạn cơ sở dữ liệu, chỉ ghi tên bước, mã lỗi và thời gian, không tiết lộ cấu hình.
+
 **Phiên bản 1.8 · 13/12/2026 · APPROVED**
+
+## Kiểm tra Product và M4 trên Windows
+
+Từ gốc checkout, chạy `node apps/web/tests/product-ui-real-e2e.mjs --product-visitor --product-reports --agents`. Chạy thêm với `--report-webgl` để kiểm tra cùng phiên R5 từ lúc vào phòng tới lúc xuất báo cáo. Đặt `PRODUCT_UI_REAL_OUT` riêng cho từng lượt. SwiftShader thực thi WebGL bằng phần mềm. Tách kết quả khỏi GPU vật lý và XR.
+
+Đặt checkout ngoài thư mục có tên `.local` vì Vite chặn đường dẫn này kể cả khi trang chủ nằm bên trong. Giữ bundle trong `.local/p507-r5/served` của checkout. Chuẩn hóa đường dẫn thư mục tạm trước khi tạo cụm để tránh sai khác chữ hoa/thường của Windows. Trước khi dọn vẫn phải xác nhận đường dẫn cụm, tệp đánh dấu, chủ sở hữu, PID, database và trạng thái dừng. Xem [D08](../testing/D08-TEST-RTM.md) để đối chiếu kết quả.
 
 ## Hệ thống và điều kiện cài đặt
 

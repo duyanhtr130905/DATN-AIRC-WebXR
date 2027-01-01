@@ -1,5 +1,11 @@
 # Roadmap 2.0 — DATN-AIRC-WebXR
 
+**01/01/2027 · Sau 30ef02b.** Hoàn thiện bảo vệ hàng đợi M4 khi đóng tab, kiểm tra gián đoạn PostgreSQL, Product R5 có WebGL và tư vấn thiết bị P507 theo trạng thái. Giữ M4 PARTIAL và M6 BLOCKED cho đến khi có bằng chứng tương ứng. Giữ 13 KPI và tách các thử nghiệm mô phỏng khỏi khảo sát độc lập.
+
+**01/01/2027 · M4 PARTIAL.** Ưu tiên kiểm lại ghi đồng thời khi đồng hồ trong localStorage chậm hơn lần ghi của tab kia. Đối chiếu riêng lỗi đóng thông tin và khởi động lại API theo [D08](testing/D08-TEST-RTM.md).
+
+**01/01/2027 · M4 và Product vẫn PARTIAL.** [Đối soát Windows](testing/D08-TEST-RTM.md) đã bao phủ một phiên R5 có WebGL ở `f772164`. Cần xem chuỗi chạy M4 theo SHA và lỗi sẵn sàng khi máy có tải trước khi nghiệm thu. Giữ điều kiện thực địa, thiết bị và 13 KPI.
+
 **Tiếp sau 23b293e.** Tách hai việc có thể kiểm độc lập. UC-22 cần kiểm tra cách hỏi cùng nghĩa, đúng đối tượng và phòng. M4 cần tái hiện hai tab ngoại tuyến, phân biệt thời gian sẵn sàng của API với thiếu sự kiện, đối chiếu từng ID sau gửi lại. Giữ M3–M5 và M7 PARTIAL, M6 BLOCKED. Dùng một phiên Product có WebGL để đối soát tiếp, sau đó đánh giá trên tập độc lập. Giữ nguyên 13 KPI.
 
 **31/12/2026 · Sau 3904347.** M3–M5 và M7 tiếp tục PARTIAL, M6 BLOCKED. Đã có kiểm tra phụ thuộc của đề xuất UC-22, thử giao diện hẹp và kiểm sơ bộ phiếu khảo sát. Ưu tiên đối soát luồng Product, kiểm chứng trên thiết bị đích, xin quyền và kiểm kê hai phòng tiếp theo. [Điều kiện thực địa](m6/README.md) · [Hồ sơ hiện tại](PROJECT_STATUS.md).
