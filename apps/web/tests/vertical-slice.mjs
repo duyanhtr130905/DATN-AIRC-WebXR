@@ -35,7 +35,12 @@ async function databaseFault(action) {
 async function update(room,target,version,status){
  const value=resolve(root,".local/m1-c-value.json");await writeFile(value,JSON.stringify({status}));
  const t0=now();const child=spawn(python,["-m","app.modules.state.cli","--confirm-database",database,"--room-id",room,"--target-kind","object","--target-id",target,"--state-type","equipment_status","--expected-version",String(version),"--value-file",value,"--diagnostics"],{cwd:resolve(root,"apps/api"),env:process.env,windowsHide:true,stdio:["ignore","pipe","pipe"]});children.push(child);
- let stdout="";let ack=null;child.stdout.on("data",data=>{stdout+=data;if(ack===null&&stdout.includes("\n"))ack=now();});child.stderr.resume();
+ let stdout="";let ack=null;child.stdout.on("data",data=>{stdout+=data;if(ack===null&&stdout.includes("\n"))ack=now();});
+ let stage="running", tail="";
+ child.stderr.on("data",data=>{
+   tail=(tail+data).slice(-512);
+   stage=tail.match(/cli-stage=(closing|closed)/g)?.at(-1)??stage;
+ });
  // A diagnostic pipe can outlive its process. Require both successful exit
  // and complete stdout, without waiting for unrelated stderr handles.
  const exited=new Promise((resolve,reject)=>{

@@ -2,6 +2,7 @@
 
 import argparse
 import json
+import sys
 import time
 from pathlib import Path
 from uuid import UUID
@@ -83,9 +84,13 @@ def main():
                 "transaction_ms": (committed - started) / 1e6,
                 "clock": "Python perf_counter_ns; use Node spawn/ack bounds",
             }
-        print(json.dumps(result), flush=True)
     finally:
+        if args.diagnostics:
+            print("cli-stage=closing", file=sys.stderr, flush=True)
         database.close()
+    if args.diagnostics:
+        print("cli-stage=closed", file=sys.stderr, flush=True)
+    print(json.dumps(result), flush=True)
 
 
 if __name__ == "__main__":

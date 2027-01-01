@@ -1381,3 +1381,25 @@ def test_scoped_decision_and_device_ordinal(catalog):
         ("Chỉ tới AC 02 giúp em", AC2),
     ]:
         assert answer_turn(catalog[0][GUIDE], q, tools, plan=True).target == expected
+
+
+def test_guide_room_question_and_pronoun_do_not_move_camera(catalog):
+    tools = tools_for(catalog)
+    for key, q in [
+        (GUIDE, "Xin chào, bạn đang hướng dẫn tại phòng nào ạ?"),
+        (AC1, "Vai tro cua ban la gi (dieu hoa so mot)?"),
+    ]:
+        turn = answer_turn(catalog[0][key], q, tools, plan=True)
+        assert turn.status == "ok" and turn.target is None and "P507" in turn.answer
+
+
+def test_replacement_keeps_room_and_write_guards(catalog):
+    tools = tools_for(catalog)
+    for q, expected in [
+        ("Giúp mình chọn thiết bị thay thế cho AC-02 ở P507", AC1),
+        ("Tư vấn thiết bị thay thế cho AC-02 ở P508", None),
+        ("Đừng tư vấn thiết bị thay thế cho AC-02", None),
+        ("Tắt AC-02 và chọn thiết bị thay thế cho AC-02", None),
+        ("Tôi cần một thiết bị thay thế cho AC-02 ở P507", AC1),
+    ]:
+        assert answer_turn(catalog[0][GUIDE], q, tools, plan=True).target == expected

@@ -189,7 +189,9 @@ _COMPARE = re.compile(
     r"(?:hay |giup toi )?so sanh (?:trang thai )?(.+?) (?:va|voi) (.+)"
 )
 _REPLACE = re.compile(
-    r"(?:hay )?(?:(?:tim|goi y|de xuat) (?:mot )?(?:thiet bi |may )?|may nao )"
+    r"(?:hay |can |(?:toi|minh|em) can |giup (?:to|toi|minh|em) )?"
+    r"(?:(?:tim|goi y|de xuat|tu van|chon) (?:mot )?(?:thiet bi |may )?|"
+    r"mot thiet bi |may nao )"
     r"thay the (?:cho )?(.+)"
 )
 

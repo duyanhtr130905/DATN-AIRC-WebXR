@@ -533,6 +533,14 @@ def reference_candidates(
         tail = q[match.end() :]
         length = len(match.group().split())
         spelling = [original for original, _ in tokens[word : word + length]]
+        # In a direct purpose question, unaccented "ban" is the pronoun,
+        # not a request for every desk. Keep explicit desk references intact.
+        if (
+            spelling == ["ban"]
+            and re.search(r"\b(?:vai tro|chuc nang|cong dung|nhiem vu) cua $", q[:match.start()])
+            and re.match(r" la gi\b", tail)
+        ):
+            continue
         # Unaccented "den" may mean a lamp or the preposition in "chi em den AC".
         if spelling == ["den"] and re.search(
             r"\bchi (?:em|toi|minh) $", q[: match.start()]

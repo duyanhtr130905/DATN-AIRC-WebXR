@@ -763,6 +763,13 @@ def answer_turn(agent, question, tools, *, plan=False, hint=None):
             None,
             agent.source,
         )
+    if agent.kind == "guide" and re.fullmatch(
+        r"(?:(?:(?:xin )?chao(?: ban| anh chi)?|xin hoi|cho minh hoi|minh moi ghe|"
+        r"(?:nay )?ban oi|em muon biet|to to mo)(?: a| nhe)? )?"
+        r"ban (?:dang )?huong dan (?:o|tai) phong nao(?: vay| the| a)?",
+        fold(question),
+    ):
+        return single_turn(agent, "Bạn là ai?", tools)
     if plan:
         group = plan_group(agent.id, question, tools)
         if group is not None:

@@ -211,3 +211,28 @@ test("withdrawal, replacement and storage failure release the unpublished marker
         assert.equal(releases, change === "unstable" ? 3 : 1);
     }
 });
+
+test("a closed writer with no observable lock or storage event leaves a durable floor", async () => {
+    const old = empty();
+    const first = enqueue(old, "room_enter", null, 20, randomUUID());
+    const floor = { id: old.view.id, clock: first.clock };
+    const locks = { query: async () => ({ held: [] }) };
+    const events = new EventTarget();
+    const mark = queueWatermark();
+    mark.observe(old);
+    const controller = new AbortController();
+    const blocked = waitForQueueClock(locks, events, () => old, controller.signal, mark, floor);
+    await new Promise(resolve => setTimeout(resolve, 60));
+    controller.abort(new DOMException("no visibility", "TimeoutError"));
+    await assert.rejects(blocked, { name: "TimeoutError" });
+    await assert.rejects(waitForQueueClock(locks, events, () => old,
+        new AbortController().signal, mark, { ...floor, id: randomUUID() }), /session changed/);
+    let visible = old;
+    const signal = AbortSignal.timeout(1500);
+    setTimeout(() => { visible = first; }, 80);
+    await waitForQueueClock(locks, events, () => visible, signal, mark, floor);
+    const second = randomUUID();
+    await appendLocked(old.view.id, "object_select", "demo-object-cube", second, signal,
+        mark, () => visible, async () => () => {}, next => { visible = next; });
+    assert.deepEqual(visible.queue.map(row => row.id), [first.queue[0].id, second]);
+});

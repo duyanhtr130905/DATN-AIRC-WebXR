@@ -84,6 +84,17 @@ const path = origin + "/?mode=offline";
 const active = page => page.getByTestId("visitor-session");
 const button = (page, name) => page.getByRole("button", { name, exact: true });
 const stored = page => page.evaluate(key => JSON.parse(localStorage.getItem(key)), storageKey);
+const checkpoint = page => page.evaluate(key => new Promise((resolve, reject) => {
+    const open = indexedDB.open(key + ".clock");
+    open.onerror = () => reject(open.error);
+    open.onsuccess = () => {
+        const db = open.result;
+        const request = db.transaction("clock").objectStore("clock").get("latest");
+        request.onsuccess = () => resolve(request.result ?? null);
+        request.onerror = () => reject(request.error);
+        db.close();
+    };
+}), storageKey);
 const waitStatus = (page, text) => active(page).filter({ hasText: text }).waitFor();
 const waitQueue = async (page, count) => waitFor(
     async () => (await stored(page))?.queue.length === count, `Expected ${count} queued events`,
@@ -117,6 +128,8 @@ try {
     await page.getByRole("button", { name: /Khối mẫu A/ }).click();
     assert.equal(requests.length, 0);
     assert.equal(await stored(page), null);
+    assert.equal(await page.evaluate(async key => (await indexedDB.databases())
+        .some(db => db.name === key + ".clock"), storageKey), false);
     steps.push("browse without opt-in produces no visitor writes or storage");
 
     await button(page, "Đồng ý ghi phiên mô phỏng").click();
@@ -158,6 +171,7 @@ try {
     const shared = await stored(other);
     assert.equal(shared.view.id, original);
     assert.deepEqual(shared.queue, queued);
+    assert.deepEqual(await checkpoint(other), { id: original, clock: shared.clock });
     assert.deepEqual(queued.map(event => event.event_type), ["object_select", "object_select"]);
     assert.deepEqual(queued.map(event => event.object_id).sort(), ["demo-object-column", "demo-object-cube"]);
     assert.equal(new Set(queued.map(event => event.id)).size, 2);
@@ -381,6 +395,7 @@ try {
     await button(withdrawPage, "Dừng ghi và xóa phiên").click();
     await waitFor(async () => (await stored(withdrawTab))?.clearing, "Other tab did not observe withdrawal");
     assert.deepEqual((await stored(withdrawPage)).queue, []);
+    await waitFor(async () => (await checkpoint(withdrawTab)) === null, "Withdrawal retained a checkpoint");
     await withdrawal.setOffline(false);
     await waitFor(async () => (await stored(withdrawTab)) === null, "Cleanup did not complete");
     await withdrawTab.reload();
