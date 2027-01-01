@@ -2,6 +2,14 @@
 
 **Phiên bản 1.8 · 13/12/2026 · APPROVED**
 
+**Kiểm thử Windows cô lập.** Khi pg_ctl không thể khởi động tiến trình trên Windows, có thể chạy postgres.exe trực tiếp trong cụm tạm riêng, chỉ lắng nghe 127.0.0.1. Kiểm tra tiến trình và postmaster.pid trước kết nối, giữ đối chiếu đường dẫn, tài khoản, DB, IP và cổng. Chỉ dọn cụm của lượt chạy sau khi xác minh marker, dừng và kiểm tra hết PID. Khi kiểm tra gián đoạn cơ sở dữ liệu, chỉ ghi tên bước, mã lỗi và thời gian, không tiết lộ cấu hình.
+
+## Kiểm tra Product và M4 trên Windows
+
+Từ gốc checkout, chạy `node apps/web/tests/product-ui-real-e2e.mjs --product-visitor --product-reports --agents`. Chạy thêm với `--report-webgl` để kiểm tra cùng phiên R5 từ lúc vào phòng tới lúc xuất báo cáo. Đặt `PRODUCT_UI_REAL_OUT` riêng cho từng lượt. SwiftShader thực thi WebGL bằng phần mềm. Tách kết quả khỏi GPU vật lý và XR.
+
+Đặt checkout ngoài thư mục có tên `.local` vì Vite chặn đường dẫn này kể cả khi trang chủ nằm bên trong. Giữ bundle trong `.local/p507-r5/served` của checkout. Chuẩn hóa đường dẫn thư mục tạm trước khi tạo cụm để tránh sai khác chữ hoa/thường của Windows. Trước khi dọn vẫn phải xác nhận đường dẫn cụm, tệp đánh dấu, chủ sở hữu, PID, database và trạng thái dừng. Xem [D08](../testing/D08-TEST-RTM.md) để đối chiếu kết quả.
+
 ## Hệ thống và điều kiện cài đặt
 
 Hướng dẫn này dành cho người chuẩn bị bản trình diễn P507 trên Windows, khách tham quan và quản trị viên. Ứng dụng chạy trên máy cục bộ. Cần Python 3.13, Node.js 22.12 đến hết nhánh 22, PostgreSQL 18 và trình duyệt có WebGL. Người vận hành cần có bộ tệp mô hình đã được cấp quyền sử dụng. Các tác vụ của mỗi vai trò được trình bày theo thứ tự sử dụng.
@@ -267,3 +275,127 @@ Trên cụm PostgreSQL dành riêng cho demo, xác minh lại database nguồn b
 ### Điều kiện đưa vào vận hành chính thức
 
 Production hosting, quyền truy cập ngoài loopback, retention/backup của dữ liệu thật và release khách thật cần quyết định owner/AIRC. Bộ cấu hình hiện hành phục vụ local. [Visitor policy](../closure/VISITOR-POLICY.md)
+
+## Phạm vi phép kiểm trên Cloud
+
+Dùng onboarding local của môi trường, kích hoạt toolchain đã chuẩn bị. Chạy kiểm thử PostgreSQL trên đúng DB ephemeral được guard của repo chấp nhận. Kết quả onboarding trên `557f417` thuộc baseline main. Kết quả tập trung trên runtime `a47a60c` xem D08. Để chạy đủ journey `--agents` cần R5 hợp lệ và profile loopback, cùng lượt đối chứng tắt agent theo D08. Khi thiếu bundle, ghi SKIP lý do, giữ nguyên guard. Không lấy thông số Cloud làm cấu hình máy cá nhân hoặc nghiệm thu trải nghiệm thiết bị. Quy trình Windows bên dưới mô tả lần vận hành đã thiết kế trước.
+
+## Demo agent độc lập trên Windows
+
+Trong PowerShell đặt `$env:AIRC_AGENT_DEMO='1'` trước khi gọi `python tools/airc_demo.py start --no-browser`. Dùng cùng biến cho `admin` (chủ máy tự nhập mật khẩu trong terminal riêng) và `stop`. Profile dùng 127.0.0.1, web 4174, API 8001, PostgreSQL 55498, thư mục riêng dưới LOCALAPPDATA/AIRC/P507-agents để tránh lỗi mã hóa đường dẫn PostgreSQL. Chỉ dùng bộ R5 synthetic, không trỏ tới DB thật. Có thể chỉ định AIRC_API_PYTHON và PG_BIN_DIR cho môi trường đã cài. Launcher bật AGENTS_ENABLED và VITE_AIRC_AGENTS cho profile này, đăng ký sau khi kích hoạt gói. Không chia sẻ cổng Admin. Đóng terminal hoặc bỏ biến để về cấu hình thường.
+
+### Trình bày P507 thử nghiệm
+
+Mở http://127.0.0.1:4174/visit/p507 và chọn Hỏi. Hỏi hướng dẫn viên về phòng rồi tìm giảng viên. Dùng nút Nhìn tới và chọn giảng viên để hỏi lĩnh vực nghiên cứu. So sánh AC-01 và AC-02 qua câu hỏi trạng thái. Muốn dùng micro, đọc thông báo và đồng ý riêng về dịch vụ nhận dạng, dừng thu, sửa câu và gửi. Chọn Nghe lại hoặc Dừng / Hủy. Nếu cần số liệu, bắt đầu phiên có đồng thuận và đánh dấu đồng ý lưu chỉ số trước khi hỏi.
+
+Dùng http://127.0.0.1:4174/admin sau khi tự thiết lập tài khoản. Tại mục Agent tìm AC-01, chọn bảo trì trong điều khiển mô phỏng, hỏi lại cả hai máy. Ghi nhận phiên bản, sửa nội dung công khai và nguồn đã được duyệt, lưu rồi hỏi giới thiệu. Chọn mục Agent lần nữa để tải số liệu mới. Để kiểm tra phiên đã kết thúc, chọn Phiên & Báo cáo và đối chiếu mã với bản xuất trong khoảng UTC tương ứng. Phiên M4 là tập khác. Chỉ sửa dữ liệu thử, ghi lại trạng thái ban đầu để khôi phục sau khi trình bày.
+
+### Chạy thử Gói 2
+
+Dùng cấu hình agent synthetic đã có, backend/DB disposable và Viewer local. `register` đi qua guard và thêm quan sát còn thiếu cho P507 R5. Trước demo kiểm version công khai, trạng thái của hai AC và khả năng focus. Phục hồi trạng thái trong tab Agent bằng cập nhật có version; nếu cần workload lặp từ đầu, chuẩn bị DB disposable mới với Room Package đã xác minh. Dùng các gợi ý Guide cho A/B/C, đổi AC-01 sang bảo trì và hỏi lại, rồi thử dừng hoặc đổi mục tiêu. Kiểm cờ tắt sau kiểm thử. Để trống provider local nếu môi trường chưa có model được cấp.
+
+
+Để tái lập benchmark dev v2, vào `apps/api` và chạy `python -m pytest -q -s tests/test_agent_journey.py tests/test_agent_benchmark.py`. Các kết quả JSON phân biệt số ca với số lần lặp latency; lưu output ngoài Git. Để kiểm đọc lại trạng thái trong cùng request, chạy `python -m pytest -q tests/test_agents.py -k journey` sau khi cấp PostgreSQL disposable theo D08. Agent Panel fixture chạy từ `apps/web` bằng `node tests/agent-panel-browser.mjs` với `CHROME_BIN` trỏ đến Chromium/Chrome có sẵn.
+
+### Đồng bộ Windows sau hoàn thiện Gói 2
+
+Dừng đúng profile đã chạy trước khi cập nhật Git. Giữ thư mục PostgreSQL local và bundle R5 đã kiểm. Hồ sơ đã seed được làm giàu ở đường đọc Visitor chỉ khi khớp mặc định cũ, đồng thời giữ nguyên nội dung lưu, source, version và history trong cơ sở dữ liệu. Ở Admin vẫn thấy bản lưu gốc của hồ sơ. Khi Admin lưu sửa, lần hỏi sau dùng nội dung đã biên tập. Dùng lại cùng launcher, file cấu hình và chính sách DB disposable. [Kịch bản R5 bật/tắt và đối chiếu](../m7/THESIS-AND-DEMO.md#chạy-đối-chứng-product-r5-trên-windows)
+
+### Kiểm lại nền tảng phân tích · Draft #52
+
+Sau khi dừng profile, kiểm `git status -sb`, `git worktree list`, `git stash list` và remote AIRC. Với cây sạch và nhánh chưa được mở ở worktree khác, dùng `git fetch origin`, `git switch feat/p507-agentic-twins`, `git merge --ff-only origin/feat/p507-agentic-twins`. Đối chiếu `git rev-parse HEAD` với SHA bàn giao. Nếu phân kỳ, giữ nguyên nhánh local và đối chiếu diff. Chạy lại lệnh start ở trên với cùng thư mục dữ liệu. Không reset seed.
+
+Trong Admin đối chiếu nguồn, phiên bản, lịch sử, trạng thái bật và quyền của AC-02, tủ hồ sơ và giá treo trước và sau khi đọc từ Viewer. Tên hiển thị của bản seed cũ có thể đổi trong phản hồi mà không ghi lại hàng. Phiên bản khác 1, nguồn khác mẫu, nội dung đã biên tập hoặc UUID không khớp không được chiếu lại. Nếu không có đủ 150 vật, xác minh revision và quyền từng hồ sơ trước khi thử lại. Không bật hàng bị vô hiệu hóa để đủ số.
+
+API có cờ `AGENT_SEMANTIC_ENABLED` mặc định false. Chỉ thử với dữ liệu synthetic khi đã duyệt model và cấu hình cả `AGENT_LOCAL_MODEL` lẫn `AGENT_LOCAL_PORT`. Khi bật, câu hỏi đi tới máy chủ trên 127.0.0.1, không qua proxy. Để chỉ chạy luật, bỏ cả ba biến. Chưa lựa chọn máy chủ hay model thật. Từ apps/api với Node 22 trong PATH, chạy `python -m pytest -qs tests/test_agent_catalog.py tests/test_agent_journey.py tests/test_agent_hybrid.py tests/test_agent_provider.py`.
+
+### Tái lập review 240087f trên Windows
+
+Từ root ở SHA bàn giao, dùng Node 22, Python 3.13 trong venv API, dependencies theo lock, Chrome qua `CHROME_BIN`. Dùng instance PostgreSQL loopback mới, riêng cho test, base `airc_foundation_test`, có quyền tạo DB. Cấu hình `TEST_DATABASE_URL` và `AIRC_ALLOW_TEST_DATABASES=1` theo [API](../../apps/api/README.md). Chỉ chạy sau xác minh danh tính bằng guard của suite. Cần bundle trung lập M6 cho Guest và client pg_dump/pg_restore tương thích. Không dùng DB Product. Diagnostics chỉ cho dist kiểm M1-C và M4 như workflow app-validation.
+
+```powershell
+$env:API_PYTHON = (Get-Command python).Source
+$env:VITE_TEST_DIAGNOSTICS = '1'
+try { npm.cmd run build --prefix apps/web } finally { Remove-Item Env:VITE_TEST_DIAGNOSTICS }
+npm.cmd run build:guest --prefix apps/web
+npm.cmd run build:p507-local --prefix apps/web
+npm.cmd test --prefix apps/web
+npm.cmd run test:browser --prefix apps/web
+node apps/web/tests/guest-browser.mjs --asset-free
+node apps/web/tests/p507-final-recovery.mjs --asset-free
+node apps/web/tests/xr-lifecycle-browser.mjs
+node apps/web/tests/m5-browser.mjs
+Push-Location apps/web
+node tests/agent-panel-browser.mjs
+Pop-Location
+Push-Location apps/api
+python -m pytest -qs -m 'not postgres' (Get-ChildItem tests/test_agent*.py).FullName
+python -m pytest -q -m 'not postgres'
+python -m pytest -q -rs -m postgres
+Pop-Location
+python -m unittest discover -s experiments/p507-r5 -p 'test_*.py'
+python -m ruff check apps/api
+python tools/verify_repository.py
+git diff --check 240087f HEAD
+```
+
+Để chỉ đo phần tăng thêm, chạy từ apps/api. Chỉ khi đã duyệt tên, phiên bản, cổng và máy chủ loopback, đặt `AGENT_LOCAL_MODEL` và `AGENT_LOCAL_PORT` theo cấu hình được duyệt trong shell riêng. Không khởi động Product từ shell này.
+
+```powershell
+$env:AGENT_SEMANTIC_ENABLED = 'true'
+$env:AIRC_RUN_APPROVED_ANALYZER = '1'
+try { python -m pytest -qs tests/test_agent_hybrid.py -k hint_increment }
+finally { Remove-Item Env:AIRC_RUN_APPROVED_ANALYZER, Env:AGENT_SEMANTIC_ENABLED, Env:AGENT_LOCAL_MODEL, Env:AGENT_LOCAL_PORT }
+```
+
+Ghi CPU/GPU, RAM/VRAM và đỉnh bộ nhớ của server, phiên bản model, lượng tử hóa, backend và cấu hình. Ghi riêng lần khởi động nguội từ log server, để nguyên tiến trình khi đo 5 lượt ấm mỗi câu. `LocalAnalyzer` dùng temperature 0 và giới hạn 96 token. Kết quả parser riêng kiểm cặp ý định và đoạn trích. Hybrid chấm cả phản hồi trên cùng fixture. Không có cấu hình duyệt thì bỏ khối thứ hai và ghi BLOCKED. Với R5 dùng [đối chứng Product](../m7/THESIS-AND-DEMO.md#chạy-đối-chứng-product-r5-trên-windows).
+
+### Vận hành hội thoại trong P507
+
+Dùng quy trình Product R5 ở trên với dữ liệu mô phỏng, một tiến trình API và AIRC_AGENT_DEMO=1. Không chạy nhiều worker cho TaskStore trong bộ nhớ. Cờ tắt khi không đặt. Sau khởi động lại, hãy hỏi lại thay vì dùng đề xuất cũ. Nếu đo lượt hỏi, giữ nguyên cookie phiên Product và quyền ghi chỉ số. Không chuyển header hội thoại, task_id, câu hỏi hoặc audio sang log.
+
+Trong Viewer, chọn Nói trực tiếp, đồng ý nhận dạng rồi bấm Bấm để hỏi. Nếu trình duyệt thiếu nhận dạng, dùng ô nhập. Giọng đọc ưu tiên tiếng Việt cục bộ, thiếu giọng thì đọc phụ đề. Không dùng dữ liệu riêng với dịch vụ nhận dạng của trình duyệt. Có thể xóa tùy chọn cách nhập bằng cách bỏ chọn trong Giọng đọc và tùy chọn nhập. Nhớ đích và đồng ý ghi chỉ số là hai tùy chọn riêng.
+
+Hỏi tìm điều hòa sẵn sàng rồi chuyển thiết bị được đề xuất sang bảo trì trong Admin. Xác nhận đích cũ phải bị từ chối. Hỏi lại để chọn đích khác nếu có. Kiểm quyền và phiên bản hồ sơ khi gặp lỗi lưu, giữ lại nội dung cần dùng trước khi bỏ thay đổi và tải lại. Kiểm chế độ hiển thị trong bảng hội thoại và log của máy chủ model nếu cấu hình suy luận. Nhãn chế độ chỉ phản ánh cấu hình.
+
+#### Kiểm chứng bổ sung P507
+
+Bật cờ Agent ở cả API và bản build nội bộ mới có hỏi đáp. Giữ mặc định tắt. Để chạy kiểm thử tích hợp, chuẩn bị môi trường PostgreSQL tạm theo hồ sơ CI, cài phụ thuộc khóa của API và web, có Chrome, Node.js và cổng 5173 trống. Trong apps/api chạy `python -m pytest -q -m postgres tests/test_agents.py`. Giữ guards TEST_DATABASE_URL và AIRC_ALLOW_TEST_DATABASES. Luồng kiểm Chrome dùng tài khoản sinh riêng cho CSDL tạm, không dùng tài khoản demo. Khi cần kiểm asset, trỏ P507_TEST_R5_BUNDLE đến thư mục riêng chứa manifest và GLB đã duyệt.
+
+#### Hồ sơ chạy đối chứng ngôn ngữ
+
+Trong môi trường API thử đã cài phụ thuộc, tại apps/api chạy `python -m pytest -q -s tests/test_agent_comparison.py`. Mặc định chỉ xử lý dữ liệu mô phỏng tại chỗ. Với mô hình loopback được chọn riêng, đặt AIRC_RUN_APPROVED_ANALYZER=1 và dùng tham số model, port và cờ phân tích đã định nghĩa trong Settings. Kiểm server hỗ trợ JSON Schema trước khi dùng. Chạy lại cùng lệnh và đối chiếu số lần áp dụng, lỗi, kết quả đúng và độ trễ. Nếu máy chủ không trả gợi ý hợp lệ phải ghi rõ nguyên nhân và giữ đường tra cứu thường. Không dùng bí mật dịch vụ từ xa, không gửi hồ sơ người dùng.
+
+#### Chọn bộ phân loại trong tiến trình
+
+Trong cấu hình P507 synthetic đã bật Agent, đặt AGENT_SEMANTIC_ENABLED=1 và AGENT_LOCAL_MODEL=p507-words-v1. Bỏ trống bằng cách không khai báo AGENT_LOCAL_PORT. Khởi động lại ứng dụng, mở Viewer và kiểm nhãn “Phân loại từ”. Thử “AC 01 giờ ổn chứ?” và đối chiếu nguồn trạng thái. Gỡ hai tham số để trở về luật. Không áp dụng cho Guest, không thay đổi mặc định. Đây là lựa chọn thí nghiệm giới hạn ở hai máy lạnh, không cần tải trọng số hoặc dịch vụ mạng.
+
+### P507 · Trải nghiệm Windows với PostgreSQL và Ollama
+
+Bản đóng gói chạy riêng, giải nén vào đường dẫn ngắn và mở P507.cmd. Dùng lại Python 3.13 từ môi trường dự án, PostgreSQL 18, Node 22 và hai tệp R5 được duyệt. Không cập nhật worktree. Chọn P507-LLM.cmd để thử Qwen2.5 0.5B đã cài trong Ollama tại 127.0.0.1:11434. Nếu thiếu Ollama, cài từ [trang chính thức](https://ollama.com/download/windows), mở Ollama và chạy `ollama pull qwen2.5:0.5b` một lần. Không chuyển bản ghi người dùng ra Internet. Không cấp quyền điều khiển thiết bị.
+
+Cách tương đương trong repo khi đã có dependency là đặt AIRC_AGENT_DEMO=1, AIRC_P507_PROVIDER=ollama hoặc words, chạy `python tools/airc_demo.py start` bằng Python của API. Lệnh stop với cùng AIRC_AGENT_DEMO=1 trước khi đổi chế độ. Giữ chế độ cũ khi không đặt AIRC_P507_PROVIDER. Không tự thay supervisor đang chạy. Đọc thông báo sẵn sàng trước khi mở /visit/p507 trên cổng 4174. Dữ liệu synthetic riêng của bản Agent được giữ khi dừng. Không chạy lại migration trên cơ sở dữ liệu khác.
+
+Trong bảng Hỏi, thử loa, chọn chế độ nhận dạng và cấp quyền sau khi đọc thông báo. Nói “AC 01 giờ ổn chứ?” hoặc nhập nguyên văn để kiểm nhãn. Thử “Điều hòa nằm ở đâu?” rồi chọn AC-02. Nếu thiếu bộ tiếng Việt tại máy, có thể nhập chữ hoặc chủ động chọn nhận dạng qua trình duyệt và đồng ý riêng. Nút Dừng / Hủy ngắt lượt đang chạy. Dùng P507-Stop.cmd để dừng phiên demo.
+
+Bộ mở nhanh dùng thư mục riêng LOCALAPPDATA/AIRC/P507-voice khi AIRC_P507_PROVIDER là words hoặc ollama để giữ nguyên P507-agents cũ. Cả ba nút chạy cùng profile này. P507-Stop.cmd không dừng dịch vụ khác. AIRC_P507_RESOURCES chỉ đến thư mục dự án nguồn có Python, PostgreSQL và tài nguyên. Mặc định bộ mở dùng D:\Code\DATN. Chuẩn bị bản sao hai tài nguyên đã kiểm tra và thư viện web có tệp khóa trùng trong thư mục giải nén mới. Không ghi vào dự án nguồn. Nếu đổi máy chủ mô hình, dừng rồi chạy lại. Nạp trước tối đa 30 giây chờ đọc, giữ ngân sách phân tích 2 giây và không thay đổi thời hạn của luồng thông thường. Thử nghiệm tùy chọn trên CI dùng runner tạm thời, Ollama và mô hình trong vùng loopback, chỉ cho thay đổi tích hợp của PR #52.
+
+Nếu môi trường Python cũ không thể chạy, bộ mở thử môi trường riêng trong .local/p507-python của bản giải nén. Với uv có sẵn, tạo mới bằng Python 3.13 nếu đường dẫn chưa tồn tại rồi cài gói nhị phân theo requirements.lock có kiểm tra hash. Bước này có thể tải Python và thư viện. Không ghi vào môi trường cũ. Cổng và thư mục dữ liệu không thay đổi. P507-LLM.cmd cần dịch vụ Ollama riêng. Có thể cài trọng số trước bằng lệnh trong mục Trải nghiệm Windows.
+
+Với profile P507-voice, chạy trực tiếp TypeScript và Vite của bộ thư viện đã kiểm tra, dùng --configLoader runner khi build và preview để không phụ thuộc các lối tắt trong node_modules/.bin. Các chế độ khác giữ lệnh cũ.
+
+Kết quả khởi động ở 34aa200 cho thấy cổng Docker có thể nhận kết nối trước khi Ollama trả được HTTP. Kiểm tra phiên bản tối đa 20 lần sau lần đầu, cách nhau một giây, thử lại cả khi kết nối bị đặt lại. Dùng đúng digest ảnh đã thử. Ghi kết quả mô hình tách khỏi PostgreSQL thường và trả lỗi sau cùng nếu phép thử mô hình thất bại. Thay thế hạn 2 giây phía trên bằng hạn 8 giây chỉ cho LocalAnalyzer với qwen2.5:0.5b ở 11434 theo D04.
+
+Trong Chrome hỗ trợ quản lý gói tiếng nói, bật “Chỉ nhận dạng trên máy này”. Nếu hiện nút “Cài tiếng Việt”, bấm để trình duyệt tải gói vi-VN. Chờ báo sẵn sàng, xác nhận đồng ý rồi thử micro. Chỉ bật chế độ có thể gửi âm thanh đi khi chủ động chấp nhận dịch vụ nhận dạng của trình duyệt. Không cần cài thêm giọng đọc nếu Chrome đã thấy Microsoft An và nút thử loa hoạt động.
+
+Với bản ZIP lấy trực tiếp từ GitHub, giải nén toàn bộ thư mục rồi chạy P507.cmd trong thư mục chứa tools. GitHub dùng LF, còn bản nguồn Windows có thể dùng CRLF. Khi đối chiếu requirements.lock và package-lock.json, quy đổi duy nhất cặp CRLF thành LF ở cả hai phía trong bộ nhớ. Dừng khi khác bất kỳ byte nội dung nào sau bước đó. Không ghi lại tệp khóa, không bỏ qua bước kiểm tra phiên bản hoặc kiểm tra hash lúc cài gói.
+
+## Phân biệt lỗi máy chủ và lỗi phiên Windows (30/12/2026)
+
+Mở P507-LLM.cmd khi máy đã có mô hình qwen2.5:0.5b trong Ollama. Kiểm tra nhãn ngay ở câu trả lời, vì khi không nạp được mô hình, chương trình dùng phân loại từ. Dùng P507-Stop.cmd trước khi đổi chế độ. Bộ mở kiểm tra khả năng tự kết nối TCP ở 127.0.0.1 trước khi tạo dữ liệu. Nếu gặp WinError 10013 khi kết nối, không liên tục khởi động lại hoặc xóa dữ liệu. Phiên chạy phải cho phép giao tiếp nội bộ. Kiểm tra riêng quyền dùng gói tiếng Việt, micro và giọng đọc. Bấm Hỏi để dùng bàn phím nếu nhận dạng chưa sẵn sàng.
+
+## Thử lựa chọn thiết bị và nhận dạng tiếng Việt
+
+Mở P507-LLM.cmd trong Windows có quyền kết nối nội bộ. Khi mở lại một phiên, kiểm tra mới câu AC 01 không lưu chỉ số. Chỉ nhận nhãn llm nếu câu trả lời thành công và thực sự dùng phân tích đó. Nếu đường hỏi chưa xác nhận, xem lại hồ sơ và trạng thái công khai. Không tự đặt lại dữ liệu đã chỉnh.
+
+Trong vai hướng dẫn viên, chọn **So sánh** rồi **Gửi**. Với dữ liệu ban đầu, thử “Tìm thiết bị thay thế AC-02”. Mở nguồn và chỉ chuyển vai khi muốn. Nếu tình trạng đã đổi, hỏi lại. Chọn nhận dạng trên máy và cài gói vi-VN khi cần. Khi gói đang tải, tự kiểm tra tối đa mười lần cách nhau ba giây, sau đó dùng **Kiểm tra lại**. Sau lỗi ngôn ngữ cần chủ động đồng ý thu lại. Có thể nhập chữ bất kỳ lúc nào khi không thu.

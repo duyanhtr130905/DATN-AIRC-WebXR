@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import {
     acknowledged, applyEvent, BATCH_SIZE, enqueue, hasInteractionCapacity, KEY, MAX_SYNC_BATCHES, PATH, PENDING_KEY, readLocal, readPending,
-    readRemaining, readView, settled,
+    appendLocked, publishClock, queueCheckpoint, queueWatermark, readRemaining, readView, settled, waitForQueueClock,
     type Kind, type LocalSession, type PendingStart,
 } from "./session.ts";
 
@@ -65,13 +65,44 @@ export function useVisitor(enabled = true) {
             else localStorage.removeItem(PENDING_KEY);
             setPending(value);
         }
+        const watermark = queueWatermark();
+        let marker: { id: string; clock: number; release: () => void } | undefined;
+        function observe(value: LocalSession | null) {
+            watermark.observe(value);
+            if (marker && (value?.view.id !== marker.id ||
+                (value.clock >= marker.clock && !value.queue.length))) {
+                marker.release();
+                marker = undefined;
+            }
+            setSession(value);
+        }
         function save(value: LocalSession | null) {
             if (value) localStorage.setItem(KEY, JSON.stringify(value));
             else localStorage.removeItem(KEY);
-            setSession(value);
+            observe(value);
+        }
+        async function saveEvent(next: LocalSession, source: LocalSession | null) {
+            const prior = await queueCheckpoint({ id: next.view.id, clock: next.clock }, source ?? undefined);
+            try {
+                signal.throwIfAborted();
+                if (JSON.stringify(read()) !== JSON.stringify(source)) {
+                    throw new Error("Stale visitor queue");
+                }
+                save(next);
+            } catch (error) {
+                await queueCheckpoint(prior);
+                throw error;
+            }
         }
         function locked<T>(operation: () => T | Promise<T>) {
-            return navigator.locks.request(KEY, { signal }, operation);
+            return navigator.locks.request(KEY, { signal }, async () => {
+                const local = read();
+                const checkpoint = local && !local.clearing ? await queueCheckpoint() : null;
+                await waitForQueueClock(navigator.locks, window, read,
+                    AbortSignal.any([signal, AbortSignal.timeout(3500)]), watermark, checkpoint);
+                signal.throwIfAborted();
+                return operation();
+            });
         }
 
         function recover() {
@@ -181,13 +212,20 @@ export function useVisitor(enabled = true) {
 
         function changed(event: StorageEvent) {
             if (event.key === KEY || event.key === PENDING_KEY || event.key === null) {
-                try { setSession(read()); setPending(readStart()); } catch { storageFailure(); }
+                try {
+                    if (event.key === KEY && event.newValue !== null) {
+                        // The event can arrive before getItem reflects the write.
+                        watermark.observe(readLocal({ getItem: () => event.newValue }));
+                    }
+                    observe(read());
+                    setPending(readStart());
+                } catch { storageFailure(); }
             }
         }
 
         try {
             const initial = read();
-            setSession(initial);
+            observe(initial);
             setPending(readStart());
             if (initial) recover();
         } catch {
@@ -237,7 +275,7 @@ export function useVisitor(enabled = true) {
                 const view = readView(await request("/sessions", signal, "POST", body));
                 if (existing?.view.id !== view.id) {
                     const initial = { view, queue: [], clock: Date.now(), clearing: false };
-                    save(enqueue(initial, "room_enter", null, Date.now(), crypto.randomUUID()));
+                    await saveEvent(enqueue(initial, "room_enter", null, Date.now(), crypto.randomUUID()), existing);
                 }
                 saveStart(null);
             })).then(recover).catch(error => {
@@ -249,29 +287,43 @@ export function useVisitor(enabled = true) {
         setActions({
             start,
             record(sessionId, kind, object) {
-                void locked(() => {
-                    const current = read();
-                    if (blocked || readStart() || current?.view.id !== sessionId ||
-                        current.clearing || current.proofLost || current.view.ended) return;
-                    if (kind !== "session_end" && !hasInteractionCapacity(current)) {
-                        setSession(current);
-                        return;
-                    }
-                    save(enqueue(current, kind, object ?? null, Date.now(), crypto.randomUUID()));
-                }).then(recover).catch(() => {
+                void locked(() => appendLocked(
+                    sessionId, kind, object ?? null, crypto.randomUUID(), signal, watermark,
+                    () => {
+                        if (blocked || readStart()) return null;
+                        const current = read();
+                        if (current?.view.id === sessionId && kind !== "session_end" &&
+                            !hasInteractionCapacity(current)) {
+                            setSession(current);
+                            return null;
+                        }
+                        return current;
+                    },
+                    next => publishClock(navigator.locks, next, signal),
+                    async (next, release, source) => {
+                        await saveEvent(next, source);
+                        marker?.release();
+                        marker = { id: sessionId, clock: next.clock, release };
+                    },
+                )).then(recover).catch(() => {
                     if (!signal.aborted) setMessage(kind === "session_end"
                         ? "Không thể lưu yêu cầu kết thúc phiên trên trình duyệt. Hãy thử lại."
                         : "Không thể lưu thao tác trên trình duyệt. Hãy thử lại.");
                 });
             },
             clear(sessionId) {
-                void locked(() => {
+                // Withdrawal must work even after a crash between the two writes.
+                void navigator.locks.request(KEY, { signal }, async () => {
                     const current = read();
                     if (readStart() || current?.view.id !== sessionId) return;
+                    const checkpoint = await queueCheckpoint();
+                    signal.throwIfAborted();
+                    if (checkpoint && checkpoint.id !== sessionId) return;
                     save({
                         ...current, queue: [], clearing: true,
                         view: { ...current.view, selected_id: null, info_open: false, ended: true },
                     });
+                    await queueCheckpoint(null);
                 }).then(recover).catch(storageFailure);
             },
             retry() {
@@ -285,6 +337,7 @@ export function useVisitor(enabled = true) {
 
         return () => {
             controller.abort();
+            marker?.release();
             clearTimeout(timer);
             window.removeEventListener("storage", changed);
             window.removeEventListener("online", recover);

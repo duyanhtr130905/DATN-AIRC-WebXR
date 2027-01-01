@@ -9,6 +9,9 @@ import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { chromium } from "playwright";
 import axe from "axe-core";
+import { observationTrace } from "./observation-trace.mjs";
+
+const tracing = process.env.M6_TRACE === "1";
 
 const root = resolve(fileURLToPath(new URL("../../..", import.meta.url)));
 const web = resolve(root, "apps/web");
@@ -192,6 +195,9 @@ try {
     { cwd: root, env: baseEnv, stdio: "ignore" },
   );
   await writeFile(pgOwnerMarker, JSON.stringify({ owner: "admin-viewer-real-e2e", clusterId, dbName, pid: process.pid }));
+  if (tracing) {
+    await writeFile(resolve(pgClusterDir, "postgresql.conf"), "\ntrack_commit_timestamp = on\n", { flag: "a" });
+  }
   if (process.env.PG_DIRECT_START === "1") {
     // Some restricted Windows accounts cannot create a second restricted token via pg_ctl.
     const log = openSync(pgLogFile, "a");
@@ -334,6 +340,7 @@ db.close()
   attachListeners(tab2, "admin-tab2");
 
   const acUuid = pkg.catalog["P507-AC-01"];
+  const trace = tracing ? observationTrace({ tab1, tab2, targetDbUrl, python, out, report, acUuid, pkg }) : null;
   const tvUuid = pkg.catalog["P507-TV-LARGE"];
   const wsFrames = [];
   tab2.on("websocket", (ws) => {
@@ -384,19 +391,27 @@ db.close()
     walkedPose = await tab2.evaluate(() => window.__P507_M5__.webPose);
 
     await tab1.getByRole("button", { name: "Trạng thái & Lịch" }).click();
+    await trace?.begin("sched", "room_schedule", { status: "occupied", activity: "Hội thảo M3 P507 (Admin)" });
     await tab1.getByLabel("Trạng thái phòng").selectOption("occupied");
     await tab1.getByLabel("Hoạt động / Ghi chú lịch phòng *").fill("Hội thảo M3 P507 (Admin)");
     await tab1.getByTestId("save-room-schedule").click();
-    await tab1.getByRole("status").filter({ hasText: /v1/ }).first().waitFor();
+    // The success notice is transient. Watch it while the trace joins audit rows.
+    await Promise.all([
+      tab1.getByRole("status").filter({ hasText: /v1/ }).first().waitFor(),
+      trace?.end("viewer-room-activity"),
+    ]);
 
     await tab1.getByLabel("2. Chọn đối tượng P507 để cập nhật Tình trạng thiết bị / Thông tin trưng bày").selectOption(acUuid);
+    await trace?.begin("eq", "equipment_status", { status: "maintenance" });
     await tab1.getByLabel("Trạng thái", { exact: true }).selectOption("maintenance");
     await tab1.getByTestId("save-equipment-status").click();
+    await trace?.end("inspector-equipment-status");
 
+    await trace?.begin("ex", "exhibit_info", { title: "Điều hòa P507 (M3)", text: "Đang kiểm tra định kỳ qua Shared Viewer Admin" });
     await tab1.getByLabel("Tiêu đề trưng bày *").fill("Điều hòa P507 (M3)");
     await tab1.getByLabel("Nội dung mô tả").fill("Đang kiểm tra định kỳ qua Shared Viewer Admin");
     await tab1.getByTestId("save-exhibit-info").click();
-
+    await trace?.end("inspector-exhibit-info");
     await tab2.getByTestId("viewer-room-activity").filter({ hasText: "Hội thảo M3 P507 (Admin)" }).waitFor();
     await tab2.getByTestId("inspector-equipment-status").filter({ hasText: "maintenance" }).waitFor();
     await tab2.getByTestId("inspector-exhibit-info").filter({ hasText: "Điều hòa P507 (M3)" }).waitFor();

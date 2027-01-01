@@ -1,5 +1,27 @@
 # Roadmap 2.0 — DATN-AIRC-WebXR
 
+**Sau review 245153f.** Ưu tiên ngăn ghi đè khi mất mốc liên tab, phân biệt chậm đóng kết nối với chậm thoát CLI và kiểm lại cách hỏi công dụng, vai trò hướng dẫn, thiết bị thay thế. Chưa đóng 13 KPI. Giữ điều kiện review đúng SHA.
+
+**M4 và TC-18 · PARTIAL.** Kiểm lại lỗi ghi ngoại tuyến và cách ly phòng theo [D08](testing/D08-TEST-RTM.md). Giữ nguyên thứ tự milestone và các điều kiện thực địa.
+
+**01/01/2027 · P507.** Chặn chỉ dẫn sai phòng khi mã phòng viết tách, viết tắt hoặc kèm hậu tố. Đối soát qua TC-18 trước khi nghiệm thu #52. Giữ nguyên yêu cầu đánh giá độc lập.
+
+**01/01/2027 · Nghiệm thu #52.** Kiểm lại thao tác nhiều tab và ca cập nhật CLI theo [D08](testing/D08-TEST-RTM.md). Giữ mốc 10 giây, 13 KPI, yêu cầu đánh giá độc lập và phạm vi P507.
+
+**01/01/2027 · Sau c93b12e.** [D08](testing/D08-TEST-RTM.md) ghi nhận M4 đạt 10 lượt liên tiếp, ngắt và phục hồi PostgreSQL đạt trong bộ đầy đủ. M4 vẫn PARTIAL vì phạm vi kiểm tra nhiều tab có giới hạn. Luồng cập nhật riêng còn gặp quá hạn khi chạy đồng thời. Ưu tiên review độc lập, bộ câu hỏi độc lập và thực nghiệm trên thiết bị thật. Giữ nguyên 13 KPI, M6 BLOCKED. Các mốc dưới đây dùng để truy vết.
+
+**01/01/2027 · Sau 30ef02b.** Hoàn thiện bảo vệ hàng đợi M4 khi đóng tab, kiểm tra gián đoạn PostgreSQL, Product R5 có WebGL và tư vấn thiết bị P507 theo trạng thái. Giữ M4 PARTIAL và M6 BLOCKED cho đến khi có bằng chứng tương ứng. Giữ 13 KPI và tách các thử nghiệm mô phỏng khỏi khảo sát độc lập.
+
+**01/01/2027 · M4 PARTIAL.** Ưu tiên kiểm lại ghi đồng thời khi đồng hồ trong localStorage chậm hơn lần ghi của tab kia. Đối chiếu riêng lỗi đóng thông tin và khởi động lại API theo [D08](testing/D08-TEST-RTM.md).
+
+**01/01/2027 · M4 và Product vẫn PARTIAL.** [Đối soát Windows](testing/D08-TEST-RTM.md) đã bao phủ một phiên R5 có WebGL ở `f772164`. Cần xem chuỗi chạy M4 theo SHA và lỗi sẵn sàng khi máy có tải trước khi nghiệm thu. Giữ điều kiện thực địa, thiết bị và 13 KPI.
+
+**Tiếp sau 23b293e.** Tách hai việc có thể kiểm độc lập. UC-22 cần kiểm tra cách hỏi cùng nghĩa, đúng đối tượng và phòng. M4 cần tái hiện hai tab ngoại tuyến, phân biệt thời gian sẵn sàng của API với thiếu sự kiện, đối chiếu từng ID sau gửi lại. Giữ M3–M5 và M7 PARTIAL, M6 BLOCKED. Dùng một phiên Product có WebGL để đối soát tiếp, sau đó đánh giá trên tập độc lập. Giữ nguyên 13 KPI.
+
+**31/12/2026 · Sau 3904347.** M3–M5 và M7 tiếp tục PARTIAL, M6 BLOCKED. Đã có kiểm tra phụ thuộc của đề xuất UC-22, thử giao diện hẹp và kiểm sơ bộ phiếu khảo sát. Ưu tiên đối soát luồng Product, kiểm chứng trên thiết bị đích, xin quyền và kiểm kê hai phòng tiếp theo. [Điều kiện thực địa](m6/README.md) · [Hồ sơ hiện tại](PROJECT_STATUS.md).
+
+**Cập nhật 31/12/2026.** M3–M5 và M7 vẫn PARTIAL. M6 còn BLOCKED. Đối chứng DEC-P507-08 bổ sung kiểm tra theo vai và số lượt thành công có hồ sơ. Giữ 13 KPI, cần đo thực địa riêng cho ba phòng và thiết bị đại diện. [Trạng thái](PROJECT_STATUS.md).
+
 **Roadmap 2.0 · APPROVED.** Chủ dự án phê duyệt kế hoạch M0–M7 ngày 18/11/2026 qua trao đổi ChatGPT. Phạm vi phê duyệt là kế hoạch và quy tắc quản lý tiến độ. Các task và feature vẫn cần quyền tương ứng. Roadmap đã được nghiệm thu và tích hợp qua [PR #16](https://github.com/duyanhtr130905/DATN-AIRC-WebXR/pull/16). Đọc [PROJECT_STATUS](PROJECT_STATUS.md) để biết trạng thái triển khai, baseline P507 synthetic đã tích hợp qua PR #39 và các điều kiện nghiệm thu.
 
 Ưu tiên P507 và MT1–MT3. Xem [hiện trạng](PROJECT_STATUS.md) và điều kiện nghiệm thu từng mốc bên dưới.
@@ -56,7 +78,7 @@ Ngày last verified trong bảng là ngày đối chiếu kế hoạch/snapshot,
 | M4 | Lưu vết trải nghiệm và báo cáo phiên | APPROVED | IN_PROGRESS | BLOCKED | M1 + synthetic interaction DONE; real visitor data policy not approved | Sessions/events persistence, opt-in, expiry, retry/idempotency/recovery, restricted reports/export, independent oracle | [PR #28 MERGED](https://github.com/duyanhtr130905/DATN-AIRC-WebXR/pull/28) merge `05a60e8b`; [independent final technical review](https://github.com/duyanhtr130905/DATN-AIRC-WebXR/pull/28#pullrequestreview-5975532440); [M4 runbook](m4/VISITOR-SESSIONS.md); 49 web + 75 API unit + 86 PostgreSQL PASS | TECHNICAL_ACCEPTED synthetic/local; full DoD BLOCKED for consent/identity/retention/access/deletion; correction terminal capacity đã merge trong PR #32; P507 Visitor/Questions/Feedback local synthetic đã tích hợp qua #39; policy cho dữ liệu thật và nghiệm thu KPI M6 còn mở | Xem quyết định chủ dự án trong PROJECT_STATUS và Visitor Policy | 2026-12-02 |
 | M5 | Tích hợp WebXR AR/VR | APPROVED | IN_PROGRESS | DEVICE_BLOCKED | M2 prototype đã nghiệm thu; R5 Compact là baseline P507 synthetic; #4/#5 còn mở | Web3D P507, VR/AR lifecycle/interaction/fallback plus native hardware evidence | [PR #31 MERGED](https://github.com/duyanhtr130905/DATN-AIRC-WebXR/pull/31) merge `aeffe01a8b3a`; [independent M5 final review](https://github.com/duyanhtr130905/DATN-AIRC-WebXR/pull/31#pullrequestreview-5977083763); [runbook M5](m5/P507-WEBXR.md); [PR #43 MERGED](https://github.com/duyanhtr130905/DATN-AIRC-WebXR/pull/43) tích hợp Mobile WebXR và Guest Preview dùng R5; [D08](testing/D08-TEST-RTM.md) ghi phạm vi software và emulation | TECHNICAL_ACCEPTED synthetic DEV/loopback; FULL_DOD_DEVICE_BLOCKED #4/#5; no physical AR/VR, hardware 30/72 FPS or KPI PASS; #22 CI vault jobs still SKIPPED | [Post-M5 consolidated M0–M5 gaps #30](https://github.com/duyanhtr130905/DATN-AIRC-WebXR/issues/30) đã có triển khai merged #32; R5 synthetic đã tích hợp qua #39; M6 chờ thực địa | 2026-12-02 |
 | M6 | Mở rộng không gian và nghiệm thu MT1–MT3 | APPROVED | PLANNED | BLOCKED | M3/M4/M5; ≥3 phòng thật; protocol KPI | Toàn bộ MT1–MT3 có evidence và nghiệm thu | [KPI](02-requirements-kpi.md); [one authorized post-M5 M0–M5 closure #30](https://github.com/duyanhtr130905/DATN-AIRC-WebXR/issues/30) (20/11/2026) merged #32; Room Package readiness #37 được đưa vào #39 | SCOPE_BLOCKED: #1 plus field rights #2/#3, hardware #4/#5, #20/#22 and policies; no KPI PASS assumed | Xác minh điều kiện thực địa và protocol với chủ dự án/giảng viên | 2026-12-02 |
-| M7 | Hoàn thiện luận văn, demo và bảo vệ | APPROVED | PLANNED | PARTIAL | Kết quả/evidence các milestone; yêu cầu giảng viên | Luận văn, demo, hướng dẫn, rehearsal/bảo vệ có căn cứ | Chưa có deliverable nghiệm thu M7 | Biểu mẫu/lịch và kết quả M6 chưa sẵn sàng | [Bản thảo và kịch bản demo](m7/THESIS-AND-DEMO.md) hỗ trợ chuẩn bị. Word lần 4 bàn giao riêng, chưa nghiệm thu M7 | 2026-11-18 |
+| M7 | Hoàn thiện luận văn, demo và bảo vệ | APPROVED | PLANNED | PARTIAL | Kết quả/evidence các milestone; yêu cầu giảng viên | Luận văn, demo, hướng dẫn, rehearsal/bảo vệ có căn cứ | Chưa có deliverable nghiệm thu M7 | Biểu mẫu/lịch và kết quả M6 chưa sẵn sàng | [Bản thảo và kịch bản demo](m7/THESIS-AND-DEMO.md) hỗ trợ chuẩn bị. Word lần 4 bàn giao riêng. Bản thảo Markdown đã đối chiếu tài liệu mẫu, còn duyệt hình thức HUS và bằng chứng M6 | 2026-11-18 |
 
 ## Definition of Done có thể kiểm chứng
 
@@ -259,3 +281,53 @@ Draft PR #34 tại `ae126f2`. Lenovo LOQ RTX 3050 ghi nhận 142,78–143,93 FPS
 ### 29/11/2026 · P507 synthetic product data (M3/M4, chuẩn bị M6)
 
 Nhánh `feat/p507-synthetic-product-data` phụ thuộc Draft PR #34. Scope gồm Catalog R5 versioned, seed synthetic và publication CLI, giữ private Admin. Visitor P507 và feedback chờ duyệt contract và policy. [Quyết định phạm vi](decisions/P507-SYNTHETIC-PRODUCT-DATA-SCOPE.md)
+
+## Nhánh thực nghiệm sau seminar
+
+Song song với kiểm tra M4–M5, thử hội thoại trên P507 synthetic theo UC-22/23. Tách profile và dữ liệu, kiểm tra hồi quy khi tắt. Giữ điều kiện kích hoạt AI sau ổn định AR/VR và lưu phiên. M6 vẫn cần thiết bị và người tham gia thật.
+
+Phương án C đã được chọn làm hướng phát triển P507. Đề xuất tiếp tục trong profile synthetic opt-in sau khi duyệt thiết kế Gói 2, với cờ mặc định tắt, DB disposable riêng, không phục vụ Guest hoặc dữ liệu thật. Đây là phạm vi thử nghiệm cô lập đã có tiền lệ trên Draft #52. Điều kiện kích hoạt AI ở sản phẩm sau khi ổn định AR/VR và lưu phiên vẫn áp dụng, kể cả khi thử nghiệm đạt.
+
+Gói 2 có hồi quy F02, seed PostgreSQL, hành trình planner theo luật và dev v2 cho G2-01–06. Dev v2 có các ca riêng biệt và lặp đo thời gian tách riêng; reviewer đánh giá holdout trên SHA bàn giao. Tiếp theo cần Product E2E bật/tắt với R5, đánh giá holdout, quyết định schema/contract tác vụ và đo theo vai, rồi mới xem xét memory liên phiên và voice trên thiết bị thật. Cờ agent vẫn tắt mặc định. Phạm vi Gói 1 là tài liệu và bằng chứng review, trạng thái PARTIAL. Quyền triển khai, schema/contract, policy và dependency có quyết định riêng. Các ca thực địa M6 tiếp tục theo DoD gốc. [Hiện trạng theo SHA](PROJECT_STATUS.md) · [Thiết kế D04](design/D04-SDD.md#phương-án-c--thiết-kế-chờ-duyệt) · [Đối chứng D08](testing/D08-TEST-RTM.md#thiết-kế-thực-nghiệm-agent-chờ-duyệt).
+
+### Phạm vi phục hồi M6
+
+Đối chiếu từng phiên Product giữa PostgreSQL, JSON và CSV trước khi cộng số sự kiện. Kiểm tra riêng Guest Preview trên máy thử. Đo vòng lặp hiển thị và độ trễ của ba loại quan sát trên P507 mô phỏng trước khi lập kế hoạch đo tại phòng. Giữ nguyên điều kiện nghiệm thu thực địa.
+
+Hiệu chỉnh hoàn thiện Gói 2 trên Draft #52 xác minh fixture catalog 150 UUID, xử lý mục tiêu hội thoại theo điều kiện và nguồn, chuyển vai có xác nhận, seed tương thích và dev v3. Trạng thái PARTIAL trong khi còn kiểm Product R5 Agent ON/OFF và đánh giá độc lập. Trong Gói 3, tiếp tục theo mức độ hoàn thành: ưu tiên đo baseline bằng oracle hiện hành, rồi thử parser cục bộ có kiểm soát nếu được duyệt. Việc lưu task/handoff, telemetry theo vai và memory cần quyết định contract, schema và consent riêng. [Thiết kế Gói 3](design/D04-SDD.md#gói-3--phương-án-đề-xuất) · [D08](testing/D08-TEST-RTM.md#benchmark-phát-triển-v3)
+
+### Gói 2 và nền tảng Gói 3 · Draft #52 · PARTIAL
+
+**29/12/2026 · P507 và hồ sơ bảo vệ.** Tại 5cc93f3, CI đạt 5/5. Chế độ phân loại từ trong tiến trình là lựa chọn riêng cho thử nghiệm. Với 24 câu diễn đạt lại, luật đạt 18 và cấu hình kết hợp đạt 22. Kết quả giới hạn ở hai máy lạnh và dữ liệu tổng hợp. Tại a43e345 đã sửa tràn ngang của ô phiên trên Tổng quan. [Phương pháp và số đo](testing/D08-TEST-RTM.md#đối-chứng-p507-tại-5cc93f3) · [Phân tích lỗi](m7/THESIS-DRAFT.md#429-phân-tích-lỗi-trên-hai-tập-câu-tiếng-việt). Còn chờ kiểm Product R5 đồng thời với PostgreSQL, thiết bị thật, người tham gia, LLM và thẩm định độc lập. 13 KPI giữ nguyên, 7 một phần và 6 chưa đủ điều kiện.
+
+Ngày 29/12/2026, hoàn thành đối chứng trình duyệt với PostgreSQL tạm và kiểm giao diện riêng với GLB R5. Đã đồng bộ [D08](testing/D08-TEST-RTM.md#đối-chứng-p507-ngày-29-12-2026) và Chương 4. Bước còn lại là chạy cả hai cùng lúc trong môi trường có bundle được duyệt, kiểm thiết bị và đối chiếu độc lập. Giữ phạm vi P507, MT1–MT3 và 13 KPI.
+
+M7 đã bổ sung [truy vết từ màn hình và dữ liệu về MT1–MT3](m7/THESIS-DRAFT.md#427-kiểm-tra-ngược-từ-màn-hình-đến-mục-tiêu). Còn chờ ảnh Product được phép sử dụng và hướng dẫn trình bày của HUS.
+
+Review 240087f đã kiểm loại trừ khi commit đồng thời, chỉ đường sau tìm, xác nhận và hủy chuyển vai, lọc trước parser và [đo riêng trên fixture](testing/D08-TEST-RTM.md#review-240087f). Bước còn mở là đối chứng R5, rà soát độc lập và quyết định model theo [D09](deployment/D09-OPERATIONS.md#tái-lập-review-240087f-trên-windows). Không thay đổi thứ tự M0–M7.
+
+Đã đưa nhãn dùng chung, điều kiện hội thoại, xác nhận chuyển vai, phân tích tùy chọn và đối chứng synthetic vào nhánh thử nghiệm. Giữ mặc định tắt. UC-22 đã có hỏi bằng mic, xác nhận hướng nhìn, chuyển hồ sơ, tham chiếu ngắn hạn và thống kê theo vai nhận. Tách phần đã kiểm ở mức hàm và fixture khỏi thực nghiệm trên người dùng. Kiểm tra trực tiếp trên R5 riêng cùng mic, loa và thiết bị XR khi có điều kiện. Đã triển khai xác nhận hoặc hủy đề xuất qua request trong một worker, hiển thị vai từng bước và lưu tùy chọn nhập có thời hạn khi đồng ý. Đã đo thời gian tạo từng bước theo vai và phiên bản trong Viewer khi có đồng ý. Còn thiếu đối chứng chất lượng theo vai, review độc lập và đo model thật. Chưa lưu nội dung hội thoại liên phiên. Giữ M0–M7 và 13 KPI. [Bằng chứng](testing/D08-TEST-RTM.md) · [Bản thảo](m7/THESIS-DRAFT.md).
+
+### Bổ sung cho P507 trong phạm vi MT1–MT3
+
+Ưu tiên chạy PostgreSQL và đối chiếu từng lượt có dùng LLM cục bộ, tiếp theo là kiểm luồng thoại trên trình duyệt. Giữ một phòng R5, giữ các mục tiêu và tiêu chí thực địa đã duyệt. Đối chứng giữa luật, bộ phân loại và mô hình có trọng số phải tách riêng.
+
+**29/12/2026 · 5a90656**. Đã chạy [tác tử với trọng số và PostgreSQL](https://github.com/duyanhtr130905/DATN-AIRC-WebXR/actions/runs/52523327702/job/162498036950) trên CI bằng đầu vào tiếng nói mô phỏng. Tiếp theo cần đo sai số bản chép và độ trễ trên thiết bị thật, dùng câu hỏi ngoài bộ phát triển và đối chiếu GLB riêng trên cùng máy chủ. Chưa thay đổi nghiệm thu 13 KPI.
+
+## Tiếp nối kiểm thử P507 (30/12/2026)
+
+Đối chiếu D08 UI-P507-01 đến UI-P507-03 trên bản có nhân vật mới với mốc 07f9f8b cùng thiết bị và góc nhìn. Đo thời gian tìm thiết bị, số lần cuộn, lỗi chọn nhầm và khả năng dừng phát. Đánh giá quyết định so sánh và thay thế thiết bị ở nhánh riêng trước khi ghép vào Viewer. Không coi đề xuất là chức năng đã nghiệm thu.
+
+## Luồng tham quan có hướng dẫn · 30/12/2026
+
+Kiểm tra từ yêu cầu giới thiệu phòng đến chuyển sang giảng viên, rồi thử tình huống thiết bị đổi trạng thái trước xác nhận. So sánh và đề xuất thiết bị thay thế vẫn là luồng độc lập. Xác nhận mức sẵn sàng của từng thành phần trên máy chạy. Chỉ kết luận demo chung khi cùng một phiên sử dụng cả R5, dữ liệu từ PostgreSQL, Qwen và giọng thật.
+
+## Sau phép đo 6c7fe70 · 30/12/2026
+
+Đã kiểm tra đường xoay tại chỗ, hiển thị hai vai và bản nháp. Cần chạy lại cùng bản R5 trên Windows có TCP nội bộ, PostgreSQL và Ollama, ghi nhận câu nói thực và kiểm tra loa. Đo riêng thời gian từ hết lời đến phụ đề và đến bắt đầu đọc. Không dùng ảnh của phiên dữ liệu thử làm minh chứng cho phiên trực tuyến. Còn thiếu người dùng độc lập và thiết bị XR.
+
+## Quyết định triển khai P507 · 30/12/2026
+
+Theo yêu cầu tiếp tục phần còn thiếu, giữ FR-21 và FR-22 trong pilot tự nguyện. Tại 5177677 chưa tìm thấy nhánh feat/p507-agent-decisions trên kho nguồn. Tách chính sách đọc trạng thái và phép thử khỏi phần tích hợp Viewer, sau đó ghép trên Draft #52. Không nhập mã từ tài khoản khác. Phụ thuộc vào hồ sơ công khai trong cùng phiên bản phòng, trạng thái hiện hành và bước xác nhận. Giữ nguyên các mốc, workload và cả 13 KPI. Đối chiếu DEC-P507 trong D08 trước khi trình diễn, chỉ chủ dự án quyết định nghiệm thu.
+
+Sau khi tích hợp tại 65b0eee, bổ sung DEC-P507-07 cho vùng đọc trong Viewer trên điện thoại. Tiếp tục giữ riêng kết quả tự động, thử mô hình và đánh giá với người tham gia.

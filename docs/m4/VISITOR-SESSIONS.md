@@ -1,6 +1,20 @@
 # M4 — Phiên tham quan và báo cáo synthetic/local
 
+**Mốc M4 sau 245153f.** Thay thế giới hạn chỉ giữ mốc trong bộ nhớ ở các mục lịch sử bên dưới. Sau đồng ý, dùng IndexedDB airc.synthetic.visitor.v1.clock, kho clock, khóa latest. Chỉ lưu một cặp id và clock của phiên, không sao chép sự kiện. Giữ Web Lock KEY khi đọc và ghi. Trước khi thêm sự kiện, đợi mốc bền vững được ghi rồi mới cập nhật localStorage. Nếu lưu thất bại, khôi phục mốc trước. Khi tab khác đọc giá trị thấp hơn, chờ tối đa 3,5 giây và từ chối ghi nếu chưa bắt kịp. Không tự hạ mốc khi tiến trình bị ngắt giữa hai kho. Cho phép chủ phiên thu hồi, xóa mốc tại chỗ dù ngoại tuyến. Không tạo kho khi chỉ xem. Phiên cũ chưa có mốc được nâng cấp khi ghi. Không thay đổi Product hoặc PostgreSQL.
+
+Khi ghi thao tác hoặc kết thúc thất bại, useVisitor phải báo lỗi để khách thử lại. Chỉ kích hoạt đồng bộ sau khi thao tác ghi hoàn tất thành công. Web Locks và queueWatermark không chứng minh được độ mới nếu tab ghi đã đóng và tab đọc chưa nhận mốc lẫn dữ liệu.
+
+**Ghi sau khi chờ khóa.** Khi đã giữ khóa KEY, ghi nhớ cả clock đọc được đầu lần chờ. Nếu storage đến sớm, đọc lại mỗi 25 ms trong thời hạn 3,5 giây hiện có. Trước khi lưu sự kiện, sau khi publishClock trả về, đọc lại phiên và yêu cầu bắt đầu. Chỉ lưu đồng bộ nếu bản nguồn còn nguyên và không thấp hơn mốc đã thấy. Nếu có thay đổi, nhả khóa mốc tạm và tính lại từ bản mới, tối đa ba lần với cùng ID sự kiện. Khi phiên biến mất, đổi chủ, bị thu hồi hoặc kết thúc, không khôi phục bản trước. Không thêm dữ liệu lưu bền.
+
+**Chuyển phiên M4.** Trong create_session, sau khi xác thực lượt đã kết thúc, ghi thời điểm thu hồi token cũ. rotation_start phải đọc được mốc UTC thực tế lớn hơn mốc thu hồi trước khi ghi lượt mới. Nếu đồng hồ đứng hoặc lùi quá ngân sách 50 ms, hủy giao dịch với 503. Không cộng thời gian giả, không đổi lifetime, cơ chế đồng ý hay phiên Product.
+
+**Đóng tab vừa ghi.** Trong useVisitor, giữ trong bộ nhớ của tab còn mở cặp mã phiên và clock lớn nhất đã quan sát từ bản lưu hợp lệ hoặc storage.newValue. Trước khi sửa, waitForQueueClock kết hợp mốc này với các khóa còn sống và đọc lại sau thông báo. Hết 3,5 giây hoặc hủy thì từ chối ghi từ bản cũ. Không khôi phục dữ liệu sau khi xóa, không ghi thêm khóa bền vững. Mốc bộ nhớ không bảo vệ một tab chưa từng nhận bản mới và không thay thế xác nhận từ máy chủ.
+
 **HISTORICAL / COMPATIBILITY** · Issue #27, migration 0007 tại `9406e3e` (20/11/2026). Các lệnh bên dưới dành cho checkout tương ứng với schema 0007. Từ revision 0008, chuỗi hiện hành yêu cầu DB disposable `airc_test_catalog_<32 hex>` đã xác minh. Dùng [D09](../deployment/D09-OPERATIONS.md) cho Visitor sản phẩm và [D08](../testing/D08-TEST-RTM.md) cho phạm vi fixture TC-12.
+
+Khi kiểm tra lại fixture trên Windows từ 8280bf6, dùng [TC-12 trong D08](../testing/D08-TEST-RTM.md) và [điều kiện chạy D09](../deployment/D09-OPERATIONS.md). Đối chiếu danh sách ID ở cả hai tab trước khi nối mạng. Ghi riêng lỗi phục vụ trang, lỗi API và lỗi đối chiếu hàng đợi.
+
+Khi ghi nhiều tab, Web Locks tuần tự hóa callback nhưng tab tiếp theo có thể chưa thấy lần ghi trước trong localStorage. Dùng chính clock của sự kiện vừa lưu làm mốc tạm trong Web Locks theo phiên, không ghi thêm dữ liệu bền vững. Trước khi sửa, tab đọc cũ đợi thông báo storage và đọc lại trong khóa. Khi hủy, lỗi bộ nhớ hoặc hết ngân sách chờ, không ghi đè từ bản cũ. Giải phóng mốc khi không còn hàng đợi, đổi phiên hoặc rời trang. Giữ thứ tự khóa mạng trước khóa ghi.
 
 [Issue #27](https://github.com/duyanhtr130905/DATN-AIRC-WebXR/issues/27) · [Quyết định phạm vi](../decisions/0002-m4-synthetic-visitor-scope.md) · [Roadmap](../ROADMAP.md)
 

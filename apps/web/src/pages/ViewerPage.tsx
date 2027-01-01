@@ -1,3 +1,7 @@
+import { agentConversationKey, guide, lecturer } from "../features/agents/contract.ts";
+import { lazy, Suspense } from "react";
+import { agentsEnabled } from "../features/agents/flag.ts";
+const AgentPanel = lazy(() => import("../features/agents/AgentPanel.tsx"));
 import {
   useCallback,
   useEffect,
@@ -297,6 +301,7 @@ export function ViewerPage<T extends ViewerRuntime>({
   const filteredEntries = useMemo(() => {
     const q = objQuery.trim().toLowerCase();
     const displayQuery = normalizeObjectSearch(q);
+    const codeQuery = displayQuery.replace(/\s+/g, "-");
     return allEntries.filter((entry) => {
       if (catFilter !== "all" && entry.category !== catFilter) return false;
       if (statusFilter !== "all") {
@@ -322,7 +327,7 @@ export function ViewerPage<T extends ViewerRuntime>({
           normalizeObjectSearch(entry.label).includes(displayQuery) ||
           normalizeObjectSearch(entry.groupName ?? "").includes(displayQuery)
         )) ||
-        (entry.logicalId ?? "").toLowerCase().includes(q) ||
+        (entry.logicalId ?? "").toLowerCase().includes(codeQuery) ||
         (entry.catalogUuid ?? "").toLowerCase().includes(q)
       );
     });
@@ -552,6 +557,9 @@ export function ViewerPage<T extends ViewerRuntime>({
   }
 
   const showWebglFallback = !webglAvailable || webglParam === "off" || runtime.xr.contextLost;
+  const canFocusAgent = (id: string) =>
+    !showWebglFallback && !xrDisabled && renderCalls > 0 &&
+    (runtime.ids.has(id) || id === guide || id === lecturer);
 
   return (
     <main
@@ -686,15 +694,15 @@ export function ViewerPage<T extends ViewerRuntime>({
                 <>
                   <strong>
                     {twin.phase === "invalid_mapping"
-                      ? `MAPPING CATALOG ${runtime.revision} KHÔNG HỢP LỆ`
+                      ? `Danh mục chưa khớp mô hình ${runtime.revision}`
                       : twin.phase === "unseeded"
-                        ? `CATALOG ${name} CHƯA SEED`
-                        : `Trạng thái đồng bộ Digital Twin: ${twin.connectionStatus.toUpperCase()}`}
+                        ? `Chưa có danh mục ${name}`
+                        : wsStale ? "Dữ liệu có thể đã cũ" : "Chưa nhận được dữ liệu mới"}
                   </strong>
                   {twin.replica ? (
-                    <span> — Đang giữ snapshot sequence #{twin.replica.sequence}; dữ liệu có thể chưa cập nhật.</span>
+                    <span> — Đang hiển thị bản lưu gần nhất (#{twin.replica.sequence}).</span>
                   ) : (
-                    <span> — {twin.errorMessage || "Đang thử kết nối lại với /ws/v1/state."}</span>
+                    <span> — {twin.errorMessage || "Đang thử kết nối lại với máy chủ."}</span>
                   )}
                 </>
               )}
@@ -724,7 +732,7 @@ export function ViewerPage<T extends ViewerRuntime>({
           >
             <div style={{ padding: "12px 14px", borderBottom: "1px solid var(--border-hairline)", display: "flex", flexDirection: "column", gap: "8px" }}>
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-                <strong style={{ fontSize: "0.9rem" }}>Đối tượng {name} ({filteredEntries.length})</strong>
+                <strong role="status" style={{ fontSize: "0.9rem" }}>Đối tượng {name} ({filteredEntries.length})</strong>
                 <span className="mono" style={{ fontSize: "0.72rem", color: "var(--ink-muted)" }}>
                   {runtime.revision} · {allEntries.length} {isAdminViewer ? "mục" : "ID"}
                 </span>
@@ -743,11 +751,13 @@ export function ViewerPage<T extends ViewerRuntime>({
                   id="object-search-input"
                   type="search"
                   className="input"
-                  style={{ minHeight: "38px", paddingLeft: "32px", fontSize: "0.86rem" }}
-                  placeholder={isAdminViewer ? "Tìm tên, Logical ID, UUID…" : "Tìm tên, Logical ID…"}
+                  style={{ minHeight: "40px", paddingLeft: "32px", paddingRight: objQuery ? "54px" : "8px", fontSize: "0.9rem" }}
+                  placeholder={isAdminViewer ? "Tên, mã vật hoặc UUID…" : "Tên hoặc mã, ví dụ AC-02"}
                   value={objQuery}
                   onChange={(e) => setObjQuery(e.target.value)}
                 />
+                {objQuery && <button type="button" className="search-reset" aria-label="Xóa từ khóa đối tượng"
+                  onClick={()=>{setObjQuery("");document.getElementById("object-search-input")?.focus()}}>Xóa</button>}
               </div>
 
               <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr) minmax(0, 1fr)", gap: "6px" }}>
@@ -885,6 +895,16 @@ export function ViewerPage<T extends ViewerRuntime>({
           data-scene-rendered={renderCalls > 0 ? "true" : "false"}
           data-render-calls={renderCalls}
         >
+          {agentsEnabled && roomSlug === "p507" && !isAdminViewer &&
+            <Suspense fallback={null}><AgentPanel
+              key={agentConversationKey(room.packageRevision, productVisitor.session)}
+              active={productVisitor.session?.status === "active"}
+              selected={selectedLogical}
+              canLook={canFocusAgent}
+              look={id => {
+                if (canFocusAgent(id)) runtime.controlsRef.current?.({ lookAtObject: id });
+              }}
+            /></Suspense>}
           <div className="stage-hud-top">
             {runtime.asset ? (
               <div
@@ -1287,6 +1307,13 @@ export function ViewerPage<T extends ViewerRuntime>({
                         Hướng về đối tượng
                       </button>
                   )}
+                  {agentsEnabled && !isAdminViewer && roomSlug === "p507" && selectedLogical &&
+                    selectedEntry?.mapping.status === "verified_mapped" && (
+                      <button type="button" className="btn btn-primary btn-sm"
+                        onClick={() => window.dispatchEvent(new CustomEvent("agent-select", {detail:selectedLogical}))}>
+                        Hỏi về {selectedEntry.label}
+                      </button>
+                    )}
                   {adminViewer && adminProjection ? (
                     adminViewer.renderInspector({
                       roomName: name,
@@ -1603,6 +1630,10 @@ export function ViewerPage<T extends ViewerRuntime>({
               <li><strong>Nhìn quanh:</strong> Giữ chuột trái (hoặc chạm) kéo trên khung 3D; dùng phím ← → khi canvas đang được chọn.</li>
               <li><strong>Di chuyển:</strong> Nhấp vào khung 3D rồi dùng phím WASD, hoặc dùng các nút Tiến / Lùi / Xoay ở thanh công cụ phía dưới.</li>
               <li><strong>Chọn đối tượng:</strong> Nhấp trực tiếp vào vật thể 3D, nhấn <code>Enter</code> tại tâm ngắm hoặc chọn từ danh mục bên trái.</li>
+              {agentsEnabled && roomSlug==="p507" && !isAdminViewer && (
+                <li><strong>Hỏi đáp:</strong> Chọn Hỏi để nhập chữ hoặc Nói trực tiếp để dùng micro sau khi đồng ý.
+                  Khi có đề xuất, chọn Nhìn tới để xoay camera hoặc Hỏi tiếp để đổi vai.</li>
+              )}
               {adapter.interactionHelp}
               {adapter.xrAvailable && <li><strong>WebXR VR/AR:</strong> Nút <em>Vào VR</em> / <em>Trải nghiệm AR</em> chỉ bật khi trình duyệt và thiết bị báo hỗ trợ ngữ cảnh an toàn.</li>}
             </ul>

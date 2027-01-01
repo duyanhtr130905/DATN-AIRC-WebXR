@@ -10,6 +10,7 @@ from sqlalchemy.pool import NullPool
 
 
 def main():
+    print("fault-stage=start", flush=True)
     if len(sys.argv) != 3 or sys.argv[1] not in {"block", "restore"}:
         raise RuntimeError("Explicit fault operation + database confirmation required")
     target = make_url(os.environ["DATABASE_URL"])
@@ -27,13 +28,16 @@ def main():
         or (target.host, target.port, target.username) != (base.host, base.port, base.username)
     ):
         raise RuntimeError("Refusing fault outside disposable project PostgreSQL")
+    print("fault-stage=guarded", flush=True)
     engine = create_engine(base, isolation_level="AUTOCOMMIT", poolclass=NullPool)
     try:
         with engine.connect() as connection:
             assert connection.scalar(text("SELECT current_database()")) == "airc_foundation_test"
+            print("fault-stage=connected", flush=True)
             mode = "false" if sys.argv[1] == "block" else "true"
             try:
                 connection.exec_driver_sql(f'ALTER DATABASE "{name}" ALLOW_CONNECTIONS {mode}')
+                print("fault-stage=altered", flush=True)
                 if mode == "false":
                     connection.execute(
                         text(
@@ -52,3 +56,4 @@ def main():
 
 if __name__ == "__main__":
     main()
+    print("fault-stage=done", flush=True)

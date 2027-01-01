@@ -1,5 +1,7 @@
+import { tmpdir } from "node:os";
 import assert from "node:assert/strict";
-import { execFileSync, spawn } from "node:child_process";
+import { promisify } from "node:util";
+import { execFile, execFileSync, spawn } from "node:child_process";
 import { createHash, randomUUID } from "node:crypto";
 import { closeSync, existsSync, openSync } from "node:fs";
 import { once } from "node:events";
@@ -15,12 +17,13 @@ const web = resolve(root, "apps/web");
 const apiDir = resolve(root, "apps/api");
 const out = resolve(root, process.env.PRODUCT_UI_REAL_OUT || ".local/ui-real-e2e");
 const clusterId = randomUUID().replace(/-/g, "");
-const pgClusterDir = resolve(root, ".local/ui-pg-clusters", `cluster-${clusterId}`);
+const pgRoot = resolve(await realpath(tmpdir()), "airc-ui-pg-clusters");
+const pgClusterDir = resolve(pgRoot, `cluster-${clusterId}`);
 const pgOwnerMarker = resolve(pgClusterDir, ".ui-e2e-owner.json");
-const pgLogFile = resolve(out, `postgres-${clusterId.slice(0, 8)}.log`);
+const pgLogFile = resolve(pgRoot, `postgres-${clusterId.slice(0, 8)}.log`);
 
 await mkdir(out, { recursive: true });
-await mkdir(resolve(root, ".local/ui-pg-clusters"), { recursive: true });
+await mkdir(pgRoot, { recursive: true });
 
 const pkg = JSON.parse(await readFile(resolve(root, "docs/m6/p507-r5-room-package.json"), "utf8"));
 const r5Mapping = JSON.parse(await readFile(resolve(web, "src/app/p507-r5-mapping.json"), "utf8"));
@@ -59,6 +62,11 @@ const preview = process.argv.includes("--preview");
 const productVisitor = process.argv.includes("--product-visitor");
 const productSubmissions = process.argv.includes("--product-submissions");
 const productReports = process.argv.includes("--product-reports");
+const agents = process.argv.includes("--agents");
+const reportWebGL = process.argv.includes("--report-webgl");
+if (reportWebGL) assert.ok(agents, "--report-webgl requires --agents");
+if (agents) assert.ok(productVisitor && productReports && !preview,
+  "--agents requires Vite dev, --product-visitor and --product-reports");
 const roomViewer = process.argv.includes("--room-viewer");
 const fixtureRoot = resolve(out, `room-packages-${clusterId}`);
 const fixtureSource = process.env.AIRC_ROOM_TEST_BUNDLE;
@@ -152,6 +160,11 @@ function attachListeners(page, label = "page", expectedFixtureResponse) {
   const httpConsoleErrors = [];
   const pendingPackageContext = `${origin}/api/v1/room-contexts/${pkg.routing.slug}`;
   let contextActivated = false;
+  const beforeActivation = new WeakSet();
+  if (label === "twin-gates") page.on("request", req => {
+    if (!contextActivated && req.method() === "GET" && req.url() === pendingPackageContext)
+      beforeActivation.add(req);
+  });
   let sawExpectedMissingContext = false;
   finishConsoleChecks.push(() => {
     for (const error of httpConsoleErrors) {
@@ -169,7 +182,7 @@ function attachListeners(page, label = "page", expectedFixtureResponse) {
     if (status < 400) return;
     const urlPath = new URL(res.url()).pathname;
     const isInitialAdminProbe = urlPath === "/api/v1/admin/session" && status === 401;
-    const isUnregisteredRoom = label === "twin-gates" && !contextActivated
+    const isUnregisteredRoom = beforeActivation.has(res.request())
       && res.url() === pendingPackageContext && status === 404;
     if (isUnregisteredRoom) sawExpectedMissingContext = true;
     const isInitialVisitorProbe = urlPath === "/api/v1/visitor/product/sessions/current"
@@ -253,6 +266,7 @@ print(f"FastAPI worker={os.getpid()} exited", flush=True)
         ...baseEnv,
         DATABASE_URL: targetDbUrl,
         ADMIN_ENABLED: "1",
+        AGENTS_ENABLED: agents ? "1" : "0",
         ADMIN_ORIGIN: origin,
         VISITOR_SYNTHETIC_ENABLED: "1",
         ROOM_PACKAGES_LOCAL_ENABLED: "1",
@@ -332,18 +346,59 @@ try {
       createdAt: new Date().toISOString(),
     }),
   );
-  execFileSync(
-    pgCtlBin,
-    ["-D", pgClusterDir, "-l", pgLogFile, "-o", `-p ${pgPort} -h 127.0.0.1`, "-w", "start"],
-    { cwd: root, env: baseEnv, stdio: "ignore" },
-  );
+  if (process.platform === "win32" && process.env.AIRC_TEST_PG_FOREGROUND === "1") {
+    const fd = openSync(pgLogFile, "wx");
+    let server;
+    try {
+      server = spawn(resolve(pgBinDir, "postgres.exe"),
+        ["-D", pgClusterDir, "-h", "127.0.0.1", "-p", String(pgPort)],
+        { cwd: root, env: baseEnv, windowsHide: true, stdio: ["ignore", fd, fd] });
+      await once(server, "spawn");
+    } finally {
+      closeSync(fd);
+    }
+    const deadline = Date.now() + 15000;
+    try {
+      for (;;) {
+        assert.equal(server.exitCode, null, "Temporary PostgreSQL exited during startup");
+        assert.ok(Date.now() < deadline, "Temporary PostgreSQL startup timed out");
+        const pid = await readFile(resolve(pgClusterDir, "postmaster.pid"), "utf8")
+          .catch(error => { if (error.code === "ENOENT") return ""; throw error; });
+        if (pid.trimEnd().endsWith("ready")) {
+          assert.equal(Number(pid.split("\n")[0]), server.pid);
+          break;
+        }
+        await new Promise(done => setTimeout(done, 100));
+      }
+    } catch (error) {
+      if (server.exitCode === null) server.kill();
+      throw error;
+    }
+  } else {
+    execFileSync(pgCtlBin,
+      ["-D", pgClusterDir, "-l", pgLogFile, "-o", `-p ${pgPort} -h 127.0.0.1`, "-w", "start"],
+      { cwd: root, env: baseEnv, stdio: "ignore" });
+  }
   pgStarted = true;
 
   execFileSync(
     python,
     [
       "-c",
-      `import psycopg; conn = psycopg.connect(${JSON.stringify(adminDbUrl.replace("postgresql+psycopg://", "postgresql://"))}, autocommit=True); conn.execute('CREATE DATABASE "${dbName}"'); conn.close()`,
+      `
+from pathlib import Path
+import psycopg
+
+with psycopg.connect(${JSON.stringify(adminDbUrl.replace("postgresql+psycopg://", "postgresql://"))}, autocommit=True) as conn:
+    directory, user, database, host, port = conn.execute(
+        "SELECT current_setting('data_directory'), current_user, current_database(), "
+        "host(inet_server_addr()), inet_server_port()"
+    ).fetchone()
+    if (Path(directory).resolve() != Path(${JSON.stringify(pgClusterDir)}).resolve()
+            or (user, database, host, port) != ('${pgUser}', 'postgres', '127.0.0.1', ${pgPort})):
+        raise RuntimeError("Unexpected PostgreSQL cluster for Product E2E")
+    conn.execute('CREATE DATABASE "${dbName}"')
+      `,
     ],
     { cwd: root, env: baseEnv, stdio: "pipe" },
   );
@@ -413,7 +468,7 @@ with create_engine(${JSON.stringify(targetDbUrl)}).connect() as connection:
       ...(preview ? ["preview", "--mode", "p507-local", "--outDir", "dist-p507-local"] : []),
       "--host", "127.0.0.1", "--port", String(webPort), "--strictPort",
     ],
-    { cwd: web, windowsHide: true, stdio: "ignore", env: { ...baseEnv, API_PROXY_TARGET: apiOrigin } },
+    { cwd: web, windowsHide: true, stdio: "ignore", env: { ...baseEnv, VITE_AIRC_AGENTS: agents ? "1" : "0", API_PROXY_TARGET: apiOrigin } },
   );
   await Promise.all([waitReady(`${apiOrigin}/api/ready`, apiProc), waitReady(origin, viteProc)]);
 
@@ -457,7 +512,11 @@ with create_engine(${JSON.stringify(targetDbUrl)}).connect() as connection:
   // Check 1: Unseeded -> Invalid R4-only 121-ID Mapping -> Authoritative R5 150-ID Onboarding -> Connected & Verified!
   await runCheck("Real PG Catalog gates: unseeded -> invalid 121-ID mapping -> verified 150-ID R5 onboarding", async () => {
     const twinPage = await ctx.newPage();
-    const expectActiveContext = attachListeners(twinPage, "twin-gates");
+    const agentCatalogUrl = `${origin}/api/agents?room=P507`;
+    let beforeOnboarding = true;
+    const expectActiveContext = attachListeners(twinPage, "twin-gates", response =>
+      agents && beforeOnboarding && response.request().method() === "GET"
+        && response.url() === agentCatalogUrl && response.status() === 404);
     await twinPage.goto(`${origin}/visit/p507?obj=P507-COMPUTER-03`, { waitUntil: "domcontentloaded" });
     await twinPage.locator('[data-testid="sync-badge"][data-status="unseeded"]').waitFor({ timeout: 25000 });
     await twinPage.getByTestId("unseeded-mapping-badge").waitFor();
@@ -508,8 +567,11 @@ db.close()
     const beforeActivation = await fetch(roomContextUrl);
     assert.equal(beforeActivation.status, 404);
     assert.equal((await beforeActivation.json()).error.code, "ROOM_PACKAGE_UNAVAILABLE");
-    // Register and explicitly activate R5 before verifying the Viewer mapping.
-    execFileSync(
+    // Agent scope also requires an active package with a ready mapping.
+    if (agents) assert.equal((await fetch(agentCatalogUrl)).status, 404);
+    beforeOnboarding = false;
+    // Allow Playwright to dispatch requests and responses while activation is running.
+    await promisify(execFile)(
       python,
       [
         "-m",
@@ -537,6 +599,11 @@ db.close()
     assert.equal(roomContext.questions_enabled, productSubmissions);
     assert.equal(roomContext.feedback_enabled, productSubmissions);
     expectActiveContext();
+    if (agents) {
+      const catalog = await fetch(agentCatalogUrl);
+      assert.equal(catalog.status, 200);
+      assert.deepEqual((await catalog.json()).agents, []);
+    }
 
     await twinPage.getByTestId("twin-status-banner").getByRole("button", { name: "Thử đồng bộ lại" }).click();
     await twinPage.locator('[data-testid="sync-badge"][data-status="connected"]').waitFor({ timeout: 25000 });
@@ -568,13 +635,13 @@ db.close()
       async () => {
         await adminPage.goto(`${origin}/admin`, { waitUntil: "networkidle" });
         await adminPage.getByLabel("Tên đăng nhập").fill(adminUser);
-        await adminPage.getByLabel("Mật khẩu").fill("wrong-password-123");
+        await adminPage.getByLabel("Mật khẩu", { exact: true }).fill("wrong-password-123");
         await adminPage.getByTestId("admin-login-submit").click();
         await adminPage.getByRole("alert").filter({ hasText: /401/ }).waitFor();
       },
     );
 
-    await adminPage.getByLabel("Mật khẩu").fill(adminPassword);
+    await adminPage.getByLabel("Mật khẩu", { exact: true }).fill(adminPassword);
     await adminPage.getByTestId("admin-login-submit").click();
     await adminPage.getByTestId("admin-sync").filter({ hasText: "CONNECTED" }).waitFor();
 
@@ -1047,18 +1114,119 @@ db.close()
   });
 
   if (productReports && productVisitor) await runCheck("Product analytics, session detail and audited exports", async () => {
+    if (agents) {
+      const result = execFileSync(python, ["-m", "app.modules.agents", "p507"], {
+        cwd: apiDir, encoding: "utf8", env: { ...baseEnv, DATABASE_URL: targetDbUrl,
+          AGENTS_ENABLED: "1", ROOM_PACKAGES_LOCAL_ENABLED: "1" },
+      });
+      assert.match(result, /153 synthetic agents/);
+    }
     const visitor = await ctx.newPage();
     attachListeners(visitor, "report-visitor");
-    await visitor.goto(`${origin}/visit/p507?webgl=off`, { waitUntil: "domcontentloaded" });
+    let verifiedModel = false;
+    if (reportWebGL) {
+      // Hash the exact upstream bytes delivered to Chrome. DevTools may evict a large GLB.
+      await visitor.route("**/" + pkg.model.file, async route => {
+        const model = await route.fetch({ maxRetries: 0, maxRedirects: 0 });
+        assert.equal(model.status(), 200);
+        const bytes = await model.body();
+        assert.equal(bytes.length, pkg.model.bytes);
+        assert.equal(createHash("sha256").update(bytes).digest("hex"), pkg.model.sha256);
+        verifiedModel = true;
+        await route.fulfill({ response: model, body: bytes });
+      });
+    }
+    await visitor.goto(origin + "/visit/p507" + (reportWebGL ? "" : "?webgl=off"), { waitUntil: "domcontentloaded" });
+    if (reportWebGL) {
+      const canvas = visitor.locator('.viewer-stage[data-scene-rendered="true"] canvas');
+      await canvas.waitFor();
+      assert.ok(verifiedModel);
+      assert.ok(await canvas.evaluate(element => {
+        const gl = element.getContext("webgl2");
+        return gl && !gl.isContextLost() && gl.drawingBufferWidth > 0 && gl.drawingBufferHeight > 0;
+      }));
+      await visitor.locator('[data-testid="sync-badge"][data-status="connected"]').waitFor();
+      await visitor.screenshot({ path: resolve(out, "report-r5.png") });
+    }
     await visitor.locator("#tab-btn-session").click();
     const sessionPanel = visitor.getByTestId("product-visitor");
     await sessionPanel.getByRole("checkbox").check();
     await sessionPanel.getByRole("button", { name: "Bắt đầu ghi phiên" }).click();
     await sessionPanel.getByRole("status").filter({ hasText: "Đang ghi phiên" }).waitFor();
+    const savedId = await visitor.evaluate(() => JSON.parse(localStorage.getItem("airc-product-visitor-v2")).session.id);
+    await sessionPanel.getByText(savedId.slice(0, 8), { exact: true }).waitFor();
+    if (agents) {
+      if (reportWebGL) {
+        await visitor.locator("#tab-btn-info").click();
+        await visitor.locator('[data-object-logical-id="P507-AC-01"]').click();
+        await visitor.getByTestId("inspector-mapping-badge").waitFor();
+        await visitor.getByTestId("inspector-logical-id").filter({ hasText: "P507-AC-01" }).waitFor();
+        await visitor.screenshot({ path: resolve(out, "report-ac.png") });
+      }
+      const dock = visitor.locator(".agent-dock");
+      await dock.getByRole("button", { name: /Hỏi ·/ }).click();
+      await dock.getByLabel("Đối tượng hội thoại").selectOption("P507-GUIDE");
+      await dock.getByRole("checkbox", { name: /Đồng ý lưu chỉ số/ }).check();
+      async function query(number, expectedAgent = "P507-GUIDE") {
+        await dock.getByPlaceholder("Nhập câu hỏi…").fill("Điều hòa " + number + " còn dùng được không?");
+        const pending = visitor.waitForResponse(r=>r.url().endsWith("/visitor/product/agents/ask"));
+        await dock.getByRole("button", { name: "Gửi", exact: true }).click();
+        const reply = await (await pending).json();
+        assert.equal(reply.metrics_recorded,true);
+        assert.equal(reply.agent_id,expectedAgent);
+        assert.equal(reply.status,"ok");
+        await dock.locator(".agent-answer").getByText(reply.answer,{exact:true}).waitFor();
+        return reply.answer;
+      }
+      const before = await query("01");
+      const control = await query("02");
+      if (reportWebGL) {
+        const target = dock.getByLabel("Đối tượng hội thoại");
+        async function switchRole(id) {
+          await target.selectOption(id);
+          const consent = dock.getByRole("checkbox", { name: /Đồng ý lưu chỉ số/ });
+          assert.equal(await consent.isChecked(), false);
+          await consent.check();
+        }
+        await switchRole("P507-AC-01");
+        await query("01", "P507-AC-01");
+        await switchRole("P507-GUIDE");
+      }
+      await adminPage.goto(origin + "/admin?tab=agents");
+      const manager = adminPage.locator(".agent-box");
+      await manager.getByRole("button",{name:"P507-AC-01",exact:true}).click();
+      const next = before.includes("bảo trì") ? "Sẵn sàng" : "Bảo trì";
+      await manager.getByRole("button",{name:next,exact:true}).click();
+      await manager.getByText("✓ "+next,{exact:true}).waitFor();
+      const after = await query("01");
+      assert.ok(after.includes(next.toLowerCase()) && before !== after);
+      await dock.getByRole("checkbox",{name:/Đồng ý lưu chỉ số/}).uncheck();
+      await dock.getByPlaceholder("Nhập câu hỏi…").fill("Điều hòa 02 còn dùng được không?");
+      const plain = visitor.waitForResponse(r=>r.url().endsWith("/api/agents/ask"));
+      await dock.getByRole("button",{name:"Gửi",exact:true}).click();
+      const unchecked = await (await plain).json();
+      assert.equal(unchecked.metrics_recorded,false);
+      assert.equal(unchecked.answer,control);
+      await dock.getByRole("button",{name:"Kết thúc",exact:true}).click();
+      await adminPage.reload();
+      const exported = adminPage.waitForEvent("download");
+      await manager.getByRole("button",{name:"JSON",exact:true}).click();
+      const rows = JSON.parse(await readFile(await (await exported).path(),"utf8"));
+      assert.equal(rows.find(row=>row.id==="P507-GUIDE").count,3);
+      if (reportWebGL) {
+        assert.equal(rows.find(row=>row.id==="P507-AC-01").count,1);
+        await visitor.locator("#tab-btn-session").click();
+      }
+    }
     await sessionPanel.getByRole("button", { name: "Kết thúc phiên" }).click();
     await sessionPanel.getByRole("status").filter({ hasText: "Đã kết thúc phiên" }).waitFor();
     await visitor.close();
 
+    await adminPage.getByRole("button", { name: "Phiên M4", exact: true }).click();
+    await adminPage.getByTestId("visitor-totals").filter({ hasText: /0 phiên · 0 sự kiện/ }).waitFor();
+    await adminPage.getByRole("button", { name: "Phiên & Báo cáo", exact: true }).click();
+    await adminPage.getByRole("row").filter({ hasText: savedId.slice(0, 8) }).getByRole("button", { name: "Xem phiên" }).click();
+    await adminPage.getByText(savedId, { exact: true }).waitFor();
     await adminPage.goto(`${origin}/admin?tab=reports`, { waitUntil: "domcontentloaded" });
     const reports = adminPage.getByTestId("admin-product-reports");
     await reports.getByText("Phiên phân biệt", { exact: true }).waitFor();
@@ -1074,6 +1242,11 @@ db.close()
     await reports.getByRole("alert").filter({ hasText: "31 ngày" }).waitFor();
     adminPage.off("request", onFilterRequest);
     assert.deepEqual(invalidCalls, []);
+    const exportButtons = ["Xuất JSON", "Xuất CSV"].map(name =>
+      reports.getByRole("button", { name, exact: true }));
+    for (const button of exportButtons) assert.ok(await button.isDisabled());
+    await reports.getByRole("button", { name: "Hoàn tác bộ lọc", exact: true }).click();
+    for (const button of exportButtons) assert.ok(await button.isEnabled());
     const accessibility = await auditPanel(adminPage, '[data-testid="admin-product-reports"]');
     await adminPage.screenshot({ path: resolve(out, "admin-product-analytics.png") });
     await reports.getByRole("button", { name: "Phiên tham quan", exact: true }).click();
@@ -1086,16 +1259,33 @@ db.close()
     const json = JSON.parse(await readFile(await (await jsonDownload).path(), "utf8"));
     assert.equal(json.scope, "product_synthetic");
     assert.equal(json.sessions.length, 1);
+    assert.equal(json.sessions[0].session_id, savedId);
     assert.equal(json.room_visits.length, 1);
-    assert.equal(json.events.length, 3);
+    const types = ["session_start", "room_enter", "session_end"];
+    if (reportWebGL) types.splice(2, 0, "object_select", "info_open", "info_close");
+    assert.equal(json.events.length, types.length);
+    assert.deepEqual(json.events.map(row => row.event_type), types);
+    assert.equal(new Set(json.events.map(row => row.event_id)).size, types.length);
+    if (reportWebGL) {
+      for (const row of json.events.slice(2, 5)) assert.equal(row.object_id, acUuid);
+    }
     assert.equal(json.visitors.completed_sessions, 1);
     if (productSubmissions) assert.equal(json.feedback.submission_count, 1);
     const csvDownload = adminPage.waitForEvent("download");
     await reports.getByRole("button", { name: "Xuất CSV", exact: true }).click();
     const csv = await readFile(await (await csvDownload).path(), "utf8");
+    assert.ok(csv.includes(savedId));
     assert.ok(csv.includes(json.events[0].event_id));
     assert.ok(csv.includes(json.events.at(-1).event_id));
-    return { sessions: 1, visits: 1, events: 3, exportFormats: ["json", "csv"], accessibility };
+    const csvEvents = JSON.parse(execFileSync(python, ["-c", `
+import csv, io, json, sys
+rows = csv.DictReader(io.StringIO(sys.stdin.buffer.read().decode("utf-8-sig")))
+print(json.dumps([row for row in rows if row["record_type"] == "event"]))
+`], { input: csv, encoding: "utf8" }));
+    const fields = row => [row.session_id, row.event_id, Number(row.ordinal), row.event_type, row.object_id || null];
+    assert.deepEqual(csvEvents.map(fields), json.events.map(fields));
+    assert.ok(json.events.every((row, i) => row.session_id === savedId && row.ordinal === i + 1));
+    return { sessions: 1, visits: 1, events: types.length, types, reportWebGL, exportFormats: ["json", "csv"], accessibility };
   });
 
   if (roomViewer) await runCheck("Shared Viewer: P507 → TESTROOM → P507 in one PostgreSQL session", async () => {
@@ -1323,7 +1513,7 @@ room_package_cli.main()
     await m4Page.getByTestId("visitor-session").filter({ hasText: /Đã kết thúc · 0 sự kiện chờ/ }).waitFor();
     await m4Page.close();
 
-    await adminPage.getByRole("button", { name: "Phiên & Báo cáo" }).click();
+    await adminPage.getByRole("button", { name: "Phiên M4" }).click();
     await adminPage.getByTestId("visitor-totals").filter({ hasText: /1 phiên/ }).waitFor();
     await adminPage.getByRole("button", { name: "Xem" }).first().click();
     const detailText = await adminPage.getByTestId("admin-session-detail").innerText();
@@ -1382,7 +1572,7 @@ room_package_cli.main()
     );
 
     await adminPage.getByLabel("Tên đăng nhập").fill(adminUser);
-    await adminPage.getByLabel("Mật khẩu").fill(adminPassword);
+    await adminPage.getByLabel("Mật khẩu", { exact: true }).fill(adminPassword);
     await adminPage.getByTestId("admin-login-submit").click();
     await adminPage.getByTestId("admin-sync").filter({ hasText: "CONNECTED" }).waitFor();
     await adminPage.getByRole("button", { name: "Đăng xuất" }).first().click();

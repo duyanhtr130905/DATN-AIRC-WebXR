@@ -17,6 +17,33 @@ import time
 ROOT = Path(__file__).resolve().parents[3]
 ASSETS = ROOT / "tools/webxr-capability-check"
 OUT = ROOT / ".local/browser-smoke"
+STDERR_SCAN_BYTES = 16 * 1024
+STARTUP_STDERR_MARKERS = {
+    b"devtools listening on": "devtools_listening",
+    b"failed to connect to the bus": "dbus_connection_failed",
+    b"org.freedesktop.upower": "upower_message",
+    b"no usable sandbox": "sandbox_unavailable",
+    b"running as root without --no-sandbox": "sandbox_root_error",
+    b"error while loading shared libraries": "missing_shared_library",
+    b"permission denied": "permission_denied_reported",
+}
+
+
+def scan_startup_stderr(path):
+    """Export fixed labels only. Raw stderr remains local, outside the artifact."""
+    try:
+        with path.open("rb") as log:
+            prefix = log.read(STDERR_SCAN_BYTES)
+            truncated = bool(log.read(1))
+    except OSError:
+        return {"available": False, "signals": []}
+    lowered = prefix.lower()
+    return {
+        "available": True,
+        "scanned_bytes": len(prefix),
+        "truncated": truncated,
+        "signals": [label for marker, label in STARTUP_STDERR_MARKERS.items() if marker in lowered],
+    }
 
 
 def find_browser(environ=None, which=None, is_file=None):
@@ -80,7 +107,7 @@ def main():
     }
     browser, node = find_browser(), shutil.which("node")
     server = process = temporary = None
-    thread = None
+    thread = startup = None
     code = 2
     try:
         if not browser or not node:
@@ -94,14 +121,43 @@ def main():
             args = [browser, "--headless=new", "--disable-gpu", "--no-first-run", "--no-default-browser-check", "--disable-background-networking", "--remote-debugging-address=127.0.0.1", "--remote-debugging-port=0", f"--user-data-dir={temporary.name}", "about:blank"]
             options = {"creationflags": subprocess.CREATE_NEW_PROCESS_GROUP} if os.name == "nt" else {"start_new_session": True}
             with (OUT / "browser-stderr.txt").open("w", encoding="utf-8") as log:
-                process = subprocess.Popen(args, stdout=subprocess.DEVNULL, stderr=log, **options)
+                started = time.monotonic()
+                startup = record["startup"] = {
+                    "launch_attempted_at_utc": datetime.now(timezone.utc).isoformat(timespec="milliseconds"),
+                    "outcome": "launch_failed",
+                    "devtools_active_port_observed_ms": None,
+                    "exit_code_at_startup_failure": None,
+                }
+                try:
+                    process = subprocess.Popen(args, stdout=subprocess.DEVNULL, stderr=log, **options)
+                except OSError:
+                    startup["elapsed_ms"] = round((time.monotonic() - started) * 1000, 1)
+                    raise RuntimeError("Không khởi chạy được tiến trình browser.") from None
                 active_port = Path(temporary.name) / "DevToolsActivePort"
                 deadline = time.monotonic() + 15
                 while not active_port.exists():
-                    if process.poll() is not None or time.monotonic() > deadline:
-                        raise RuntimeError("Browser không khởi động được trong 15 giây; xem log local.")
+                    exit_code = process.poll()
+                    observed = time.monotonic()
+                    if exit_code is not None or observed > deadline:
+                        startup.update(
+                            outcome="early_exit" if exit_code is not None else "timeout",
+                            elapsed_ms=round((observed - started) * 1000, 1),
+                            exit_code_at_startup_failure=exit_code,
+                        )
+                        raise RuntimeError("Browser không khởi động được trong 15 giây; xem mục startup.")
                     time.sleep(0.1)
-                port = int(active_port.read_text(encoding="utf-8").splitlines()[0])
+                observed_ms = round((time.monotonic() - started) * 1000, 1)
+                startup.update(
+                    outcome="invalid_port_file",
+                    elapsed_ms=observed_ms,
+                    devtools_active_port_observed_ms=observed_ms,
+                )
+                try:
+                    port = int(active_port.read_text(encoding="utf-8").splitlines()[0])
+                except (ValueError, OSError, IndexError):
+                    startup["exit_code_at_startup_failure"] = process.poll()
+                    raise RuntimeError("Không đọc được cổng DevTools từ profile thử.") from None
+                startup["outcome"] = "port_read"
                 result = subprocess.run([node, str(Path(__file__).with_name("browser-driver.cjs")), f"http://localhost:{server.server_port}", str(port), str(OUT)], capture_output=True, text=True, encoding="utf-8", timeout=65, check=False)
                 if result.returncode:
                     raise RuntimeError("Browser driver thất bại: " + result.stderr.strip()[:500])
@@ -117,6 +173,9 @@ def main():
         except Exception as error:
             cleanup["browser_stopped"] = False
             cleanup["error"] = str(error)
+        if startup is not None:
+            startup["exit_code_after_cleanup"] = process.poll() if process else None
+            startup["stderr"] = scan_startup_stderr(OUT / "browser-stderr.txt")
         if server:
             server.shutdown()
             server.server_close()

@@ -3,7 +3,7 @@ import { useEffect, useRef, type RefObject } from "react";
 import { Box3, Mesh, Raycaster, Vector3, type Object3D } from "three";
 import { displacement, InputState, logicalId, type Navigation, PLAYER, SPAWN, type Point } from "./navigation.ts";
 import type { Action, ChairRoom } from "./chairs.ts";
-import { intersectLogical, pointerRay } from "./runtime.ts";
+import { visibleRoomHit, intersectLogical, pointerRay } from "./runtime.ts";
 
 declare global {
     interface Window {
@@ -69,6 +69,17 @@ export function Desktop({ room, ids, nav, chairRoom, enabled, pick, blocked, con
         };
         const select = (x: number, y: number) => {
             pointerRay(ray, camera, canvas, x, y);
+            const cast = room.parent?.getObjectByName("P507-characters");
+            const hit = cast && visibleRoomHit(ray, cast);
+            if (hit && hit.distance < (visibleRoomHit(ray, room)?.distance ?? Infinity)) {
+                let node: Object3D | null = hit.object;
+                while (node && !node.userData.agentId) node = node.parent;
+                if (node) {
+                    clear();
+                    window.dispatchEvent(new CustomEvent("agent-select", { detail: node.userData.agentId }));
+                    return;
+                }
+            }
             pick(intersectLogical(ray, room, ids));
         };
         const lookAtObject = (id: string) => {
@@ -82,6 +93,13 @@ export function Desktop({ room, ids, nav, chairRoom, enabled, pick, blocked, con
                     bounds.union(meshBounds.copy(node.geometry.boundingBox).applyMatrix4(node.matrixWorld));
                 }
             });
+            const actor = room.parent?.getObjectByName("P507-characters")?.getObjectByName(id);
+            if (actor) {
+                bounds.setFromObject(actor);
+                // At the entrance the guide is only one metre away. Aim higher
+                // to keep the head inside the viewport without moving the visitor.
+                if (id === "P507-GUIDE") bounds.min.y += 0.5;
+            }
             if (bounds.isEmpty()) return;
             const target = bounds.getCenter(new Vector3()).sub(camera.position);
             if (target.lengthSq() < 1e-8 || !Number.isFinite(target.lengthSq())) return;

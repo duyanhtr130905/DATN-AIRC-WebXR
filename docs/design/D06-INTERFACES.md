@@ -2,6 +2,10 @@
 
 **Phiên bản 1.8 · 13/12/2026 · APPROVED**
 
+**TC-18.** Phân biệt đại từ không dấu sau câu hỏi vai trò với bàn trong danh mục. Hướng dẫn viên trả lời câu hỏi phòng đang hướng dẫn từ hồ sơ, không di chuyển camera. Tư vấn thay thế chấp nhận tiền tố lịch sự hoặc nhu cầu, vẫn cần đúng thiết bị, phòng và trạng thái. Giữ từ chối thao tác ghi, câu phủ định và yêu cầu khác phòng.
+
+TC-18 kiểm phạm vi phòng trước khi tra cứu đối tượng, kể cả mã ba chữ số đứng riêng và danh sách phòng viết tắt. Số thứ tự thiết bị có chỉ dấu riêng không phải mã phòng. Yêu cầu thay thế có thể kèm phạm vi phòng hiện tại, vẫn cần mã máy cụ thể và dữ kiện hợp lệ.
+
 ## Phạm vi giao diện Guest Preview
 
 <!-- publication:table Các kênh đọc dành cho khách -->
@@ -537,3 +541,92 @@ POST /api/v1/admin/product-reports/export?start=2026-12-01&until=2026-12-02&form
 ## Điều kiện sử dụng dữ liệu thực địa
 
 Viewer dùng chung đã có Visitor v2, Questions, Feedback và Analytics trong profile local/synthetic. Với dữ liệu thực địa, chủ dự án còn phải duyệt phạm vi thu thập, consent, bằng chứng quyền xóa, văn bản tự do, thời hạn lưu giữ, quyền truy cập và xuất dữ liệu trước khi áp dụng API cho phạm vi này. [Visitor Policy](../closure/VISITOR-POLICY.md)
+
+## API agent cục bộ · hiện trạng Draft #52
+
+Chỉ phục vụ cùng origin loopback, database dùng thử và Room Package active có mapping ready. Tắt cờ trả 404. Dùng JSON, không cache. Origin bắt buộc khi ghi. Admin dùng cookie airc_admin, ghi kèm X-Admin-CSRF. Phạm vi room là slug không phân biệt hoa thường, mặc định P507.
+
+| Phương thức và đường dẫn | Đầu vào | Đầu ra thành công |
+|---|---|---|
+| GET /api/agents | query room | agents là mảng {id, name, kind, object_id UUID hoặc null, version}, chỉ public đang bật |
+| POST /api/agents/ask và POST /api/v1/visitor/product/agents/ask | `Question`: {room (1–96 ký tự, mặc định P507), agent_id (1–128), question (1–500), consent (boolean mặc định false)} | {agent_id, answer, status (ok/unknown/clarify), target_id (mã đích hoặc null), source, version, elapsed_ms, metrics_recorded, provider_status} |
+| GET /api/admin/agents | query room | agents gồm cả bản nội bộ và tắt, thêm knowledge, source, visibility, enabled, history [{version, knowledge, source}], metrics {count, errors, avg_ms, p50_ms, p95_ms, retrieval_ms}. Thời gian tính theo ms, null nếu không có mẫu. errors đếm lỗi xử lý, tách khỏi unknown và clarify. |
+| PUT /api/admin/agents/{id} | {room, knowledge (tối đa 4000 ký tự), source (1–256), visibility, enabled, version} | {version} sau khi tăng một đơn vị |
+
+Không có quyền Admin trả 401, sai origin hoặc CSRF trả 403, không có đối tượng trong phạm vi trả 404, xung đột phiên bản trả 409, sai schema trả 422 và database không khả dụng trả 503. Không dùng API này cho Guest Preview qua mạng.
+Trong demo phòng P507, GET Admin bổ sung simulation {status, version} hoặc null. PUT /api/admin/agents/{id}/simulation chỉ cho Admin có CSRF trên P507-AC-01 và P507-AC-02, JSON {room, status (available, maintenance hoặc offline), version (của trạng thái)}, trả {status, version} hoặc 409 khi cũ. Ghi trạng thái synthetic public bằng change_state, dùng outbox hiện có. Không đọc hoặc chuyển trạng thái riêng UC21 thành dữ liệu công khai.
+
+### Cấu hình lựa chọn đoạn
+
+Hai tuyến POST hỏi dùng cùng schema. Để bật bộ chọn cục bộ phải cùng đặt AGENT_LOCAL_MODEL (tên mô hình đã cài) và AGENT_LOCAL_PORT (1024–65535). Mặc định cả hai để trống. Chỉ POST tới http://127.0.0.1:{port}/v1/chat/completions với model, messages, temperature 0, max_tokens 4. Tắt proxy môi trường, không theo chuyển hướng. Timeout mỗi thao tác I/O 1 giây, phản hồi tối đa 16 KiB. Chỉ đọc choices[0].message.content là một chữ số đánh từ 0 trong phạm vi ứng viên. Khi lỗi, không trả thông tin dịch vụ cho khách. Không dùng cho trạng thái, chỉ đường hoặc câu hỏi bị từ chối.
+
+### Diễn giải chỉ số trong Admin
+
+Trong metrics, thêm successes, unknown, clarify, timeouts, min_ms, max_ms và routing_ms (trung bình). errors bao gồm timeout. Nếu gọi bộ chọn thất bại, API vẫn trả đoạn dự phòng và thêm provider_status bằng error hoặc timeout. Khi không lỗi, provider_status bằng structured hoặc selected. Khi khách đồng ý đo, agent_interactions.status ghi lỗi bộ chọn thay cho ok để không tăng số thành công. Phạm vi là lượt đã xử lý tới bước ghi. Không suy ra tỷ lệ lỗi kết nối từ số liệu này. Chỉ số xử lý không bao gồm giọng nói, truyền HTTP hoặc commit.
+
+### Hiệu chỉnh sau rà soát độc lập bfdbedd
+
+POST /api/agents/ask luôn trả lời không ghi đo. Khi chủ động bật đo, client dùng POST /api/v1/visitor/product/agents/ask với cùng schema để trình duyệt gửi đúng cookie Product. Chỉ ghi nếu consent=true, Product đang bật, cookie hợp lệ, phiên chưa kết thúc và lượt ghé đúng phòng, đúng revision còn mở. Cả hai đường trả metrics_recorded kiểu boolean. Không nới đường dẫn cookie hoặc lưu định danh phiên vào chỉ số. Admin chỉ tổng hợp đúng version đang hiển thị. Không dùng trạng thái trưng bày để trả lời tình trạng thiết bị.
+
+UC-22. Với truy vấn qua hướng dẫn viên, `agent_id` và `version` nhận diện hồ sơ đang hội thoại. `target_id` là đích logic có thể đề xuất. Khi trả tình trạng máy khác qua hướng dẫn viên, `source` mang loại, phiên bản và thời điểm của quan sát, `answer` nêu tên máy, `target_id` là null. `answer_question` khi đó đọc trực tiếp trạng thái của subject trong cùng một lượt Guide. Câu đọc trạng thái thuần túy giữ cùng vai tiếp nhận. Khi khách yêu cầu chuyển vai hợp lệ, UI có nút hỏi tiếp và kiểm focus riêng. [Handler](../../apps/api/app/modules/agents.py) · [Kiểu frontend](../../apps/web/src/features/agents/contract.ts).
+
+**F05 · hai lớp kết quả.** `status` mô tả kết quả nghiệp vụ (`ok`, `unknown`, `clarify`). `provider_status` mô tả đường tạo kết quả (`structured`, `selected`, `timeout`, `error`). Fallback trích đoạn có thể vẫn là `status=ok` khi provider timeout hoặc lỗi; bản ghi đo hiện ưu tiên lỗi provider nếu có. Kiểu `Answer` phía web hiện thiếu `provider_status`. Đề xuất hiển thị trạng thái dự phòng chung và ghi riêng kết quả nghiệp vụ, timeout và error cho đánh giá, với quyền và consent như hiện hành. Chỉ dùng nhãn đã định nghĩa, không trả stack trace hoặc nội dung mô hình. D04 mô tả đề xuất công cụ và kiểm quyền. Việc chọn schema output có kiểu, công bố version tương thích, deadline toàn lượt, idempotency/cancel và contract cho vai thực thi chờ chốt sau review. Không có endpoint hay WebSocket tác vụ mới được duyệt.
+
+### Đọc dữ liệu Guest Preview sau cổng xác thực
+
+Trong bản dựng `guest-preview`, `readCredentials` nhận giá trị `same-origin` để trình duyệt chuyển cookie cùng nguồn khi đọc danh mục, trạng thái, manifest và GLB. Các bản dựng khác giữ `omit` ở bốn lượt đọc này. Không đọc giá trị cookie từ JavaScript trong ứng dụng. Máy chủ vẫn kiểm tra quyền riêng cho từng tuyến. Không mở thêm tuyến quản trị.
+
+### Tương thích API Gói 2
+
+Giữ nguyên các phương thức, payload, status code và cửa kiểm hiện có. Hai route hỏi dùng `Question`. `agent_id` và `version` vẫn là hồ sơ tiếp nhận, `target_id` là một đích hướng nhìn hợp lệ hoặc null. `answer` có thể gồm nhiều dòng hành trình có căn cứ. `source` nêu provenance khả dụng, kèm version quan sát khi dùng trạng thái. Frontend khai báo `provider_status` theo giá trị đã có. Không thêm mã lỗi hoặc route task/memory. Contract trả step có kiểu, resume, confirm handoff và đọc trace theo từng executor vẫn PENDING.
+
+OpenAPI route, phương thức và payload giữ tương thích tại pilot. Ô `provider_status` ở giao diện dùng giá trị sẵn có. Pipeline mới dùng nội dung `answer` để trình bày các bước và vẫn chỉ có một `target_id`. Đo hành trình bên trong `Step` thuộc fixture, chưa xuất theo vai qua API/Admin. Phần schema/migration giữ nguyên 0012.
+
+
+Sau hiệu chỉnh G2-01–04, `status=unknown` có thể đi kèm nội dung từng phần và lý do thiếu căn cứ, với `target_id=null`. Một câu ghép đủ dữ liệu trả vị trí và trạng thái cùng đích. `source` có thể ghép provenance quan sát với phiên bản hồ sơ của subject. `version` vẫn là phiên bản receiver. Nội dung từng dòng dùng cho hiển thị; client chỉ dựa vào trường có kiểu của hợp đồng để quyết định thao tác.
+
+`target_id` trong UC-22 đại diện đích hiện hành có thể đề xuất, bao gồm hồ sơ chuyển vai. Client kiểm tra trong catalog và gọi `canLook` riêng trước khi hiển thị hướng nhìn. Request nhiều bước thiếu căn cứ trả đích rỗng. Khi đủ căn cứ và có nhiều đích, API chỉ trả đích chuyển vai nếu bước cuối yêu cầu chuyển tường minh hoặc chỉ đường sau tìm kiếm có kiểm lại trạng thái. Các trường hợp nhiều đích còn lại hiển thị nội dung từng bước. Lệnh ghi Visitor và xung đột ràng buộc trả unknown. API task/resume/cancel, handoff nhiều đích và telemetry các vai thuộc đề xuất Gói 3, chờ duyệt.
+
+### Biên phân tích nội bộ · UC-22
+
+Đầu vào là chữ đã xác nhận, tối đa 500 ký tự. Đề xuất JSON chỉ có intent và mention trích từ câu. Cấm field khác, kể cả đích, trạng thái, URL, công cụ và câu trả lời. Máy chủ kiểm lại ý định, directory công khai theo revision và placement. Giữ nguyên API hỏi, target_id chỉ là gợi ý. Không ghi transcript. Telemetry tách receiver, subject, executor và thời gian provider chỉ trong thử nghiệm synthetic. Ghi bền theo vai là proposed, cần đồng thuận riêng, không suy ra từ M4, micro hay Memory.
+
+### UC-22 · diễn giải kết quả phân tích cục bộ
+
+Giữ bốn giá trị provider_status. Khi LocalAnalyzer được gọi và hết hạn, trả timeout. Phản hồi sai cấu trúc hoặc lỗi I/O trả error. Cả hai tiếp tục dùng luật, không trả nội dung do model sinh ra. Gợi ý có cấu trúc hợp lệ hoặc bỏ qua phân tích đi theo đường structured, còn selected dành cho lựa chọn đoạn thành công. Không ghi đè dấu lỗi phân tích khi dùng đoạn dự phòng. Giữ status nghiệp vụ riêng và chỉ đo khi phiên có quyền.
+
+### Hợp đồng tiếp tục đề xuất UC-22 · P507
+
+Hai tuyến ask nhận thêm header tùy chọn X-AIRC-Conversation là UUID trình duyệt tạo cho một hội thoại. Phản hồi có steps gồm receiver, subject, executor, action, source và có thể có task_id khi đã xác định đích. Không gửi khóa tác vụ qua URL. Danh mục trả thêm provider_mode là rules, selector hoặc hybrid theo cấu hình, không khẳng định model đã chạy.
+
+POST /api/agents/task và POST /api/v1/visitor/product/agents/task dùng cùng header và thân JSON gồm room, task_id, action thuộc look, handoff, cancel. Sử dụng cùng họ tuyến với lượt ask. Bản đo phải còn đúng phiên và lượt ghé. Thành công trả action và target_id, hủy trả đích rỗng. Hủy lặp không gây tác động. Thiếu khóa hội thoại trả 422. Đề xuất thiếu, đã dùng, sai phạm vi, hết hạn hoặc thay bằng chứng trả 409. Giữ kiểm tra local, disposable, public, 404/503 hiện hành. Chỉ thao tác UI sau khi đối chiếu đích phản hồi. Không ghi thêm AgentInteraction cho thao tác xác nhận.
+
+#### Số đo bước và phạm vi phiên
+
+Khi metrics_recorded bằng true, mỗi phần tử steps bổ sung executor_version (số nguyên dương) và execution_ms (mili giây hữu hạn, không âm). Bỏ hai trường khi thiếu đồng ý hoặc không còn lượt ghé hợp lệ. Client cũ có thể bỏ qua cả hai. Một bước resolve hoặc handoff đo lời gọi resolve_subject. Bước knowledge, visit hoặc equipment_status đo xử lý trong RoomTools. Không thay đổi lược đồ lưu trữ hay CSV quản trị.
+
+Chỉ phát hành task_id trên tuyến Product khi đã xác minh phiên đo và lượt ghé. Nếu không đủ điều kiện thì vẫn trả lời ở phạm vi công khai, metrics_recorded bằng false và task_id rỗng. Không chuyển đề xuất đó sang tuyến thường. Xác nhận trên phiên đã kết thúc trả 409. Tuyến thường vẫn cho phép hỏi và xác nhận khi không tham gia đo.
+
+#### Làm rõ đích P507
+
+Hai tuyến ask giữ nguyên yêu cầu cũ. Trường bổ sung choices là mảng mã hồ sơ công khai, từ 0 tới 6 phần tử. Chỉ có nhiều lựa chọn khi status bằng clarify và xác định được nhóm đích cùng phạm vi. Phản hồi mơ hồ không cấp task_id. Danh sách trống hoặc thiếu trường vẫn cho nhập thủ công. Client lấy giao giữa các mã và danh sách đang hiển thị, không gửi tự động, không dùng lựa chọn thay thẻ xác nhận.
+
+Các trường hiệu năng Admin giữ nguyên. Khi xếp giảm dần theo P95, đặt hồ sơ chưa có số đo ở cuối. Số lỗi đã gồm số lượt hết hạn. CSV và JSON theo thứ tự hiện tại, không chứa câu hỏi.
+
+### P507 · dữ liệu dùng lại ở UI và phép đo
+
+Tìm tới vật bằng đường dẫn /visit/p507?obj= với logical ID thuộc P507_PLACED_IDS, hiển thị describeLogicalId. Chưa có Catalog thì chỉ định vị trong gói, không suy diễn trạng thái. Admin dùng lại danh sách sau lọc. Tổng lượt là tổng metrics.count, lỗi lấy metrics.errors đã bao gồm timeout. Xếp hạng độ trễ theo metrics.p95_ms từng hồ sơ còn hiệu lực, kèm cỡ mẫu. Giá trị rỗng không tham gia xếp hạng. Không cộng hoặc lấy trung bình các phân vị. Chọn một dòng giữ nguyên bộ lọc, tôn trọng khóa sửa. Không thêm API, schema hoặc nơi lưu dữ liệu.
+
+Phép thử ngữ nghĩa xuất tổng hợp theo chế độ, số câu đúng đồng thời, P50, P95 và số gợi ý được áp dụng. Không xuất nội dung model, lịch sử khách hay khóa truy cập. LocalAnalyzer chỉ chạy khi bật rõ AIRC_RUN_APPROVED_ANALYZER với cấu hình thử hợp lệ.
+
+Với P507, provider_mode nhận thêm words khi AGENT_SEMANTIC_ENABLED bật, AGENT_LOCAL_MODEL bằng p507-words-v1 và không đặt AGENT_LOCAL_PORT. Tên này dành cho bộ phân loại tích hợp. Cấu hình xung đột trở về rules và không gọi mạng. Ngoài chế độ này giữ nguyên selector, hybrid và rules. Chế độ chỉ mô tả cấu hình. Câu có ý định rõ, phủ định, thay đổi, nhiều mục tiêu hay ngoài phạm vi không được chuyển cho bộ gợi ý. Mô hình chưa chắc chắn trả về đường xử lý theo luật.
+
+### P507 · Dấu hiệu đường xử lý lượt hỏi
+
+GET /api/agents vẫn trả provider_mode cho cấu hình. Hai đường POST agents/ask bổ sung trường analysis_path, không thay đổi provider_status. Giá trị rules khi không dùng gợi ý, words cho gợi ý từ vựng, llm khi gợi ý của LocalAnalyzer đã được đối chiếu và thay đổi cách hiểu câu hỏi, fallback khi dùng phân loại dự phòng sau lỗi hoặc quá hạn. Không gán llm chỉ dựa trên cấu hình. Không lưu câu hoặc chẩn đoán mới vào CSDL.
+
+Ollama cục bộ dùng POST /api/generate với prompt rỗng để nạp trước, stream=false và keep_alive=15m. Suy luận đi qua /v1/chat/completions, nhiệt độ 0, giới hạn 96 token cho gợi ý JSON. Không chấp nhận chuyển hướng hoặc proxy môi trường. Mô hình cố định của bản demo là qwen2.5:0.5b, không dùng model cloud. Nhận dạng giọng nói và phát âm thuộc trình duyệt, máy chủ chỉ nhận chữ.
+
+## DEC-P507 · Hai tuyến hỏi hiện có
+
+Giữ nguyên kiểu phản hồi. Với câu quyết định hợp lệ, analysis_path là rules, steps dùng equipment_status theo thứ tự máy được hỏi rồi máy đối chiếu. target_id và task_id rỗng khi không có lựa chọn duy nhất phù hợp hoặc cần hỏi lại. unknown dùng cho mã sai, yêu cầu ghép không hỗ trợ hay thiếu căn cứ. Bằng chứng nội bộ của cả hai máy được kiểm lại khi xác nhận, sai khác trả 409. Chỉ trả execution_ms và executor_version khi được phép ghi chỉ số như trước.

@@ -1,3 +1,4 @@
+import { normalizeObjectSearch } from "../features/rooms/objectSearch.ts";
 import { useMemo, useState, type MouseEvent } from "react";
 import { ArrowRight, Lock, Search } from "lucide-react";
 import { RoomAvailabilityBadge, RoomScheduleBadge } from "../components/StatusBadge.tsx";
@@ -45,21 +46,21 @@ export function SpacesPage({ onNavigate }: SpacesPageProps) {
     const p507Api = summary.p507Room;
     const p507AvailabilityNote =
       summary.status === "ready"
-        ? "Đã kiểm chứng Catalog API synthetic (150/150 ID R5)"
+        ? "Đã đối chiếu 150 đối tượng với mô hình R5. Dữ liệu mô phỏng."
         : summary.status === "invalid_mapping"
           ? summary.errorMessage
           : summary.status === "unseeded"
             ? summary.errorMessage
             : summary.status === "loading"
               ? "Đang kiểm tra kết nối Catalog API…"
-              : `Cảnh 3D R5 cục bộ sẵn sàng (${summary.errorMessage})`;
+              : "Chưa kết nối dữ liệu phòng. Bạn vẫn có thể mở cảnh 3D.";
 
     const p507Entry: SpaceEntry = {
       id: p507Api?.id ?? P507_ROOM_ID,
       code: p507Api?.code ?? P507_ROOM_CODE,
       name: p507Api?.name ?? "Phòng nghiên cứu P507 (R5 Compact)",
       description:
-        "Không gian prototype tương tác Web3D & WebXR theo chuẩn R5 Compact (7,26 × 10,76 × 3,50 m), 150 đối tượng bố trí và 34 ghế tương tác.",
+        "Tham quan phòng thí nghiệm bằng trình duyệt hoặc thiết bị WebXR. Chọn một trong 34 ghế mô phỏng để thử ngồi.",
       dimensionsLabel: P507_R5_DIMENSIONS_LABEL,
       available: true,
       visitHref: roomHref(p507RoomIdentity.slug),
@@ -108,15 +109,15 @@ export function SpacesPage({ onNavigate }: SpacesPageProps) {
   }, [summary]);
 
   const filteredRooms = useMemo(() => {
-    const q = query.trim().toLowerCase();
+    const q = normalizeObjectSearch(query.trim());
     return spaces.filter((room) => {
       if (filter === "available" && !room.available) return false;
       if (filter === "unverified" && room.available) return false;
       if (!q) return true;
       return (
-        room.name.toLowerCase().includes(q) ||
-        room.code.toLowerCase().includes(q) ||
-        room.description.toLowerCase().includes(q)
+        normalizeObjectSearch(room.name).includes(q) ||
+        normalizeObjectSearch(room.code).includes(q) ||
+        normalizeObjectSearch(room.description).includes(q)
       );
     });
   }, [spaces, filter, query]);
@@ -127,8 +128,7 @@ export function SpacesPage({ onNavigate }: SpacesPageProps) {
         <div className="container">
           <h1>Lựa chọn không gian AIRC</h1>
           <p className="prose-measure" style={{ marginTop: "8px" }}>
-            Hiện chỉ có phòng <strong>P507</strong> khả dụng ở mức prototype Web3D/WebXR. Hai không
-            gian còn lại chưa có khảo sát thực địa và quyền sử dụng dữ liệu từ AIRC.
+            Mở <strong>P507</strong> để tham quan. Các phòng chưa khảo sát sẽ được đánh dấu riêng.
           </p>
         </div>
       </section>
@@ -182,15 +182,20 @@ export function SpacesPage({ onNavigate }: SpacesPageProps) {
                 id="spaces-search"
                 type="search"
                 className="input"
-                style={{ paddingLeft: "36px" }}
+                style={{ paddingLeft: "36px", paddingRight: query ? "56px" : "12px" }}
                 placeholder="Tìm mã phòng hoặc mô tả…"
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
               />
+              {query && <button type="button" className="search-reset" aria-label="Xóa từ khóa phòng"
+                onClick={()=>{setQuery("");document.getElementById("spaces-search")?.focus()}}>Xóa</button>}
             </div>
           </div>
         </div>
 
+        <p className="space-count" role="status">{filteredRooms.length} / {spaces.length} không gian
+          <span> · Có thể mở {filteredRooms.filter(room=>room.available).length} phòng trong danh sách này</span>
+        </p>
         {filteredRooms.length === 0 ? (
           <div className="panel" style={{ padding: "32px", textAlign: "center" }}>
             <p style={{ fontWeight: 600, color: "var(--ink-primary)" }}>

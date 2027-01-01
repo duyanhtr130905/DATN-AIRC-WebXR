@@ -1,3 +1,6 @@
+import { lazy, Suspense } from "react";
+import { agentsEnabled } from "../features/agents/flag.ts";
+const AgentAdmin = lazy(() => import("../features/agents/AgentAdmin.tsx"));
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent, type MouseEvent } from "react";
 import { flushSync } from "react-dom";
 import {
@@ -56,7 +59,21 @@ import { AdminProductReports } from "./admin/AdminProductReports.tsx";
 import { AdminSessionsTab } from "./admin/AdminSessionsTab.tsx";
 import { AdminStatesTab } from "./admin/AdminStatesTab.tsx";
 
-type AdminTab = "overview" | "viewer" | "rooms" | "objects" | "states" | "history" | "sessions" | "feedback" | "reports";
+type AdminTab = "agents" | "overview" | "viewer" | "rooms" | "objects" | "states" | "history" | "legacy" | "sessions" | "feedback" | "reports";
+
+const TASK_HELP: Record<AdminTab,string> = {
+  overview: "Chọn tác vụ bên dưới để xem phòng, cập nhật thiết bị hoặc kiểm tra một phiên tham quan.",
+  viewer: "Chọn vật để xem hồ sơ. Dùng Hướng về đối tượng khi muốn xoay góc nhìn.",
+  rooms: "Kiểm tra mã phòng và gói dữ liệu trước khi sửa thông tin.",
+  objects: "Tìm theo mã vật và đối chiếu vị trí trước khi cập nhật hồ sơ.",
+  states: "Đối chiếu nguồn và thời điểm quan sát. Lưu trạng thái ở đây không điều khiển thiết bị.",
+  history: "Chọn đúng vật rồi đối chiếu phiên bản trước và sau thay đổi.",
+  agents: "Chọn hồ sơ để sửa tri thức hoặc xem hiệu năng. Thời gian phản hồi không cho biết câu trả lời đúng hay sai.",
+  sessions: "Tìm phiên tham quan Product theo thời gian. Khách cần đồng ý ghi phiên. Phiên M4 được xem riêng.",
+  legacy: "Đây là dữ liệu thử nghiệm M4. Để tìm khách vừa tham quan, chọn Phiên & Báo cáo.",
+  feedback: "Xác định đúng phòng và đối tượng trước khi xử lý câu hỏi.",
+  reports: "Kiểm tra khoảng thời gian và phạm vi phiên Product trước khi đọc số liệu.",
+};
 
 const ADMIN_TABS: { id: AdminTab; label: string; icon: typeof LayoutDashboard }[] = [
   { id: "overview", label: "Tổng quan", icon: LayoutDashboard },
@@ -64,9 +81,11 @@ const ADMIN_TABS: { id: AdminTab; label: string; icon: typeof LayoutDashboard }[
   { id: "rooms", label: "Danh mục phòng", icon: Building2 },
   { id: "objects", label: "Quản lý đối tượng", icon: Box },
   { id: "states", label: "Trạng thái & Lịch", icon: Activity },
+  ...(agentsEnabled ? [{ id: "agents" as const, label: "Agent", icon: MessageSquare }] : []),
   { id: "history", label: "Lịch sử thay đổi", icon: History },
   { id: "sessions", label: "Phiên & Báo cáo", icon: ClipboardList },
   { id: "feedback", label: "Câu hỏi & Phản hồi", icon: MessageSquare },
+  { id: "legacy", label: "Phiên M4", icon: ClipboardList },
   { id: "reports", label: "Phân tích sản phẩm", icon: Activity },
 ];
 
@@ -93,6 +112,7 @@ export function AdminPage({
   const [sessionCheckError, setSessionCheckError] = useState("");
   const [sessionEndedNotice, setSessionEndedNotice] = useState("");
   const [username, setUsername] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
   const [password, setPassword] = useState("");
   const [loginError, setLoginError] = useState("");
   const [loggingIn, setLoggingIn] = useState(false);
@@ -140,6 +160,7 @@ export function AdminPage({
       setLoginError("Vui lòng nhập đầy đủ tên đăng nhập và mật khẩu.");
       return;
     }
+    setShowPassword(false);
     setLoggingIn(true);
     try {
       const res = await adminLogin(username.trim(), password);
@@ -174,8 +195,7 @@ export function AdminPage({
 
           <div className="notice-bar info">
             <div style={{ fontSize: "0.84rem" }}>
-              Cổng quản trị cục bộ (DEV / Loopback). Xác thực bằng tài khoản đã khởi tạo qua{" "}
-              <code>admin_bootstrap</code> (scrypt + cookie HttpOnly + CSRF).
+              Dùng tài khoản quản trị đã cấp trên máy này. Nếu chỉ muốn tham quan, chọn “Tham quan P507” trên thanh điều hướng.
             </div>
           </div>
 
@@ -212,7 +232,7 @@ export function AdminPage({
               <input
                 id="admin-pass"
                 name="password"
-                type="password"
+                type={showPassword ? "text" : "password"}
                 className="input"
                 autoComplete="current-password"
                 maxLength={256}
@@ -220,6 +240,8 @@ export function AdminPage({
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
               />
+              <label className="login-reveal"><input type="checkbox" checked={showPassword}
+                disabled={loggingIn} onChange={e=>setShowPassword(e.target.checked)}/>Hiện mật khẩu</label>
             </div>
 
             {loginError && (
@@ -319,7 +341,7 @@ function AdminWorkspace({
         setVisitorTotals({ status: "error", sessions: 0, events: 0, note: probe.reason });
         return;
       }
-      const start = new Date(Date.now() - 30 * 86_400_000).toISOString().slice(0, 10);
+      const start = new Date(Date.now() - 29 * 86_400_000).toISOString().slice(0, 10);
       const until = new Date(Date.now() + 86_400_000).toISOString().slice(0, 10);
       try {
         const rep = await adminFetchVisitorReports(start, until, 1, 1, controller.signal);
@@ -373,7 +395,9 @@ function AdminWorkspace({
   const [objConflict, setObjConflict] = useState(false);
   const [confirmArchiveOpen, setConfirmArchiveOpen] = useState(false);
 
+  const [agentLocked,setAgentLocked]=useState(false);
   function selectTab(tab: AdminTab) {
+    if(activeTab==="agents" && agentLocked)return;
     navigateTo(`/admin?tab=${tab}`, { replace: false });
   }
 
@@ -548,6 +572,7 @@ function AdminWorkspace({
   }
 
   async function handleLogout() {
+    if (activeTab==="agents" && agentLocked && !window.confirm("Rời trang khi còn thay đổi chưa lưu?")) return;
     syncControllerRef.current?.stop();
     visitorAbortRef.current?.abort();
     flushSync(() => setLoggingOut(true));
@@ -650,6 +675,13 @@ function AdminWorkspace({
           </button>
         </div>
 
+        <label className="admin-section-picker">
+          <span>Mục quản trị</span>
+          <select className="input" value={activeTab} disabled={activeTab==="agents" && agentLocked}
+            onChange={e=>selectTab(e.target.value as AdminTab)}>
+            {ADMIN_TABS.map(tab=><option value={tab.id} key={tab.id}>{tab.label}</option>)}
+          </select>
+        </label>
         <div className="admin-nav-list">
           {ADMIN_TABS.map((tab) => {
             const Icon = tab.icon;
@@ -659,6 +691,7 @@ function AdminWorkspace({
                 type="button"
                 className="admin-nav-btn"
                 aria-current={activeTab === tab.id ? "page" : undefined}
+                disabled={activeTab==="agents" && agentLocked}
                 onClick={() => selectTab(tab.id)}
               >
                 <Icon size={17} aria-hidden="true" />
@@ -669,7 +702,7 @@ function AdminWorkspace({
         </div>
 
         <div className="admin-nav-footer">
-          <a href="/visit/p507" className="btn btn-secondary btn-sm" onClick={(e) => onNavigate(e, "/visit/p507")}>
+          <a href="/visit/p507" className="btn btn-secondary btn-sm" onClick={(e) => agentLocked?e.preventDefault():onNavigate(e, "/visit/p507")}>
             Mở trình xem P507
           </a>
           <button type="button" className="btn btn-secondary btn-sm" onClick={handleLogout}>
@@ -684,7 +717,7 @@ function AdminWorkspace({
           <div>
             <h1 style={{ fontSize: "1.5rem" }}>Quản trị Digital Twin P507</h1>
             <p style={{ fontSize: "0.85rem" }}>
-              Phiên bảo vệ scrypt/CSRF · Đồng bộ qua WebSocket <code>/ws/v1/admin/p507</code>
+              {ADMIN_TABS.find(t=>t.id===activeTab)?.label} · {sync==="CONNECTED"?"Đã đồng bộ":sync==="CONNECTING"?"Đang kết nối":sync==="STALE"?"Cần cập nhật":"Mất kết nối"}
               {lastSyncedAt && ` · Cập nhật ${formatTimestampVi(lastSyncedAt)}`}
             </p>
           </div>
@@ -702,6 +735,7 @@ function AdminWorkspace({
           </div>
         </div>
 
+        <p className="task-context" role="status">{TASK_HELP[activeTab]}</p>
         {snapshotStatus === "error" && (
           <div className="notice-bar danger" role="alert" data-testid="admin-snapshot-error">
             <span>
@@ -712,11 +746,18 @@ function AdminWorkspace({
 
         {activeTab === "overview" && (
           <div style={{ display: "flex", flexDirection: "column", gap: "20px" }}>
+            <nav className="admin-shortcuts" aria-label="Tác vụ thường dùng">
+              {ADMIN_TABS.filter(({id}) => ["viewer","states","agents","sessions"].includes(id)).map(({id, icon: Icon, label}) =>
+                <button key={id} type="button" onClick={() => selectTab(id)}>
+                  <Icon size={18} aria-hidden="true" />
+                  {id === "agents" ? "Quản lý hội thoại" : id === "states" ? "Cập nhật trạng thái" : id === "sessions" ? "Tra cứu phiên" : "Mở " + label}
+                </button>
+              )}
+            </nav>
             <div className="notice-bar info" data-testid="admin-private-boundary">
               <div>
-                <strong>Kênh dữ liệu nội bộ Admin (audience=&quot;admin&quot;):</strong> Thay đổi tại
-                Admin được lưu vào PostgreSQL riêng tư và kiểm tra lịch sử phiên bản. Dữ liệu chỉ
-                xuất hiện trên Viewer công khai khi có hợp đồng công bố hợp lệ.
+                <strong>Dữ liệu nội bộ.</strong> Mỗi lần cập nhật đều có lịch sử phiên bản.
+                Khách chỉ thấy thông tin được phép công bố.
               </div>
             </div>
             <div className="kpi-strip">
@@ -738,7 +779,7 @@ function AdminWorkspace({
                 <span style={{ fontSize: "0.8rem" }}>Đã lưu trữ: {kpis.archivedObjects} đối tượng</span>
               </div>
               <div className="kpi-box">
-                <span style={{ fontSize: "0.8rem", color: "var(--ink-muted)", fontWeight: 600 }}>Phiên tham quan (30 ngày)</span>
+                <span style={{ fontSize: "0.8rem", color: "var(--ink-muted)", fontWeight: 600 }}>Phiên thử M4 · 30 ngày UTC</span>
                 <span className="kpi-value">
                   {visitorTotals.status === "loading"
                     ? "…"
@@ -750,8 +791,10 @@ function AdminWorkspace({
                 </span>
                 <span style={{ fontSize: "0.8rem" }}>
                   {visitorTotals.status === "loading"
-                    ? "Đang kiểm tra Visitor API…"
-                    : visitorTotals.note || "VISITOR_SYNTHETIC_ENABLED=false"}
+                    ? "Đang kiểm tra phiên mẫu…"
+                    : visitorTotals.status === "enabled"
+                      ? `${visitorTotals.events} sự kiện mẫu · Tách riêng khỏi Product`
+                      : visitorTotals.status === "disabled" ? "Theo dõi M4 đang tắt" : "Chưa tải được số liệu M4"}
                 </span>
               </div>
             </div>
@@ -1196,6 +1239,12 @@ function AdminWorkspace({
           />
         )}
 
+        {activeTab === "agents" && agentsEnabled && (
+          <Suspense fallback={null}><AgentAdmin onLock={setAgentLocked} csrf={account.csrf} onSignedOut={() => {
+            syncControllerRef.current?.stop();
+            onSignedOut("expired");
+          }} /></Suspense>
+        )}
         {activeTab === "history" && (
           <AdminHistoryTab
             objects={snapshot.objects}
@@ -1207,7 +1256,7 @@ function AdminWorkspace({
           />
         )}
 
-        {activeTab === "sessions" && (
+        {activeTab === "legacy" && (
           <AdminSessionsTab
             csrf={account.csrf}
             onAuthExpired={() => {
@@ -1226,8 +1275,10 @@ function AdminWorkspace({
             }}
           />
         )}
-        {activeTab === "reports" && (
+        {(activeTab === "reports" || activeTab === "sessions") && (
           <AdminProductReports
+            key={activeTab}
+            initialMode={activeTab === "sessions" ? "sessions" : "overview"}
             csrf={account.csrf}
             onAuthExpired={() => {
               syncControllerRef.current?.stop();

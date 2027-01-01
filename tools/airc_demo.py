@@ -18,14 +18,17 @@ from contextlib import contextmanager
 from ctypes import wintypes
 from pathlib import Path
 from urllib.error import URLError
-from urllib.request import ProxyHandler, build_opener
+from urllib.request import ProxyHandler, Request, build_opener
 from uuid import uuid4
 
 ROOT = Path(__file__).resolve().parents[1]
 API = ROOT / "apps/api"
 WEB = ROOT / "apps/web"
 LOCAL = ROOT / ".local"
-DEMO = LOCAL / "airc-demo"
+AGENT_DEMO = os.getenv("AIRC_AGENT_DEMO") == "1"
+PROVIDER = os.getenv("AIRC_P507_PROVIDER", "") if AGENT_DEMO else ""
+PROFILE = "P507-voice" if PROVIDER else "P507-agents"
+DEMO = Path(os.environ["LOCALAPPDATA"]) / "AIRC" / PROFILE if AGENT_DEMO else LOCAL / "airc-demo"
 DATA = DEMO / "postgres"
 CONFIG = DEMO / "database.json"
 STATUS = DEMO / "status.json"
@@ -33,9 +36,11 @@ STOP = DEMO / "stop"
 BUNDLE = LOCAL / "p507-r5/served"
 PACKAGE = ROOT / "docs/m6/p507-r5-room-package.json"
 API_PYTHON = LOCAL / "api-venv/Scripts/python.exe"
+if AGENT_DEMO and os.getenv("AIRC_API_PYTHON"):
+    API_PYTHON = Path(os.environ["AIRC_API_PYTHON"])
 VITE = WEB / "node_modules/vite/bin/vite.js"
 HOST = "127.0.0.1"
-DB_PORT, API_PORT, WEB_PORT = 55497, 8000, 4173
+DB_PORT, API_PORT, WEB_PORT = (55498, 8001, 4174) if AGENT_DEMO else (55497, 8000, 4173)
 URL = f"http://{HOST}:{WEB_PORT}"
 API_URL = f"http://{HOST}:{API_PORT}"
 DB_ROLE = "airc_demo"
@@ -93,6 +98,21 @@ def read_status():
         return {}
 
 
+def check_loopback():
+    """A successful bind does not guarantee that the local clients can connect."""
+    try:
+        with socket.socket() as listener:
+            listener.bind((HOST, 0))
+            listener.listen(1)
+            with socket.create_connection(listener.getsockname(), timeout=2):
+                return
+    except OSError as error:
+        raise DemoError(
+            f"Local TCP check failed on {HOST} ({error}). "
+            "P507 requires a session with loopback access. No database was started. See D09."
+        ) from error
+
+
 def check_port(service, port):
     try:
         with socket.socket() as listener:
@@ -126,9 +146,42 @@ def postgres_tools():
     raise DemoError("PostgreSQL 18 tools are missing. Install them or set PG_BIN_DIR to their bin directory.")
 
 
+def same_lockfile(source, release):
+    """Git archives use LF even if the owner checked the same revision out with CRLF."""
+    return source.read_bytes().replace(b"\r\n", b"\n") == release.read_bytes().replace(b"\r\n", b"\n")
+
+
+def prepare_resources():
+    source = os.getenv("AIRC_P507_RESOURCES")
+    if not PROVIDER or not source:
+        return
+    original = Path(source).resolve(strict=True)
+    if original == ROOT:
+        return
+    for lockfile in ("apps/api/requirements.lock", "apps/web/package-lock.json"):
+        if not same_lockfile(original / lockfile, ROOT / lockfile):
+            raise DemoError(f"Dependency versions differ at {lockfile}. Use a matching setup.")
+    # Copy only approved R5 files. The normal registry verifier checks their digests.
+    BUNDLE.mkdir(parents=True, exist_ok=True)
+    if BUNDLE.resolve() != BUNDLE:
+        raise DemoError("The preview bundle must be inside the extracted release.")
+    for name in ("asset-manifest.json", "P507_R5_PROPOSAL.glb"):
+        if not (BUNDLE / name).exists():
+            with (original / ".local/p507-r5/served" / name).open("rb") as src:
+                with (BUNDLE / name).open("xb") as dst:
+                    shutil.copyfileobj(src, dst)
+    modules = WEB / "node_modules"
+    if not modules.exists():
+        print("Preparing the local web runtime...", flush=True)
+        shutil.copytree(original / "apps/web/node_modules", modules,
+                        ignore=shutil.ignore_patterns(".vite", ".vite-temp", ".cache"))
+
+
 def preflight():
+    check_loopback()
     for service, port in (("PostgreSQL", DB_PORT), ("API", API_PORT), ("Website", WEB_PORT)):
         check_port(service, port)
+    prepare_resources()
     node = shutil.which("node.exe")
     npm = shutil.which("npm.cmd")
     if not node or not npm:
@@ -287,11 +340,24 @@ def prepare_database(postgres, database, password):
         write_json(CONFIG, config)
 
 
+def configure_provider(env):
+    if not PROVIDER:
+        return
+    from app.modules.agent_provider import DEMO_MODEL, DEMO_PORT, WORD_MODEL, warm_demo_model
+
+    env["AGENT_SEMANTIC_ENABLED"] = "1"
+    env["AGENT_LOCAL_MODEL"] = WORD_MODEL
+    env.pop("AGENT_LOCAL_PORT", None)
+    if PROVIDER == "ollama" and warm_demo_model():
+        env.update(AGENT_LOCAL_PORT=str(DEMO_PORT), AGENT_LOCAL_MODEL=DEMO_MODEL)
+
+
 def product_environment(database, password):
     env = os.environ.copy()
     env.pop("AIRC_ALLOW_TEST_DATABASES", None)
     env.update(
         DATABASE_URL=f"postgresql+psycopg://{DB_ROLE}:{password}@{HOST}:{DB_PORT}/{database}",
+        AGENTS_ENABLED="true" if AGENT_DEMO else "false",
         ADMIN_ORIGIN=URL, CORS_ORIGINS=URL, API_PROXY_TARGET=API_URL,
         ADMIN_ENABLED="true", VISITOR_SYNTHETIC_ENABLED="true", ROOM_PACKAGES_LOCAL_ENABLED="true",
         REALTIME_DISPATCHER_ENABLED="true", PRODUCT_VISITOR_ENABLED="true",
@@ -315,6 +381,10 @@ def prepare_product(database, password, env):
             "--authorize-synthetic", "p507-r5-synthetic-v1", "--onboard-bundle", BUNDLE,
             "--package-action", "activate",
         ], API, env=env)
+    if AGENT_DEMO:
+        run_step("Register synthetic agents", [
+            sys.executable, "-m", "app.modules.agents", "p507",
+        ], API, env=env)
 
 
 def request_json(url):
@@ -322,9 +392,28 @@ def request_json(url):
         return json.load(response)
 
 
+def check_voice_route(registry):
+    if not any(a.get("id") == "P507-GUIDE" for a in registry["agents"]):
+        raise DemoError("No published P507 guide. Existing operator settings were kept.")
+    payload = dict(agent_id="P507-GUIDE", room="P507", question="AC 01 giờ ổn chứ?", consent=False)
+    probe = Request(URL + "/api/agents/ask", data=json.dumps(payload).encode(),
+                    headers={"Content-Type": "application/json", "Origin": URL})
+    with HTTP.open(probe, timeout=10) as response:
+        turn = json.load(response)
+    if turn.get("metrics_recorded") is not False or not turn.get("answer"):
+        raise DemoError("Invalid untracked answer from P507.")
+    if turn.get("status") != "ok" or turn.get("agent_id") != "P507-GUIDE":
+        return "unconfirmed"
+    return turn.get("analysis_path", "rules")
+
+
 def product_ready():
     if any(request_json(base + "/api/ready").get("schema") != "ready" for base in (API_URL, URL)):
         return False
+    if AGENT_DEMO:
+        agents = request_json(URL + "/api/agents?room=P507")["agents"]
+        if not isinstance(agents, list):
+            raise DemoError("Invalid P507 agent registry response.")
     context = request_json(URL + "/api/v1/room-contexts/p507")
     if context.get("mapping") != "ready" or context.get("asset_revision") != "R5":
         raise DemoError("P507 R5 mapping is unavailable. The demo data was preserved. See D09.")
@@ -403,8 +492,20 @@ def supervise():
             contain_processes()
             node, npm, pg = preflight()
             frontend_env = {**os.environ, "API_PROXY_TARGET": API_URL, "VITE_TEST_DIAGNOSTICS": "0"}
+            frontend_env["VITE_AIRC_AGENTS"] = "1" if AGENT_DEMO else "0"
             frontend_env.pop("DATABASE_URL", None)
-            run_step("Build the P507 preview", [npm, "run", "build:p507-local", "--prefix", "apps/web"], env=frontend_env)
+            if PROVIDER:
+                run_step("Check the P507 client", [
+                    node, WEB / "node_modules/typescript/bin/tsc", "--noEmit",
+                ], WEB, env=frontend_env)
+                run_step("Build the voice preview", [
+                    node, VITE, "build", "--configLoader", "runner", "--mode", "p507-local",
+                    "--outDir", "dist-p507-local",
+                ], WEB, env=frontend_env)
+            else:
+                run_step("Build the P507 preview", [
+                    npm, "run", "build:p507-local", "--prefix", "apps/web",
+                ], env=frontend_env)
             if STOP.exists():
                 raise DemoError("Startup stopped.")
             database, password = database_config(pg)
@@ -415,11 +516,15 @@ def supervise():
                 ], cwd=DEMO, stdin=subprocess.DEVNULL, stdout=log, stderr=subprocess.STDOUT)
             prepare_database(postgres, database, password)
             env = product_environment(database, password)
+            if PROVIDER:
+                sys.path.insert(0, str(API))
+                configure_provider(env)
             prepare_product(database, password, env)
             api, thread = start_api(env)
             with (DEMO / "frontend.log").open("wb") as log:
                 frontend = subprocess.Popen([
-                    node, VITE, "preview", "--mode", "p507-local", "--outDir", "dist-p507-local",
+                    node, VITE, "preview", *(["--configLoader", "runner"] if PROVIDER else []),
+                    "--mode", "p507-local", "--outDir", "dist-p507-local",
                     "--host", HOST, "--port", str(WEB_PORT), "--strictPort",
                 ], cwd=WEB, env=frontend_env, stdin=subprocess.DEVNULL, stdout=log, stderr=subprocess.STDOUT)
 
@@ -429,7 +534,12 @@ def supervise():
                 return bool(api.started) and product_ready()
 
             wait_until("The AIRC product", ready)
-            write_json(STATUS, {"phase": "ready", "pid": os.getpid()})
+            status = {"phase": "ready", "pid": os.getpid()}
+            if PROVIDER:
+                registry = request_json(URL + "/api/agents?room=P507")
+                status.update(requested=PROVIDER, mode=registry["provider_mode"],
+                              probe=check_voice_route(registry))
+            write_json(STATUS, status)
             while not STOP.exists():
                 if postgres.poll() is not None or frontend.poll() is not None or not thread.is_alive():
                     raise DemoError("A demo service exited unexpectedly. See the launcher logs.")
@@ -465,20 +575,34 @@ def supervise():
             write_json(STATUS, {"phase": "error", "message": failure} if failure else {"phase": "stopped"})
 
 
-def show_site(open_browser):
-    print(f"AIRC: {URL}\nAdmin: {URL}/admin")
+def show_site(open_browser, *, refresh=False):
+    target = URL + "/visit/p507" if PROVIDER else URL
+    if PROVIDER:
+        status = read_status()
+        mode, probe = status["mode"], status["probe"]
+        if refresh:
+            registry = request_json(URL + "/api/agents?room=P507")
+            mode, probe = registry["provider_mode"], check_voice_route(registry)
+        print(f"PostgreSQL + R5 ready. Mode: {mode}. AC 01 probe: {probe}.")
+        if probe == "unconfirmed":
+            print("Check the published AC 01 profile and its current status before the demo.")
+        elif PROVIDER == "ollama" and probe != "llm":
+            print("LLM not confirmed. Check local Ollama, run ollama pull qwen2.5:0.5b and restart.")
+    print(f"AIRC: {target}\nAdmin: {URL}/admin")
     if open_browser:
         try:
-            os.startfile(URL)
+            os.startfile(target)
         except OSError:
             print("Could not open the default browser. Use the URL above.")
 
 
 def start(open_browser):
     if supervisor_running():
+        if PROVIDER and read_status().get("requested") != PROVIDER:
+            raise DemoError("Stop the previous P507 voice preview before changing provider.")
         if read_status().get("phase") != "ready" or not product_ready():
             raise DemoError("The managed demo is not ready. Check the logs or run stop before retrying.")
-        show_site(open_browser)
+        show_site(open_browser, refresh=True)
         return
     if not API_PYTHON.is_file():
         raise DemoError("API Python missing at .local/api-venv/Scripts/python.exe. Set up Python 3.13 per D09.")
@@ -543,8 +667,10 @@ def main():
     if os.name != "nt":
         parser.error("This launcher is for Windows.")
     try:
+        if PROVIDER not in {"", "words", "ollama"}:
+            raise DemoError("Use words or ollama for AIRC_P507_PROVIDER.")
         if DEMO.resolve() != DEMO or DATA.resolve() != DATA:
-            raise DemoError("Demo storage must be inside this checkout and cannot be redirected.")
+            raise DemoError("Demo storage must be at its original location and cannot be redirected.")
         DEMO.mkdir(parents=True, exist_ok=True)
         if worker == "_serve":
             supervise()

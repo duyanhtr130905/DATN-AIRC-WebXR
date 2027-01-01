@@ -1,5 +1,6 @@
 import { chromium } from "playwright";
-import { spawn, spawnSync } from "node:child_process";
+import { promisify } from "node:util";
+import { execFile, spawn, spawnSync } from "node:child_process";
 import { mkdir, writeFile, readFile, readdir, stat } from "node:fs/promises";
 import { existsSync } from "node:fs";
 import { resolve } from "node:path";
@@ -18,13 +19,48 @@ const now=()=>Number(process.hrtime.bigint())/1e6;
 async function scenario(name,run,faultInjection=false){const row={name,faultInjection,status:"FAIL"};report.scenarios.push(row);await run();row.status="PASS";}
 async function waitFor(run,timeout=10000){const start=now();while(now()-start<timeout){if(await run())return;await new Promise(r=>setTimeout(r,20));}throw new Error("Bounded condition timed out");}
 function command(module,args){const result=spawnSync(python,["-m",module,...args],{cwd:resolve(root,"apps/api"),env:process.env,encoding:"utf8",windowsHide:true,timeout:10000});assert.equal(result.status,0,"Guarded synthetic CLI failed");return result;}
-function databaseFault(action){if(action==="block")faulted=true;const result=spawnSync(python,[resolve(root,"apps/api/tests/database_fault.py"),action,database],{cwd:root,env:process.env,encoding:"utf8",windowsHide:true,timeout:10000});assert.equal(result.status,0,"Disposable database fault operation failed");faulted=action==="block";}
+async function databaseFault(action) {
+ if(action==="block") faulted=true;
+ const start=now();
+ try {
+  await promisify(execFile)(python,[resolve(root,"apps/api/tests/database_fault.py"),action,database],
+   {cwd:root,env:process.env,encoding:"utf8",windowsHide:true,timeout:10000});
+  faulted=action==="block";
+ } catch(error) {
+  const phase=error.stdout?.match(/fault-stage=(start|guarded|connected|altered|done)/g)?.at(-1) ?? "before-start";
+  const code=error.killed ? "timeout" : error.code;
+  throw new Error(`Disposable database ${action} failed at ${phase}, code=${code}, elapsed=${Math.round(now()-start)}ms`);
+ }
+}
 async function update(room,target,version,status){
  const value=resolve(root,".local/m1-c-value.json");await writeFile(value,JSON.stringify({status}));
  const t0=now();const child=spawn(python,["-m","app.modules.state.cli","--confirm-database",database,"--room-id",room,"--target-kind","object","--target-id",target,"--state-type","equipment_status","--expected-version",String(version),"--value-file",value,"--diagnostics"],{cwd:resolve(root,"apps/api"),env:process.env,windowsHide:true,stdio:["ignore","pipe","pipe"]});children.push(child);
- let stdout="";let ack=null;child.stdout.on("data",data=>{stdout+=data;if(ack===null&&stdout.includes("\n"))ack=now();});child.stderr.resume();
- const finished=new Promise((res,rej)=>{child.on("error",rej);child.once("close",(code,signal)=>code===0?res():rej(new Error(`Guarded CLI version ${version} closed (code=${code}, signal=${signal})`)));});
- let timer;try{await Promise.race([finished,new Promise((_,reject)=>{timer=setTimeout(()=>{child.kill();reject(new Error(`CLI deadline for version ${version}, elapsed=${Math.round(now()-t0)}ms, receipt=${ack!==null}`));},10000);})]);}finally{clearTimeout(timer);}
+ let stdout="";let ack=null;child.stdout.on("data",data=>{stdout+=data;if(ack===null&&stdout.includes("\n"))ack=now();});
+ let stage="running", tail="";
+ child.stderr.on("data",data=>{
+   tail=(tail+data).slice(-512);
+   stage=tail.match(/cli-stage=(closing|closed)/g)?.at(-1)??stage;
+ });
+ // A diagnostic pipe can outlive its process. Require both successful exit
+ // and complete stdout, without waiting for unrelated stderr handles.
+ const exited=new Promise((resolve,reject)=>{
+   child.once("error",reject);
+   child.once("exit",(code,signal)=>code===0?resolve():reject(new Error(
+     `Guarded CLI version ${version} exited (code=${code}, signal=${signal})`)));
+ });
+ const output=new Promise((resolve,reject)=>{
+   child.stdout.once("end",resolve);
+   child.stdout.once("error",reject);
+ });
+ let timer;
+ try {
+   await Promise.race([Promise.all([exited,output]),new Promise((_,reject)=>{
+     timer=setTimeout(()=>{
+       if(child.exitCode===null&&child.signalCode===null)child.kill();
+       reject(new Error(`CLI deadline for version ${version}, elapsed=${Math.round(now()-t0)}ms, receipt=${ack!==null}, exit=${child.exitCode}, stdoutEnded=${child.stdout.readableEnded}`));
+     },10000);
+   })]);
+ } finally { clearTimeout(timer); }
  return {t0,t1_ack:ack??now(),result:JSON.parse(stdout)};
 }
 async function calibrate(page){
@@ -128,12 +164,12 @@ try{
   for(const method of ["POST","PATCH","DELETE"]){const response=await fetch(`${origin}/api/v1/objects/${target.id}`,{method});assert.equal(response.status,405);}
  });
  await scenario("Real disposable PostgreSQL disconnect ->503/stale -> recovery snapshot",async()=>{
-  const marker=await page.evaluate(()=>performance.now());databaseFault("block");
+  const marker=await page.evaluate(()=>performance.now());await databaseFault("block");
   try{
     await waitFor(async()=>{const response=await fetch(`${origin}/api/ready`);return response.status===503;});assert.equal((await fetch(`${origin}/api/health`)).status,200);
     await page.waitForFunction(marker=>window.__AIRC_TEST__.events.some(e=>e.at>=marker&&e.status==="stale"),marker,{timeout:15000});
     assert.equal((await fetch(`${origin}/api/v1/rooms`)).status,503);
-  }finally{databaseFault("restore");}
+  }finally{await databaseFault("restore");}
   await page.locator('[data-testid="realtime"][data-status="connected"]').waitFor({timeout:20000});await page.locator('[data-state-type="equipment_status"][data-version="22"]').waitFor();
  },true);
  await scenario("Software-rendered browser frame timing and bounded network requests",async()=>{
@@ -148,7 +184,7 @@ try{
  assert.deepEqual(errors,[]);report.status="PASS";await context.close();
 }catch(error){report.error="C3 assertion failed; inspect CI logs; no private paths persisted in report";console.error(error);process.exitCode=1;}
 finally{
- if(faulted){try{databaseFault("restore");}catch{process.exitCode=1;}}
+ if(faulted){try{await databaseFault("restore");}catch{process.exitCode=1;}}
  await browser?.close();for(const child of [...children,frontend].filter(Boolean)){if(child.exitCode===null){const exit=new Promise(r=>child.once("exit",r));child.kill();await Promise.race([exit,new Promise(r=>setTimeout(r,3000))]);if(child.exitCode===null)child.kill("SIGKILL");}}
  await writeFile(resolve(out,"report.json"),JSON.stringify(report,null,2)+"\n");console.log(JSON.stringify({status:report.status,scenarios:report.scenarios,latency:report.latency},null,2));
 }

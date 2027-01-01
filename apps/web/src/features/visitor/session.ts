@@ -130,3 +130,143 @@ export function acknowledged(sent: VisitEvent[], body: unknown): Set<string> {
     }
     return new Set(receipts.map(item => item.id));
 }
+
+// A Web Lock orders callbacks, but a different renderer can still see an older
+// localStorage snapshot. Publish a lower bound until this write is superseded.
+export const clockPrefix = (id: string) => KEY + ".clock." + id + ".";
+
+export function publishClock(locks: LockManager, session: LocalSession, signal: AbortSignal) {
+    return new Promise<() => void>((resolve, reject) => {
+        const name = clockPrefix(session.view.id) + session.clock;
+        void locks.request(name, { mode: "shared", signal }, () =>
+            new Promise<void>(release => resolve(release))).catch(reject);
+    });
+}
+
+// A peer may close and release its lock before our renderer catches up.
+// Retain only the highest observed clock for the current session, never its payload.
+type Checkpoint = { id: string; clock: number };
+
+// Under KEY only. A read-write transaction returns the previous checkpoint
+// so a synchronous localStorage failure can restore it before releasing KEY.
+export function queueCheckpoint(next?: Checkpoint | null, source?: LocalSession): Promise<Checkpoint | null> {
+    return new Promise((resolve, reject) => {
+        const open = indexedDB.open(KEY + ".clock", 1);
+        open.onupgradeneeded = () => open.result.createObjectStore("clock");
+        open.onerror = () => reject(open.error);
+        open.onsuccess = () => {
+            const db = open.result;
+            try {
+                const tx = db.transaction("clock", next === undefined ? "readonly" : "readwrite");
+                const store = tx.objectStore("clock");
+                const prior = store.get("latest");
+                tx.onabort = () => reject(tx.error ?? new Error("Invalid queue checkpoint"));
+                tx.oncomplete = () => resolve(prior.result ?? null);
+                prior.onsuccess = () => {
+                    const value = prior.result;
+                    if (value !== undefined && (!value || !uuid.test(value.id) ||
+                        !Number.isSafeInteger(value.clock))) {
+                        tx.abort();
+                        return;
+                    }
+                    if (value && source && (value.id !== source.view.id || value.clock > source.clock)) {
+                        tx.abort();
+                        return;
+                    }
+                    if (next === null) store.delete("latest");
+                    else if (next) store.put({ id: next.id, clock: next.clock }, "latest");
+                };
+            } catch (error) { reject(error); }
+            finally { db.close(); }
+        };
+    });
+}
+
+export function queueWatermark() {
+    let id: string | undefined;
+    let clock = 0;
+    return {
+        observe(value: LocalSession | null) {
+            const next = value?.view.id;
+            clock = Math.max(next === id ? clock : 0, value?.clock ?? 0);
+            id = next;
+        },
+        minimum(sessionId: string) { return id === sessionId ? clock : 0; },
+    };
+}
+
+// Caller holds KEY. A storage update can still become visible during publication.
+export async function appendLocked(
+    sessionId: string, kind: Kind, object: string | null, eventId: string,
+    signal: AbortSignal, watermark: ReturnType<typeof queueWatermark>,
+    read: () => LocalSession | null, publish: (next: LocalSession) => Promise<() => void>,
+    commit: (next: LocalSession, release: () => void, source: LocalSession) => void | Promise<void>,
+) {
+    let minimum = watermark.minimum(sessionId);
+    for (let attempt = 0; attempt < 3; attempt++) {
+        signal.throwIfAborted();
+        const current = read();
+        if (!current || current.view.id !== sessionId || current.clearing ||
+            current.proofLost || current.view.ended) return;
+        minimum = Math.max(minimum, watermark.minimum(sessionId));
+        if (current.clock < minimum) break;
+        minimum = current.clock;
+        const next = enqueue(current, kind, object, Date.now(), eventId);
+        const release = await publish(next);
+        let committed = false;
+        try {
+            signal.throwIfAborted();
+            const latest = read();
+            if (!latest || latest.view.id !== sessionId) return;
+            minimum = Math.max(minimum, latest.clock, watermark.minimum(sessionId));
+            if (current.clock < minimum || JSON.stringify(latest) !== JSON.stringify(current)) continue;
+            await commit(next, release, current);
+            committed = true;
+            return;
+        } finally {
+            if (!committed) release();
+        }
+    }
+    throw new Error("Visitor queue changed during publication");
+}
+
+export async function waitForQueueClock(locks: Pick<LockManager, "query">, events: EventTarget,
+    read: () => LocalSession | null, signal: AbortSignal,
+    watermark?: ReturnType<typeof queueWatermark>, checkpoint?: Checkpoint | null) {
+    const initial = read();
+    if (!initial) return;
+    const id = initial.view.id;
+    const prefix = clockPrefix(id);
+    const { held } = await locks.query();
+    if (checkpoint && checkpoint.id !== id) throw new Error("Visitor session changed");
+    let minimum = Math.max(initial.clock, checkpoint?.clock ?? 0);
+    for (const { name } of held ?? []) {
+        if (!name?.startsWith(prefix)) continue;
+        const clock = Number(name.slice(prefix.length));
+        if (Number.isSafeInteger(clock)) minimum = Math.max(minimum, clock);
+    }
+    const visible = () => {
+        const value = read();
+        return value?.view.id !== id || value.clock >= Math.max(minimum, watermark?.minimum(id) ?? 0);
+    };
+    signal.throwIfAborted();
+    if (visible()) return;
+    await new Promise<void>((resolve, reject) => {
+        // An early storage notification may precede visibility without a second event.
+        const poll = setInterval(check, 25);
+        const cleanup = () => {
+            clearInterval(poll);
+            events.removeEventListener("storage", check);
+            signal.removeEventListener("abort", abort);
+        };
+        function abort() { cleanup(); reject(signal.reason); }
+        function check() {
+            try {
+                if (visible()) { cleanup(); resolve(); }
+            } catch (error) { cleanup(); reject(error); }
+        }
+        events.addEventListener("storage", check);
+        signal.addEventListener("abort", abort, { once: true });
+        check();
+    });
+}

@@ -96,6 +96,12 @@ def create_app(
             {"error": {"code": "INTERNAL_ERROR", "message": "Lỗi nội bộ."}}, status_code=500
         )
 
+    if config.agents_enabled and config.room_packages_local_enabled and config.admin_enabled:
+        from app.modules.agent_tasks import TaskStore
+        from app.modules.agents import router as agents_router
+
+        application.state.agent_tasks = TaskStore()
+        application.include_router(agents_router)
     if config.room_packages_local_enabled:
         application.include_router(room_packages_router)
     if config.room_packages_local_enabled and config.product_visitor_enabled:

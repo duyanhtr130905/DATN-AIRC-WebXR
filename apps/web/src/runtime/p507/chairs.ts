@@ -78,12 +78,23 @@ export class ChairRoom {
     private actorSeat?: Entry;
     private readonly staticWalk: SurveyCollider[];
     private readonly update: () => void;
-    constructor(layout: Layout, spawn: XYZ, update: () => void = () => {}) {
+    private readonly reservedId?: string;
+    constructor(layout: Layout, spawn: XYZ, update: () => void = () => {}, reservedId?: string) {
         this.layout = layout;
+        this.reservedId = reservedId;
         this.spawn = toThree(spawn);
         this.update = update;
         this.entries = new Map(layout.chairs.map(chair => [chair.id, { chair, state: "stored", offset: 0 }]));
+        this.reserve();
         this.staticWalk = layout.static_walk_colliders.filter(p => p.bottom_z < PLAYER.height && p.top_z > 0);
+    }
+
+    private reserve() {
+        const entry = this.reservedId && this.entries.get(this.reservedId);
+        if (entry) {
+            entry.state = "occupied";
+            entry.offset = 1;
+        }
     }
 
     actions(id: string, mode: Actor["mode"]): Action[] {
@@ -106,6 +117,7 @@ export class ChairRoom {
             entry.state = "stored";
             entry.offset = 0;
         }
+        this.reserve();
         this.update();
     }
     interrupt() {

@@ -1,3 +1,4 @@
+import labels from "../../../../../docs/m6/p507-labels.json" with { type: "json" };
 import p507Package from "../../../../../docs/m6/p507-r5-room-package.json" with { type: "json" };
 import r4Mapping from "../../app/p507-mapping.json" with { type: "json" };
 import r5Mapping from "../../app/p507-r5-mapping.json" with { type: "json" };
@@ -74,48 +75,7 @@ export function categorizeLogicalId(logicalId: string): ObjectCategory {
 }
 
 export function describeLogicalId(logicalId: string): string {
-  if (logicalId === "P507-TV-LARGE") return "Màn hình trình chiếu chính (TV lớn)";
-  if (logicalId === "P507-TV-LARGE-MOUNT") return "Giá treo màn hình TV lớn";
-  if (logicalId === "P507-TV-SMALL") return "Màn hình phụ trên kệ tiện ích";
-  if (logicalId === "P507-PROJECTOR-01") return "Máy chiếu trần";
-  if (logicalId === "P507-LOGO-SILHOUETTE") return "Tường nhận diện AIRC";
-  if (logicalId === "P507-FRIDGE") return "Tủ lạnh khu tiện ích";
-  if (logicalId === "P507-CABINET-FILES") return "Tủ hồ sơ cao tường Tây";
-  if (logicalId === "P507-CABINET-LOW") return "Tủ thấp cạnh màn hình";
-  if (logicalId === "P507-UTILITY-SHELF") return "Kệ tiện ích bốn tầng";
-  if (logicalId === "P507-WHITEBOARD") return "Bảng viết thảo luận";
-  if (logicalId === "P507-SHOE-RACK") return "Kệ giày gần cửa vào";
-  if (logicalId === "P507-WASTE-BIN") return "Thùng rác khu tiện ích";
-  if (logicalId === "P507-WATER-DISPENSER") return "Cây nước nóng lạnh";
-  if (logicalId === "P507-CAMERA-01") return "Camera quan sát trần";
-  if (logicalId === "P507-PRINTER-01") return "Máy in bắc cầu A03–A06";
-  if (logicalId === "P507-ORCHID-01") return "Chậu hoa lan trang trí";
-  if (logicalId === "P507-TEA-SET-01") return "Bộ ấm trà tiếp khách";
-  if (logicalId === "P507-CLOCK-01") return "Đồng hồ treo tường";
-  if (logicalId === "P507-COFFEE-MAKER-01") return "Máy pha cà phê tầng 1";
-  if (logicalId === "P507-SPRAY-BOTTLE-01") return "Bình xịt vệ sinh trên kệ";
-  if (logicalId === "P507-SHELF-CANISTER-01") return "Hộp đựng trên kệ tiện ích";
-  if (logicalId === "P507-SHELF-BASKET-01") return "Giỏ đựng trên kệ tiện ích";
-  if (logicalId === "P507-SHELF-DISHES-01") return "Khay bát đĩa trên kệ";
-  if (logicalId === "P507-SHELF-BOX-01") return "Hộp vật tư trên kệ";
-  if (logicalId === "P507-SHELF-UTENSILS-01") return "Hộp dụng cụ trên kệ";
-  if (logicalId === "P507-SHELF-BOTTLE-01") return "Chai đựng trên kệ tiện ích";
-  if (logicalId.startsWith("P507-SHELF-DETERGENT-")) return `Chai dung dịch kệ ${logicalId.slice(-2)}`;
-  if (logicalId.startsWith("P507-AC-")) return `Điều hòa không khí ${logicalId.slice(-2)}`;
-  if (logicalId.startsWith("P507-FAN-")) return `Quạt trần ${logicalId.slice(-2)}`;
-  if (logicalId.startsWith("P507-LIGHT-")) return `Đèn trần ${logicalId.slice(-2)}`;
-  if (logicalId.startsWith("P507-WINDOW-")) return `Cửa sổ tường Đông ${logicalId.slice(-2)}`;
-  if (logicalId.startsWith("P507-BLIND-")) return `Rèm cửa sổ ${logicalId.slice(-2)}`;
-  if (logicalId.startsWith("P507-DOOR-LEAF-")) return `Cánh cửa ra vào ${logicalId.slice(-2)}`;
-  if (logicalId.startsWith("P507-DESK-")) return `Bàn làm việc ${logicalId.slice(10)}`;
-  if (logicalId.startsWith("P507-CHAIR-")) return `Ghế làm việc ${logicalId.slice(11)}`;
-  if (logicalId.startsWith("P507-COMPUTER-")) return `Bộ máy tính ${logicalId.slice(-2)}`;
-  if (logicalId.startsWith("P507-POSTER-")) return `Tranh treo tường ${logicalId.slice(-2)}`;
-  if (logicalId.startsWith("P507-DISPLAY-")) return `Khu trưng bày ${logicalId.slice(-2)}`;
-  if (logicalId.startsWith("P507-WATER-JUG-")) return `Bình nước đáy kệ ${logicalId.slice(-2)}`;
-  if (logicalId.startsWith("P507-FRAME-")) return `Khung ảnh ${logicalId.slice(11)}`;
-  if (logicalId.startsWith("P507-HEX-GROUP-")) return `Cụm lục giác ${logicalId.slice(-1)}`;
-  return logicalId;
+  return Object.hasOwn(labels, logicalId) ? labels[logicalId as keyof typeof labels] : logicalId;
 }
 
 export function expectedCatalogUuidForLogical(logicalId: string): string | null {
