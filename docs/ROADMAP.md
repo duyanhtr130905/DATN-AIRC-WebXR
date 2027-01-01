@@ -1,5 +1,7 @@
 # Roadmap 2.0 — DATN-AIRC-WebXR
 
+**M4 và TC-18 · PARTIAL.** Kiểm lại lỗi ghi ngoại tuyến và cách ly phòng theo [D08](testing/D08-TEST-RTM.md). Giữ nguyên thứ tự milestone và các điều kiện thực địa.
+
 **01/01/2027 · P507.** Chặn chỉ dẫn sai phòng khi mã phòng viết tách, viết tắt hoặc kèm hậu tố. Đối soát qua TC-18 trước khi nghiệm thu #52. Giữ nguyên yêu cầu đánh giá độc lập.
 
 **01/01/2027 · Nghiệm thu #52.** Kiểm lại thao tác nhiều tab và ca cập nhật CLI theo [D08](testing/D08-TEST-RTM.md). Giữ mốc 10 giây, 13 KPI, yêu cầu đánh giá độc lập và phạm vi P507.

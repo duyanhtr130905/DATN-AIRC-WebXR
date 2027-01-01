@@ -1,5 +1,7 @@
 # D08 — Kế hoạch, kịch bản và kết quả kiểm thử
 
+**Review 3ae6528 · FAIL trước sửa.** TC-18 kiểm “ở 508”, mã phòng khác có tiền tố chữ, danh sách phòng rút gọn và số thiết bị. Không đọc trạng thái hoặc chọn đích khi sai phòng. Kiểm lại yêu cầu thay thế có phạm vi P507, phủ định, chỉ đường nói tắt. Với M4, mô phỏng lỗi setItem khi đã đồng ý, kiểm thông báo, hàng đợi cũ và lần ghi tiếp theo. Không suy từ kiểm thử hai tab sang trường hợp tab đóng chưa để lại mốc.
+
 **Phiên bản 1.8 · 13/12/2026 · APPROVED**
 
 **TC-18 · Review phạm vi phòng.** Tái hiện chỉ chỗ máy lạnh thứ hai trong phòng P.508 trả P507-AC-02. Kiểm cả hướng dẫn viên, hỏi công dụng trực tiếp, nhiều phòng, hậu tố chữ, biến thể số và trường hợp P507 hợp lệ. Đối soát toàn bộ 150 đối tượng bằng câu hỏi tổng hợp. Không đưa các câu này vào bộ 180 câu độc lập.

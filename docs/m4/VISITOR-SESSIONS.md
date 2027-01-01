@@ -1,5 +1,7 @@
 # M4 — Phiên tham quan và báo cáo synthetic/local
 
+Khi ghi thao tác hoặc kết thúc thất bại, useVisitor phải báo lỗi để khách thử lại. Chỉ kích hoạt đồng bộ sau khi thao tác ghi hoàn tất thành công. Web Locks và queueWatermark không chứng minh được độ mới nếu tab ghi đã đóng và tab đọc chưa nhận mốc lẫn dữ liệu.
+
 **Ghi sau khi chờ khóa.** Khi đã giữ khóa KEY, ghi nhớ cả clock đọc được đầu lần chờ. Nếu storage đến sớm, đọc lại mỗi 25 ms trong thời hạn 3,5 giây hiện có. Trước khi lưu sự kiện, sau khi publishClock trả về, đọc lại phiên và yêu cầu bắt đầu. Chỉ lưu đồng bộ nếu bản nguồn còn nguyên và không thấp hơn mốc đã thấy. Nếu có thay đổi, nhả khóa mốc tạm và tính lại từ bản mới, tối đa ba lần với cùng ID sự kiện. Khi phiên biến mất, đổi chủ, bị thu hồi hoặc kết thúc, không khôi phục bản trước. Không thêm dữ liệu lưu bền.
 
 **Chuyển phiên M4.** Trong create_session, sau khi xác thực lượt đã kết thúc, ghi thời điểm thu hồi token cũ. rotation_start phải đọc được mốc UTC thực tế lớn hơn mốc thu hồi trước khi ghi lượt mới. Nếu đồng hồ đứng hoặc lùi quá ngân sách 50 ms, hủy giao dịch với 503. Không cộng thời gian giả, không đổi lifetime, cơ chế đồng ý hay phiên Product.

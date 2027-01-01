@@ -1,5 +1,7 @@
 # Trạng thái dự án
 
+**Review 3ae6528 · PARTIAL.** Truy vấn “ở 508” và “phòng 507 và 508” vẫn trả AC-02 của P507. M4 nuốt lỗi ghi sau khi nhận khóa. Cần hồi quy độc lập trên bản sửa. Chưa xác nhận an toàn nếu tab ghi đóng trước khi tab khác nhận mốc hoặc nhìn thấy dữ liệu mới.
+
 **01/01/2027 · TC-18 · PARTIAL.** Review #52 phát hiện câu hỏi vị trí tại P.508 vẫn chọn AC-02 của P507. Kiểm tra trước khi tích hợp. Trên Windows, TypeScript và 109 ca web đã đạt ở b86fa82. Bốn ca CLI riêng gồm JSON hợp lệ, JSON lỗi, thoát lỗi và treo sau biên nhận cho kết quả dự kiến.
 
 **01/01/2027 · Review sau daf054f · PARTIAL.** Kiểm lại cửa sổ ghi M4 khi chờ Web Lock và phân biệt tiến trình CLI thoát với đóng luồng chẩn đoán. Giữ các mốc kiểm tra bên dưới theo đúng SHA. Chưa có review độc lập hay kết quả thiết bị thật.
