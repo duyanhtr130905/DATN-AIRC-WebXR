@@ -1,8 +1,8 @@
 # D06 — Giao diện tích hợp và luồng dữ liệu
 
-TC-18 kiểm phạm vi phòng trước khi tra cứu đối tượng, kể cả mã ba chữ số đứng riêng và danh sách phòng viết tắt. Số thứ tự thiết bị có chỉ dấu riêng không phải mã phòng. Yêu cầu thay thế có thể kèm phạm vi phòng hiện tại, vẫn cần mã máy cụ thể và dữ kiện hợp lệ.
-
 **Phiên bản 1.8 · 13/12/2026 · APPROVED**
+
+TC-18 kiểm phạm vi phòng trước khi tra cứu đối tượng, kể cả mã ba chữ số đứng riêng và danh sách phòng viết tắt. Số thứ tự thiết bị có chỉ dấu riêng không phải mã phòng. Yêu cầu thay thế có thể kèm phạm vi phòng hiện tại, vẫn cần mã máy cụ thể và dữ kiện hợp lệ.
 
 ## Phạm vi giao diện Guest Preview
 
