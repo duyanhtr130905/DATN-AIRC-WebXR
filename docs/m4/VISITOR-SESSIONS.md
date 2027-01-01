@@ -1,5 +1,7 @@
 # M4 — Phiên tham quan và báo cáo synthetic/local
 
+**Chuyển phiên M4.** Trong create_session, sau khi xác thực lượt đã kết thúc, ghi thời điểm thu hồi token cũ. rotation_start phải đọc được mốc UTC thực tế lớn hơn mốc thu hồi trước khi ghi lượt mới. Nếu đồng hồ đứng hoặc lùi quá ngân sách 50 ms, hủy giao dịch với 503. Không cộng thời gian giả, không đổi lifetime, cơ chế đồng ý hay phiên Product.
+
 **Đóng tab vừa ghi.** Trong useVisitor, giữ trong bộ nhớ của tab còn mở cặp mã phiên và clock lớn nhất đã quan sát từ bản lưu hợp lệ hoặc storage.newValue. Trước khi sửa, waitForQueueClock kết hợp mốc này với các khóa còn sống và đọc lại sau thông báo. Hết 3,5 giây hoặc hủy thì từ chối ghi từ bản cũ. Không khôi phục dữ liệu sau khi xóa, không ghi thêm khóa bền vững. Mốc bộ nhớ không bảo vệ một tab chưa từng nhận bản mới và không thay thế xác nhận từ máy chủ.
 
 **HISTORICAL / COMPATIBILITY** · Issue #27, migration 0007 tại `9406e3e` (20/11/2026). Các lệnh bên dưới dành cho checkout tương ứng với schema 0007. Từ revision 0008, chuỗi hiện hành yêu cầu DB disposable `airc_test_catalog_<32 hex>` đã xác minh. Dùng [D09](../deployment/D09-OPERATIONS.md) cho Visitor sản phẩm và [D08](../testing/D08-TEST-RTM.md) cho phạm vi fixture TC-12.
