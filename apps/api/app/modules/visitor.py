@@ -1,6 +1,7 @@
 """Opt-in sessions for the local synthetic scene."""
 
 import secrets
+import time
 from datetime import UTC, datetime, timedelta
 from typing import Annotated, Literal
 from urllib.parse import urlsplit
@@ -300,6 +301,17 @@ def prepare_start(
     return {"prepared": True}
 
 
+def rotation_start(revoked: datetime) -> datetime:
+    """Two adjacent UTC reads can be identical on Windows."""
+    deadline = time.monotonic() + 0.05
+    while time.monotonic() < deadline:
+        stamp = datetime.now(UTC)
+        if stamp > revoked:
+            return stamp
+        time.sleep(0)  # Yield instead of inventing a future timestamp.
+    raise HTTPException(503, "Clock unavailable for session rotation")
+
+
 def create_session(
     request: Request, db: Session, body: OptIn, attempt: VisitorStartAttempt, token: str
 ):
@@ -315,7 +327,7 @@ def create_session(
     elif previous is not None:
         raise HTTPException(409)
 
-    now = datetime.now(UTC)
+    now = rotation_start(previous.token_expires_at) if previous else datetime.now(UTC)
     session = VisitorSession(
         id=uuid4(),
         token_digest=digest(token),

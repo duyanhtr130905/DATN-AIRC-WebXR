@@ -13,6 +13,29 @@ def settings(**values):
     return Settings(_env_file=None, database_url=None, **values)
 
 
+def test_m4_rotation_requires_a_new_clock_tick(monkeypatch):
+    from datetime import UTC, datetime, timedelta
+
+    from fastapi import HTTPException
+
+    from app.modules import visitor
+
+    revoked = datetime.now(UTC)
+    stamp = revoked + timedelta(microseconds=1)
+    clock = Mock()
+    clock.now.side_effect = [revoked, revoked - timedelta(seconds=1), stamp]
+    timer = Mock()
+    timer.monotonic.return_value = 1
+    monkeypatch.setattr(visitor, "datetime", clock)
+    monkeypatch.setattr(visitor, "time", timer)
+    assert visitor.rotation_start(revoked) == stamp
+    timer.monotonic.side_effect = [1, 1.01, 1.06]
+    clock.now.side_effect = [revoked]
+    with pytest.raises(HTTPException) as failure:
+        visitor.rotation_start(revoked)
+    assert failure.value.status_code == 503
+
+
 def test_liveness_independent_from_database():
     with TestClient(create_app(settings())) as client:
         response = client.get("/api/health")
