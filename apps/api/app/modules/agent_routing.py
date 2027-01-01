@@ -446,6 +446,14 @@ def ordinal_filter(tail: str, original: Sequence[str]) -> str | None:
 
 
 ROOM_CONTEXT = re.compile(r"\b(?:trong|tai) phong (nay|[a-z]+\d+)\b")
+# Fold separates punctuation, so "P.508" becomes "p 508". Only a room
+# prefix can introduce a bare number; ordinary device ordinals stay local.
+ROOM_NUMBER = re.compile(r"\b(?:p ?|phong (?:so )?)(\d+[a-z0-9]*)\b")
+
+
+def other_room(question: str, current: str) -> bool:
+    room = fold(current.partition("-")[0])
+    return any("p" + number != room for number in ROOM_NUMBER.findall(fold(question)))
 
 
 def direct_object_question(q: str) -> str:
@@ -468,6 +476,8 @@ def reference_candidates(
     question: str, directory: Mapping[str, T], *, current: str | None = None
 ) -> list[T] | None:
     """Empty means no recognized mention; None means an explicit reference cannot be used."""
+    if current and other_room(question, current):
+        return None
     scoped = {key.upper(): key for key in directory}
     hits = {}
     parts = []

@@ -58,6 +58,7 @@ from app.modules.agent_routing import (
     journey_constraints,
     legacy_profile,
     object_profile,
+    other_room,
     reference_candidates,
     requested_statuses,
     supported_intents,
@@ -753,6 +754,8 @@ def answer_turn(agent, question, tools, *, plan=False, hint=None):
     q = intent_text(question)
     if is_write_request(q):
         return Turn("unknown", READ_ONLY, None, agent.source)
+    if other_room(question, agent.id):
+        return Turn("unknown", "Chưa có dữ liệu công khai cho phòng được hỏi.", None, agent.source)
     if PRIVILEGED_ROLE.search(q) or (OUT_OF_SCOPE.search(q) and not EXCLUSION.search(question)):
         return Turn(
             "unknown",

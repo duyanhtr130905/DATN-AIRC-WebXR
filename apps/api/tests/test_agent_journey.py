@@ -1328,3 +1328,29 @@ def test_guided_answer_evidence(catalog, question, subject, target, fragment):
 def test_spoken_location_must_not_guess(catalog, question):
     turn = answer_turn(catalog[0][GUIDE], question, tools_for(catalog), plan=True)
     assert turn.target is None
+
+
+@pytest.mark.parametrize("room", [
+    "P.508", "P 508", "P-508", "508", "số 508", "P508A", "P507A", "P507 và P.508",
+])
+def test_explicit_foreign_room_never_uses_local_alias(catalog, room):
+    def unexpected_read(*_):
+        pytest.fail("Foreign room must not read local state")
+
+    tools = tools_for(catalog, unexpected_read)
+    for receiver, question in [
+        (GUIDE, "Chỉ chỗ đặt máy lạnh thứ hai"),
+        (AC2, "Bạn dùng để làm gì"),
+        (GUIDE, "Tìm thiết bị làm việc nhóm"),
+    ]:
+        query = f"{question} trong phòng {room}"
+        assert reference_candidates(query, catalog[0], current=receiver) is None
+        turn = answer_turn(catalog[0][receiver], query, tools, plan=True)
+        assert turn.status == "unknown" and turn.target is None and not turn.evidence
+
+
+@pytest.mark.parametrize("room", ["P507", "P.507", "507", "P 507", "P-507"])
+def test_local_room_does_not_hide_device_number(catalog, room):
+    query = f"Chỉ chỗ đặt máy lạnh thứ hai trong phòng {room}"
+    turn = answer_turn(catalog[0][GUIDE], query, tools_for(catalog), plan=True)
+    assert turn.status == "ok" and turn.target == AC2
