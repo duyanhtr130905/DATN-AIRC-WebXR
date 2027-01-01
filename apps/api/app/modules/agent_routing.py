@@ -446,14 +446,27 @@ def ordinal_filter(tail: str, original: Sequence[str]) -> str | None:
 
 
 ROOM_CONTEXT = re.compile(r"\b(?:trong|tai) phong (nay|[a-z]+\d+)\b")
-# Fold separates punctuation, so "P.508" becomes "p 508". Only a room
-# prefix can introduce a bare number; ordinary device ordinals stay local.
+# fold makes P.508 and P-508 equivalent. Unqualified three-digit codes
+# are ambiguous. Never infer a local target from an unresolved room.
+ROOM_ALIAS = re.compile(r"\bphong (?!(?:p ?|so )\d)([a-z]+ ?\d{3}[a-z]*)\b")
+BARE_ROOM = re.compile(r"\b(\d{3}[a-z]*)\b")
+DEVICE_PREFIX = re.compile(
+    r"\b(?:thu|so|ac|computer|projector|may tinh|may lanh|dieu hoa|thiet bi|ghe|ban) $"
+)
 ROOM_NUMBER = re.compile(r"\b(?:p ?|phong (?:so )?)(\d+[a-z0-9]*)\b")
 
 
 def other_room(question: str, current: str) -> bool:
     room = fold(current.partition("-")[0])
-    return any("p" + number != room for number in ROOM_NUMBER.findall(fold(question)))
+    q = fold(question)
+    if any("p" + number != room for number in ROOM_NUMBER.findall(q)):
+        return True
+    if any(code.replace(" ", "") != room for code in ROOM_ALIAS.findall(q)):
+        return True
+    for match in BARE_ROOM.finditer(q):
+        if "p" + match[1] != room and not DEVICE_PREFIX.search(q[:match.start()]):
+            return True
+    return False
 
 
 def direct_object_question(q: str) -> str:
@@ -645,7 +658,7 @@ class Goal:
 LOCATION = re.compile(
     r"\bchi (?:(?:ho |giup )?(?:minh|em|toi) )?cho dat\b|"
     r"\b(?:o dau|vi tri|thuoc phong|phong nao|cho nao|khu vuc|nam o|gan dau|ngoi dau|"
-    r"tim|chi (?:minh|em|toi) (?:toi|den)|"
+    r"tim|chi (?:minh |em |toi )?(?:toi|den)|dan (?:minh|em|toi) (?:toi|den)|can toi cho|"
     r"chi (?:toi )?(?:(?:toi|den) )?cho|dua (?:toi|den)|dan den|huong nhin|nhin ve|"
     r"huong toi|dan toi|nhin toi|xem|quan sat)\b"
 )
@@ -656,7 +669,7 @@ STATE_INTENT = re.compile(
 )
 KNOWLEDGE_INTENT = re.compile(
     r"\b(?:gioi thieu|thong tin|chuc nang|ban la|la gi|co the lam|"
-    r"dung de|lam gi|mo ta|vai tro|linh vuc|nghien cuu|ho so|chuyen mon|"
+    r"dung de|lam gi|ho tro viec gi|mo ta|vai tro|linh vuc|nghien cuu|ho so|chuyen mon|"
     r"ten gi|ten cua|dinh danh|ma cua|ma thiet bi|xin chao|chao ban|huong dan|"
     r"tri thuc|noi dung|dac diem|cong dung|nhiem vu)\b"
 )

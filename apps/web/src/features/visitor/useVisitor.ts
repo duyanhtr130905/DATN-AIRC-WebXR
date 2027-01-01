@@ -291,7 +291,6 @@ export function useVisitor(enabled = true) {
                         marker = { id: sessionId, clock: next.clock, release };
                     },
                 )).then(recover).catch(() => {
-                }).then(recover).catch(() => {
                     if (!signal.aborted) setMessage(kind === "session_end"
                         ? "Không thể lưu yêu cầu kết thúc phiên trên trình duyệt. Hãy thử lại."
                         : "Không thể lưu thao tác trên trình duyệt. Hãy thử lại.");

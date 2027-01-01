@@ -133,6 +133,21 @@ try {
     assert.equal((await stored(other)).view.id, original);
 
     await context.setOffline(true);
+    // Quota can fail after opt-in even when reads and the initial write worked.
+    await page.evaluate(key => {
+        const write = Storage.prototype.setItem;
+        Storage.prototype.setItem = function (name, value) {
+            if (this === localStorage && name === key) {
+                Storage.prototype.setItem = write;
+                throw new DOMException("Quota", "QuotaExceededError");
+            }
+            return write.call(this, name, value);
+        };
+    }, storageKey);
+    await page.getByRole("button", { name: /Khối mẫu A/ }).click();
+    await page.getByText("Không thể lưu thao tác trên trình duyệt.", { exact: false }).waitFor();
+    assert.equal((await stored(page)).queue.length, 0);
+    steps.push("failed offline write preserves storage and warns before retry");
     await Promise.all([
         page.getByRole("button", { name: /Khối mẫu B/ }).click(),
         other.getByRole("button", { name: /Khối mẫu A/ }).click(),

@@ -1354,3 +1354,30 @@ def test_local_room_does_not_hide_device_number(catalog, room):
     query = f"Chỉ chỗ đặt máy lạnh thứ hai trong phòng {room}"
     turn = answer_turn(catalog[0][GUIDE], query, tools_for(catalog), plan=True)
     assert turn.status == "ok" and turn.target == AC2
+
+
+@pytest.mark.parametrize("scope", [
+    "ở 508", "tại 508", "trong phòng 507 và 508", "P507 và 508", "508", "phòng B508",
+])
+def test_unresolved_room_blocks_lookup(catalog, scope):
+    def forbidden(*_):
+        pytest.fail("Unexpected local observation")
+
+    tools = tools_for(catalog, forbidden)
+    for prefix in ["Chỉ chỗ đặt máy lạnh thứ hai", "Tìm máy thay thế AC 02"]:
+        turn = answer_turn(catalog[0][GUIDE], f"{prefix} {scope}", tools, plan=True)
+        assert turn.status == "unknown" and turn.target is None and not turn.evidence
+
+
+def test_scoped_decision_and_device_ordinal(catalog):
+    from app.modules.agent_routing import other_room
+
+    assert not other_room("thiết bị số 123 tại P.507", GUIDE)
+    assert not other_room("máy lạnh 02 ở phòng số 507", GUIDE)
+    tools = tools_for(catalog)
+    for q, expected in [
+        ("Xin tìm máy thay thế AC 02 tại P.507", AC1),
+        ("Đừng tìm máy thay thế AC 02 tại P.507", None),
+        ("Chỉ tới AC 02 giúp em", AC2),
+    ]:
+        assert answer_turn(catalog[0][GUIDE], q, tools, plan=True).target == expected

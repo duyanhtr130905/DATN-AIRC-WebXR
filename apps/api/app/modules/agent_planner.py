@@ -273,6 +273,10 @@ def _decision_snapshot(
 def plan_decision(receiver: str, question: str, tools: RoomTools) -> Journey:
     """Exact, read-only requests. Never expand an unresolved code to an entire family."""
     q = fold(question)
+    # Strip only a trailing local scope. A foreign or compound scope
+    # must never be silently discarded by the decision parser.
+    q = re.sub(r" (?:o|tai|trong) (?:phong )?p ?507$", "", q)
+    q = re.sub(r"^(?:xin |nho |vui long |ban hay |cho minh |de nghi )(?=tim |goi y )", "", q)
     pair = _COMPARE.fullmatch(q)
     replacement = _REPLACE.fullmatch(q)
     invalid = Journey(reason=(
