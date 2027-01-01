@@ -1,8 +1,8 @@
 # D04 — Kiến trúc và thiết kế hệ thống
 
-**UC-22 · Hỗ trợ thảo luận nhóm ở P507.** Trong answer_turn, sau kiểm quyền, plan_group nhận yêu cầu nhóm từ hướng dẫn viên. Dùng RoomTools.candidates, observations và recommendation cho máy chiếu và điều hòa đang sẵn sàng. Chỉ trả về hai thiết bị khác nhau có vị trí và trạng thái khớp UUID, xác minh lại cả hai trước trả lời và khi xác nhận theo luồng cũ. Nếu thiếu một nhóm, sai phòng hoặc yêu cầu ngoài phạm vi thì không chọn đích. Không cam kết chỗ trống, sức chứa, khoảng cách hay đặt chỗ. Không đổi schema, giao thức hoặc trọng số bộ phân loại. Mở rộng READ_CUES cho câu hỏi ý nghĩa và công dụng, giữ kiểm tra phủ định, vai, dữ kiện và quyền.
-
 **Phiên bản 1.8 · 13/12/2026 · APPROVED**
+
+**UC-22 · Hỗ trợ thảo luận nhóm ở P507.** Trong answer_turn, sau kiểm quyền, plan_group nhận yêu cầu nhóm từ hướng dẫn viên. Dùng RoomTools.candidates, observations và recommendation cho máy chiếu và điều hòa đang sẵn sàng. Chỉ trả về hai thiết bị khác nhau có vị trí và trạng thái khớp UUID, xác minh lại cả hai trước trả lời và khi xác nhận theo luồng cũ. Nếu thiếu một nhóm, sai phòng hoặc yêu cầu ngoài phạm vi thì không chọn đích. Không cam kết chỗ trống, sức chứa, khoảng cách hay đặt chỗ. Không đổi schema, giao thức hoặc trọng số bộ phân loại. Mở rộng READ_CUES cho câu hỏi ý nghĩa và công dụng, giữ kiểm tra phủ định, vai, dữ kiện và quyền.
 
 
 **UC-22 · Ngữ cảnh phòng của đối tượng.** Trong `reference_candidates`, khi không có đích tường minh, chỉ coi cụm phòng là bổ nghĩa nếu người nhận là đối tượng thuộc danh mục, câu hỏi trực tiếp về công dụng của chính đối tượng và phạm vi là “phòng này” hoặc đúng mã phòng người nhận. Tách cụm phạm vi đầu hoặc cuối câu và từ lịch sự để nhận diện ý định, giữ nguyên câu gốc cho kiểm tra quyền. Không suy đoán phòng khác, không chuyển vai hay tự di chuyển. Câu hỏi về chính phòng, lệnh ghi và phủ định giữ quy tắc cũ. Không sửa hợp đồng API hay mô hình dữ liệu.

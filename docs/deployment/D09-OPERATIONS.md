@@ -1,8 +1,8 @@
 # D09 — Triển khai, sử dụng và vận hành
 
-**Kiểm thử Windows cô lập.** Khi pg_ctl không thể khởi động tiến trình trên Windows, có thể chạy postgres.exe trực tiếp trong cụm tạm riêng, chỉ lắng nghe 127.0.0.1. Kiểm tra tiến trình và postmaster.pid trước kết nối, giữ đối chiếu đường dẫn, tài khoản, DB, IP và cổng. Chỉ dọn cụm của lượt chạy sau khi xác minh marker, dừng và kiểm tra hết PID. Khi kiểm tra gián đoạn cơ sở dữ liệu, chỉ ghi tên bước, mã lỗi và thời gian, không tiết lộ cấu hình.
-
 **Phiên bản 1.8 · 13/12/2026 · APPROVED**
+
+**Kiểm thử Windows cô lập.** Khi pg_ctl không thể khởi động tiến trình trên Windows, có thể chạy postgres.exe trực tiếp trong cụm tạm riêng, chỉ lắng nghe 127.0.0.1. Kiểm tra tiến trình và postmaster.pid trước kết nối, giữ đối chiếu đường dẫn, tài khoản, DB, IP và cổng. Chỉ dọn cụm của lượt chạy sau khi xác minh marker, dừng và kiểm tra hết PID. Khi kiểm tra gián đoạn cơ sở dữ liệu, chỉ ghi tên bước, mã lỗi và thời gian, không tiết lộ cấu hình.
 
 ## Kiểm tra Product và M4 trên Windows
 

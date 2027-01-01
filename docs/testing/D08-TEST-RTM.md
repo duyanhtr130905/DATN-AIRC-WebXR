@@ -1,10 +1,12 @@
 # D08 — Kế hoạch, kịch bản và kết quả kiểm thử
 
+**Phiên bản 1.8 · 13/12/2026 · APPROVED**
+
+**UC-18 · Kiểm tra chuyển pha.** Trong product-ui-real-e2e.mjs, đăng ký và kích hoạt gói bằng tiến trình bất đồng bộ để Chrome tiếp tục phát sự kiện. Gắn trạng thái đăng ký với từng GET đúng URL tại thời điểm gửi. Yêu cầu trước kích hoạt được phép nhận 404 khi chưa có gói. Yêu cầu gửi sau xác nhận kích hoạt vẫn phải thành công. Kiểm riêng 404 trước, 200 sau, mã phòng, bản sửa đổi, manifest và ánh xạ. Không bỏ kiểm tra lỗi toàn phiên.
+
 **TC-12 · Sau 30ef02b.** Với hai tab, ghi A rồi đóng tab đó. Mô phỏng 80 ms đọc giá trị trước A ở tab đã nhận storage. Khi ghi B phải còn hai ID theo thứ tự. Kiểm riêng hủy, đổi phiên và hết hạn chờ. Phân biệt phép thử có tiêm độ trễ với tần suất ngoài thực tế. Chạy lại kịch bản hai tab ngoại tuyến, mất ACK và khởi động API. Đối soát JSON và CSV trên cùng phiên R5 bằng --report-webgl. Giữ giới hạn 10 giây của databaseFault và phân biệt lỗi khởi tạo, kết nối và thực thi khi block hoặc restore. Không ghi URL kết nối.
 
 **TC-18 · Tư vấn thiết bị cho nhóm.** Kiểm câu có và không dấu, vai người nhận, trạng thái đổi giữa hai lần đọc, thiếu thiết bị, khác phòng, sai UUID, yêu cầu ghi, số chỗ và khoảng cách. Chỉ đề xuất đích khi đủ căn cứ cho cả hai thiết bị. Kiểm thêm cách hỏi ý nghĩa thiết bị. Câu phát triển không được tính vào bộ chấm độc lập.
-
-**Phiên bản 1.8 · 13/12/2026 · APPROVED**
 
 ## Đối chiếu trên Windows từ 8280bf6
 

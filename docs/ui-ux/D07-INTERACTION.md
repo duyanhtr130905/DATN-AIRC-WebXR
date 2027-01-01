@@ -1,8 +1,8 @@
 # D07 — Thiết kế giao diện và tương tác
 
-**UC-22 · Tư vấn nhóm.** Trong AgentPanel, chỉ hướng dẫn viên có gợi ý “Tìm thiết bị làm việc nhóm”. Chọn gợi ý chỉ điền bản nháp, người dùng tự gửi. Nêu rõ phạm vi thiết bị và phần chưa xác nhận về chỗ ngồi. Người dùng vẫn xác nhận trước khi đổi hướng nhìn.
-
 **Phiên bản 1.8 · 13/12/2026 · APPROVED**
+
+**UC-22 · Tư vấn nhóm.** Trong AgentPanel, chỉ hướng dẫn viên có gợi ý “Tìm thiết bị làm việc nhóm”. Chọn gợi ý chỉ điền bản nháp, người dùng tự gửi. Nêu rõ phạm vi thiết bị và phần chưa xác nhận về chỗ ngồi. Người dùng vẫn xác nhận trước khi đổi hướng nhìn.
 
 ## Nguyên tắc thiết kế
 
