@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { test } from "node:test";
-import { acknowledged, applyEvent, clockPrefix, queueWatermark, waitForQueueClock, enqueue, hasInteractionCapacity, interactionCapacity, KEY, MAX_SYNC_BATCHES, QUEUE_LIMIT, BATCH_SIZE, readLocal, readView, ROOM, type LocalSession } from "../src/features/visitor/session.ts";
+import { acknowledged, appendLocked, applyEvent, clockPrefix, queueWatermark, waitForQueueClock, enqueue, hasInteractionCapacity, interactionCapacity, KEY, MAX_SYNC_BATCHES, QUEUE_LIMIT, BATCH_SIZE, readLocal, readView, ROOM, type LocalSession } from "../src/features/visitor/session.ts";
 
 const empty = (): LocalSession => ({
     view: { id: randomUUID(), room_id: ROOM, scope: "synthetic_local", selected_id: null, info_open: false, ended: false, remaining_events: 499 },
@@ -155,4 +155,59 @@ test("closing the writer cannot erase a clock already seen by another tab", asyn
     assert.equal(watermark.minimum(empty().view.id), 0);
     watermark.observe(null);
     assert.equal(watermark.minimum(old.view.id), 0);
+});
+
+test("an early storage event needs no second notification", async () => {
+    const old = empty();
+    const first = enqueue(old, "room_enter", null, 100, randomUUID());
+    const events = new EventTarget();
+    let current = first;
+    const work = waitForQueueClock({ query: async () => {
+        current = old;
+        return { held: [] };
+    } }, events, () => current, AbortSignal.timeout(1500));
+    await Promise.resolve();
+    events.dispatchEvent(new Event("storage"));
+    setTimeout(() => { current = first; }, 45);
+    await work;
+    assert.equal(current, first);
+});
+
+test("a delayed clock publication rebases the same event onto the latest queue", async () => {
+    const old = empty();
+    const first = enqueue(old, "object_select", "demo-object-column", 100, randomUUID());
+    let current = old;
+    let releases = 0;
+    const id = randomUUID();
+    await appendLocked(old.view.id, "object_select", "demo-object-cube", id,
+        new AbortController().signal, queueWatermark(), () => current, async next => {
+            assert.equal(next.queue.at(-1)?.id, id);
+            current = first;
+            return () => { releases++; };
+        }, next => { current = next; });
+    assert.deepEqual(current.queue.map(e => e.id), [first.queue[0].id, id]);
+    assert.equal(releases, 1);
+});
+
+test("withdrawal, replacement and storage failure release the unpublished marker", async () => {
+    for (const change of ["withdraw", "replace", "delete", "abort", "fail", "unstable"]) {
+        const old = empty();
+        let current: LocalSession | null = old;
+        let releases = 0;
+        const controller = new AbortController();
+        const work = appendLocked(old.view.id, "room_enter", null, randomUUID(),
+            controller.signal, queueWatermark(), () => current, async () => {
+                if (change === "withdraw") current = { ...old, clearing: true };
+                if (change === "replace") current = empty();
+                if (change === "delete") current = null;
+                if (change === "abort") controller.abort();
+                if (change === "unstable") current = { ...old, clock: releases + 1 };
+                return () => { releases++; };
+            }, () => { throw new Error("storage denied"); });
+        if (change === "abort") await assert.rejects(work, { name: "AbortError" });
+        else if (change === "fail") await assert.rejects(work, /storage denied/);
+        else if (change === "unstable") await assert.rejects(work, /queue changed/);
+        else await work;
+        assert.equal(releases, change === "unstable" ? 3 : 1);
+    }
 });

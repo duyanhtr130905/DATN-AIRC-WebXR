@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import {
     acknowledged, applyEvent, BATCH_SIZE, enqueue, hasInteractionCapacity, KEY, MAX_SYNC_BATCHES, PATH, PENDING_KEY, readLocal, readPending,
-    publishClock, queueWatermark, readRemaining, readView, settled, waitForQueueClock,
+    appendLocked, publishClock, queueWatermark, readRemaining, readView, settled, waitForQueueClock,
     type Kind, type LocalSession, type PendingStart,
 } from "./session.ts";
 
@@ -272,25 +272,25 @@ export function useVisitor(enabled = true) {
         setActions({
             start,
             record(sessionId, kind, object) {
-                void locked(async () => {
-                    const current = read();
-                    if (blocked || readStart() || current?.view.id !== sessionId ||
-                        current.clearing || current.proofLost || current.view.ended) return;
-                    if (kind !== "session_end" && !hasInteractionCapacity(current)) {
-                        setSession(current);
-                        return;
-                    }
-                    const next = enqueue(current, kind, object ?? null, Date.now(), crypto.randomUUID());
-                    const release = await publishClock(navigator.locks, next, signal);
-                    try {
-                        signal.throwIfAborted();
+                void locked(() => appendLocked(
+                    sessionId, kind, object ?? null, crypto.randomUUID(), signal, watermark,
+                    () => {
+                        if (blocked || readStart()) return null;
+                        const current = read();
+                        if (current?.view.id === sessionId && kind !== "session_end" &&
+                            !hasInteractionCapacity(current)) {
+                            setSession(current);
+                            return null;
+                        }
+                        return current;
+                    },
+                    next => publishClock(navigator.locks, next, signal),
+                    (next, release) => {
                         save(next);
-                    } catch (error) {
-                        release();
-                        throw error;
-                    }
-                    marker?.release();
-                    marker = { id: sessionId, clock: next.clock, release };
+                        marker?.release();
+                        marker = { id: sessionId, clock: next.clock, release };
+                    },
+                )).then(recover).catch(() => {
                 }).then(recover).catch(() => {
                     if (!signal.aborted) setMessage(kind === "session_end"
                         ? "Không thể lưu yêu cầu kết thúc phiên trên trình duyệt. Hãy thử lại."

@@ -158,14 +158,50 @@ export function queueWatermark() {
     };
 }
 
+// Caller holds KEY. A storage update can still become visible during publication.
+export async function appendLocked(
+    sessionId: string, kind: Kind, object: string | null, eventId: string,
+    signal: AbortSignal, watermark: ReturnType<typeof queueWatermark>,
+    read: () => LocalSession | null, publish: (next: LocalSession) => Promise<() => void>,
+    commit: (next: LocalSession, release: () => void) => void,
+) {
+    let minimum = watermark.minimum(sessionId);
+    for (let attempt = 0; attempt < 3; attempt++) {
+        signal.throwIfAborted();
+        const current = read();
+        if (!current || current.view.id !== sessionId || current.clearing ||
+            current.proofLost || current.view.ended) return;
+        minimum = Math.max(minimum, watermark.minimum(sessionId));
+        if (current.clock < minimum) break;
+        minimum = current.clock;
+        const next = enqueue(current, kind, object, Date.now(), eventId);
+        const release = await publish(next);
+        let committed = false;
+        try {
+            signal.throwIfAborted();
+            const latest = read();
+            if (!latest || latest.view.id !== sessionId) return;
+            minimum = Math.max(minimum, latest.clock, watermark.minimum(sessionId));
+            if (current.clock < minimum || JSON.stringify(latest) !== JSON.stringify(current)) continue;
+            commit(next, release);
+            committed = true;
+            return;
+        } finally {
+            if (!committed) release();
+        }
+    }
+    throw new Error("Visitor queue changed during publication");
+}
+
 export async function waitForQueueClock(locks: Pick<LockManager, "query">, events: EventTarget,
     read: () => LocalSession | null, signal: AbortSignal,
     watermark?: ReturnType<typeof queueWatermark>) {
-    const id = read()?.view.id;
-    if (!id) return;
+    const initial = read();
+    if (!initial) return;
+    const id = initial.view.id;
     const prefix = clockPrefix(id);
     const { held } = await locks.query();
-    let minimum = 0;
+    let minimum = initial.clock;
     for (const { name } of held ?? []) {
         if (!name?.startsWith(prefix)) continue;
         const clock = Number(name.slice(prefix.length));
@@ -178,7 +214,10 @@ export async function waitForQueueClock(locks: Pick<LockManager, "query">, event
     signal.throwIfAborted();
     if (visible()) return;
     await new Promise<void>((resolve, reject) => {
+        // An early storage notification may precede visibility without a second event.
+        const poll = setInterval(check, 25);
         const cleanup = () => {
+            clearInterval(poll);
             events.removeEventListener("storage", check);
             signal.removeEventListener("abort", abort);
         };
