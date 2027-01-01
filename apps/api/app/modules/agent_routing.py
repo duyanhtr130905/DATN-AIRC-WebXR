@@ -677,7 +677,7 @@ READ_CUES = {
     "knowledge": (
         re.compile(
             r"\b(?:ke ve|giai thich ve|dung vao (?:viec|muc dich) gi|"
-            r"co ich gi|phuc vu viec gi|tac dung cua)\b"
+            r"co ich gi|phuc vu viec gi|tac dung cua|y nghia cua)\b"
         ),
         "Giới thiệu",
     ),

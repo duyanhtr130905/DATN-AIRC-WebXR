@@ -465,6 +465,7 @@ function Conversation({selector,metrics,agent,active,turns,add,look,canLook,open
     "Tìm hiểu thiết bị phục vụ học tập đang sẵn sàng sử dụng",
     "Giới thiệu phòng, sau đó đưa tôi đến gặp giảng viên nghiên cứu WebXR",
     ...examples,
+    "Tìm thiết bị làm việc nhóm",
     "Tìm điều hòa đang sẵn sàng, cho tôi xem vị trí và giải thích chức năng",
   ]:
     id===lecturer?["Lĩnh vực nghiên cứu của thầy là gì?","Thầy ở đâu?"]:

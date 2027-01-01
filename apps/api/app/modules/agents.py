@@ -29,6 +29,7 @@ from app.modules.agent_planner import (
     RoomTools,
     ToolLimit,
     plan_decision,
+    plan_group,
     plan_journey,
 )
 from app.modules.agent_provider import (
@@ -759,6 +760,10 @@ def answer_turn(agent, question, tools, *, plan=False, hint=None):
             None,
             agent.source,
         )
+    if plan:
+        group = plan_group(agent.id, question, tools)
+        if group is not None:
+            return journey_turn(agent, group, tools)
     if plan and DECISION.search(fold(question)):
         if agent.kind != "guide":
             return Turn("unknown", "Bạn hãy hỏi hướng dẫn viên.", None, agent.source)

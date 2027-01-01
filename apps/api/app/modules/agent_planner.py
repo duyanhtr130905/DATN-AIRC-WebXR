@@ -332,6 +332,62 @@ def plan_decision(receiver: str, question: str, tools: RoomTools) -> Journey:
 LEARNING = frozenset({"COMPUTER", "PROJECTOR", "DISPLAY", "TV", "CAMERA"})
 
 
+def plan_group(receiver: str, question: str, tools: RoomTools) -> Journey | None:
+    q = fold(question)
+    if not re.search(r"\b(?:lam viec|hop|thao luan|hoc) nhom\b", q):
+        return None
+    if receiver != "P507-GUIDE" or is_write_request(q) or is_negated_goal(question):
+        return Journey(reason="Hãy hỏi hướng dẫn viên về thiết bị làm việc nhóm.")
+    if not re.fullmatch(
+        r"(?:(?:toi|minh|em) (?:muon |can )?)?(?:hay |giup toi )?"
+        r"(?:tim|goi y|de xuat|can) (?:cho (?:toi|minh|em) )?"
+        r"(?:thiet bi|may chieu va (?:dieu hoa|may lanh)) "
+        r"(?:(?:de|cho|phuc vu) )?(?:lam viec|hop|thao luan|hoc) nhom"
+        r"(?: (?:trong|tai) phong (?:nay|p507))?(?: nhe| a)?", q,
+    ):
+        return Journey(reason=(
+            "Chưa thể xác nhận số chỗ, khoảng cách hoặc điều kiện bổ sung. "
+            "Bạn có thể hỏi “Tìm thiết bị làm việc nhóm” tại P507."
+        ))
+    try:
+        families = ("PROJECTOR", "AC")
+        keys = [
+            key for key in tools.candidates([], frozenset(families), frozenset())
+            if key.startswith("P507-") and key not in UNPLACED
+        ]
+        for attempt in range(3):
+            rows = tools.observations(keys)
+            steps: list[Step] = []
+            evidence: dict[str, Observation] = {}
+            for family in families:
+                for key in keys:
+                    if family_of(key) != family or _status(rows.get(key)) != "available":
+                        continue
+                    step = tools.recommendation(receiver, key, rows[key])
+                    if step:
+                        steps.append(step)
+                        evidence[key] = rows[key]
+                        break
+                else:
+                    return Journey(reason=(
+                        "Chưa xác nhận được cả máy chiếu và điều hòa cùng sẵn sàng tại P507."
+                    ))
+            objects = {tools.directory[k].object_id for k in evidence}
+            if len(objects) != 2 or len({row.id for row in evidence.values()}) != 2:
+                return Journey(reason="Cần kiểm tra lại ánh xạ hai thiết bị.")
+            if tools.observations(list(evidence)) == evidence:
+                return Journey(
+                    tuple(steps), replans=attempt, evidence=tuple(evidence.items()),
+                    summary="Chưa xác nhận chỗ ngồi, khoảng cách hay lịch sử dụng phòng.",
+                )
+            if tools.replans >= 2:
+                break
+            tools.replans += 1
+    except ToolLimit:
+        return Journey(reason="Đã hết ngân sách kiểm tra. Vui lòng hỏi lại.")
+    return Journey(reason="Trạng thái vừa đổi. Vui lòng hỏi lại.")
+
+
 def plan_journey(
     receiver: str,
     question: str,

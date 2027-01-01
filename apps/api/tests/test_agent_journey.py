@@ -50,6 +50,51 @@ class Profile:
     object_id: UUID | None = None
 
 
+@pytest.mark.parametrize("question", [
+    "Tìm thiết bị làm việc nhóm",
+    "Goi y may chieu va dieu hoa de hop nhom trong phong P507",
+    "Tôi muốn tìm thiết bị phục vụ thảo luận nhóm",
+])
+def test_group_checks_both_devices(catalog, question):
+    turn = answer_turn(catalog[0][GUIDE], question, tools_for(catalog), plan=True)
+    assert turn.status == "ok" and turn.target == PROJECTOR
+    assert [key for key, _ in turn.evidence] == [PROJECTOR, AC1]
+    assert "Chưa xác nhận chỗ ngồi" in turn.answer
+    assert AC2 not in turn.answer
+
+
+@pytest.mark.parametrize("receiver,question", [
+    (AC1, "Tìm thiết bị làm việc nhóm"),
+    (GUIDE, "Tìm thiết bị làm việc nhóm trong phòng P508"),
+    (GUIDE, "Tìm chỗ làm việc nhóm 4 người gần máy chiếu"),
+    (GUIDE, "Bật điều hòa để làm việc nhóm"),
+    (GUIDE, "Đừng tìm thiết bị làm việc nhóm"),
+])
+def test_group_limits(catalog, receiver, question):
+    turn = answer_turn(catalog[0][receiver], question, tools_for(catalog), plan=True)
+    assert turn.status != "ok" and turn.target is None and not turn.evidence
+
+
+def test_group_rechecks_and_rejects_stale_or_aliased_resources(catalog):
+    profiles, ids = catalog
+    seen = 0
+
+    def disappearing(profile, active):
+        nonlocal seen
+        if profile.id == AC1:
+            seen += 1
+            if seen > 1:
+                return None
+        return active(profile)
+
+    question = "Tìm thiết bị làm việc nhóm"
+    result = answer_turn(profiles[GUIDE], question, tools_for(catalog, disappearing), plan=True)
+    assert seen >= 2 and result.status == "unknown" and result.target is None
+    invalid = {**profiles, AC1: replace(profiles[AC1], object_id=ids[PROJECTOR])}
+    result = answer_turn(profiles[GUIDE], question, tools_for((invalid, ids)), plan=True)
+    assert result.status == "unknown" and result.target is None
+
+
 def build_catalog():
     sidecar = json.loads((ROOT / "docs/m6/p507-r5-room-package.json").read_text())
     ids = {key: UUID(value) for key, value in sidecar["catalog"].items()}
