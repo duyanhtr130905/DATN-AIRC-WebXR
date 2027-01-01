@@ -1,6 +1,7 @@
 import { tmpdir } from "node:os";
 import assert from "node:assert/strict";
-import { execFileSync, spawn } from "node:child_process";
+import { promisify } from "node:util";
+import { execFile, execFileSync, spawn } from "node:child_process";
 import { createHash, randomUUID } from "node:crypto";
 import { closeSync, existsSync, openSync } from "node:fs";
 import { once } from "node:events";
@@ -159,6 +160,11 @@ function attachListeners(page, label = "page", expectedFixtureResponse) {
   const httpConsoleErrors = [];
   const pendingPackageContext = `${origin}/api/v1/room-contexts/${pkg.routing.slug}`;
   let contextActivated = false;
+  const beforeActivation = new WeakSet();
+  if (label === "twin-gates") page.on("request", req => {
+    if (!contextActivated && req.method() === "GET" && req.url() === pendingPackageContext)
+      beforeActivation.add(req);
+  });
   let sawExpectedMissingContext = false;
   finishConsoleChecks.push(() => {
     for (const error of httpConsoleErrors) {
@@ -176,7 +182,7 @@ function attachListeners(page, label = "page", expectedFixtureResponse) {
     if (status < 400) return;
     const urlPath = new URL(res.url()).pathname;
     const isInitialAdminProbe = urlPath === "/api/v1/admin/session" && status === 401;
-    const isUnregisteredRoom = label === "twin-gates" && !contextActivated
+    const isUnregisteredRoom = beforeActivation.has(res.request())
       && res.url() === pendingPackageContext && status === 404;
     if (isUnregisteredRoom) sawExpectedMissingContext = true;
     const isInitialVisitorProbe = urlPath === "/api/v1/visitor/product/sessions/current"
@@ -564,8 +570,8 @@ db.close()
     // Agent scope also requires an active package with a ready mapping.
     if (agents) assert.equal((await fetch(agentCatalogUrl)).status, 404);
     beforeOnboarding = false;
-    // Register and explicitly activate R5 before verifying the Viewer mapping.
-    execFileSync(
+    // Allow Playwright to dispatch requests and responses while activation is running.
+    await promisify(execFile)(
       python,
       [
         "-m",
