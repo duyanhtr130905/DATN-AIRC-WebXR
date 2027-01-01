@@ -1,5 +1,7 @@
 # Roadmap 2.0 — DATN-AIRC-WebXR
 
+**01/01/2027 · P507.** Chặn chỉ dẫn sai phòng khi mã phòng viết tách, viết tắt hoặc kèm hậu tố. Đối soát qua TC-18 trước khi nghiệm thu #52. Giữ nguyên yêu cầu đánh giá độc lập.
+
 **01/01/2027 · Nghiệm thu #52.** Kiểm lại thao tác nhiều tab và ca cập nhật CLI theo [D08](testing/D08-TEST-RTM.md). Giữ mốc 10 giây, 13 KPI, yêu cầu đánh giá độc lập và phạm vi P507.
 
 **01/01/2027 · Sau c93b12e.** [D08](testing/D08-TEST-RTM.md) ghi nhận M4 đạt 10 lượt liên tiếp, ngắt và phục hồi PostgreSQL đạt trong bộ đầy đủ. M4 vẫn PARTIAL vì phạm vi kiểm tra nhiều tab có giới hạn. Luồng cập nhật riêng còn gặp quá hạn khi chạy đồng thời. Ưu tiên review độc lập, bộ câu hỏi độc lập và thực nghiệm trên thiết bị thật. Giữ nguyên 13 KPI, M6 BLOCKED. Các mốc dưới đây dùng để truy vết.

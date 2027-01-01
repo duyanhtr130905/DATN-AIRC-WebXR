@@ -2,6 +2,8 @@
 
 **Phiên bản 1.8 · 13/12/2026 · APPROVED**
 
+**TC-18 · Review phạm vi phòng.** Tái hiện chỉ chỗ máy lạnh thứ hai trong phòng P.508 trả P507-AC-02. Kiểm cả hướng dẫn viên, hỏi công dụng trực tiếp, nhiều phòng, hậu tố chữ, biến thể số và trường hợp P507 hợp lệ. Đối soát toàn bộ 150 đối tượng bằng câu hỏi tổng hợp. Không đưa các câu này vào bộ 180 câu độc lập.
+
 **Review sau daf054f.** TC-12 kiểm bản mới xuất hiện khi chờ publishClock, thay đổi cùng clock, hủy, đổi phiên, thu hồi và không có thông báo storage thứ hai. Kiểm giới hạn thử lại và nhả khóa tạm khi lưu lỗi. Trong vertical-slice.mjs, giữ giới hạn 10 giây cho cả exit thành công và stdout kết thúc đủ JSON. Không dùng riêng biên nhận làm kết quả. Khi quá hạn ghi trạng thái exit, stdout và biên nhận, không lưu nội dung luồng lỗi. Kiểm riêng tình huống thoát lỗi sau biên nhận. Giữ 20 mẫu và phép đo từ lúc gọi CLI.
 
 ## Kiểm chứng ngày 01/01/2027 trên c93b12e

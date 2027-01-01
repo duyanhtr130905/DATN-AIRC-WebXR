@@ -1,5 +1,7 @@
 # Trạng thái dự án
 
+**01/01/2027 · TC-18 · PARTIAL.** Review #52 phát hiện câu hỏi vị trí tại P.508 vẫn chọn AC-02 của P507. Kiểm tra trước khi tích hợp. Trên Windows, TypeScript và 109 ca web đã đạt ở b86fa82. Bốn ca CLI riêng gồm JSON hợp lệ, JSON lỗi, thoát lỗi và treo sau biên nhận cho kết quả dự kiến.
+
 **01/01/2027 · Review sau daf054f · PARTIAL.** Kiểm lại cửa sổ ghi M4 khi chờ Web Lock và phân biệt tiến trình CLI thoát với đóng luồng chẩn đoán. Giữ các mốc kiểm tra bên dưới theo đúng SHA. Chưa có review độc lập hay kết quả thiết bị thật.
 
 **01/01/2027 · P507 c93b12e · PARTIAL.** [Kết quả và giới hạn](testing/D08-TEST-RTM.md) gồm CI 5/5, Windows PostgreSQL 116/116, M4 10/10 liên tiếp, Product 8/8 trên eb09948 và kiểm tra tư vấn thiết bị nhóm. Đã kiểm lại ca ngắt PostgreSQL. Còn rủi ro quá hạn khi chạy đồng thời. Chờ review độc lập trên bản bàn giao. Các kết quả trước đây bên dưới là lịch sử.
