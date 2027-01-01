@@ -1,5 +1,7 @@
 # Trạng thái dự án
 
+**01/01/2027 · Sau 245153f · PARTIAL.** Cây Windows 5028fb5 khớp bản bàn giao. Đối chiếu đủ 117 ca PostgreSQL, 8 ca Product và 10 lượt M4 đã báo cáo. Tái hiện giới hạn khi mất dấu mốc ghi. Chủ dự án duyệt dùng IndexedDB riêng cho mốc M4. Bộ 160 câu chữ đạt 95 trước sửa và 137 khi hồi quy. Không dùng làm điểm độc lập sau tinh chỉnh.
+
 **Review 3ae6528 · PARTIAL.** Truy vấn “ở 508” và “phòng 507 và 508” vẫn trả AC-02 của P507. M4 nuốt lỗi ghi sau khi nhận khóa. Cần hồi quy độc lập trên bản sửa. Chưa xác nhận an toàn nếu tab ghi đóng trước khi tab khác nhận mốc hoặc nhìn thấy dữ liệu mới.
 
 **01/01/2027 · TC-18 · PARTIAL.** Review #52 phát hiện câu hỏi vị trí tại P.508 vẫn chọn AC-02 của P507. Kiểm tra trước khi tích hợp. Trên Windows, TypeScript và 109 ca web đã đạt ở b86fa82. Bốn ca CLI riêng gồm JSON hợp lệ, JSON lỗi, thoát lỗi và treo sau biên nhận cho kết quả dự kiến.

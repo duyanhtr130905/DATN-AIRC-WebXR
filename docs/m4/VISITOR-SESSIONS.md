@@ -1,5 +1,7 @@
 # M4 — Phiên tham quan và báo cáo synthetic/local
 
+**Mốc M4 sau 245153f.** Thay thế giới hạn chỉ giữ mốc trong bộ nhớ ở các mục lịch sử bên dưới. Sau đồng ý, dùng IndexedDB airc.synthetic.visitor.v1.clock, kho clock, khóa latest. Chỉ lưu một cặp id và clock của phiên, không sao chép sự kiện. Giữ Web Lock KEY khi đọc và ghi. Trước khi thêm sự kiện, đợi mốc bền vững được ghi rồi mới cập nhật localStorage. Nếu lưu thất bại, khôi phục mốc trước. Khi tab khác đọc giá trị thấp hơn, chờ tối đa 3,5 giây và từ chối ghi nếu chưa bắt kịp. Không tự hạ mốc khi tiến trình bị ngắt giữa hai kho. Cho phép chủ phiên thu hồi, xóa mốc tại chỗ dù ngoại tuyến. Không tạo kho khi chỉ xem. Phiên cũ chưa có mốc được nâng cấp khi ghi. Không thay đổi Product hoặc PostgreSQL.
+
 Khi ghi thao tác hoặc kết thúc thất bại, useVisitor phải báo lỗi để khách thử lại. Chỉ kích hoạt đồng bộ sau khi thao tác ghi hoàn tất thành công. Web Locks và queueWatermark không chứng minh được độ mới nếu tab ghi đã đóng và tab đọc chưa nhận mốc lẫn dữ liệu.
 
 **Ghi sau khi chờ khóa.** Khi đã giữ khóa KEY, ghi nhớ cả clock đọc được đầu lần chờ. Nếu storage đến sớm, đọc lại mỗi 25 ms trong thời hạn 3,5 giây hiện có. Trước khi lưu sự kiện, sau khi publishClock trả về, đọc lại phiên và yêu cầu bắt đầu. Chỉ lưu đồng bộ nếu bản nguồn còn nguyên và không thấp hơn mốc đã thấy. Nếu có thay đổi, nhả khóa mốc tạm và tính lại từ bản mới, tối đa ba lần với cùng ID sự kiện. Khi phiên biến mất, đổi chủ, bị thu hồi hoặc kết thúc, không khôi phục bản trước. Không thêm dữ liệu lưu bền.

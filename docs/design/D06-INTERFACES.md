@@ -2,6 +2,8 @@
 
 **Phiên bản 1.8 · 13/12/2026 · APPROVED**
 
+**TC-18.** Phân biệt đại từ không dấu sau câu hỏi vai trò với bàn trong danh mục. Hướng dẫn viên trả lời câu hỏi phòng đang hướng dẫn từ hồ sơ, không di chuyển camera. Tư vấn thay thế chấp nhận tiền tố lịch sự hoặc nhu cầu, vẫn cần đúng thiết bị, phòng và trạng thái. Giữ từ chối thao tác ghi, câu phủ định và yêu cầu khác phòng.
+
 TC-18 kiểm phạm vi phòng trước khi tra cứu đối tượng, kể cả mã ba chữ số đứng riêng và danh sách phòng viết tắt. Số thứ tự thiết bị có chỉ dấu riêng không phải mã phòng. Yêu cầu thay thế có thể kèm phạm vi phòng hiện tại, vẫn cần mã máy cụ thể và dữ kiện hợp lệ.
 
 ## Phạm vi giao diện Guest Preview

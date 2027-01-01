@@ -1,5 +1,7 @@
 # Roadmap 2.0 — DATN-AIRC-WebXR
 
+**Sau review 245153f.** Ưu tiên ngăn ghi đè khi mất mốc liên tab, phân biệt chậm đóng kết nối với chậm thoát CLI và kiểm lại cách hỏi công dụng, vai trò hướng dẫn, thiết bị thay thế. Chưa đóng 13 KPI. Giữ điều kiện review đúng SHA.
+
 **M4 và TC-18 · PARTIAL.** Kiểm lại lỗi ghi ngoại tuyến và cách ly phòng theo [D08](testing/D08-TEST-RTM.md). Giữ nguyên thứ tự milestone và các điều kiện thực địa.
 
 **01/01/2027 · P507.** Chặn chỉ dẫn sai phòng khi mã phòng viết tách, viết tắt hoặc kèm hậu tố. Đối soát qua TC-18 trước khi nghiệm thu #52. Giữ nguyên yêu cầu đánh giá độc lập.

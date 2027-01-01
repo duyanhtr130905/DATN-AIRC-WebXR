@@ -2,6 +2,8 @@
 
 **Phiên bản 1.8 · 13/12/2026 · APPROVED**
 
+**Sau 245153f.** TC-12 kiểm mốc IndexedDB khi dữ liệu cũ, không có khóa hay thông báo từ tab ghi, hết hạn, lỗi quota và thu hồi ngoại tuyến. Kiểm không tạo kho trước đồng ý. CLI trạng thái phải đóng Database trước khi in JSON. Khi chạy diagnostics ghi dấu bắt đầu đóng và đã đóng trên stderr, chỉ báo giai đoạn và thời gian khi quá hạn. Giữ 10 giây, exit 0, JSON và 20 mẫu. TC-18 kiểm 23 câu chữ còn sai như hồi quy, giữ tách 20 câu âm thanh và bộ độc lập mới.
+
 **Review 3ae6528 · FAIL trước sửa.** TC-18 kiểm “ở 508”, mã phòng khác có tiền tố chữ, danh sách phòng rút gọn và số thiết bị. Không đọc trạng thái hoặc chọn đích khi sai phòng. Kiểm lại yêu cầu thay thế có phạm vi P507, phủ định, chỉ đường nói tắt. Với M4, mô phỏng lỗi setItem khi đã đồng ý, kiểm thông báo, hàng đợi cũ và lần ghi tiếp theo. Không suy từ kiểm thử hai tab sang trường hợp tab đóng chưa để lại mốc.
 
 **Windows · PARTIAL.** Trên cây 7a6c08e, ba lượt M4 qua, lượt thứ tư không kết nối được API lúc khởi động khi đang build và khởi tạo thêm cụm PostgreSQL. Chưa đủ mười lượt. Giữ thời hạn hiện có. Không dùng chung ngân sách RoomTools giữa các câu độc lập.
