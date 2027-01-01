@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { test } from "node:test";
-import { acknowledged, applyEvent, enqueue, hasInteractionCapacity, interactionCapacity, KEY, MAX_SYNC_BATCHES, QUEUE_LIMIT, BATCH_SIZE, readLocal, readView, ROOM, type LocalSession } from "../src/features/visitor/session.ts";
+import { acknowledged, applyEvent, clockPrefix, queueWatermark, waitForQueueClock, enqueue, hasInteractionCapacity, interactionCapacity, KEY, MAX_SYNC_BATCHES, QUEUE_LIMIT, BATCH_SIZE, readLocal, readView, ROOM, type LocalSession } from "../src/features/visitor/session.ts";
 
 const empty = (): LocalSession => ({
     view: { id: randomUUID(), room_id: ROOM, scope: "synthetic_local", selected_id: null, info_open: false, ended: false, remaining_events: 499 },
@@ -92,4 +92,67 @@ test("legacy queues reserve exactly one durable terminal after 128 untouched int
     assert.throws(() => restore({ ...end, queue: [...end.queue, end.queue[0]] }));
     assert.throws(() => restore({ ...end, queue: [end.queue.at(-1)!, ...end.queue.slice(2)] }));
     assert.throws(() => restore({ ...end, queue: [end.queue.at(-1)!, ...end.queue.slice(2, -1)] }));
+});
+
+test("a queued writer waits for the previous tab's clock before appending", async () => {
+    const initial = empty();
+    const first = enqueue(initial, "object_select", "demo-object-column", 100, randomUUID());
+    const events = new EventTarget();
+    const controller = new AbortController();
+    const locks = { query: async () => ({ held: [
+        { name: clockPrefix(initial.view.id) + first.clock },
+        { name: clockPrefix(randomUUID()) + 999 },
+    ] }) };
+    let current = initial;
+    let wrote = false;
+    const write = waitForQueueClock(locks, events, () => current, controller.signal).then(() => {
+        current = enqueue(current, "object_select", "demo-object-cube", 99, randomUUID());
+        wrote = true;
+    });
+    await Promise.resolve();
+    events.dispatchEvent(new Event("storage"));
+    await Promise.resolve();
+    assert.equal(wrote, false);
+    current = first;
+    events.dispatchEvent(new Event("storage"));
+    await write;
+    assert.equal(current.queue[0].id, first.queue[0].id);
+    assert.equal(current.queue.length, 2);
+    assert.equal(current.clock, 101);
+    const blocked = waitForQueueClock(locks, events, () => initial, controller.signal);
+    await Promise.resolve();
+    controller.abort();
+    await assert.rejects(blocked, { name: "AbortError" });
+});
+
+test("closing the writer cannot erase a clock already seen by another tab", async () => {
+    const old = empty();
+    const first = enqueue(old, "object_select", "demo-object-column", 100, randomUUID());
+    const watermark = queueWatermark();
+    watermark.observe(first);
+    watermark.observe(old);
+    const locks = { query: async () => ({ held: [] }) };
+    const events = new EventTarget();
+    const signal = new AbortController().signal;
+    let visible = old;
+    let written = false;
+    const work = waitForQueueClock(locks, events, () => visible, signal, watermark).then(() => {
+        visible = enqueue(visible, "object_select", "demo-object-cube", 99, randomUUID());
+        written = true;
+    });
+    await new Promise(resolve => setTimeout(resolve, 80));
+    assert.equal(written, false);
+    visible = first;
+    events.dispatchEvent(new Event("storage"));
+    await work;
+    assert.equal(visible.queue[0].id, first.queue[0].id);
+    assert.equal(visible.queue.length, 2);
+    const controller = new AbortController();
+    const waiting = waitForQueueClock(locks, events, () => old, controller.signal, watermark);
+    await Promise.resolve();
+    controller.abort(new DOMException("stale", "TimeoutError"));
+    await assert.rejects(waiting, { name: "TimeoutError" });
+    assert.equal(watermark.minimum(empty().view.id), 0);
+    watermark.observe(null);
+    assert.equal(watermark.minimum(old.view.id), 0);
 });

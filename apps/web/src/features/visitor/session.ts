@@ -130,3 +130,66 @@ export function acknowledged(sent: VisitEvent[], body: unknown): Set<string> {
     }
     return new Set(receipts.map(item => item.id));
 }
+
+// A Web Lock orders callbacks, but a different renderer can still see an older
+// localStorage snapshot. Publish a lower bound until this write is superseded.
+export const clockPrefix = (id: string) => KEY + ".clock." + id + ".";
+
+export function publishClock(locks: LockManager, session: LocalSession, signal: AbortSignal) {
+    return new Promise<() => void>((resolve, reject) => {
+        const name = clockPrefix(session.view.id) + session.clock;
+        void locks.request(name, { mode: "shared", signal }, () =>
+            new Promise<void>(release => resolve(release))).catch(reject);
+    });
+}
+
+// A peer may close and release its lock before our renderer catches up.
+// Retain only the highest observed clock for the current session, never its payload.
+export function queueWatermark() {
+    let id: string | undefined;
+    let clock = 0;
+    return {
+        observe(value: LocalSession | null) {
+            const next = value?.view.id;
+            clock = Math.max(next === id ? clock : 0, value?.clock ?? 0);
+            id = next;
+        },
+        minimum(sessionId: string) { return id === sessionId ? clock : 0; },
+    };
+}
+
+export async function waitForQueueClock(locks: Pick<LockManager, "query">, events: EventTarget,
+    read: () => LocalSession | null, signal: AbortSignal,
+    watermark?: ReturnType<typeof queueWatermark>) {
+    const id = read()?.view.id;
+    if (!id) return;
+    const prefix = clockPrefix(id);
+    const { held } = await locks.query();
+    let minimum = 0;
+    for (const { name } of held ?? []) {
+        if (!name?.startsWith(prefix)) continue;
+        const clock = Number(name.slice(prefix.length));
+        if (Number.isSafeInteger(clock)) minimum = Math.max(minimum, clock);
+    }
+    const visible = () => {
+        const value = read();
+        return value?.view.id !== id || value.clock >= Math.max(minimum, watermark?.minimum(id) ?? 0);
+    };
+    signal.throwIfAborted();
+    if (visible()) return;
+    await new Promise<void>((resolve, reject) => {
+        const cleanup = () => {
+            events.removeEventListener("storage", check);
+            signal.removeEventListener("abort", abort);
+        };
+        function abort() { cleanup(); reject(signal.reason); }
+        function check() {
+            try {
+                if (visible()) { cleanup(); resolve(); }
+            } catch (error) { cleanup(); reject(error); }
+        }
+        events.addEventListener("storage", check);
+        signal.addEventListener("abort", abort, { once: true });
+        check();
+    });
+}

@@ -46,11 +46,26 @@ async function waitFor(check, reason, timeout = 15_000) {
     throw new Error(reason);
 }
 
-async function ready(url) {
+async function ready(url, label, service) {
+    const started = performance.now();
+    let last = "no response";
     await waitFor(async () => {
-        try { return (await fetch(url, { signal: AbortSignal.timeout(500) })).ok; }
-        catch { return false; }
-    }, "Local service did not become ready");
+        if (service.exitCode !== null || service.signalCode !== null) {
+            throw new Error(`${label} exited before readiness: ${service.exitCode ?? service.signalCode}`);
+        }
+        try {
+            const response = await fetch(url, { signal: AbortSignal.timeout(500) });
+            last = `HTTP ${response.status}`;
+            await response.body?.cancel();
+            return response.ok;
+        } catch (error) {
+            last = error.cause?.code ?? error.name;
+            return false;
+        }
+    }, "Local service did not become ready").catch(error => {
+        throw new Error(`${label}: ${error.message} (last probe: ${last})`, { cause: error });
+    });
+    steps.push(`${label} ready in ${Math.round(performance.now() - started)} ms`);
 }
 
 const apiPort = await port();
@@ -78,11 +93,11 @@ let activePage;
 
 try {
     let api = startApi();
-    child(process.execPath, [resolve(root, "apps/web/node_modules/vite/bin/vite.js"),
+    const vite = child(process.execPath, [resolve(root, "apps/web/node_modules/vite/bin/vite.js"),
         "--port", String(webPort), "--strictPort"], resolve(root, "apps/web"), {
         ...process.env, API_PROXY_TARGET: apiOrigin,
     });
-    await Promise.all([ready(apiOrigin + "/api/ready"), ready(origin)]);
+    await Promise.all([ready(apiOrigin + "/api/ready", "initial API", api), ready(origin, "Vite", vite)]);
     browser = await chromium.launch({
         executablePath: process.env.CHROME_BIN || "/usr/bin/google-chrome",
         args: ["--use-angle=swiftshader", "--enable-unsafe-swiftshader"],
@@ -122,8 +137,14 @@ try {
         page.getByRole("button", { name: /Khối mẫu B/ }).click(),
         other.getByRole("button", { name: /Khối mẫu A/ }).click(),
     ]);
-    await waitQueue(page, 2);
+    await Promise.all([waitQueue(page, 2), waitQueue(other, 2)]);
     const queued = (await stored(page)).queue;
+    const ids = queued.map(event => event.id);
+    const shared = await stored(other);
+    assert.equal(shared.view.id, original);
+    assert.deepEqual(shared.queue, queued);
+    assert.deepEqual(queued.map(event => event.event_type), ["object_select", "object_select"]);
+    assert.deepEqual(queued.map(event => event.object_id).sort(), ["demo-object-column", "demo-object-cube"]);
     assert.equal(new Set(queued.map(event => event.id)).size, 2);
     steps.push("two tabs share one session and preserve both IDs while Chrome is offline");
 
@@ -134,6 +155,9 @@ try {
         if (!servedAndDropped && route.request().method() === "POST") {
             const result = await route.fetch({ maxRetries: 0 });
             assert.equal(result.status(), 200);
+            const { receipts } = await result.json();
+            assert.deepEqual(receipts.map(row => row.id), ids);
+            assert.ok(receipts.every(row => row.status === "accepted"));
             servedAndDropped = true;
         }
         await route.abort("connectionfailed");
@@ -148,7 +172,7 @@ try {
 
     await stop(api);
     api = startApi();
-    await ready(apiOrigin + "/api/ready");
+    await ready(apiOrigin + "/api/ready", "restarted API", api);
     // Either tab can win the shared network lock. Observe both before restoring the route.
     const duplicate = context.waitForEvent("response", async response => {
         if (!response.url().endsWith("/events") || !response.ok()) return false;

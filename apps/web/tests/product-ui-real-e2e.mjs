@@ -16,7 +16,7 @@ const web = resolve(root, "apps/web");
 const apiDir = resolve(root, "apps/api");
 const out = resolve(root, process.env.PRODUCT_UI_REAL_OUT || ".local/ui-real-e2e");
 const clusterId = randomUUID().replace(/-/g, "");
-const pgRoot = resolve(tmpdir(), "airc-ui-pg-clusters");
+const pgRoot = resolve(await realpath(tmpdir()), "airc-ui-pg-clusters");
 const pgClusterDir = resolve(pgRoot, `cluster-${clusterId}`);
 const pgOwnerMarker = resolve(pgClusterDir, ".ui-e2e-owner.json");
 const pgLogFile = resolve(pgRoot, `postgres-${clusterId.slice(0, 8)}.log`);
@@ -62,6 +62,8 @@ const productVisitor = process.argv.includes("--product-visitor");
 const productSubmissions = process.argv.includes("--product-submissions");
 const productReports = process.argv.includes("--product-reports");
 const agents = process.argv.includes("--agents");
+const reportWebGL = process.argv.includes("--report-webgl");
+if (reportWebGL) assert.ok(agents, "--report-webgl requires --agents");
 if (agents) assert.ok(productVisitor && productReports && !preview,
   "--agents requires Vite dev, --product-visitor and --product-reports");
 const roomViewer = process.argv.includes("--room-viewer");
@@ -338,11 +340,39 @@ try {
       createdAt: new Date().toISOString(),
     }),
   );
-  execFileSync(
-    pgCtlBin,
-    ["-D", pgClusterDir, "-l", pgLogFile, "-o", `-p ${pgPort} -h 127.0.0.1`, "-w", "start"],
-    { cwd: root, env: baseEnv, stdio: "ignore" },
-  );
+  if (process.platform === "win32" && process.env.AIRC_TEST_PG_FOREGROUND === "1") {
+    const fd = openSync(pgLogFile, "wx");
+    let server;
+    try {
+      server = spawn(resolve(pgBinDir, "postgres.exe"),
+        ["-D", pgClusterDir, "-h", "127.0.0.1", "-p", String(pgPort)],
+        { cwd: root, env: baseEnv, windowsHide: true, stdio: ["ignore", fd, fd] });
+      await once(server, "spawn");
+    } finally {
+      closeSync(fd);
+    }
+    const deadline = Date.now() + 15000;
+    try {
+      for (;;) {
+        assert.equal(server.exitCode, null, "Temporary PostgreSQL exited during startup");
+        assert.ok(Date.now() < deadline, "Temporary PostgreSQL startup timed out");
+        const pid = await readFile(resolve(pgClusterDir, "postmaster.pid"), "utf8")
+          .catch(error => { if (error.code === "ENOENT") return ""; throw error; });
+        if (pid.trimEnd().endsWith("ready")) {
+          assert.equal(Number(pid.split("\n")[0]), server.pid);
+          break;
+        }
+        await new Promise(done => setTimeout(done, 100));
+      }
+    } catch (error) {
+      if (server.exitCode === null) server.kill();
+      throw error;
+    }
+  } else {
+    execFileSync(pgCtlBin,
+      ["-D", pgClusterDir, "-l", pgLogFile, "-o", `-p ${pgPort} -h 127.0.0.1`, "-w", "start"],
+      { cwd: root, env: baseEnv, stdio: "ignore" });
+  }
   pgStarted = true;
 
   execFileSync(
@@ -1087,7 +1117,31 @@ db.close()
     }
     const visitor = await ctx.newPage();
     attachListeners(visitor, "report-visitor");
-    await visitor.goto(`${origin}/visit/p507?webgl=off`, { waitUntil: "domcontentloaded" });
+    let verifiedModel = false;
+    if (reportWebGL) {
+      // Hash the exact upstream bytes delivered to Chrome. DevTools may evict a large GLB.
+      await visitor.route("**/" + pkg.model.file, async route => {
+        const model = await route.fetch({ maxRetries: 0, maxRedirects: 0 });
+        assert.equal(model.status(), 200);
+        const bytes = await model.body();
+        assert.equal(bytes.length, pkg.model.bytes);
+        assert.equal(createHash("sha256").update(bytes).digest("hex"), pkg.model.sha256);
+        verifiedModel = true;
+        await route.fulfill({ response: model, body: bytes });
+      });
+    }
+    await visitor.goto(origin + "/visit/p507" + (reportWebGL ? "" : "?webgl=off"), { waitUntil: "domcontentloaded" });
+    if (reportWebGL) {
+      const canvas = visitor.locator('.viewer-stage[data-scene-rendered="true"] canvas');
+      await canvas.waitFor();
+      assert.ok(verifiedModel);
+      assert.ok(await canvas.evaluate(element => {
+        const gl = element.getContext("webgl2");
+        return gl && !gl.isContextLost() && gl.drawingBufferWidth > 0 && gl.drawingBufferHeight > 0;
+      }));
+      await visitor.locator('[data-testid="sync-badge"][data-status="connected"]').waitFor();
+      await visitor.screenshot({ path: resolve(out, "report-r5.png") });
+    }
     await visitor.locator("#tab-btn-session").click();
     const sessionPanel = visitor.getByTestId("product-visitor");
     await sessionPanel.getByRole("checkbox").check();
@@ -1096,23 +1150,42 @@ db.close()
     const savedId = await visitor.evaluate(() => JSON.parse(localStorage.getItem("airc-product-visitor-v2")).session.id);
     await sessionPanel.getByText(savedId.slice(0, 8), { exact: true }).waitFor();
     if (agents) {
+      if (reportWebGL) {
+        await visitor.locator("#tab-btn-info").click();
+        await visitor.locator('[data-object-logical-id="P507-AC-01"]').click();
+        await visitor.getByTestId("inspector-mapping-badge").waitFor();
+        await visitor.getByTestId("inspector-logical-id").filter({ hasText: "P507-AC-01" }).waitFor();
+        await visitor.screenshot({ path: resolve(out, "report-ac.png") });
+      }
       const dock = visitor.locator(".agent-dock");
       await dock.getByRole("button", { name: /Hỏi ·/ }).click();
       await dock.getByLabel("Đối tượng hội thoại").selectOption("P507-GUIDE");
       await dock.getByRole("checkbox", { name: /Đồng ý lưu chỉ số/ }).check();
-      async function query(number) {
+      async function query(number, expectedAgent = "P507-GUIDE") {
         await dock.getByPlaceholder("Nhập câu hỏi…").fill("Điều hòa " + number + " còn dùng được không?");
         const pending = visitor.waitForResponse(r=>r.url().endsWith("/visitor/product/agents/ask"));
         await dock.getByRole("button", { name: "Gửi", exact: true }).click();
         const reply = await (await pending).json();
         assert.equal(reply.metrics_recorded,true);
-        assert.equal(reply.agent_id,"P507-GUIDE");
+        assert.equal(reply.agent_id,expectedAgent);
         assert.equal(reply.status,"ok");
         await dock.locator(".agent-answer").getByText(reply.answer,{exact:true}).waitFor();
         return reply.answer;
       }
       const before = await query("01");
       const control = await query("02");
+      if (reportWebGL) {
+        const target = dock.getByLabel("Đối tượng hội thoại");
+        async function switchRole(id) {
+          await target.selectOption(id);
+          const consent = dock.getByRole("checkbox", { name: /Đồng ý lưu chỉ số/ });
+          assert.equal(await consent.isChecked(), false);
+          await consent.check();
+        }
+        await switchRole("P507-AC-01");
+        await query("01", "P507-AC-01");
+        await switchRole("P507-GUIDE");
+      }
       await adminPage.goto(origin + "/admin?tab=agents");
       const manager = adminPage.locator(".agent-box");
       await manager.getByRole("button",{name:"P507-AC-01",exact:true}).click();
@@ -1134,6 +1207,10 @@ db.close()
       await manager.getByRole("button",{name:"JSON",exact:true}).click();
       const rows = JSON.parse(await readFile(await (await exported).path(),"utf8"));
       assert.equal(rows.find(row=>row.id==="P507-GUIDE").count,3);
+      if (reportWebGL) {
+        assert.equal(rows.find(row=>row.id==="P507-AC-01").count,1);
+        await visitor.locator("#tab-btn-session").click();
+      }
     }
     await sessionPanel.getByRole("button", { name: "Kết thúc phiên" }).click();
     await sessionPanel.getByRole("status").filter({ hasText: "Đã kết thúc phiên" }).waitFor();
@@ -1178,7 +1255,14 @@ db.close()
     assert.equal(json.sessions.length, 1);
     assert.equal(json.sessions[0].session_id, savedId);
     assert.equal(json.room_visits.length, 1);
-    assert.equal(json.events.length, 3);
+    const types = ["session_start", "room_enter", "session_end"];
+    if (reportWebGL) types.splice(2, 0, "object_select", "info_open", "info_close");
+    assert.equal(json.events.length, types.length);
+    assert.deepEqual(json.events.map(row => row.event_type), types);
+    assert.equal(new Set(json.events.map(row => row.event_id)).size, types.length);
+    if (reportWebGL) {
+      for (const row of json.events.slice(2, 5)) assert.equal(row.object_id, acUuid);
+    }
     assert.equal(json.visitors.completed_sessions, 1);
     if (productSubmissions) assert.equal(json.feedback.submission_count, 1);
     const csvDownload = adminPage.waitForEvent("download");
@@ -1187,7 +1271,15 @@ db.close()
     assert.ok(csv.includes(savedId));
     assert.ok(csv.includes(json.events[0].event_id));
     assert.ok(csv.includes(json.events.at(-1).event_id));
-    return { sessions: 1, visits: 1, events: 3, exportFormats: ["json", "csv"], accessibility };
+    const csvEvents = JSON.parse(execFileSync(python, ["-c", `
+import csv, io, json, sys
+rows = csv.DictReader(io.StringIO(sys.stdin.buffer.read().decode("utf-8-sig")))
+print(json.dumps([row for row in rows if row["record_type"] == "event"]))
+`], { input: csv, encoding: "utf8" }));
+    const fields = row => [row.session_id, row.event_id, Number(row.ordinal), row.event_type, row.object_id || null];
+    assert.deepEqual(csvEvents.map(fields), json.events.map(fields));
+    assert.ok(json.events.every((row, i) => row.session_id === savedId && row.ordinal === i + 1));
+    return { sessions: 1, visits: 1, events: types.length, types, reportWebGL, exportFormats: ["json", "csv"], accessibility };
   });
 
   if (roomViewer) await runCheck("Shared Viewer: P507 → TESTROOM → P507 in one PostgreSQL session", async () => {
